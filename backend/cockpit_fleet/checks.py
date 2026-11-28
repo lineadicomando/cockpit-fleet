@@ -1045,6 +1045,26 @@ def check_list(ctx: Context, params: Values) -> dict:
     return {"checks": [_check(ctx, row, cycles) for row in rows]}
 
 
+@command("check.get", role="viewer",
+         params={
+             "id": Id(),
+         })
+def check_get(ctx: Context, params: Values) -> dict:
+    """One check as check.list gives it, with its state on each of its hosts
+    and the last changes of state on them, newest first. Its cycles: run.list
+    with check_id."""
+    jobs.reconcile(ctx)
+    row = store.fetch(ctx.conn, "checks", params["id"], "check")
+    changes = ctx.conn.execute(
+        "SELECT x.*, h.name AS host FROM state_changes x JOIN hosts h ON h.id = x.host_id"
+        " WHERE x.check_id = ? ORDER BY x.ts DESC, x.id DESC LIMIT 200", (row["id"],)).fetchall()
+    return {**_check(ctx, row), "hosts": _states(ctx, " AND s.check_id = ?", (row["id"],)),
+            "changes": [{"host_id": change["host_id"], "host": change["host"],
+                         "ts": change["ts"], "state": STATE_NAMES[change["state"]],
+                         "state_type": change["state_type"], "summary": change["summary"]}
+                        for change in changes]}
+
+
 _CHECK_PARAMS = {
     "name": Str(required=True, max_length=200),
     "inventory_id": Id("The inventory whose hosts are checked"),
@@ -1323,7 +1343,7 @@ def host_get(ctx: Context, params: Values) -> dict:
         counts[state["state"] or "pending"] += 1
     changes = ctx.conn.execute(
         "SELECT x.*, c.name AS check_name FROM state_changes x JOIN checks c ON c.id = x.check_id"
-        " WHERE x.host_id = ? ORDER BY x.id DESC LIMIT 100", (row["id"],)).fetchall()
+        " WHERE x.host_id = ? ORDER BY x.ts DESC, x.id DESC LIMIT 100", (row["id"],)).fetchall()
     return {**_host(row, counts), "checks": states,
             "changes": [{"check_id": change["check_id"], "check": change["check_name"],
                          "ts": change["ts"], "state": STATE_NAMES[change["state"]],

@@ -14,7 +14,7 @@ BROWSER_LAB=deb13 test/browser/browser.sh setup|test NAME   # on a VM of the lab
 
 | Scenario | Setup | Where | Shows |
 |---|---|---|---|
-| `checks-cycles` | `checks` | container | overview, checks, "Check now", a cycle's page, recent cycles, cycles among runs |
+| `checks-cycles` | `checks` | container | overview, checks, "Check now", a cycle's page, a check's page and back from a host, cycles among runs |
 | `network-scan` | `network` | `deb13`, `win11` up | a part of the lab's subnet scanned, MAC written into an inventory, its hosts probed |
 | `labs-launch` | `labs` | `deb13`, `win11` up | one template on two labs, Windows Update to its end, Wake-on-LAN, a schedule, the workflow |
 

@@ -147,6 +147,12 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Checks: the name of a check opens its page, with its state on each of
+  its hosts (the worst first, each with its measures and a link to the
+  host), its recent cycles and the changes of state on its hosts, in
+  place of the dialog "Recent cycles" (command `check.get`, `fleet check
+  get`). A check named on the page of a host, among the problems or in
+  what a cycle found opens it.
 - Administration: System is the first tab, before Notifications.
 - Assistant: a profile is offered only to a role it does more for.
   `diagnostic` is for administrators of Fleet (under `[mcp] max_role`), as

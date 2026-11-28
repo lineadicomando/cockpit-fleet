@@ -240,11 +240,11 @@ in the open conversation if any. Before a session starts the page says a
 message waits and preselects `diagnostic`, when enabled; the user may
 pick another. No command is added: the tools were there, of class `read`.
 
-**Help with a check.** In the checks of a host and in Problems, a check
-whose last result is not ok (soft or confirmed) has the same button, for
-anyone when an agent is named. The message names check and host with
-their ids and what was found, and asks to read them with `check_list` and
-`host_get`, the check cycles of that host (`run_list` of kind `check`,
+**Help with a check.** In the checks of a host, in Problems and among the
+hosts of a check, a check whose last result is not ok (soft or confirmed)
+has the same button, for anyone when an agent is named. The message names
+check and host with their ids and what was found, and asks to read them
+with `check_get` and `host_get`, the check cycles of that host (`run_list` of kind `check`,
 `run_log` with `match`: only for those who may read a run's output), and
 the node with ad-hoc commands that only read where the profile allows;
 then to say whether it is a real problem or an expected change, its cause

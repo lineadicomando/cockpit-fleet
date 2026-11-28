@@ -49,6 +49,12 @@ export function openHost(id: string) {
     cockpit.location.go(path, options);
 }
 
+// Opens a check's page, which then offers to go back to the page it came from.
+export function openCheck(id: string) {
+    const { path, options } = detailLocation("checks", id, cockpit.location.path);
+    cockpit.location.go(path, options);
+}
+
 export interface NavLink { label: string; onClick: () => void }
 
 // The ways out of a detail page, as links above its title: apart from the

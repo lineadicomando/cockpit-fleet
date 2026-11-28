@@ -33,7 +33,7 @@ import { chat } from "../lib/chat-agent.ts";
 import type { CheckState, FleetHost, HostDetail, Inventory, StateCounts } from "../lib/types.ts";
 import { HostInventory } from "./AssetsPage.tsx";
 import { MaintenanceModal, StateCountLabels, StateLabel, useStateNames } from "./ChecksPage.tsx";
-import { FormModal, ListState, PageNav, SectionHeader, message, openHost } from "./common.tsx";
+import { FormModal, ListState, PageNav, SectionHeader, message, openCheck, openHost } from "./common.tsx";
 import { GroupedRows, HostListToolbar, NothingMatches, useStoredView } from "./ListView.tsx";
 import { Alert, AlertActionCloseButton, ExpandCell, Spinner } from "./pf.tsx";
 
@@ -46,12 +46,12 @@ function ChartsMissing() {
 
 // The charts bring their own library, loaded the first time one is shown. A
 // page loaded before an upgrade asks for a chunk that is gone: say so.
-const MetricHistory = lazy(() => import("./charts.tsx").then(
+export const MetricHistory = lazy(() => import("./charts.tsx").then(
     module => ({ default: module.MetricHistory }),
     () => ({ default: ChartsMissing }),
 ));
 
-function Flags({ state }: { state: CheckState }) {
+export function Flags({ state }: { state: CheckState }) {
     const { t } = useTranslation();
     return (
         <Flex gap={{ default: "gapXs" }} style={{ display: "inline-flex", marginInlineStart: "0.5rem" }}>
@@ -97,7 +97,7 @@ function AckModal({ state, onClose, onDone }: { state: CheckState; onClose: () =
 }
 
 // What can be done about one state: acknowledge it, or check it again now.
-function StateActions({ state, onChanged, onError }: { state: CheckState; onChanged: () => void; onError: (text: string) => void }) {
+export function StateActions({ state, onChanged, onError }: { state: CheckState; onChanged: () => void; onError: (text: string) => void }) {
     const { t } = useTranslation();
     const can = useCan();
     const session = useSession();
@@ -123,7 +123,7 @@ function StateActions({ state, onChanged, onError }: { state: CheckState; onChan
         const values = { state: names[state.state ?? "pending"], check: state.check, host: state.host, summary: state.summary, check_id: state.check_id, host_id: state.host_id };
         const parts = [
             t("Investigate the state {{state}} of the check {{check}} ({{check_id}}) on the host {{host}} ({{host_id}}), which found: {{summary}}", values),
-            t("Read the check and the host's state and recent changes with check_list and host_get."),
+            t("Read the check, its state on every host and the host's recent changes with check_get and host_get."),
             can("run.log") && t("Look at the latest check cycles with run_list of kind check, and search their output for this host with run_log and match."),
             t("Where your profile allows it, look at the node itself with ad-hoc commands that only read (system logs, services, configuration)."),
             t("Say whether it is a real problem or an expected change, find its cause, and propose solutions."),
@@ -151,7 +151,7 @@ function StateActions({ state, onChanged, onError }: { state: CheckState; onChan
     );
 }
 
-function Since({ seconds }: { seconds: number | null }) {
+export function Since({ seconds }: { seconds: number | null }) {
     const { i18n } = useTranslation();
     return <>{seconds ? formatTime(seconds, i18n.language) : ""}</>;
 }
@@ -218,7 +218,7 @@ function Problems({ groups, grouping, onChanged, onError }: {
                         <Td dataLabel={t("Host")}>
                             <Button variant="link" isInline onClick={() => openHost(state.host_id)}>{state.host}</Button>
                         </Td>
-                        <Td dataLabel={t("Which check")}>{state.check}</Td>
+                        <Td dataLabel={t("Which check")}><Button variant="link" isInline onClick={() => openCheck(state.check_id)}>{state.check}</Button></Td>
                         <Td dataLabel={t("What it found")}>{state.summary}</Td>
                         <Td dataLabel={t("Since")}><Since seconds={state.changed_at ?? state.checked_at} /></Td>
                         <Td isActionCell><StateActions state={state} onChanged={onChanged} onError={onError} /></Td>
@@ -405,7 +405,7 @@ export function HostsPage() {
     );
 }
 
-function Metrics({ state }: { state: CheckState }) {
+export function Metrics({ state }: { state: CheckState }) {
     const { t } = useTranslation();
     if (state.metrics.length === 0) return <Content component="small">{t("No measures")}</Content>;
     return (
@@ -425,7 +425,7 @@ function Metrics({ state }: { state: CheckState }) {
 }
 
 // The details of a result: the certificates and their dates, the services and their states, and so on.
-function Details({ state }: { state: CheckState }) {
+export function Details({ state }: { state: CheckState }) {
     const { t } = useTranslation();
     const lines = detailLines(state.details, state.kind);
     if (lines.length === 0) return null;
@@ -534,7 +534,7 @@ export function HostDetailPage({ id }: { id: string }) {
                                         <Tr>
                                             <ExpandCell isExpanded={open} onToggle={() => toggle(key)} />
                                             <Td dataLabel={t("State")}><StateLabel state={state.state} /><Flags state={state} /></Td>
-                                            <Td dataLabel={t("Which check")}>{state.check}</Td>
+                                            <Td dataLabel={t("Which check")}><Button variant="link" isInline onClick={() => openCheck(state.check_id)}>{state.check}</Button></Td>
                                             <Td dataLabel={t("What it found")}>{state.summary}</Td>
                                             <Td dataLabel={t("Checked")}><Since seconds={state.checked_at} /></Td>
                                             <Td dataLabel={t("Next")}><Since seconds={state.next_at} /></Td>
@@ -577,7 +577,7 @@ export function HostDetailPage({ id }: { id: string }) {
                                 {data.changes.map((change, index) => (
                                     <Tr key={index}>
                                         <Td dataLabel={t("When")}>{formatTime(change.ts, i18n.language)}</Td>
-                                        <Td dataLabel={t("Which check")}>{change.check}</Td>
+                                        <Td dataLabel={t("Which check")}><Button variant="link" isInline onClick={() => openCheck(change.check_id)}>{change.check}</Button></Td>
                                         <Td dataLabel={t("State")}>
                                             <StateLabel state={change.state} />
                                             {change.state_type === "soft" && <Label isCompact color="grey" style={{ marginInlineStart: "0.5rem" }}>{t("Not confirmed")}</Label>}

@@ -1,6 +1,7 @@
 // Phase 22, check cycles in view (docs/checks.md, "Following the cycles"):
 // the overview of a classroom's checks, a check run now, the cycle that holds
-// it and what it found, the recent cycles of a check, cycles among the runs.
+// it and what it found, the page of a check (its hosts, its recent cycles,
+// the changes on its hosts), cycles among the runs.
 // Data: 'browser.sh setup checks'.
 
 const row = (s, name) => s.app.getByRole("row").filter({ has: s.app.getByRole("gridcell", { name, exact: true }) });
@@ -43,14 +44,18 @@ export default {
             },
         },
         {
-            name: "the recent cycles of a check",
+            name: "the page of a check: its hosts, its recent cycles, the changes on its hosts",
             run: async (s) => {
                 await s.section("Nodes", "Checks");
-                await s.click(row(s, "disco-dati").getByRole("button", { name: s.t("Actions") }));
-                await s.click(s.app.getByRole("menuitem", { name: s.t("Recent cycles"), exact: true }));
-                const dialog = s.app.getByRole("dialog");
-                await s.see(dialog.getByRole("grid"));
-                await s.click(dialog.getByRole("button", { name: s.t("Close") }).first());
+                await s.click(row(s, "disco-dati").getByRole("button", { name: "disco-dati", exact: true }));
+                const hosts = s.app.getByRole("grid", { name: s.t("On its hosts") });
+                await s.see(hosts.getByRole("button", { name: "srv-dati", exact: true }));
+                await s.see(s.app.getByRole("grid", { name: s.t("Recent cycles") }));
+                await s.see(s.app.getByRole("grid", { name: s.t("Changes of state") }));
+                // A host opens its page, which comes back to the check.
+                await s.click(hosts.getByRole("button", { name: "srv-dati", exact: true }));
+                await s.click(s.app.getByRole("button", { name: s.t("Back") }));
+                await s.see(hosts);
             },
         },
         {

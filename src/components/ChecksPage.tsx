@@ -15,9 +15,6 @@ import {
     HelperText,
     HelperTextItem,
     Label,
-    ModalBody,
-    ModalHeader,
-    ModalVariant,
     Radio,
     TextArea,
     TextInput,
@@ -32,13 +29,13 @@ import {
     readView, sortChecks, sumCounts, withGroupsOpen, withoutFilters, thresholdFields, thresholdsValid, toLocalInput,
     type CheckGroup, type ChecksView, type EnabledFilter, type KindCategory, type SortColumn, type StateFilter, type ThresholdField,
 } from "../lib/checks.ts";
-import { formatDuration, formatTime } from "../lib/format.ts";
+import { formatTime } from "../lib/format.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
-import type { CatalogEntry, CheckDef, CheckKind, Credential, CycleOutcome, FleetHost, Inventory, Maintenance, Project, Run, StateCounts, StateName } from "../lib/types.ts";
-import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, announceRun, isActiveRun, message, openRun } from "./common.tsx";
+import type { CatalogEntry, CheckDef, CheckKind, Credential, CycleOutcome, FleetHost, Inventory, Maintenance, Project, StateCounts, StateName } from "../lib/types.ts";
+import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, announceRun, isActiveRun, message, openCheck, openRun } from "./common.tsx";
 import { FilterChips, GroupByChoice, GroupRow, NothingMatches, useStoredView } from "./ListView.tsx";
-import { ActionsColumn, Alert, Modal, SearchInput } from "./pf.tsx";
+import { ActionsColumn, Alert, SearchInput } from "./pf.tsx";
 
 const LOOK = {
     ok: { color: "green", icon: <CheckCircleIcon /> },
@@ -501,7 +498,7 @@ function ChecksToolbar({ view, onChange, inventories, groups, shown, total }: {
     );
 }
 
-function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRun, onEdit, onDelete, onCycles }: {
+function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRun, onEdit, onDelete }: {
     groups: CheckGroup[];
     view: ChecksView;
     onChange: (view: ChecksView) => void;
@@ -512,7 +509,6 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
     onRun: (check: CheckDef) => void;
     onEdit: (check: CheckDef) => void;
     onDelete: (check: CheckDef) => void;
-    onCycles: (check: CheckDef) => void;
 }) {
     const { t, i18n } = useTranslation();
     const kindNames = useKindNames();
@@ -545,7 +541,7 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
             <Td dataLabel={t("Name")}>
                 {/* One block: on a narrow screen the cell is a grid, which would stretch each label. */}
                 <div>
-                    {check.name}
+                    <Button variant="link" isInline onClick={() => openCheck(check.id)}>{check.name}</Button>
                     {!check.enabled && <Label isCompact color="grey" style={{ marginInlineStart: "0.5rem" }}>{t("Not enabled")}</Label>}
                     {check.checking && <Label isCompact color="blue" style={{ marginInlineStart: "0.5rem" }}>{t("Checking")}</Label>}
                 </div>
@@ -566,13 +562,12 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
             <Td isActionCell>
                 <Flex gap={{ default: "gapSm" }} flexWrap={{ default: "nowrap" }} justifyContent={{ default: "justifyContentFlexEnd" }}>
                     {canRun && check.enabled && <Button variant="secondary" size="sm" onClick={() => onRun(check)}>{t("Check now")}</Button>}
-                    <ActionsColumn items={[
-                        { title: t("Recent cycles"), onClick: () => onCycles(check) },
-                        ...(canEdit ? [
+                    {canEdit && (
+                        <ActionsColumn items={[
                             { title: t("Edit"), onClick: () => onEdit(check), isDisabled: !canEditNow },
                             { title: t("Delete"), onClick: () => onDelete(check) },
-                        ] : []),
-                    ]} />
+                        ]} />
+                    )}
                 </Flex>
             </Td>
         </Tr>
@@ -632,7 +627,6 @@ export function ChecksPage() {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<CheckDef | null>(null);
     const [deleting, setDeleting] = useState<CheckDef | null>(null);
-    const [cyclesOf, setCyclesOf] = useState<CheckDef | null>(null);
     const [opening, setOpening] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -700,7 +694,7 @@ export function ChecksPage() {
                             ) : (
                                 <ChecksTable groups={groups} view={view} onChange={setView}
                                     canRun={can("check.run")} canEdit={can("check.update")} canEditNow={!!refs.data}
-                                    onRun={runNow} onEdit={setEditing} onDelete={setDeleting} onCycles={setCyclesOf} />
+                                    onRun={runNow} onEdit={setEditing} onDelete={setDeleting} />
                             )}
                         </>
                     );
@@ -775,49 +769,12 @@ export function ChecksPage() {
             {opening && refs.data && (
                 <MaintenanceModal inventories={refs.data.inventories} hosts={refs.data.hosts} onClose={() => setOpening(false)} onDone={windows.reload} />
             )}
-            {cyclesOf && <CyclesModal check={cyclesOf} onClose={() => setCyclesOf(null)} />}
             {deleting && (
                 <ConfirmDelete name={deleting.name} what={t("The check is deleted, with the states of its hosts and their history.")}
                     onDelete={async () => { await call("check.delete", { id: deleting.id }); setDeleting(null); list.reload(); }}
                     onClose={() => setDeleting(null)} />
             )}
         </>
-    );
-}
-
-// The cycles that held a check, newest first, each opening the page of its run.
-function CyclesModal({ check, onClose }: { check: CheckDef; onClose: () => void }) {
-    const { t, i18n } = useTranslation();
-    const cycles = useLoad(() => call<{ runs: Run[] }>("run.list", { check_id: check.id, limit: 100 }));
-    return (
-        <Modal variant={ModalVariant.medium} isOpen onClose={onClose} aria-labelledby="cycles-title">
-            <ModalHeader title={t("Recent cycles of {{name}}", { name: check.name })} labelId="cycles-title" />
-            <ModalBody>
-            <ListState loaded={cycles} isEmpty={data => data.runs.length === 0}
-                emptyTitle={t("No cycle kept")}
-                emptyBody={t("A cycle is kept for the days config.toml says ([checks] keep_days), then only what it found stays, in the states.")}>
-                {data => (
-                    <Table variant="compact" aria-label={t("Recent cycles")}>
-                        <Thead><Tr><Th>{t("Started")}</Th><Th>{t("Status")}</Th><Th>{t("Hosts")}</Th><Th>{t("Duration")}</Th></Tr></Thead>
-                        <Tbody>
-                            {data.runs.map(run => (
-                                <Tr key={run.id} isClickable onRowClick={() => { onClose(); openRun(run.id); }}>
-                                    <Td dataLabel={t("Started")}>
-                                        <Button variant="link" isInline onClick={event => { event.stopPropagation(); onClose(); openRun(run.id); }}>
-                                            {formatTime(run.started_at ?? run.created_at, i18n.language)}
-                                        </Button>
-                                    </Td>
-                                    <Td dataLabel={t("Status")}><RunStatusLabel status={run.status} /></Td>
-                                    <Td dataLabel={t("Hosts")}>{run.title}</Td>
-                                    <Td dataLabel={t("Duration")}>{run.started_at && run.finished_at ? formatDuration(run.finished_at - run.started_at) : ""}</Td>
-                                </Tr>
-                            ))}
-                        </Tbody>
-                    </Table>
-                )}
-            </ListState>
-            </ModalBody>
-        </Modal>
     );
 }
 
@@ -838,7 +795,9 @@ export function CycleOutcomeTable({ id, status }: { id: string; status: string }
                 {results.map(item => (
                     <Tr key={`${item.host}/${item.check_id}`}>
                         <Td dataLabel={t("Host")}>{item.host}</Td>
-                        <Td dataLabel={t("Which check")}>{item.check}</Td>
+                        <Td dataLabel={t("Which check")}>
+                            <Button variant="link" isInline onClick={() => openCheck(item.check_id)}>{item.check}</Button>
+                        </Td>
                         <Td dataLabel={t("State")}><StateLabel state={item.state} /></Td>
                         <Td dataLabel={t("Summary")}>{item.summary}</Td>
                     </Tr>

@@ -788,6 +788,12 @@ export interface StateChange {
     summary: string;
 }
 
+// A check's page: its state on each of its hosts, the changes on them.
+export interface CheckDetail extends CheckDef {
+    hosts: CheckState[];
+    changes: (Omit<StateChange, "check_id" | "check"> & { host_id: string; host: string })[];
+}
+
 export interface HostDetail extends FleetHost {
     checks: CheckState[];
     changes: StateChange[];
