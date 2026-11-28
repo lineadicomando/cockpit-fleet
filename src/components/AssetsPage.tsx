@@ -25,7 +25,7 @@ import { useLoad } from "../lib/hooks.ts";
 import { hostGroups, isHostGroupOpen, readHostListView, withHostGroupsOpen } from "../lib/hosts.ts";
 import { useCan } from "../lib/session.tsx";
 import type { CmdbChange, CmdbDetail, CmdbHost, Drift, Inventory, PackageHit, Template } from "../lib/types.ts";
-import { ListState, SectionHeader, message, openHost } from "./common.tsx";
+import { ListState, SectionHeader, message, openHost, When } from "./common.tsx";
 import { GroupedRows, HostListToolbar, NothingMatches, useStoredView } from "./ListView.tsx";
 import { LaunchModal } from "./TemplatesPage.tsx";
 import { Alert, SearchInput, TabPanel, Tabs } from "./pf.tsx";
@@ -208,7 +208,7 @@ export function AssetsPage() {
                                                     <Td dataLabel={t("Packages")}>{host.hardware.collected_at ? host.packages : ""}</Td>
                                                     <Td dataLabel={t("Updates")}><Updates host={host} /></Td>
                                                     <Td dataLabel={t("Compliance")}><Compliance compliant={host.compliant} /></Td>
-                                                    <Td dataLabel={t("Collected")}>{formatTime(host.hardware.collected_at, i18n.language)}</Td>
+                                                    <Td dataLabel={t("Collected")}><When seconds={host.hardware.collected_at} /></Td>
                                                 </Tr>
                                             )} />
                                     </Table>

@@ -38,7 +38,8 @@ export default {
         {
             name: "the last cycle's page, what it found",
             run: async (s) => {
-                await s.click(row(s, "disco-dati").getByRole("button").filter({ hasText: /\d\d:\d\d/ }));
+                // The last cycle, said as how long ago it was.
+                await s.click(row(s, "disco-dati").locator(`td[data-label="${s.t("Last cycle")}"]`).getByRole("button"));
                 const found = s.app.getByRole("grid", { name: s.t("What the cycle found") });
                 await s.see(found.getByRole("gridcell", { name: "srv-dati" }), 120_000);
             },

@@ -24,14 +24,14 @@ import {
     ToggleGroupItem,
 } from "@patternfly/react-core";
 import { call } from "../lib/fleet.ts";
-import { formatDuration, formatTime } from "../lib/format.ts";
+import { formatAge, formatDuration, formatTime } from "../lib/format.ts";
 import { useLoad, usePolling, useStoredState } from "../lib/hooks.ts";
 import {
     WINDOWS, anyDay, controllerTrouble, dayLabel, formatRate, readWindow, topSystems, totalOf, tzOffset,
 } from "../lib/overview.ts";
 import type { AlertDay, Overview, RunDay, Window } from "../lib/overview.ts";
 import type { Check, Session } from "../lib/types.ts";
-import { RunStatusLabel, openHost, openRun } from "./common.tsx";
+import { RunStatusLabel, openHost, openRun, When } from "./common.tsx";
 import { StateLabel } from "./ChecksPage.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
 import { Alert, Button, Spinner } from "./pf.tsx";
@@ -131,7 +131,9 @@ function ChecksCard({ data }: { data: Overview }) {
                                         {problem.acknowledged && <Label isCompact color="blue">{t("Acknowledged")}</Label>}
                                         {problem.in_maintenance && <Label isCompact color="blue">{t("In maintenance")}</Label>}
                                         {problem.since && (
-                                            <Content component="small">{t("since {{time}}", { time: formatTime(problem.since, i18n.language) })}</Content>
+                                            <Content component="small">
+                                                <span title={formatTime(problem.since, i18n.language)}>{t("for {{duration}}", { duration: formatAge(Date.now() / 1000 - problem.since) })}</span>
+                                            </Content>
                                         )}
                                     </Flex>
                                 </ListItem>
@@ -182,7 +184,7 @@ function RunsCard({ data, days }: { data: Overview; days: Window }) {
                                     <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
                                         <RunStatusLabel status={run.status} />
                                         <Button variant="link" isInline onClick={() => openRun(run.id)}>{run.title}</Button>
-                                        <Content component="small">{formatTime(run.finished_at, i18n.language)}</Content>
+                                        <Content component="small"><When seconds={run.finished_at} /></Content>
                                     </Flex>
                                 </ListItem>
                             ))}
@@ -285,7 +287,7 @@ function UpcomingCard({ data }: { data: Overview }) {
                             {schedules.map(schedule => (
                                 <ListItem key={schedule.id}>
                                     <Button variant="link" isInline onClick={() => go("schedules")}>{schedule.name}</Button>{" "}
-                                    <Content component="small">{formatTime(schedule.next_at, i18n.language)} · {schedule.workflow || schedule.template}</Content>
+                                    <Content component="small"><When seconds={schedule.next_at} /> · {schedule.workflow || schedule.template}</Content>
                                 </ListItem>
                             ))}
                         </List>

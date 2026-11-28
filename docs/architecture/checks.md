@@ -123,7 +123,10 @@ writes beside it (`outcome.json`, read by `check.cycle`): the run wrote its
 own directory, so a file of that name there is unlinked and the new one
 created with `O_EXCL | O_NOFOLLOW`, never followed. `check.list` says
 whether a cycle holds a check (`checking`, from the states held by a run
-queued or running) and its last cycle; `check.get` gives one check as
+queued or running), its last cycle and how many of its results are stale
+(`STALE_AFTER`: due again for longer than the interval, 300 s at least; a
+`stale` flag on each state of `state.list`, `host.get` and `check.get`,
+computed when asked, nothing stored); `check.get` gives one check as
 `check.list` does, with its state on each host and its last 200 changes
 of state, for the page of a check (`#/checks/ID`), whose cycles come from
 `run.list` with `check_id`.

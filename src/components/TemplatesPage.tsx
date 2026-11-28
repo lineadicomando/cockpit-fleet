@@ -18,7 +18,7 @@ import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
 import { parseVariables } from "../lib/variables.ts";
 import { VariableSetsField } from "./VariablesPage.tsx";
 import { CodeEditor } from "./CodeEditor.tsx";
-import { AtTerminal, ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, announceRun, openRun, isActiveRun } from "./common.tsx";
+import { AtTerminal, ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { launchCommand } from "../lib/terminal.ts";
 import { SurveyAnswers, SurveyEditor } from "./SurveyEditor.tsx";
 import { PathInput } from "./PathInput.tsx";
@@ -459,7 +459,7 @@ export function TemplatesPage() {
 
                     const runLink = (run: TemplateRun) => (
                         <Button variant="link" isInline onClick={() => openRun(run.id)}>
-                            <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} /> {formatTime(run.created_at, i18n.language)}</span>
+                            <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} /> <When inline seconds={run.created_at} /></span>
                         </Button>
                     );
                     // Under an inventory, the last run there, or the last elsewhere, muted;

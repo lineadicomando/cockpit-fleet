@@ -144,8 +144,11 @@ What is protected and what is not, for an administrator, is in
   channels tried in sequence (a dead one delays the rest ≥ 15 s); a refused
   test retried 24 h; the default webhook body has no title; `fleet channel
   update` wants the name again.
-- Checks: host facts only from cycles; the page of a check lists its last
-  50 cycles (the others under Runs, by type) and 200 changes of state; what a cycle found host by host is kept only for cycles that
+- Checks: host facts only from cycles; relative times by the browser's clock
+  (a skewed one says "in 2 min" for what is due); a stale result is not
+  counted on the Overview nor told about; the page of a check lists its
+  last 50 cycles (the others under Runs, by type) and 200 changes of
+  state; what a cycle found host by host is kept only for cycles that
   ended after the upgrade to phase 22; one `fleet_result` per host;
   thresholds per check, not per host; `state.list` is not paged (the grid
   of the page of hosts asks for every state: 0.38 s at p95 for 5030; at

@@ -139,11 +139,22 @@ labels ("Show Filters", "Close …") are English that cannot be translated.
   of `GroupRow`). The rows of a group are expandable rows of PatternFly,
   so that a closed group hides them, and are highlighted.
 
+**Times.** What is read for how fresh it is says how long ago, or in how
+long (`When` in `common.tsx`, `formatRelative` in `src/lib/format.ts`,
+`Intl.RelativeTimeFormat`: "3 min fa", "tra 2 h"), the date in a tooltip,
+or in the title within a link: when a check ran and is due, a host was
+last seen, a run started, a schedule is next, the last run of a template
+or a workflow, the last cycle; a problem of the Overview says for how
+long (`formatAge`). Histories (changes of state, of hardware, approvals)
+keep the date. Past a month a relative time is the date. It is reckoned
+with the browser's clock, rendered again at each poll.
+
 **Pages that follow changes.** Nothing tells a page that something
 changed: it asks again with `usePolling` (`src/lib/hooks.ts`), which waits
 for one answer before the next and asks nothing while the browser's tab is
 hidden (`visibilitychange`), and once as soon as it is shown again.
-Hosts and a host every 15 s, the Overview, System and Checks every 30 s,
+Hosts, a host and a check every 15 s (a check every 3 s while a cycle
+holds it), the Overview, System and Checks every 30 s,
 pending approvals above Runs every 5 s, always (in the Assistant, while its
 conversation has runs); Checks every 5 s while a cycle holds a check, so
 that a cycle the scheduler's tick queues (each minute) shows at most 30 s

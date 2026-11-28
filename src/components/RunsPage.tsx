@@ -29,7 +29,7 @@ import { originPath } from "../lib/sections.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import { chat } from "../lib/chat-agent.ts";
 import type { Chunk, HostStats, Overrides, Run, RunStatus } from "../lib/types.ts";
-import { AtTerminal, FormModal, ListState, PageNav, RunStatusLabel, SectionHeader, isActiveRun, message, openRun } from "./common.tsx";
+import { AtTerminal, FormModal, ListState, PageNav, RunStatusLabel, SectionHeader, isActiveRun, message, openRun, When } from "./common.tsx";
 import { runCommand } from "../lib/terminal.ts";
 import { AdhocModal } from "./AdhocModal.tsx";
 import { DecideButtons, PendingApprovals } from "./ApprovalsPage.tsx";
@@ -112,7 +112,7 @@ export function RunsPage() {
                                         </Td>
                                         <Td dataLabel={t("Type")}>{kinds[run.kind]}</Td>
                                         <Td dataLabel={t("Launched by")}>{run.created_by}</Td>
-                                        <Td dataLabel={t("Started")}>{formatTime(run.started_at ?? run.created_at, i18n.language)}</Td>
+                                        <Td dataLabel={t("Started")}><When seconds={run.started_at ?? run.created_at} /></Td>
                                         <Td dataLabel={t("Duration")}>{runDuration(run, now)}</Td>
                                     </Tr>
                                 ))}

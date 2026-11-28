@@ -149,6 +149,13 @@ modules support check mode; the playbook needs no `fleet_result`.
   flaps, and is not told about until it changes in fewer than a quarter.
 - A maintenance window (a host, or a group, up to 90 days) keeps its hosts
   from being told about; what is still a problem when it ends is told then.
+- A result is *not updated* when its check is due again for longer than its
+  interval, and at least 5 minutes: no cycle has checked that host since,
+  because the cycles are late, cannot start or fail (**System** says
+  which). It is marked so on the pages of hosts and of the check, faded in
+  the grid, and counted beside the states in **Checks**: an OK that is not
+  updated may no longer hold. Nothing is told about it; the delays of the
+  cycles themselves are, to the rules that ask for `late` or `unprepared`.
 
 ## Following the cycles
 

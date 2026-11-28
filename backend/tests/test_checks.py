@@ -322,6 +322,31 @@ class CycleTest(CheckBase):
         self.assertEqual(check["effective_thresholds"]["inodes_used_pct"],
                          {"warning": 85, "critical": 95})
 
+    def test_a_result_is_stale_once_its_check_is_late_by_more_than_its_interval(self):
+        inventory = self.inventory()
+        check = self.check(inventory, group="web", interval=600, max_attempts=1)
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": {"disk": disk(10)}, "web02": {"disk": disk(10)}})
+        due = self.states()[("web01", "disk")]["next_at"]
+        # No cycle since (the timer stopped, say): due, then late, not yet stale.
+        self.clock = due + 600
+        self.assertFalse(self.states()[("web01", "disk")]["stale"])
+        self.assertEqual(self.ok("check.list")["checks"][0]["stale"], 0)
+        self.clock = due + 601
+        self.assertTrue(self.states()[("web01", "disk")]["stale"])
+        self.assertEqual(self.ok("check.get", {"id": check["id"]})["stale"], 2)
+        # A cycle that answers makes it fresh again.
+        run_id = self.tick(self.clock)["queued"][0]
+        self.answer(run_id, {"web01": {"disk": disk(10)}, "web02": {"disk": disk(10)}})
+        self.assertFalse(self.states()[("web01", "disk")]["stale"])
+        self.assertEqual(self.ok("check.list")["checks"][0]["stale"], 0)
+
+    def test_a_short_interval_is_stale_only_after_five_minutes(self):
+        self.assertFalse(checks.is_stale(100, 1000, 60, 1000 + 300))
+        self.assertTrue(checks.is_stale(100, 1000, 60, 1000 + 301))
+        # Never checked: pending, not stale.
+        self.assertFalse(checks.is_stale(None, 1000, 60, 99999))
+
     def test_the_next_time_keeps_to_the_ticks(self):
         inventory = self.inventory()
         self.check(inventory, group="web", interval=60)

@@ -20,6 +20,7 @@ import {
     TextInput,
     ToggleGroup,
     ToggleGroupItem,
+    Tooltip,
 } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { CheckCircleIcon, ExclamationCircleIcon, ExclamationTriangleIcon, OutlinedClockIcon, QuestionCircleIcon } from "@patternfly/react-icons";
@@ -33,7 +34,7 @@ import { formatTime } from "../lib/format.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import type { CatalogEntry, CheckDef, CheckKind, Credential, CycleOutcome, FleetHost, Inventory, Maintenance, Project, StateCounts, StateName } from "../lib/types.ts";
-import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, announceRun, isActiveRun, message, openCheck, openRun } from "./common.tsx";
+import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, announceRun, isActiveRun, message, openCheck, openRun, When } from "./common.tsx";
 import { FilterChips, GroupByChoice, GroupRow, NothingMatches, useStoredView } from "./ListView.tsx";
 import { ActionsColumn, Alert, SearchInput } from "./pf.tsx";
 
@@ -69,6 +70,16 @@ export function StateCountLabels({ counts }: { counts: StateCounts }) {
                 <StateLabel key={state} state={state === "pending" ? null : state} count={counts[state]} />
             ))}
         </Flex>
+    );
+}
+
+// How many results of a check are stale: its hosts are not being checked.
+export function StaleLabel({ count }: { count: number }) {
+    const { t } = useTranslation();
+    return (
+        <Tooltip content={t("They should have been checked again by now: the check cycles are late, cannot start or fail. See System.")}>
+            <Label isCompact color="orange" tabIndex={0} style={{ marginInlineStart: "0.5rem" }}>{t("stale_count", { count })}</Label>
+        </Tooltip>
     );
 }
 
@@ -510,7 +521,7 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
     onEdit: (check: CheckDef) => void;
     onDelete: (check: CheckDef) => void;
 }) {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const kindNames = useKindNames();
     const categoryNames = useCategoryNames();
     const stateNames = useStateNames();
@@ -551,11 +562,16 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
                 <div>{check.inventory}{check.group !== "all" && <Content component="small"> / {check.group}</Content>}</div>
             </Td>
             <Td dataLabel={t("Every")}>{formatInterval(check.interval)}</Td>
-            <Td dataLabel={t("States")}><StateCountLabels counts={check.states} /></Td>
+            <Td dataLabel={t("States")}>
+                <div>
+                    <StateCountLabels counts={check.states} />
+                    {check.stale > 0 && <StaleLabel count={check.stale} />}
+                </div>
+            </Td>
             <Td dataLabel={t("Last cycle")}>
                 {check.last_cycle && (
                     <Button variant="link" isInline onClick={() => openRun(check.last_cycle!.id)}>
-                        <RunStatusLabel status={check.last_cycle.status} /> {formatTime(check.last_cycle.started_at ?? check.last_cycle.created_at, i18n.language)}
+                        <RunStatusLabel status={check.last_cycle.status} /> <When inline seconds={check.last_cycle.started_at ?? check.last_cycle.created_at} />
                     </Button>
                 )}
             </Td>
