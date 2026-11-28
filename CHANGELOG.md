@@ -147,6 +147,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Runs: the page of a run tells its outcome in a line under the title,
+  the hosts that were unreachable or failed by name, how many changed
+  something and how many went well, before the details of the launch.
 - Checks: a result whose check is due again for longer than its interval
   (5 minutes at least) is marked "Not updated", faded in the grid of
   Hosts and counted beside the states in Checks: an OK that no cycle has

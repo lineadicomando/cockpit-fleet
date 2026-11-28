@@ -149,6 +149,12 @@ long (`formatAge`). Histories (changes of state, of hardware, approvals)
 keep the date. Past a month a relative time is the date. It is reckoned
 with the browser's clock, rendered again at each poll.
 
+**A run's outcome.** Under the title of a run's page, before its details,
+a line tells the outcome from `stats` (`recapSummary` in `src/lib/runs.ts`):
+each host once, by the worst of what it did (unreachable, failed, changed,
+ok), the hosts that went wrong by name (five, then how many more); the
+table of every host's counters stays above the output.
+
 **Pages that follow changes.** Nothing tells a page that something
 changed: it asks again with `usePolling` (`src/lib/hooks.ts`), which waits
 for one answer before the next and asks nothing while the browser's tab is
