@@ -51,14 +51,14 @@ stays where it is, and a notice in a corner (`StartedRuns` in
 is said to wait, not to have started. A workflow's Launch, and a
 schedule's "Run now", always ask first, the workflow's dialog with its
 steps in sight even when there is no inventory to choose: either starts a
-chain of runs. A link to a run (`openRun`)
-or to a host (`openHost`) carries the page it was followed from in the URL
+chain of runs. A link to a run (`openRun`), to a host (`openHost`) or to
+a check (`openCheck`) carries the page it was followed from in the URL
 (`#/runs/ID?from=templates`), and the page offers "Back" to it;
 `originPath` takes only a known section, since the URL can be typed. The
-page's own list needs no such link: "All runs" or "All hosts" is there
+page's own list needs no such link: "All runs", "All hosts" or "All checks" is there
 anyway.
 
-**Ways out apart from actions.** A detail page (a run, a host, the files
+**Ways out apart from actions.** A detail page (a run, a host, a check, the files
 of a project or an inventory) has its ways out as links above the title
 (`PageNav` in `common.tsx`), the first with an arrow, and only actions in
 the header on the right, so that "Back" never sits beside "Cancel run",

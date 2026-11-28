@@ -123,7 +123,10 @@ writes beside it (`outcome.json`, read by `check.cycle`): the run wrote its
 own directory, so a file of that name there is unlinked and the new one
 created with `O_EXCL | O_NOFOLLOW`, never followed. `check.list` says
 whether a cycle holds a check (`checking`, from the states held by a run
-queued or running) and its last cycle.
+queued or running) and its last cycle; `check.get` gives one check as
+`check.list` does, with its state on each host and its last 200 changes
+of state, for the page of a check (`#/checks/ID`), whose cycles come from
+`run.list` with `check_id`.
 
 **Connections.** Within a run, SSH keeps one connection per host
 (`ControlMaster=auto`, `ControlPersist=60s`), its socket in the run's
@@ -267,7 +270,11 @@ not. It is grouped by inventory (the default), family, worst state or not
 at all, and sorted by name, interval or state; a group with a problem
 starts open, and so does every group when there is one or a filter is on,
 the others closed. Ended maintenance windows are hidden unless asked for.
-The logic is in `src/lib/checks.ts`.
+The logic is in `src/lib/checks.ts`. The name of a check opens its page
+(`CheckDetailPage.tsx`): its hosts by state, each expanding to its
+measures as on the page of a host, its recent cycles and the changes of
+state on its hosts; a check named on the page of a host, among the
+problems or in what a cycle found links to it, and the host back.
 
 Tests: `checks.sh` (four Linux containers and an address with no host:
 every kind, a playbook of the user, an unreachable host told about once, a

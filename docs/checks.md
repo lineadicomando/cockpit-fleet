@@ -157,9 +157,13 @@ with every check due on each. A cycle is a run like the others, of the type
 "Check cycle", left out of **Runs** unless the filter by type asks for it.
 
 - In **Checks**, a check shows "Checking" while a cycle holds it, and its
-  last cycle, which opens the page of that run; "Recent cycles", in its
-  menu, lists the cycles that held it. "Check now" opens a notice with the
-  cycle it queued.
+  last cycle, which opens the page of that run. "Check now" opens a notice
+  with the cycle it queued.
+- The name of a check opens its page: its state on each of its hosts, the
+  worst first (each opening the host's page, with its measures and
+  charts), its recent cycles and the changes of state on its hosts. The
+  name of a check on the page of a host, among the problems or in what a
+  cycle found opens it too.
 - The page of a cycle has, for every role, what it found on each host for
   each check (state and summary, as judged then), the worst first; its
   output, for operators and administrators, has a line for each host that
@@ -173,6 +177,7 @@ with every check due on each. A cycle is a run like the others, of the type
 ```sh
 fleet check catalog                        # the kinds, their parameters and thresholds
 fleet check list
+fleet check get ID                         # its state on each host, the changes on them
 fleet check create --kind disk --name disk --inventory-id lab --group all \
     --thresholds '{"used_pct": {"warning": 80, "critical": 90}}'
 fleet state list --problems

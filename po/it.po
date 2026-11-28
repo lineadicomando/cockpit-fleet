@@ -4373,8 +4373,8 @@ msgstr "Ciò che hai consentito sempre in questa conversazione verrà chiesto di
 msgid "Investigate the state {{state}} of the check {{check}} ({{check_id}}) on the host {{host}} ({{host_id}}), which found: {{summary}}"
 msgstr "Indaga sullo stato {{state}} del check {{check}} ({{check_id}}) sull'host {{host}} ({{host_id}}), che ha trovato: {{summary}}"
 
-msgid "Read the check and the host's state and recent changes with check_list and host_get."
-msgstr "Leggi il check, lo stato dell'host e i suoi cambiamenti recenti con check_list e host_get."
+msgid "Read the check, its state on every host and the host's recent changes with check_get and host_get."
+msgstr "Leggi il check, il suo stato su ogni host e i cambiamenti recenti dell'host con check_get e host_get."
 
 msgid "Look at the latest check cycles with run_list of kind check, and search their output for this host with run_log and match."
 msgstr "Guarda gli ultimi cicli dei check con run_list di tipo check e cerca nel loro output questo host con run_log e match."
@@ -4890,9 +4890,6 @@ msgstr "Nessuna run con questo stato e tipo"
 msgid "Recent cycles"
 msgstr "Cicli recenti"
 
-msgid "Recent cycles of {{name}}"
-msgstr "Cicli recenti di {{name}}"
-
 msgid "Summary"
 msgstr "Riepilogo"
 
@@ -5115,6 +5112,36 @@ msgstr "Gli elementi eliminati vengono rimossi dall'inventario (le cartelle con 
 
 msgid "What was written in this form is lost."
 msgstr "Quanto scritto in questo modulo va perso."
+
+msgid "A problem is confirmed"
+msgstr "Un problema è confermato"
+
+msgid "at once"
+msgstr "subito"
+
+msgid "after {{attempts}} attempts, one every {{retry}}"
+msgstr "dopo {{attempts}} tentativi, uno ogni {{retry}}"
+
+msgid "All checks"
+msgstr "Tutti i check"
+
+msgid "No host matches the filter."
+msgstr "Nessun host corrisponde al filtro."
+
+msgid "No host of its inventory is in its group yet."
+msgstr "Ancora nessun host del suo inventario è nel suo gruppo."
+
+msgid "None yet"
+msgstr "Ancora nessuno"
+
+msgid "Not enabled: no host is checked."
+msgstr "Non attivo: nessun host viene controllato."
+
+msgid "On its hosts"
+msgstr "Sui suoi host"
+
+msgid "This check is not enabled: its hosts are not checked, and their states are not shown."
+msgstr "Questo check non è attivo: i suoi host non vengono controllati e i loro stati non sono mostrati."
 
 msgid "create_inventory_hosts_count"
 msgid_plural "create_inventory_hosts_count_plural"

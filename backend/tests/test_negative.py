@@ -47,6 +47,7 @@ chat.cancel_runs operator M   chat.grant_runs operator M    chat.limit_runs oper
 chat.session viewer -         chat.consent admin M          chat.unattended operator M
 check.catalog viewer -
 check.create admin M          check.delete admin M          check.list viewer -        check.cycle viewer -
+check.get viewer -
 check.run operator M          check.update admin M          cmdb.get viewer -
 cmdb.list viewer -            cmdb.packages viewer -        config.export admin -
 config.import admin M         config.show admin -           credential.create admin M
@@ -117,7 +118,7 @@ RIGHTS = {"approval.approve": "approve", "approval.list": "approve",
 HOUSEKEEPING = {"run.reconcile", "scheduler.tick", "notification.deliver", "run.list",
                 "run.get", "run.result", "workflow.progress", "approval.list", "state.list",
                 "selfcheck", "system.health", "hostkey.scan", "module.list", "module.doc",
-                "module.help", "check.list", "host.list", "host.get", "run.log", "run.events",
+                "module.help", "check.list", "check.get", "host.list", "host.get", "run.log", "run.events",
                 "overview.get", "netscan.result", "netscan.probe"}
 
 TARBALL = base64.b64encode(b"\x1f\x8b" + bytes(30)).decode()

@@ -1,0 +1,97 @@
+import "./dom.ts";
+import { afterEach, test } from "node:test";
+import assert from "node:assert/strict";
+import React from "react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import cockpit from "cockpit";
+import { calls, setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
+import { CheckDetailPage } from "../src/components/CheckDetailPage.tsx";
+import { SessionContext } from "../src/lib/session.tsx";
+import type { CheckState, Role } from "../src/lib/types.ts";
+
+afterEach(cleanup);
+
+const last = (args: string[]) => args[args.length - 1] ?? "";
+
+const state = (host_id: string, host: string, value: CheckState["state"], summary: string) => ({
+    host_id, check_id: "c1", host, check: "disco-dati", kind: "disk", inventory_id: "i1", state: value,
+    hard_state: value ?? "ok", state_type: "hard", attempt: 0, max_attempts: 3, summary, metrics: [], details: {},
+    checked_at: 1_700_000_000, changed_at: null, next_at: null, running: false, flapping: false,
+    acknowledged: false, ack_by: "", ack_at: null, ack_comment: "", in_maintenance: false, suppressed: false,
+}) as CheckState;
+
+const CHECK = {
+    id: "c1", name: "disco-dati", kind: "disk", inventory_id: "i1", inventory: "room-1", group: "pc",
+    interval: 300, retry_interval: 60, max_attempts: 3, params: {}, thresholds: {}, effective_thresholds: {},
+    machine_credential_id: null, project_id: null, playbook: "", become: false, enabled: true,
+    states: { ok: 1, warning: 0, critical: 1, unknown: 0, pending: 0 }, checking: false,
+    last_cycle: { id: "r9", status: "successful", created_at: 1_700_000_000, started_at: 1_700_000_000, finished_at: 1_700_000_010 },
+    hosts: [state("h1", "pc01", "ok", "used 40%"), state("h2", "pc02", "critical", "used 95%")],
+    changes: [{ host_id: "h2", host: "pc02", ts: 1_700_000_000, state: "critical", state_type: "hard", summary: "used 95%" }],
+};
+
+function backend() {
+    setSpawnHandler((call: SpawnCall) => {
+        const data: Record<string, unknown> = {
+            "check.get": CHECK,
+            "run.list": { runs: [{ id: "r9", kind: "check", status: "successful", title: "room-1: 2 hosts", created_at: 1_700_000_000, started_at: 1_700_000_000, finished_at: 1_700_000_010, options: {} }] },
+            "check.run": { runs: [], cycles: ["r10"] },
+        };
+        return JSON.stringify({ ok: true, data: data[last(call.args)] ?? null });
+    });
+}
+
+const COMMANDS: Record<string, string[]> = {
+    viewer: ["check.get", "run.list"],
+    operator: ["check.get", "run.list", "check.run", "state.ack"],
+};
+
+async function page(role: Role) {
+    backend();
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role, rights: [], version: "0", commands: COMMANDS[role], chat: false }}>
+            <CheckDetailPage id="c1" />
+        </SessionContext.Provider>);
+    });
+}
+
+test("a check's page lists its hosts worst first, its cycles and the changes on them", async () => {
+    await page("viewer");
+    const hosts = within(screen.getByRole("grid", { name: "On its hosts" })).getAllByRole("row").slice(1)
+        .map(row => row.textContent ?? "").filter(text => text.includes("pc0"));
+    assert.equal(hosts.length, 2);
+    assert.equal(hosts[0].includes("pc02"), true);
+    assert.equal(within(screen.getByRole("grid", { name: "Recent cycles" })).queryByText("room-1: 2 hosts") !== null, true);
+    assert.equal(within(screen.getByRole("grid", { name: "Changes of state" })).queryByRole("button", { name: "pc02" }) !== null, true);
+    // A viewer checks nothing now, nor acknowledges.
+    assert.equal(screen.queryByRole("button", { name: "Check now" }) !== null, false);
+    assert.equal(screen.queryByRole("button", { name: "Acknowledge" }) !== null, false);
+});
+
+test("a host of the check opens the host's page, coming back to the check", async () => {
+    const went: unknown[][] = [];
+    const go = cockpit.location.go;
+    const path = cockpit.location.path;
+    cockpit.location.go = (...args: unknown[]) => { went.push(args); };
+    (cockpit.location as { path: string[] }).path = ["checks", "c1"];
+    try {
+        await page("viewer");
+        const grid = screen.getByRole("grid", { name: "On its hosts" });
+        fireEvent.click(within(grid).getByRole("button", { name: "pc02" }));
+        assert.deepEqual(went[0], [["hosts", "h2"], { from: "checks/c1" }]);
+    } finally {
+        cockpit.location.go = go;
+        (cockpit.location as { path: string[] }).path = path;
+    }
+});
+
+test("an operator checks it now, on all its hosts, or acknowledges a problem", async () => {
+    await page("operator");
+    const header = screen.getAllByRole("button", { name: "Check now" });
+    // One for the check, one for each host.
+    assert.equal(header.length, 3);
+    await act(async () => fireEvent.click(header[0]));
+    const run = calls.filter(call => last(call.args) === "check.run").pop();
+    assert.deepEqual(JSON.parse(run?.input ?? ""), { id: "c1" });
+    assert.equal(screen.getAllByRole("button", { name: "Acknowledge" }).length, 1);
+});

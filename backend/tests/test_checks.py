@@ -298,6 +298,27 @@ class CycleTest(CheckBase):
         self.assertEqual([(c["state"], c["state_type"]) for c in reversed(changes)],
                          [("critical", "soft"), ("critical", "hard"), ("ok", "hard")])
         self.assertEqual(self.ok("check.list")["checks"][0]["states"]["ok"], 2)
+        # The page of the check: its hosts and the changes on them.
+        detail = self.ok("check.get", {"id": check["id"]}, role="viewer")
+        self.assertEqual((detail["name"], detail["states"]["ok"]), (check["name"], 2))
+        self.assertEqual(sorted(item["host"] for item in detail["hosts"]), ["web01", "web02"])
+        self.assertEqual([(c["host"], c["state"], c["state_type"])
+                          for c in reversed(detail["changes"])],
+                         [("web01", "ok", "hard"), ("web02", "critical", "soft"),
+                          ("web02", "critical", "hard"), ("web02", "ok", "hard")])
+        # By time, not by row: one written later of an earlier time (a copy of
+        # past states, say) goes below.
+        import sqlite3
+        conn = sqlite3.connect(self.root / "fleet.db")
+        with conn:
+            conn.execute("INSERT INTO state_changes (host_id, check_id, ts, state, state_type,"
+                         " summary, hard_state) VALUES (?, ?, 1, 1, 'hard', 'long ago', 1)",
+                         (state["host_id"], check["id"]))
+        conn.close()
+        for answer in (self.ok("check.get", {"id": check["id"]}),
+                       self.ok("host.get", {"id": state["host_id"]})):
+            self.assertEqual(answer["changes"][-1]["summary"], "long ago")
+            self.assertEqual(answer["changes"][0]["state"], "ok")
         self.assertEqual(check["effective_thresholds"]["inodes_used_pct"],
                          {"warning": 85, "critical": 95})
 

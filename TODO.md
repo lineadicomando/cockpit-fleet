@@ -13,7 +13,7 @@ fixes, minor changes (refinements of what exists) and field use, toward
 `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (881
-backend, 266 frontend tests). Under way: the review of the interface
+backend, 269 frontend tests). Under way: the review of the interface
 (below).
 
 ## Minor changes decided
@@ -23,9 +23,10 @@ backend, 266 frontend tests). Under way: the review of the interface
   a key's trust asked first, notices and lists that tell the truth, the
   Overview's problems, a run's template and inventory, a check's details,
   the chat that stays where it is read, wording; seen in a browser on
-  `deb13`, with lists on a narrow screen fixed); unit tests, docs. Left,
-  by impact: drilling down from a check to its hosts, its cycles and its
-  changes; relative times and stale results; the recap of a run below its
+  `deb13`, with lists on a narrow screen fixed); unit tests, docs. Then
+  the page of a check (its hosts, its cycles, the changes on its hosts;
+  `check.get`), linked from wherever a check is named. Left, by impact:
+  relative times and stale results; the recap of a run below its
   output; the problems of an unreachable host folded; the approval dialog
   of the chat with names; clearing a credential's secret; the audit's
   objects and filters (backend).

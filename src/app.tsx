@@ -19,6 +19,7 @@ import { ChatPage } from "./components/ChatPage.tsx";
 import { VariablesPage } from "./components/VariablesPage.tsx";
 import { AssetsPage } from "./components/AssetsPage.tsx";
 import { ChecksPage } from "./components/ChecksPage.tsx";
+import { CheckDetailPage } from "./components/CheckDetailPage.tsx";
 import { HostDetailPage, HostsPage } from "./components/HostsPage.tsx";
 import { OverviewPage } from "./components/OverviewPage.tsx";
 import { SystemPage } from "./components/SystemPage.tsx";
@@ -128,7 +129,9 @@ export function App() {
                             ? <HostDetailPage key={location.path[1]} id={location.path[1]} />
                             : <HostsPage />)}
                         {section === "assets" && <AssetsPage />}
-                        {section === "checks" && <ChecksPage />}
+                        {section === "checks" && (location.path[1]
+                            ? <CheckDetailPage key={location.path[1]} id={location.path[1]} />
+                            : <ChecksPage />)}
                         {section === "runs" && (location.path[1]
                             ? <RunDetailPage key={location.path[1]} id={location.path[1]} />
                             : <RunsPage />)}
