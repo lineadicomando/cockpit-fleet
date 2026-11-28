@@ -47,6 +47,19 @@ MEASURED = 20
 # A check due this little after a tick goes with it: the next time is counted
 # from when its cycle was planned, on the tick, and the timer is this precise.
 SLACK = 10
+# A result is stale when the check is due again for longer than its interval,
+# and never for less than this: its cycles are late, cannot start or fail.
+STALE_AFTER = 300
+# The same in SQL, of check_states s joined with checks c, now as a parameter.
+_STALE_SQL = ("s.checked_at IS NOT NULL AND s.next_at IS NOT NULL"
+              f" AND ? - s.next_at > max(c.interval, {STALE_AFTER})")
+
+
+def is_stale(checked_at: float | None, next_at: float | None, interval: int,
+             now: float) -> bool:
+    """Whether a result is older than its check promises (see STALE_AFTER)."""
+    return (checked_at is not None and next_at is not None
+            and now - next_at > max(interval, STALE_AFTER))
 
 
 # --- the host registry ----------------------------------------------------------------
@@ -1020,6 +1033,11 @@ def _check(ctx: Context, row, cycles: tuple[dict, set] | None = None) -> dict:
                 effective_thresholds=catalog.effective_thresholds(
                     row["kind"], store.loads(row["thresholds"], {})),
                 states=state_counts(ctx, "s.check_id = ?", (row["id"],)))
+    # How many of its results are stale: its hosts are not being checked.
+    data["stale"] = ctx.conn.execute(
+        f"SELECT count(*) FROM check_states s JOIN checks c ON c.id = s.check_id"  # noqa: S608
+        f" WHERE s.check_id = ? AND c.enabled = 1 AND {_STALE_SQL}",
+        (row["id"], store.now())).fetchone()[0]
     inventory = ctx.conn.execute("SELECT name FROM inventories WHERE id = ?",
                                  (row["inventory_id"],)).fetchone()
     data["inventory"] = inventory["name"] if inventory else ""
@@ -1038,7 +1056,9 @@ def check_catalog(ctx: Context, params: Values) -> dict:
 @command("check.list", role="viewer")
 def check_list(ctx: Context, params: Values) -> dict:
     """The checks configured, with how many of their hosts are in each state,
-    whether a cycle is checking them now and their last cycle."""
+    how many results are stale (due again for longer than the interval, at
+    least 5 minutes), whether a cycle is checking them now and their last
+    cycle."""
     jobs.reconcile(ctx)
     rows = ctx.conn.execute("SELECT * FROM checks ORDER BY name COLLATE NOCASE").fetchall()
     cycles = _cycles(ctx.conn)
@@ -1247,11 +1267,13 @@ def _state(row, now: float, maintenance: bool) -> dict:
         "acknowledged": bool(row["ack_by"]), "ack_by": row["ack_by"], "ack_at": row["ack_at"],
         "ack_comment": row["ack_comment"], "in_maintenance": maintenance,
         "suppressed": row["kind"] != "reachability" and row["reachable"] == 0,
+        "stale": is_stale(row["checked_at"], row["next_at"], row["check_interval"], now),
     }
 
 
 _STATES_QUERY = (
-    "SELECT s.*, c.name AS check_name, c.kind, c.max_attempts, h.name AS host,"
+    "SELECT s.*, c.name AS check_name, c.kind, c.max_attempts, c.interval AS check_interval,"
+    " h.name AS host,"
     " h.inventory_id, h.groups, h.reachable FROM check_states s"
     " JOIN checks c ON c.id = s.check_id JOIN hosts h ON h.id = s.host_id WHERE c.enabled = 1")
 
@@ -1280,7 +1302,9 @@ def _states(ctx: Context, where: str = "", args: tuple = ()) -> list[dict]:
              "host_id": Id(required=False),
          })
 def state_list(ctx: Context, params: Values) -> dict:
-    """The state of each check on each host, with counters by state."""
+    """The state of each check on each host, with counters by state; stale
+    when it is due again for longer than its interval (at least 5 minutes):
+    its cycles are late, cannot start or fail."""
     jobs.reconcile(ctx)  # a cycle that ended has results to show
     where, args = [], []
     for column, name in (("h.inventory_id", "inventory_id"), ("s.check_id", "check_id"),

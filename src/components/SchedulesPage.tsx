@@ -30,7 +30,7 @@ import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../l
 import { allowedInventories, overrideFields, overridesOf } from "../lib/templates.ts";
 import { templateGroups } from "../lib/workflow.ts";
 import type { Inventory, Overlap, Project, Run, Schedule, SchedulePreview, Template, Workflow } from "../lib/types.ts";
-import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, message, announceRun, openRun, isActiveRun } from "./common.tsx";
+import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
 import { SurveyAnswers } from "./SurveyEditor.tsx";
@@ -455,7 +455,7 @@ export function SchedulesPage() {
                                         {schedule.timezone && <Content component="small"> {schedule.timezone}</Content>}
                                     </Td>
                                     <Td dataLabel={t("Next time")}>
-                                        {schedule.next_at ? formatTime(schedule.next_at, i18n.language) : (schedule.enabled ? t("Never") : t("Off"))}
+                                        {schedule.next_at ? <When seconds={schedule.next_at} /> : (schedule.enabled ? t("Never") : t("Off"))}
                                     </Td>
                                     <Td dataLabel={t("Last time")}><LastTime schedule={schedule} /></Td>
                                     <Td dataLabel={t("Enabled")}>

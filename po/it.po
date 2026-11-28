@@ -4153,8 +4153,8 @@ msgstr "Mostra gli host"
 msgid "Show the runs"
 msgstr "Mostra le run"
 
-msgid "since {{time}}"
-msgstr "dal {{time}}"
+msgid "for {{duration}}"
+msgstr "da {{duration}}"
 
 msgid "State of the checks"
 msgstr "Stato dei check"
@@ -5142,6 +5142,23 @@ msgstr "Sui suoi host"
 
 msgid "This check is not enabled: its hosts are not checked, and their states are not shown."
 msgstr "Questo check non è attivo: i suoi host non vengono controllati e i loro stati non sono mostrati."
+
+msgid "It should have been checked again by now: the result may no longer hold. The check cycles are late, cannot start or fail: see System."
+msgstr "Doveva già essere ricontrollato: il risultato potrebbe non valere più. I cicli dei check sono in ritardo, non partono o falliscono: vedi Sistema."
+
+msgid "Not updated"
+msgstr "Non aggiornato"
+
+msgid "Not updated: {{summary}}"
+msgstr "Non aggiornato: {{summary}}"
+
+msgid "They should have been checked again by now: the check cycles are late, cannot start or fail. See System."
+msgstr "Dovevano già essere ricontrollati: i cicli dei check sono in ritardo, non partono o falliscono. Vedi Sistema."
+
+msgid "stale_count"
+msgid_plural "stale_count_plural"
+msgstr[0] "{{count}} non aggiornato"
+msgstr[1] "{{count}} non aggiornati"
 
 msgid "create_inventory_hosts_count"
 msgid_plural "create_inventory_hosts_count_plural"

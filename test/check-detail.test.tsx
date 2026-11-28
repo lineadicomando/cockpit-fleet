@@ -13,20 +13,20 @@ afterEach(cleanup);
 
 const last = (args: string[]) => args[args.length - 1] ?? "";
 
-const state = (host_id: string, host: string, value: CheckState["state"], summary: string) => ({
+const state = (host_id: string, host: string, value: CheckState["state"], summary: string, stale = false) => ({
     host_id, check_id: "c1", host, check: "disco-dati", kind: "disk", inventory_id: "i1", state: value,
     hard_state: value ?? "ok", state_type: "hard", attempt: 0, max_attempts: 3, summary, metrics: [], details: {},
     checked_at: 1_700_000_000, changed_at: null, next_at: null, running: false, flapping: false,
-    acknowledged: false, ack_by: "", ack_at: null, ack_comment: "", in_maintenance: false, suppressed: false,
+    acknowledged: false, ack_by: "", ack_at: null, ack_comment: "", in_maintenance: false, suppressed: false, stale,
 }) as CheckState;
 
 const CHECK = {
     id: "c1", name: "disco-dati", kind: "disk", inventory_id: "i1", inventory: "aula-1", group: "pc",
     interval: 300, retry_interval: 60, max_attempts: 3, params: {}, thresholds: {}, effective_thresholds: {},
     machine_credential_id: null, project_id: null, playbook: "", become: false, enabled: true,
-    states: { ok: 1, warning: 0, critical: 1, unknown: 0, pending: 0 }, checking: false,
+    states: { ok: 1, warning: 0, critical: 1, unknown: 0, pending: 0 }, stale: 1, checking: false,
     last_cycle: { id: "r9", status: "successful", created_at: 1_700_000_000, started_at: 1_700_000_000, finished_at: 1_700_000_010 },
-    hosts: [state("h1", "pc01", "ok", "used 40%"), state("h2", "pc02", "critical", "used 95%")],
+    hosts: [state("h1", "pc01", "ok", "used 40%", true), state("h2", "pc02", "critical", "used 95%")],
     changes: [{ host_id: "h2", host: "pc02", ts: 1_700_000_000, state: "critical", state_type: "hard", summary: "used 95%" }],
 };
 
@@ -63,6 +63,10 @@ test("a check's page lists its hosts worst first, its cycles and the changes on 
     assert.equal(hosts[0].includes("pc02"), true);
     assert.equal(within(screen.getByRole("grid", { name: "Recent cycles" })).queryByText("aula-1: 2 hosts") !== null, true);
     assert.equal(within(screen.getByRole("grid", { name: "Changes of state" })).queryByRole("button", { name: "pc02" }) !== null, true);
+    // An OK that is stale says so, and the check counts it.
+    const stale = hosts.findIndex(text => text.includes("Not updated"));
+    assert.equal(stale, 1);
+    assert.equal(screen.queryByText("1 not updated") !== null, true);
     // A viewer checks nothing now, nor acknowledges.
     assert.equal(screen.queryByRole("button", { name: "Check now" }) !== null, false);
     assert.equal(screen.queryByRole("button", { name: "Acknowledge" }) !== null, false);

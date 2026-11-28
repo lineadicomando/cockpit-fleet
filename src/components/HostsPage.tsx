@@ -33,7 +33,7 @@ import { chat } from "../lib/chat-agent.ts";
 import type { CheckState, FleetHost, HostDetail, Inventory, StateCounts } from "../lib/types.ts";
 import { HostInventory } from "./AssetsPage.tsx";
 import { MaintenanceModal, StateCountLabels, StateLabel, useStateNames } from "./ChecksPage.tsx";
-import { FormModal, ListState, PageNav, SectionHeader, message, openCheck, openHost } from "./common.tsx";
+import { FormModal, ListState, PageNav, SectionHeader, message, openCheck, openHost, When } from "./common.tsx";
 import { GroupedRows, HostListToolbar, NothingMatches, useStoredView } from "./ListView.tsx";
 import { Alert, AlertActionCloseButton, ExpandCell, Spinner } from "./pf.tsx";
 
@@ -74,6 +74,11 @@ export function Flags({ state }: { state: CheckState }) {
             {state.suppressed && (
                 <Tooltip content={t("The host cannot be reached: only its reachability is told about.")}>
                     <Label isCompact color="grey">{t("Host unreachable")}</Label>
+                </Tooltip>
+            )}
+            {state.stale && (
+                <Tooltip content={t("It should have been checked again by now: the result may no longer hold. The check cycles are late, cannot start or fail: see System.")}>
+                    <Label isCompact color="orange">{t("Not updated")}</Label>
                 </Tooltip>
             )}
             {state.running && <Label isCompact color="grey">{t("Being checked")}</Label>}
@@ -151,9 +156,9 @@ export function StateActions({ state, onChanged, onError }: { state: CheckState;
     );
 }
 
+// When a check ran, is due, changed: how long ago, the date in a tooltip.
 export function Since({ seconds }: { seconds: number | null }) {
-    const { i18n } = useTranslation();
-    return <>{seconds ? formatTime(seconds, i18n.language) : ""}</>;
+    return <When seconds={seconds} />;
 }
 
 function Counters({ counts }: { counts: StateCounts }) {
@@ -216,11 +221,11 @@ function Problems({ groups, grouping, onChanged, onError }: {
                         {grouped && <Td />}
                         <Td dataLabel={t("State")}><div><StateLabel state={state.state} /><Flags state={state} /></div></Td>
                         <Td dataLabel={t("Host")}>
-                            <Button variant="link" isInline onClick={() => openHost(state.host_id)}>{state.host}</Button>
+                            <Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openHost(state.host_id)}>{state.host}</Button>
                         </Td>
-                        <Td dataLabel={t("Which check")}><Button variant="link" isInline onClick={() => openCheck(state.check_id)}>{state.check}</Button></Td>
+                        <Td dataLabel={t("Which check")}><Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openCheck(state.check_id)}>{state.check}</Button></Td>
                         <Td dataLabel={t("What it found")}>{state.summary}</Td>
-                        <Td dataLabel={t("Since")}><Since seconds={state.changed_at ?? state.checked_at} /></Td>
+                        <Td dataLabel={t("Since")} modifier="nowrap"><Since seconds={state.changed_at ?? state.checked_at} /></Td>
                         <Td isActionCell><StateActions state={state} onChanged={onChanged} onError={onError} /></Td>
                     </Tr>
                 )} />
@@ -296,8 +301,9 @@ function Grid({ groups, grouping, states }: { groups: Group<FleetHost>[]; groupi
                                 return (
                                     <Td key={id} dataLabel={name}>
                                         {state && (
-                                            <Tooltip content={state.summary || t("Not checked yet")}>
-                                                <span tabIndex={0}><StateLabel state={state.state} /></span>
+                                            <Tooltip content={state.stale ? t("Not updated: {{summary}}", { summary: state.summary }) : state.summary || t("Not checked yet")}>
+                                                {/* A stale result is faded: it may no longer hold. */}
+                                                <span tabIndex={0} style={state.stale ? { opacity: 0.5 } : undefined}><StateLabel state={state.state} /></span>
                                             </Tooltip>
                                         )}
                                     </Td>
@@ -524,7 +530,7 @@ export function HostDetailPage({ id }: { id: string }) {
                     ) : (
                         <Table variant="compact" aria-label={t("Checks")}>
                             <Thead>
-                                <Tr><Th screenReaderText={t("Details")} /><Th>{t("State")}</Th><Th>{t("Which check")}</Th><Th>{t("What it found")}</Th><Th>{t("Checked")}</Th><Th>{t("Next")}</Th><Th screenReaderText={t("Actions")} /></Tr>
+                                <Tr><Th screenReaderText={t("Details")} /><Th>{t("State")}</Th><Th>{t("Which check")}</Th><Th>{t("What it found")}</Th><Th modifier="nowrap">{t("Checked")}</Th><Th modifier="nowrap">{t("Next")}</Th><Th screenReaderText={t("Actions")} /></Tr>
                             </Thead>
                             {bySeverity(data.checks).map((state, index) => {
                                 const key = state.check_id;
@@ -534,10 +540,10 @@ export function HostDetailPage({ id }: { id: string }) {
                                         <Tr>
                                             <ExpandCell isExpanded={open} onToggle={() => toggle(key)} />
                                             <Td dataLabel={t("State")}><StateLabel state={state.state} /><Flags state={state} /></Td>
-                                            <Td dataLabel={t("Which check")}><Button variant="link" isInline onClick={() => openCheck(state.check_id)}>{state.check}</Button></Td>
+                                            <Td dataLabel={t("Which check")}><Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openCheck(state.check_id)}>{state.check}</Button></Td>
                                             <Td dataLabel={t("What it found")}>{state.summary}</Td>
-                                            <Td dataLabel={t("Checked")}><Since seconds={state.checked_at} /></Td>
-                                            <Td dataLabel={t("Next")}><Since seconds={state.next_at} /></Td>
+                                            <Td dataLabel={t("Checked")} modifier="nowrap"><Since seconds={state.checked_at} /></Td>
+                                            <Td dataLabel={t("Next")} modifier="nowrap"><Since seconds={state.next_at} /></Td>
                                             <Td isActionCell><StateActions state={state} onChanged={host.reload} onError={setError} /></Td>
                                         </Tr>
                                         <Tr isExpanded={open}>
@@ -577,7 +583,7 @@ export function HostDetailPage({ id }: { id: string }) {
                                 {data.changes.map((change, index) => (
                                     <Tr key={index}>
                                         <Td dataLabel={t("When")}>{formatTime(change.ts, i18n.language)}</Td>
-                                        <Td dataLabel={t("Which check")}><Button variant="link" isInline onClick={() => openCheck(change.check_id)}>{change.check}</Button></Td>
+                                        <Td dataLabel={t("Which check")}><Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openCheck(change.check_id)}>{change.check}</Button></Td>
                                         <Td dataLabel={t("State")}>
                                             <StateLabel state={change.state} />
                                             {change.state_type === "soft" && <Label isCompact color="grey" style={{ marginInlineStart: "0.5rem" }}>{t("Not confirmed")}</Label>}

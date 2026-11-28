@@ -18,9 +18,11 @@ import {
     ModalVariant,
     TextInput,
     Title,
+    Tooltip,
 } from "@patternfly/react-core";
 import { AngleLeftIcon, ExternalLinkAltIcon } from "@patternfly/react-icons";
 import type { Loaded } from "../lib/hooks.ts";
+import { formatRelative, formatTime } from "../lib/format.ts";
 import { detailLocation, runLocation } from "../lib/sections.ts";
 import { shellPage } from "../lib/shell.ts";
 import type { RunStatus } from "../lib/types.ts";
@@ -30,6 +32,19 @@ import { Alert, AlertActionCloseButton, Button, ClipboardCopy, Modal, Spinner } 
 
 export function message(ex: unknown): string {
     return ex instanceof Error ? ex.message : String(ex);
+}
+
+// A time as how long ago (or in how long) it is, the date in a tooltip: for
+// what is read for how fresh it is. Within a link or a button, plain text
+// (the date in its title), not a second thing to focus.
+export function When({ seconds, inline = false }: { seconds: number | null | undefined; inline?: boolean }) {
+    const { i18n } = useTranslation();
+    if (!seconds) return null;
+    const absolute = formatTime(seconds, i18n.language);
+    const relative = formatRelative(seconds, Date.now() / 1000, i18n.language);
+    if (relative === absolute) return <>{absolute}</>;
+    if (inline) return <span title={absolute}>{relative}</span>;
+    return <Tooltip content={absolute}><span tabIndex={0}>{relative}</span></Tooltip>;
 }
 
 // A run not over yet: what shows it is polled until it is.

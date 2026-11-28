@@ -37,7 +37,7 @@ import {
 } from "../lib/workflow.ts";
 import type { ApprovalMode, Inventory, Project, Run, Schedule, StepCondition, Template, Workflow, WorkflowEdge, WorkflowProgress, StepState } from "../lib/types.ts";
 import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
-import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, message, announceRun, openRun, isActiveRun } from "./common.tsx";
+import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
 import { SurveyAnswers } from "./SurveyEditor.tsx";
@@ -452,7 +452,7 @@ export function WorkflowsPage() {
 
                     const runLink = (run: { id: string; status: Run["status"]; created_at: number }) => (
                         <Button variant="link" isInline onClick={() => openRun(run.id)}>
-                            <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} /> {formatTime(run.created_at, i18n.language)}</span>
+                            <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} /> <When inline seconds={run.created_at} /></span>
                         </Button>
                     );
                     // Under an inventory, the last run there, or the last elsewhere, muted.

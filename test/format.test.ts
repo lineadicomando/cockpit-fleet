@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseAnsi } from "../src/lib/ansi.ts";
-import { formatDuration, runDuration } from "../src/lib/format.ts";
+import { formatAge, formatDuration, formatRelative, formatTime, runDuration } from "../src/lib/format.ts";
 
 test("parseAnsi splits text by colour and weight", () => {
     assert.deepEqual(parseAnsi("PLAY \x1b[0;32mok: [a]\x1b[0m done"), [
@@ -106,4 +106,24 @@ test("diffLines tells the kinds of line of a unified diff", () => {
     assert.deepEqual(diffLines(text).map(entry => entry.kind),
         ["header", "header", "hunk", "context", "removed", "added", "context"]);
     assert.equal(diffLines("-- not a header\n")[0].kind, "removed");
+});
+
+test("formatRelative says how long ago or in how long, the date past a month", () => {
+    const now = 1_700_000_000;
+    assert.equal(formatRelative(now - 10, now, "en"), "now");
+    assert.equal(formatRelative(now - 50, now, "en"), "1 min. ago");
+    assert.equal(formatRelative(now - 180, now, "en"), "3 min. ago");
+    assert.equal(formatRelative(now + 120, now, "en"), "in 2 min.");
+    assert.equal(formatRelative(now - 59 * 60, now, "en"), "59 min. ago");
+    assert.equal(formatRelative(now - 2 * 3600, now, "en"), "2 hr. ago");
+    assert.equal(formatRelative(now - 3 * 86400, now, "en"), "3 days ago");
+    assert.equal(formatRelative(now - 40 * 86400, now, "en"), formatTime(now - 40 * 86400, "en"));
+    assert.equal(formatRelative(now - 180, now, "it"), "3 min fa");
+});
+
+test("formatAge is to the minute, in days and hours past a day", () => {
+    assert.equal(formatAge(5), "1 min");
+    assert.equal(formatAge(12 * 60), "12 min");
+    assert.equal(formatAge(2 * 3600 + 5 * 60), "2 h 05 min");
+    assert.equal(formatAge(3 * 86400 + 4 * 3600 + 600), "3 d 4 h");
 });

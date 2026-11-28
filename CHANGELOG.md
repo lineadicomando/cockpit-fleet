@@ -147,6 +147,16 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Checks: a result whose check is due again for longer than its interval
+  (5 minutes at least) is marked "Not updated", faded in the grid of
+  Hosts and counted beside the states in Checks: an OK that no cycle has
+  confirmed since may no longer hold (`stale` in `state.list`,
+  `host.get`, `check.get`, a count in `check.list`).
+- Times that tell how fresh something is say how long ago or in how long
+  ("3 min ago", "in 2 hr"), the date in a tooltip: when a check ran and is
+  due, a host last seen, a run started, the next time of a schedule, the
+  last run of a template, a workflow or a check; a problem of the Overview
+  says for how long it has lasted.
 - Checks: the name of a check opens its page, with its state on each of
   its hosts (the worst first, each with its measures and a link to the
   host), its recent cycles and the changes of state on its hosts, in

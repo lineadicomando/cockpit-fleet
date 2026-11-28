@@ -713,6 +713,8 @@ export interface CheckDef {
     become: boolean;
     enabled: boolean;
     states: StateCounts;
+    // How many of its results are stale (CheckState.stale).
+    stale: number;
     // Whether a cycle holds it now, and its last cycle, queued, running or ended.
     checking: boolean;
     last_cycle: { id: string; status: RunStatus; created_at: number; started_at: number | null; finished_at: number | null } | null;
@@ -762,6 +764,9 @@ export interface CheckState {
     in_maintenance: boolean;
     // Unknown because the host could not be reached: not told about.
     suppressed: boolean;
+    // Due again for longer than its interval (at least 5 minutes): its cycles
+    // are late, cannot start or fail, and the result may no longer hold.
+    stale: boolean;
 }
 
 export interface FleetHost {

@@ -21,9 +21,9 @@ import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
 import { originPath } from "../lib/sections.ts";
 import { useCan } from "../lib/session.tsx";
 import type { CheckDetail, Run } from "../lib/types.ts";
-import { StateCountLabels, StateLabel, useKindNames, useStateNames } from "./ChecksPage.tsx";
+import { StaleLabel, StateCountLabels, StateLabel, useKindNames, useStateNames } from "./ChecksPage.tsx";
 import { Details, Flags, MetricHistory, Metrics, Since, StateActions } from "./HostsPage.tsx";
-import { ListState, PageNav, RunStatusLabel, SectionHeader, announceRun, isActiveRun, message, openHost, openRun } from "./common.tsx";
+import { ListState, PageNav, RunStatusLabel, SectionHeader, announceRun, isActiveRun, message, openHost, openRun, When } from "./common.tsx";
 import { Alert, ExpandCell, SearchInput, Spinner } from "./pf.tsx";
 
 const POLL = 15_000;
@@ -113,14 +113,17 @@ export function CheckDetailPage({ id }: { id: string }) {
                         </DescriptionListGroup>
                         <DescriptionListGroup>
                             <DescriptionListTerm>{t("States")}</DescriptionListTerm>
-                            <DescriptionListDescription><StateCountLabels counts={data.states} /></DescriptionListDescription>
+                            <DescriptionListDescription>
+                                <StateCountLabels counts={data.states} />
+                                {data.stale > 0 && <StaleLabel count={data.stale} />}
+                            </DescriptionListDescription>
                         </DescriptionListGroup>
                         <DescriptionListGroup>
                             <DescriptionListTerm>{t("Last cycle")}</DescriptionListTerm>
                             <DescriptionListDescription>
                                 {data.last_cycle ? (
                                     <Button variant="link" isInline onClick={() => openRun(data.last_cycle!.id)}>
-                                        <RunStatusLabel status={data.last_cycle.status} /> {formatTime(data.last_cycle.started_at ?? data.last_cycle.created_at, i18n.language)}
+                                        <RunStatusLabel status={data.last_cycle.status} /> <When inline seconds={data.last_cycle.started_at ?? data.last_cycle.created_at} />
                                     </Button>
                                 ) : t("None yet")}
                                 {data.checking && <Label isCompact color="blue" style={{ marginInlineStart: "0.5rem" }}>{t("Checking")}</Label>}
@@ -145,7 +148,7 @@ export function CheckDetailPage({ id }: { id: string }) {
                     ) : (
                         <Table variant="compact" aria-label={t("On its hosts")}>
                             <Thead>
-                                <Tr><Th screenReaderText={t("Details")} /><Th>{t("State")}</Th><Th>{t("Host")}</Th><Th>{t("What it found")}</Th><Th>{t("Checked")}</Th><Th>{t("Next")}</Th><Th screenReaderText={t("Actions")} /></Tr>
+                                <Tr><Th screenReaderText={t("Details")} /><Th>{t("State")}</Th><Th>{t("Host")}</Th><Th>{t("What it found")}</Th><Th modifier="nowrap">{t("Checked")}</Th><Th modifier="nowrap">{t("Next")}</Th><Th screenReaderText={t("Actions")} /></Tr>
                             </Thead>
                             {hosts.map(state => {
                                 const key = state.host_id;
@@ -155,12 +158,12 @@ export function CheckDetailPage({ id }: { id: string }) {
                                         <Tr>
                                             <ExpandCell isExpanded={open} onToggle={() => toggle(key)} />
                                             <Td dataLabel={t("State")}><div><StateLabel state={state.state} /><Flags state={state} /></div></Td>
-                                            <Td dataLabel={t("Host")}>
-                                                <Button variant="link" isInline onClick={() => openHost(state.host_id)}>{state.host}</Button>
+                                            <Td dataLabel={t("Host")} modifier="nowrap">
+                                                <Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openHost(state.host_id)}>{state.host}</Button>
                                             </Td>
                                             <Td dataLabel={t("What it found")}>{state.summary}</Td>
-                                            <Td dataLabel={t("Checked")}><Since seconds={state.checked_at} /></Td>
-                                            <Td dataLabel={t("Next")}><Since seconds={state.next_at} /></Td>
+                                            <Td dataLabel={t("Checked")} modifier="nowrap"><Since seconds={state.checked_at} /></Td>
+                                            <Td dataLabel={t("Next")} modifier="nowrap"><Since seconds={state.next_at} /></Td>
                                             <Td isActionCell><StateActions state={state} onChanged={reload} onError={setError} /></Td>
                                         </Tr>
                                         <Tr isExpanded={open}>
@@ -196,9 +199,9 @@ export function CheckDetailPage({ id }: { id: string }) {
                                 <Tbody>
                                     {list.runs.map(run => (
                                         <Tr key={run.id}>
-                                            <Td dataLabel={t("Started")}>
+                                            <Td dataLabel={t("Started")} modifier="nowrap">
                                                 <Button variant="link" isInline onClick={() => openRun(run.id)}>
-                                                    {formatTime(run.started_at ?? run.created_at, i18n.language)}
+                                                    <When inline seconds={run.started_at ?? run.created_at} />
                                                 </Button>
                                             </Td>
                                             <Td dataLabel={t("Status")}><RunStatusLabel status={run.status} /></Td>
@@ -223,7 +226,7 @@ export function CheckDetailPage({ id }: { id: string }) {
                                     <Tr key={index}>
                                         <Td dataLabel={t("When")}>{formatTime(change.ts, i18n.language)}</Td>
                                         <Td dataLabel={t("Host")}>
-                                            <Button variant="link" isInline onClick={() => openHost(change.host_id)}>{change.host}</Button>
+                                            <Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openHost(change.host_id)}>{change.host}</Button>
                                         </Td>
                                         <Td dataLabel={t("State")}>
                                             <StateLabel state={change.state} />
