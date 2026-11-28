@@ -5164,3 +5164,28 @@ msgid "create_inventory_hosts_count"
 msgid_plural "create_inventory_hosts_count_plural"
 msgstr[0] "Crea un inventario di {{count}} host"
 msgstr[1] "Crea un inventario di {{count}} host"
+
+msgid "recap_unreachable_count"
+msgid_plural "recap_unreachable_count_plural"
+msgstr[0] "{{count}} irraggiungibile"
+msgstr[1] "{{count}} irraggiungibili"
+
+msgid "recap_failed_count"
+msgid_plural "recap_failed_count_plural"
+msgstr[0] "{{count}} fallito"
+msgstr[1] "{{count}} falliti"
+
+msgid "recap_changed_count"
+msgid_plural "recap_changed_count_plural"
+msgstr[0] "{{count}} con modifiche"
+msgstr[1] "{{count}} con modifiche"
+
+msgid "recap_ok_count"
+msgid_plural "recap_ok_count_plural"
+msgstr[0] "{{count}} OK"
+msgstr[1] "{{count}} OK"
+
+msgid "more_count"
+msgid_plural "more_count_plural"
+msgstr[0] "e un altro"
+msgstr[1] "e altri {{count}}"

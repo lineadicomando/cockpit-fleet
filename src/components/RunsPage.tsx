@@ -23,6 +23,7 @@ import cockpit from "cockpit";
 import { parseAnsi } from "../lib/ansi.ts";
 import { addEvents, changesByHost, countOutcomes, diffLines, type HostChanges, type TaskView } from "../lib/events.ts";
 import { call } from "../lib/fleet.ts";
+import { recapSummary } from "../lib/runs.ts";
 import { formatTime, runDuration } from "../lib/format.ts";
 import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
 import { originPath } from "../lib/sections.ts";
@@ -244,6 +245,35 @@ function Changes({ tasks, run }: { tasks: TaskView[]; run: Run }) {
     );
 }
 
+// The outcome in a line under the title, for a run whose details are long:
+// the hosts that went wrong by name, the others counted. Recap has them all.
+const NAMED = 5;
+
+function RecapLine({ stats }: { stats: Record<string, HostStats> }) {
+    const { t } = useTranslation();
+    const summary = recapSummary(stats);
+    const named = (hosts: string[]) => hosts.length <= NAMED
+        ? hosts.join(", ")
+        : `${hosts.slice(0, NAMED).join(", ")} ${t("more_count", { count: hosts.length - NAMED })}`;
+    const parts: [string[], string, "red" | "orange" | "green", boolean][] = [
+        [summary.unreachable, t("recap_unreachable_count", { count: summary.unreachable.length }), "red", true],
+        [summary.failed, t("recap_failed_count", { count: summary.failed.length }), "red", true],
+        [summary.changed, t("recap_changed_count", { count: summary.changed.length }), "orange", false],
+        [summary.ok, t("recap_ok_count", { count: summary.ok.length }), "green", false],
+    ];
+    if (Object.keys(stats).length === 0) return null;
+    return (
+        <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }} aria-label={t("Outcome")} role="group" style={{ marginBottom: "1rem" }}>
+            {parts.filter(([hosts]) => hosts.length > 0).map(([hosts, text, color, withNames]) => (
+                <FlexItem key={text}>
+                    <Label color={color}>{text}</Label>
+                    {withNames && <span style={{ marginInlineStart: "0.5rem" }}>{named(hosts)}</span>}
+                </FlexItem>
+            ))}
+        </Flex>
+    );
+}
+
 function Recap({ stats }: { stats: Record<string, HostStats> }) {
     const { t } = useTranslation();
     const bad = (host: HostStats) => (host.failures ?? 0) + (host.unreachable ?? 0);
@@ -433,6 +463,7 @@ export function RunDetailPage({ id }: { id: string }) {
             )}
             {error && <Alert variant="danger" isInline title={error} style={{ marginBottom: "1rem" }} />}
             {data.error && <Alert variant="danger" isInline title={data.error} style={{ marginBottom: "1rem" }} />}
+            <RecapLine stats={data.stats} />
             <Flex direction={{ default: "column" }} gap={{ default: "gapLg" }}>
                 <FlexItem>
                     <AtTerminal text={runCommand(data.id, active && mayRead)} />

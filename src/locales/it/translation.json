@@ -1784,5 +1784,20 @@
   "stale_count_other": "{{count}} non aggiornati",
   "create_inventory_hosts_count_one": "Crea un inventario di {{count}} host",
   "create_inventory_hosts_count_many": "Crea un inventario di {{count}} host",
-  "create_inventory_hosts_count_other": "Crea un inventario di {{count}} host"
+  "create_inventory_hosts_count_other": "Crea un inventario di {{count}} host",
+  "recap_unreachable_count_one": "{{count}} irraggiungibile",
+  "recap_unreachable_count_many": "{{count}} irraggiungibili",
+  "recap_unreachable_count_other": "{{count}} irraggiungibili",
+  "recap_failed_count_one": "{{count}} fallito",
+  "recap_failed_count_many": "{{count}} falliti",
+  "recap_failed_count_other": "{{count}} falliti",
+  "recap_changed_count_one": "{{count}} con modifiche",
+  "recap_changed_count_many": "{{count}} con modifiche",
+  "recap_changed_count_other": "{{count}} con modifiche",
+  "recap_ok_count_one": "{{count}} OK",
+  "recap_ok_count_many": "{{count}} OK",
+  "recap_ok_count_other": "{{count}} OK",
+  "more_count_one": "e un altro",
+  "more_count_many": "e altri {{count}}",
+  "more_count_other": "e altri {{count}}"
 }
