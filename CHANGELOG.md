@@ -361,6 +361,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
   being stopped. A run waits for a busy store 30 seconds, then starts
   without it and says so in its output.
 - `fleet launch --inventory` is in the manual page and in completion.
+- Runs: what fails after a run is recorded no longer turns it into an
+  error, nor sends a second notification, and what the run needed (the
+  ciphertext of its secrets above all) is removed all the same; a
+  directory a playbook made in place of a file the backend removes no
+  longer fails its collection.
 
 ### Security
 

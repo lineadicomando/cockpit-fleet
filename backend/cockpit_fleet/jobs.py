@@ -670,11 +670,14 @@ def _tidy(directory: Path, kind: str, status: str) -> None:
         if leftover == "download" and kind == "download" and status != "successful":
             continue
         shutil.rmtree(directory / leftover, ignore_errors=True)
-    (directory / "archive").unlink(missing_ok=True)
-    # Taken by _store_inventory already: only hosts and groups, but no use kept.
-    (directory / "inventory.json").unlink(missing_ok=True)
-    # Taken by netscan.ingest.
-    (directory / "netscan.json").unlink(missing_ok=True)
+    # The archive unpacked; the hosts and groups _store_inventory took; what
+    # netscan.ingest took. Files, unless the job made something else of them.
+    for name in ("archive", "inventory.json", "netscan.json"):
+        path = directory / name
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            path.unlink(missing_ok=True)
 
 
 def _finish(ctx, run_id: str, status: str, rc: int | None, error: str = "",
@@ -945,9 +948,21 @@ def _lost(ctx, run_id: str) -> None:
     if ctx.conn.in_transaction:
         ctx.conn.execute("ROLLBACK")
     try:
-        _finish(ctx, run_id, "error", None, "what the run left could not be collected")
+        # Recorded already when what failed came after (a check's cycle, say):
+        # its outcome and its notification stand.
+        row = ctx.conn.execute("SELECT kind, status FROM runs WHERE id = ?",
+                               (run_id,)).fetchone()
+        if row is not None and row["status"] == "running":
+            _finish(ctx, run_id, "error", None, "what the run left could not be collected")
     except Exception:  # noqa: BLE001
         journal.send(f"run {run_id}: cannot record its end", 3, FLEET_RUN=run_id,
+                     FLEET_TRACEBACK=traceback.format_exc())
+        row = None
+    try:
+        # The ciphertext of its secrets above all must not stay.
+        _tidy(run_dir(run_id), row["kind"] if row is not None else "", "error")
+    except Exception:  # noqa: BLE001
+        journal.send(f"run {run_id}: cannot remove what it needed", 3, FLEET_RUN=run_id,
                      FLEET_TRACEBACK=traceback.format_exc())
 
 
