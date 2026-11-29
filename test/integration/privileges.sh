@@ -30,6 +30,17 @@ expect_ok     "run unit is active"                 systemctl is-active "$UNIT"
 expect_ok     "stop a run through fleet-unit"      as_fleet sudo -n "$FLEET_UNIT" stop "$ID"
 expect_denied "and its ciphertext is not left in /run" test -e "/run/cockpit-fleet/creds/$ID"
 
+# The scheduler calls fleet-unit from outside any login session: where sudo's
+# PAM stack has pam_systemd (Fedora, AlmaLinux), each call would open a
+# session of root, with /run/user/0 mounted and unmounted around it, unless
+# the rule of sudo leaves the session out (!pam_session).
+since=$(date '+%Y-%m-%d %H:%M:%S')
+sleep 1
+expect_ok     "fleet-unit from outside a session"  systemd-run --quiet --wait --pipe -p User=cockpit-fleet \
+    /usr/bin/sudo -n "$FLEET_UNIT" stop "$ID"
+expect_eq     "opens no session of root" \
+    "$(journalctl --no-pager -q -o cat --since "$since" -u systemd-logind.service | grep -c "of user '\{0,1\}root")" 0
+
 # PID 1 reads credentials as root and follows links: fleet-unit takes only
 # files of the account, reached with no link on the way.
 systemctl reset-failed "$UNIT" 2>/dev/null
