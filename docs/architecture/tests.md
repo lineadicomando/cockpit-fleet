@@ -126,13 +126,14 @@ Europe/Rome so that containers (UTC) and machines cover both cases, and a
 Windows 11 node. A test starts from their snapshot `baseline`, without the
 package, and installs that of the commit under test (`lab.sh deploy`).
 
-Known failures (27 November; both pass on machines and on the other
-distributions): `cmdb.sh` on Fedora in a container (netavark: "invalid
-namespace path"); on AlmaLinux in a container on a Fedora 44 host, podman
-often cannot build the image of the nodes ("mounting an overlay over build
-context directory ... invalid argument"), and every script with nodes
-fails (`cmdb`, `multihost`, `checks`, `store`): show those on the VM
-`alma10`.
+Known failures: under the load of another script (`CT_JOBS` 2), `checks.sh`
+may miss a timing of its own (seen on Fedora, 29 November; it passes alone).
+On AlmaLinux in a container on a Fedora 44 host, podman has at times failed
+to build the image of the nodes ("mounting an overlay over build context
+directory ... invalid argument"), failing every script with nodes: show
+those on the VM `alma10` then. The Fedora image keeps root's linger, so
+that `/run/user/0` stays mounted for the nodes' podman (without it,
+netavark's "invalid namespace path" in `cmdb.sh`).
 
 ## Negative tests
 

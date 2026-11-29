@@ -19,14 +19,16 @@ read fails the job, instead of a playbook going on with no host and ending
 as a successful run of nothing.
 
 The reading is `ansible-inventory --list --export`, whose listing holds
-every variable of the inventory, and those of a file encrypted with
-Ansible Vault in clear (inline `!vault` values stay encrypted). So it is written in the run's runtime directory,
-gone with the unit, and `fleet-run` writes to the run's directory only
-the hosts, the groups and the three variables that say how a host is
-reached (`runner.listing_hosts`), which fleetctl deletes once it has taken
-them. The whole listings that versions before 0.3.0 kept are removed by
-the packages on such an upgrade (`debian/cockpit-fleet.postinst`, `%pre` of the spec),
-not those of later versions, which a run not yet collected needs.
+every variable of the inventory, those of a file encrypted with Ansible
+Vault in clear (inline `!vault` values stay encrypted). So it is written
+in the run's runtime directory, gone with the unit, and `fleet-run` writes
+to the run's directory only the hosts, the groups and the three variables
+that say how a host is reached (`ansible_host`, `ansible_port`,
+`ansible_connection`: `runner.listing_hosts`), which fleetctl deletes once
+it has taken them. The whole listings that versions before 0.3.0 kept are
+removed by the packages on such an upgrade (`debian/cockpit-fleet.postinst`,
+`%pre` of the spec), not those of later versions, which a run not yet
+collected needs.
 
 A file inventory serves templates, ad-hoc commands and checks of any
 project, not only its own: playbooks from a public git repository, say,
@@ -62,8 +64,8 @@ order by last run and the filter by outcome; grouped otherwise, the last
 on any inventory, with that inventory's name when it is not the one of
 the column. `template.list` gives `last_runs`, the last run on each
 inventory by id, beside `last_run`, which carries its `inventory_id` (the
-one chosen at launch: `runs.inventory_id`). The launch form offers the choice when
-there is one, and `fleet launch --inventory` takes a name. A schedule
+one chosen at launch: `runs.inventory_id`). The launch form offers the
+choice when there is one, and `fleet launch --inventory` takes a name. A schedule
 keeps the inventory it launches on (null: the default), and an agent's
 tool of the template takes `inventory_id`, an enum of the inventories
 allowed (every one not kept as a starter, for "any").

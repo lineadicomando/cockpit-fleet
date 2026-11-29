@@ -52,10 +52,9 @@ that would take a third entry point as root. For a named agent under
 installing command (`setup`). Beside each command, a button opens
 Cockpit's terminal (`cockpit-system`, as the user of the page) in the same
 tab (`cockpit.jump`): an agent not installed or not logged in loses
-nothing when the page is left. Elsewhere (`AtTerminal`: the `fleet`
-command of what a page does) the button opens a new tab, at an address
-built from the shell's own (`src/lib/shell.ts`), so that leaving does not
-end a conversation; outside the shell, `cockpit.jump`.
+nothing when the page is left. Elsewhere (`AtTerminal`, [The
+terminal](terminal.md)) it opens a new tab, so that leaving does not end
+a conversation.
 
 **The page names the agent, it does not start it.** It spawns `fleet-chat
 NAME` (`chat_agent.py`), which runs as the user, asks `chat.start` for the
@@ -182,12 +181,12 @@ person to report an end.
 in `mcp.tools` says ([Agents](agents.md), "Questions by profile"): alone
 for `none`; for `ask` and `every` it shows the tool's description, its
 arguments, the profile and the class, and waits. An identifier in an
-argument (`id`, `..._id`, `..._ids`) is shown with the kind and name of
-what it names (`object.names`, `objects.py`: the letter of an identifier
-says its table), or said to name nothing, an agent's slip to read before
-allowing. Then: once, always in this
-conversation (`ask` only, for the whole class: "always" on a launch
-trusts the other launches and cancels), refuse. "Once" on `run_adhoc` is
+argument (`id`, `ids`, `..._id`, `..._ids`) is shown with the kind and
+name of what it names (`object.names`, `objects.py`: the letter of an
+identifier says its table), or said to name nothing, an agent's slip to
+read before allowing. Then: once, always in this conversation (`ask`
+only, for the whole class: "always" on a launch trusts the other launches
+and cancels), refuse. "Once" on `run_adhoc` is
 first recorded in the backend (`chat.consent`), so the command does not
 wait to be confirmed again ([Approvals](approvals.md)). "Always" is kept by
 the page and answered as "once": the agent's own option writes a rule in
@@ -203,21 +202,19 @@ acceptance (`chat.accept` with `autonomous` or `unattended`); then
 `Chat.unattend` calls `chat.unattended` with the profile, for the
 conversation's session of `fleet-mcp` (or, before the first message, when
 the session is drawn: `limit()`), and asks `mcp.tools` again with
-`session`, which gives the questions of the mode ([Agents](agents.md),
-"Modes without questions"). In `unattended` the page then answers alone
-but for deletes, which stay `every`; an agent's `run.adhoc` there starts
-at once, `"unattended": true` in its options and no row of approval. The
-agent is not started again: its instructions in `assisted` already tell
-it what holds it while the questions are off. While on, the message box
-says so (`fleet-chat-unattended`, a note under it), and `chat.session`
-gives `unattended`. It holds for every conversation of the chat session
-(each draws its session and sets it) until switched off (the page asks
-again at once, then tells the backend), the profile changes (the page
-drops it; the backend holds it only in the profile it was turned on in)
-or the page is reloaded; `config.toml` takes it back at the next call.
-Not at a terminal. What stays: role, ceiling and profile in `_through`,
-drafts, approvals of templates, "Stop everything"; stopping an answer
-cancels what was waiting. Why no profile of its own and no cap:
+`session`, which gives the questions of the mode: what each lets through,
+[Agents](agents.md), "Modes without questions". The agent is not started
+again: its instructions in `assisted` already tell it what holds it while
+the questions are off. While on, the message box says so
+(`fleet-chat-unattended`, a note under it), and `chat.session` gives
+`unattended`. It holds for every conversation of the chat session (each
+draws its session and sets it) until switched off (the page asks again at
+once, then tells the backend), the profile changes (the page drops it;
+the backend holds it only in the profile it was turned on in) or the page
+is reloaded; `config.toml` takes it back at the next call. Not at a
+terminal. What stays: role, ceiling and profile in `_through`, drafts,
+approvals of templates, "Stop everything"; stopping an answer cancels what
+was waiting. Why no profile of its own and no cap:
 [decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md), "Assistant without questions".
 
 **Conversations** are the agent's: the page lists them (`session/list`)

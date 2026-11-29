@@ -57,3 +57,7 @@ needed to work on it.
   Linux giving `dragover` and `drop` no modifier (`ctrlKey` false,
   `dropEffect` move) was seen on 14 November. Copies at once up to 1 GiB:
   decided on 11 November.
+- **Sources.** Schema 27, which made `store_sources`, gave a source to the
+  files downloaded before it.
+- **Archives.** Keeping every file of a `store.archive` open at once ran
+  out of descriptors past about a thousand; hence one open at a time.

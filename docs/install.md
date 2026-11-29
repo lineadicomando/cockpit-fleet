@@ -71,7 +71,7 @@ domain), and what they may do in Fleet comes from the group of that account:
 | Group | May |
 |---|---|
 | `cockpit-fleet-viewer` | see projects, inventories, templates, schedules, the outcome of runs, hosts and the states of their checks, the documents; not the output of runs |
-| `cockpit-fleet-operator` | also launch templates (narrowing the hosts, a dry run, answering the survey, other tags, forks or output detail for that run), read the output of runs, cancel them, acknowledge problems, open maintenance windows, run a check or a schedule now, switch schedules on and off, put files in the store, write and arrange the documents |
+| `cockpit-fleet-operator` | also launch templates (narrowing the hosts, a dry run, answering the survey, other tags, forks or output detail for that run) and workflows, read the output of runs, cancel them, acknowledge problems, open maintenance windows, run a check or a schedule now, switch schedules on and off, probe the hosts of an inventory, put files in the store, write and arrange the documents, approve the skills the assistant wrote |
 | `cockpit-fleet-admin` | everything: projects, inventories, credentials and their secrets, sets of variables and their secret variables, host keys, templates, schedules, checks, notifications, ad-hoc commands, scans of the network, the assistant's drafts, the audit log, export and import |
 | `cockpit-fleet-approver` | approve or reject the runs of templates that ask for it, whatever their role, or alone |
 

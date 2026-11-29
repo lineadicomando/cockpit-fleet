@@ -80,8 +80,8 @@ What is protected and what is not, for an administrator, is in
   the page or `fleet` stays in `/etc/cockpit-fleet/secrets` (`fleet-secret
   delete` removes it).
 - Agents: `tools/list` while disabled audits a denial; `run.result` holds a
-  process up to 50 s; 220 of 502 parameters have no description (206 of 420
-  of the tools; 27 November); in the profile diagnostic, `setup` with
+  process up to 50 s; 219 of 510 parameters have no description (205 of 426
+  of the tools); in the profile diagnostic, `setup` with
   `fact_path` runs the `*.fact` programs of that directory on the node; a
   draft is taken file by file (a file changed in main too is a conflict,
   settled by hand) and is not brought up to date with main, nor exported;

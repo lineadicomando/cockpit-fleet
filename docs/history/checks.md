@@ -15,6 +15,12 @@ arrived rather than from when the cycle was planned, the next time slipped
 to the following tick every time: 177 s instead of two intervals of 60.
 Hence the count from the tick, with 10 s of slack.
 
+**Two modules, one action.** With the catalog as `checks.py` and
+`win_checks.ps1` under one name, ansible-core 2.20 looked a module up with
+no suffix for a host without a PowerShell shell and took the `.ps1`:
+hence the action `lineadicomando.fleet.checks`, which picks the module by
+the shell plugin of the connection.
+
 **One task per host on Windows.** A task costs 4 to 5 s there
 ([Windows nodes](../architecture/windows.md)); the eight checks of the
 catalog in one task took 5.4 s (`windows.sh`).

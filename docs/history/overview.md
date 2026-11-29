@@ -24,3 +24,7 @@ model; not needed to work on it.
 - **`SystemCallErrorNumber=EPERM`.** A seccomp kill made `copy` fail with
   "Bad system call": modules on the controller call `chown()` even when
   nothing changes.
+- **`!pam_session` for `fleet-unit`.** Measured on the lab's VMs on 29
+  November: each run the scheduler started opened a logind session of root,
+  about 17 lines of journal per run, 15–22% of the journal with checks
+  every minute.

@@ -46,8 +46,8 @@ lines of its docstring as description, its declared parameters as
 (`project.upload`, `file.bundle`/`import`/`push`/`download`, `store.*` but
 listing, `doc.put`/`get`), what is too large (`module.list`,
 `run.events`), what only the backend or the page calls (`mcp.tools`,
-`chat.*`, `run.reconcile`, `scheduler.tick`, `notification.deliver`,
-`doc.render`), and a person's decisions (`approval.approve`/`reject`,
+`chat.*`, `object.names`, `run.reconcile`, `scheduler.tick`,
+`notification.deliver`, `doc.render`), and a person's decisions (`approval.approve`/`reject`,
 `draft.merge`/`discard`, `skill.approve`). `_through` refuses a call of
 any of them from an agent. No tool for secrets: `fleet-secret` is not a
 command of `fleetctl`; an agent may create a credential, a person enters
@@ -98,13 +98,12 @@ ad-hoc command and scans nothing. Below that role a profile is refused
 there, left out of `chat.agents` (and of its risks to accept), refused by
 `chat.accept` and `chat.start`, and the default falls to `assisted` (or
 the first profile the role may have). So a profile, like `via`, only
-restricts. `mcp.tools` lists the tools of the
-profile only, `run_adhoc` in `diagnostic` with an enum of its modules and
+restricts. `mcp.tools` lists the tools of the profile only, `run_adhoc` in `diagnostic` with an enum of its modules and
 no `become`. Audit column `profile` (schema 22), journal `FLEET_PROFILE`.
-`autonomous`, a profile until 0.5, is an alias (`profiles.ALIASES`) that
+`autonomous`, once a profile, is an alias (`profiles.ALIASES`) that a
 `fleet-mcp` started by hand may still name: `_through` makes it `assisted`
 in the mode `autonomous` for every call, where `[chat] autonomous` allows
-it; `chat.start` refuses it, so page and terminal never start one.
+it; `chat.start` refuses it.
 
 **Questions by profile.** `profiles.question` gives, for a profile, a
 class and the mode of the session, how a person is asked: `none`
@@ -135,9 +134,8 @@ documents are asked about no more, held by autonomy (below); in
 verbs `delete` and `remove`), every time, since nothing puts back what is
 gone, and an agent's ad-hoc command does not wait for its person
 (`consent.py`). The audit records the mode beside the profile (column
-`mode`, schema 42; journal `FLEET_MODE`). Turning it on or off needs no
-new agent: the page asks `mcp.tools` again ("Without questions",
-[The chat](chat.md)).
+`mode`, schema 42; journal `FLEET_MODE`). The page's side: [The
+chat](chat.md), "Without questions".
 
 **Autonomy.** In the mode `autonomous` (`profiles.AUTONOMOUS`),
 `dispatch` hands the call, once the role allows it, to `autonomy.hold`:
@@ -147,8 +145,8 @@ session and its count; launches (`autonomy.LAUNCHES`: templates, ad-hoc,
 workflows and their resume, schedules, checks) only with a session, at
 most `[chat] autonomous_runs`, none on an inventory with a maintenance
 window open, and with `autonomous_dry_run` templates in check mode and no
-ad-hoc command, workflow or schedule (they have no dry run); changes to the documents
-(`autonomy.DOCUMENT_CHANGES`) only with a session, at most `[chat]
+ad-hoc command, workflow or schedule (they have no dry run); changes to
+the documents (`autonomy.DOCUMENT_CHANGES`) only with a session, at most `[chat]
 autonomous_writes`, with no grant (a person writes beside the agent
 instead). The session (16 hex digits) is drawn by `fleet-mcp` and added to
 every call; the audit records it (column `session`, schema 23) and both
@@ -157,7 +155,8 @@ reset. Another `fleet-mcp` is another session, which whoever can start one
 could do by hand anyway. A run that needs approval still waits for a
 person: an agent has no rights.
 
-**The person beside an agent acting without asking** (schema 35). The chat page draws
+**The person beside an agent acting without asking** (schema 35). The
+chat page draws
 the session for each conversation and gives it to `fleet-mcp`
 (`--session`), to follow what the agent launched. Naming a session gains
 nothing: `fleetctl` takes any session an agent's call names, and counts
@@ -268,10 +267,8 @@ from the events, not the output. The output is `run_log`, whose
 description says to read `run_result` first, then search, and read it all
 only when asked. For an agent it answers 16 KiB at a time, cut at a line,
 without colour codes, with `size`: the page's 256 KiB chunk overflows what
-Claude Code takes from a tool (giving the agent `Read` for the file it
-then writes is ruled out: it reads any file of the user's). With `match`
-(any caller): the lines that hold a text, any
-case, from `offset`, `context` lines around each (2, at most 10), groups
+Claude Code takes from a tool. With `match` (any caller): the lines that
+hold a text, any case, from `offset`, `context` lines around each (2, at most 10), groups
 split by `--`, at most 100 matches of 500 characters; `more` and `offset`
 say where to go on.
 

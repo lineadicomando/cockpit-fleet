@@ -9,12 +9,12 @@ a play at its top level) queues a `syntax` job on a copy of the project:
 `ansible-playbook --syntax-check`, then `ansible-lint --offline` on the same
 file when `/usr/bin/ansible-lint` exists. The job's status is the syntax
 check's; what ansible-lint found is in the output and marked on the run
-(`options.lint`), and does not fail it. The same check can be asked for any
-playbook of any project. It is a job and not a call because it reads a project:
-ansible-lint loads the rules a project's `.ansible-lint` points to, which is
-Python of the project (`files.sh` ships one and checks where it could write).
-No vault password is given to a check of a playbook. ansible-lint works
-inside the unit as it is.
+(`options.lint`), and does not fail it. The same check can be asked for
+any playbook of any project. It is a job and not a call because
+ansible-lint loads the rules a project's `.ansible-lint` points to, which
+is Python of the project (`files.sh` ships one and checks where it could
+write); ansible-lint needs nothing more in the unit. No vault password is
+given to a check of a playbook.
 
 A change to an inventory written in the interface (saved, imported,
 pushed) queues a `syntax` job too, beside the reading that lists its hosts,
@@ -58,17 +58,17 @@ replace those of the same path; nothing else of the tree goes. What a
 write does follows: syntax checks, collections, inventories read again.
 All of these are for administrators.
 
-**The page of the files** (`FilesPage.tsx`, `#/projects/ID` or `#/inventories/ID`) shows
-a tree, a project's or an inventory's, and the files open in tabs beside
-it. The tree is not PatternFly's `TreeView`,
+**The page of the files** (`FilesPage.tsx`, `#/projects/ID` or
+`#/inventories/ID`) shows a tree, a project's or an inventory's, and the
+files open in tabs beside it. The tree is not PatternFly's `TreeView`,
 which draws every node as a button: Firefox starts no drag from inside a
 button, and dragging is how files are moved. `FileTree.tsx` follows the
 tree pattern of WAI-ARIA instead (one node in the tab order, arrows to
 move, Enter to open, Space to select, F2 to rename, Delete), with a menu on
 each node and checkboxes for a selection of several. A node dropped on a
 folder, or on a file of it, is moved into that folder, files dropped from
-the desktop are uploaded there; the same is offered without a mouse by "Move to…" and "Upload files". Every
-change the page makes is one `file.change` quoting the revision the tree
+the desktop are uploaded there; the same is offered without a mouse by
+"Move to…" and "Upload files". Every change the page makes is one `file.change` quoting the revision the tree
 was listed at, so a tree changed meanwhile is refused, not overwritten.
 Open files and what was typed in them stay, in memory, while another tab
 of Fleet is shown; closing a tab with changes, leaving by the links above
@@ -78,10 +78,11 @@ in the page holds nothing in git until a file is put in it.
 
 **The editor.** Files, the text of an inventory and a template's variables
 are edited with CodeMirror 6: highlighting (YAML with Jinja in it, INI, JSON,
-Python), indentation, search (`CodeEditor.tsx`). CodeMirror writes its styles into the page as a `<style>`
-element, which Cockpit's content security policy refuses; the editor is
-therefore mounted in a shadow root, where it uses constructed style sheets,
-which the policy allows. The policy is not relaxed.
+Python), indentation, search (`CodeEditor.tsx`). CodeMirror writes its
+styles as a `<style>` element, which Cockpit's content security policy
+refuses, so the editor is mounted in a shadow root, where it uses
+constructed style sheets, which the policy allows; the policy is not
+relaxed.
 
 Completion for Ansible files has three sources. Keywords of plays, tasks and
 roles are a list in the frontend, and where the cursor is (a play, a task, the
@@ -99,7 +100,6 @@ collection changes; the documentation of one module is not kept.
 **Help on modules.** `module.help` returns the whole of what `ansible-doc`
 knows about one module: description, requirements, parameters with their
 suboptions, notes, examples and return values. It runs like `module.doc`,
-outside the sandbox on what root installed, so it has the same limit: no
-module of a project's own collections. The interface shows it in a dialog
+with the same limit: no module of a project's own collections. The interface shows it in a dialog
 (`ModuleHelp.tsx`), opened from the page of the files and from the ad-hoc
 command. The `module.*` commands are for administrators.

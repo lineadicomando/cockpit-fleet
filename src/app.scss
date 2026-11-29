@@ -197,8 +197,8 @@
 // actions at the end of a wide row stay tied to its name. Not the rows of tables
 // of details (no borders), the selected or clickable rows (styled by
 // PatternFly), the head of a group of rows nor the row that holds the details
-// of the row above it: the rows of a group are expandable rows too, so that a
-// closed group hides them, and are highlighted.
+// of the row above it: the rows of a group are hidden rows, so that a closed
+// group hides them, and are highlighted.
 .pf-v6-c-table:not(.pf-m-no-border-rows) > tbody > tr:where(.pf-v6-c-table__tr):not(.pf-m-selected, .pf-m-clickable, .fleet-group-row, :has(> td > .pf-v6-c-table__expandable-row-content)):is(:hover, :focus-within) {
     background-color: var(--pf-t--global--background--color--primary--hover);
 }
