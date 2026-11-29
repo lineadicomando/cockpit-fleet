@@ -83,7 +83,10 @@ table, so moving a command is a decision.
 `adhoc-diagnostic` is the class of a call, not of a command: `run.adhoc`
 with a module of `[mcp] adhoc_modules`, without become, and no `{{`, `{%`
 or `{#` in its arguments (Ansible would read them as templates, and a
-lookup runs a command on the controller, in the run). `fleet-chat
+lookup runs a command on the controller, in the run). Without become
+whatever else says otherwise: such a run's spec has `no_become`, which
+`fleet-run` turns into a last `--extra-vars` of `ansible_become: false`,
+over a project's `ansible.cfg` and an inventory's `ansible_become`. `fleet-chat
 --profile` asks `chat.start` whether the profile is enabled (`[chat]
 profiles`) and starts `fleet-mcp --profile`, which adds it to every call
 beside `via`. In `_through`, after the ceiling, a call outside the

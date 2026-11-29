@@ -6,11 +6,12 @@ import json
 import time
 import unittest
 from dataclasses import replace
+from pathlib import Path
 from unittest import mock
 
 from test_phase2 import Base
 
-from cockpit_fleet import agents, autonomy, cli, consent, mcp, paths, profiles, schedules
+from cockpit_fleet import agents, autonomy, cli, consent, mcp, paths, profiles, runner, schedules
 
 # What each tool lets an agent do, beyond reading. A new tool, or one moved to
 # another class, fails here until this table says so: the profiles of the
@@ -267,6 +268,30 @@ class ProfileTest(Base):
         self.assertTrue(self.via("run.adhoc", self.adhoc("ansible.builtin.shell",
                                                          free_form="uptime"),
                                  "administrator")["ok"])
+
+    def test_a_diagnostic_command_runs_without_become_whatever_the_project_says(self):
+        # A project's ansible.cfg may set become = True, an inventory
+        # ansible_become: it unasked must not run as root on the node.
+        def spec(answer):
+            self.assertTrue(answer["ok"], answer)
+            return json.loads((paths.RUNS_DIR / answer["data"]["id"] / "spec.json").read_text())
+
+        answer = self.via("run.adhoc", self.adhoc(), "diagnostic")
+        diagnostic = spec(answer)
+        directory = paths.RUNS_DIR / answer["data"]["id"]
+        self.assertIs(diagnostic["no_become"], True)
+        self.assertNotIn("no_become", spec(self.call("run.adhoc", self.adhoc())))
+        self.assertNotIn("no_become", spec(self.via("run.adhoc", self.adhoc(
+            "ansible.builtin.shell", free_form="uptime"), "administrator")))
+
+        runtime = self.root / "runtime"
+        runtime.mkdir()
+        argv = runner.build_adhoc_argv(diagnostic, directory, runtime, None)
+        # The last of the extra variables: it wins over every other.
+        files = [argv[index + 1] for index, arg in enumerate(argv) if arg == "--extra-vars"]
+        self.assertEqual(json.loads(Path(files[-1][1:]).read_text()), {"ansible_become": False})
+        self.assertNotIn("no_become.json", " ".join(runner.build_adhoc_argv(
+            {**diagnostic, "no_become": False}, directory, runtime, None)))
 
     def test_an_agent_s_ad_hoc_command_waits_for_its_person_to_confirm_it(self):
         # A template in the arguments of a module that changes nothing runs on

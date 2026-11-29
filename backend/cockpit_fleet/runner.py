@@ -453,6 +453,12 @@ def _playbook_argv(spec: dict, run_dir: Path, runtime_dir: Path,
         passed_file.touch(mode=0o600)
         passed_file.write_text(workflow_vars_file(passed))
         argv += ["--extra-vars", f"@{passed_file}"]
+    if spec.get("no_become") is True:
+        # Last and an extra variable: neither the project's ansible.cfg nor an
+        # ansible_become of the inventory or of a variable set brings it back.
+        no_become = runtime_dir / "no_become.json"
+        no_become.write_text(json.dumps({"ansible_become": False}))
+        argv += ["--extra-vars", f"@{no_become}"]
 
     argv += _credential_args(
         credentials_dir, ("private_key", "connection_password", "become_password"))
