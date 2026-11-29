@@ -538,6 +538,7 @@ def load_commands() -> dict[str, Command]:
         moduledocs,
         netscan,
         notify,
+        objects,
         overview,
         resources,
         runs,
