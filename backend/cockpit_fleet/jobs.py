@@ -26,8 +26,10 @@ from .validators import check_key_type, check_known_host
 
 MAX_PROJECT_FILES = 20_000
 MAX_PROJECT_BYTES = 500 * 1024 * 1024
-# A unit that is neither active nor finished this long after its start is lost.
-_START_GRACE = 20
+# A unit that is neither active nor finished this long after its start is
+# lost. Longer than giving it the store (storage.FARM_LOCK_WAIT) and starting
+# its unit (_UNIT_TIMEOUT) take at most: started_at is set before both.
+_START_GRACE = 90
 
 ACTIVE = ("queued", "running")
 # Prepared, and held until someone approves it (see approvals.py).
@@ -557,6 +559,8 @@ def dispatch(ctx) -> None:
         raise
     from . import storage  # it builds on this module
     for run_id, kind in chosen:
+        # Its own clock: those before it in this pass took their time to start.
+        _mark_started(conn, run_id)
         if kind in storage.FARM_KINDS:
             try:
                 storage.make_farm(run_dir(run_id), run_id)
@@ -567,17 +571,31 @@ def dispatch(ctx) -> None:
             _fleet_unit("start", run_id)
         except FleetError as error:
             end_unstarted(ctx, run_id, "error", str(error))
+        else:
+            _mark_started(conn, run_id)
+
+
+def _mark_started(conn, run_id: str) -> None:
+    """Start the clock of a run still running: the grace of a run that has
+    not started yet counts from here, its duration too."""
+    conn.execute("UPDATE runs SET started_at = ? WHERE id = ? AND status = 'running'",
+                 (store.now(), run_id))
+
+
+# Still the run's: starting, or stopping (fleet-run writes its outcome then).
+_UNIT_LIVE = frozenset({"active", "activating", "deactivating", "reloading", "refreshing"})
 
 
 def _unit_active(run_id: str) -> bool:
     try:
         result = subprocess.run(
-            ["/usr/bin/systemctl", "is-active", "--quiet", paths.RUN_UNIT.format(run_id)],
-            check=False, stdin=subprocess.DEVNULL, timeout=_UNIT_TIMEOUT,
+            ["/usr/bin/systemctl", "is-active", paths.RUN_UNIT.format(run_id)],
+            check=False, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            text=True, timeout=_UNIT_TIMEOUT,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise Unavailable(f"cannot ask systemd about the run unit: {error}") from error
-    return result.returncode == 0
+    return result.stdout.strip() in _UNIT_LIVE
 
 
 # What a playbook may pass on to the steps after it, as JSON.
