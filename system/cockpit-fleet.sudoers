@@ -13,3 +13,10 @@
 # The service account starts and stops run units through one fixed helper,
 # which validates its argument. No wildcard, no other command.
 cockpit-fleet ALL=(root) NOPASSWD: /usr/libexec/cockpit-fleet/fleet-unit
+
+# The service account calls it from outside any login session (the scheduler,
+# the units that finish runs): where sudo's PAM stack has pam_systemd (Fedora,
+# AlmaLinux), each call would open a session of root, with /run/user/0 mounted
+# and unmounted around it and some lines in the journal. It needs no session:
+# no limits, keyring or environment of PAM; sudo still logs the command.
+Defaults!/usr/libexec/cockpit-fleet/fleet-unit !pam_session

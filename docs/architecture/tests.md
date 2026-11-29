@@ -28,7 +28,7 @@ controller that accepts password logins over SSH.
 
 | Script | What it shows (variables it takes, time) | Wipes |
 |---|---|---|
-| `privileges.sh` | what the service account can reach |  |
+| `privileges.sh` | what the service account can reach, and that its `fleet-unit` opens no session of root |  |
 | `sandbox.sh` | run sandbox, secrets, SSH (IT_SSH_USER, IT_SSH_PASSWORD) |  |
 | `roles.sh` | roles, audit, sudoers (creates and removes test accounts) |  |
 | `negative.sh` | hostile input to every command as each role (`negative-inputs.py`), the caller's environment, secrets typed in clear | yes |
