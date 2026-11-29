@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, FormGroup, FormHelperText, FormSelect, FormSelectOption, HelperText, HelperTextItem, Label, TextArea, TextInput } from "@patternfly/react-core";
+import { Button, Checkbox, FormGroup, FormHelperText, FormSelect, FormSelectOption, HelperText, HelperTextItem, Label, TextArea, TextInput } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { call, deleteSecret, setSecret } from "../lib/fleet.ts";
 import { useLoad } from "../lib/hooks.ts";
@@ -34,12 +34,15 @@ function useLabels() {
     };
 }
 
-// Secret inputs: empty means "leave as it is".
-function SecretFields({ kind, values, onChange, existing }: {
+// Secret inputs: empty means "leave as it is"; one already set may be
+// marked to be removed instead.
+function SecretFields({ kind, values, onChange, existing, removed, onRemove }: {
     kind: CredentialKind;
     values: Record<string, string>;
     onChange: (field: string, value: string) => void;
     existing?: Record<string, boolean>;
+    removed?: Set<string>;
+    onRemove?: (field: string, remove: boolean) => void;
 }) {
     const { t } = useTranslation();
     const { fields } = useLabels();
@@ -49,14 +52,20 @@ function SecretFields({ kind, values, onChange, existing }: {
                 <FormGroup key={field} label={fields[field]} fieldId={`cred-${field}`}>
                     {field === "private_key"
                         ? <TextArea id={`cred-${field}`} value={values[field] ?? ""} rows={4} resizeOrientation="vertical"
-                            onChange={(_e, value) => onChange(field, value)} spellCheck={false}
+                            onChange={(_e, value) => onChange(field, value)} spellCheck={false} isDisabled={removed?.has(field)}
                             style={{ fontFamily: "var(--pf-t--global--font--family--mono)" }} />
-                        : <TextInput id={`cred-${field}`} type="password" autoComplete="new-password"
+                        : <TextInput id={`cred-${field}`} type="password" autoComplete="new-password" isDisabled={removed?.has(field)}
                             value={values[field] ?? ""} onChange={(_e, value) => onChange(field, value)} />}
                     {existing?.[field] && (
                         <FormHelperText>
-                            <HelperText><HelperTextItem>{t("Already set. Leave empty to keep it.")}</HelperTextItem></HelperText>
+                            <HelperText><HelperTextItem>
+                                {removed?.has(field) ? t("Removed when you save.") : t("Already set. Leave empty to keep it.")}
+                            </HelperTextItem></HelperText>
                         </FormHelperText>
+                    )}
+                    {existing?.[field] && onRemove && (
+                        <Checkbox id={`cred-${field}-remove`} label={t("Remove it")} isChecked={removed?.has(field) ?? false}
+                            onChange={(_e, checked) => onRemove(field, checked)} />
                     )}
                 </FormGroup>
             ))}
@@ -83,6 +92,7 @@ function CredentialModal({ credential, onClose, onDone }: { credential?: Credent
     const [username, setUsername] = useState(credential?.username ?? "");
     const [vaultId, setVaultId] = useState(credential?.vault_id ?? "");
     const [secrets, setSecrets] = useState<Record<string, string>>({});
+    const [removed, setRemoved] = useState<Set<string>>(new Set());
 
     // Made by a first try whose secrets then failed: a second try updates it.
     const made = useRef<Credential | undefined>(credential);
@@ -94,6 +104,9 @@ function CredentialModal({ credential, onClose, onDone }: { credential?: Credent
             : await call<Credential>("credential.create", { kind, ...params });
         made.current = saved;
         try {
+            for (const field of removed) {
+                if (saved.secrets[field]) await deleteSecret(saved.secret_names[field]);
+            }
             await storeSecrets(saved, secrets);
         } finally {
             onDone();
@@ -123,8 +136,16 @@ function CredentialModal({ credential, onClose, onDone }: { credential?: Credent
                     <TextInput id="cred-user" value={username} onChange={(_e, value) => setUsername(value)} autoComplete="off" />
                 </FormGroup>
             )}
-            <SecretFields kind={kind} values={secrets} existing={credential?.secrets}
-                onChange={(field, value) => setSecrets(current => ({ ...current, [field]: value }))} />
+            <SecretFields kind={kind} values={secrets} existing={credential?.secrets} removed={removed}
+                onChange={(field, value) => setSecrets(current => ({ ...current, [field]: value }))}
+                onRemove={(field, remove) => {
+                    setRemoved(current => {
+                        const next = new Set(current);
+                        if (remove) next.add(field); else next.delete(field);
+                        return next;
+                    });
+                    if (remove) setSecrets(current => ({ ...current, [field]: "" }));
+                }} />
         </FormModal>
     );
 }

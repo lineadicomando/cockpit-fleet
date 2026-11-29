@@ -31,6 +31,7 @@ function backend() {
         const command = last(call.args);
         if (command === "credential.list") return JSON.stringify({ ok: true, data: { credentials: [MACHINE] } });
         if (command === "credential.create") return JSON.stringify({ ok: true, data: { ...MACHINE, id: "c2", name: "new" } });
+        if (command === "credential.update") return JSON.stringify({ ok: true, data: MACHINE });
         return JSON.stringify({ ok: true, data: null });
     });
 }
@@ -74,4 +75,30 @@ test("a secret goes to fleet-secret on stdin, never to fleetctl", async () => {
     assert.deepEqual(secret.args.slice(-3), ["/usr/libexec/cockpit-fleet/fleet-secret", "set", "cred-c1-password"]);
     assert.equal(secret.input, SECRET);
     for (const call of calls) assert.ok(!call.args.some(arg => arg.includes(SECRET)), "a secret in argv");
+});
+
+test("a secret already set can be removed when the credential is saved", async () => {
+    await draw(["credential.list", "credential.create", "credential.update", "credential.delete"]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Actions" })));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
+    const dialog = screen.getByRole("dialog");
+    // Only the one set has the choice.
+    assert.equal(within(dialog).getAllByLabelText("Remove it").length, 1);
+    await act(async () => fireEvent.click(within(dialog).getByLabelText("Remove it")));
+    assert.equal((within(dialog).getByLabelText("Password") as HTMLInputElement).disabled, true);
+    assert.equal(within(dialog).queryByText("Removed when you save.") !== null, true);
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Save" })));
+    const secrets = calls.filter(call => call.args.includes("/usr/libexec/cockpit-fleet/fleet-secret"));
+    assert.deepEqual(secrets.map(call => call.args.slice(-2)), [["delete", "cred-c1-password"]]);
+});
+
+test("unticked, a secret already set stays as it is", async () => {
+    await draw(["credential.list", "credential.create", "credential.update", "credential.delete"]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Actions" })));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
+    const dialog = screen.getByRole("dialog");
+    await act(async () => fireEvent.click(within(dialog).getByLabelText("Remove it")));
+    await act(async () => fireEvent.click(within(dialog).getByLabelText("Remove it")));
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Save" })));
+    assert.equal(calls.some(call => call.args.includes("/usr/libexec/cockpit-fleet/fleet-secret")), false);
 });

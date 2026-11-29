@@ -69,7 +69,10 @@ the dialog), and a button that only leaves does not sit among the actions
 of a dialog either. The long forms (a template, a workflow, a schedule, a
 check, a rule, a channel, a credential, a set of variables) ask before
 closing once typed into (`guardClose` of `FormModal`), and the error of
-any form is brought into sight. A list whose refresh fails stays, under
+any form is brought into sight. A secret of a credential already set is
+never shown: left empty it is kept, "Remove it" deletes it on saving
+(`fleet-secret delete`), so a machine credential can go from a key to a
+password without being made again. A list whose refresh fails stays, under
 a warning with "Try again" (`ListState`); only a list never loaded gives
 way to the error.
 
