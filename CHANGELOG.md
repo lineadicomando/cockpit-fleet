@@ -368,6 +368,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
   longer fails its collection.
 - Inventories: groups nested deep whose children are shared, layer after
   layer, are read at once; their time doubled with each layer.
+- Schedules: a cron line on every other day of the week (`0 0 * *
+  1,3,5,0`, `1-7/2`) becomes an expression systemd accepts.
 
 ### Security
 

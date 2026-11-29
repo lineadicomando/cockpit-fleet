@@ -181,11 +181,12 @@ def _runs_of(values: list[int]) -> list[list[int]]:
     return groups
 
 
-def _render(values: list[int], low: int, high: int, show=str) -> str:
-    """A set of values in the syntax of an OnCalendar component."""
+def _render(values: list[int], low: int, high: int, show=str, steps: bool = True) -> str:
+    """A set of values in the syntax of an OnCalendar component; without
+    STEPS, never as a repetition (systemd refuses one on the day of the week)."""
     if values == list(range(low, high + 1)):
         return "*"
-    if len(values) > 2:
+    if steps and len(values) > 2:
         step = values[1] - values[0]
         if step > 1 and values == list(range(values[0], high + 1, step)):
             return f"{show(values[0])}/{step}"
@@ -221,7 +222,7 @@ def from_cron(line: str) -> str:
     two = "{:02d}".format
     date = f"*-{_render(months, 1, 12, two)}-{_render(days, 1, 31, two)}"
     time = f"{_render(hours, 0, 23, two)}:{_render(minutes, 0, 59, two)}:00"
-    names = _render(weekdays, 0, 6, lambda value: _DAY_NAMES[value])
+    names = _render(weekdays, 0, 6, lambda value: _DAY_NAMES[value], steps=False)
     return f"{date} {time}" if names == "*" else f"{names} {date} {time}"
 
 

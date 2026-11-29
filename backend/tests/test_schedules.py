@@ -391,6 +391,9 @@ class CalendarTest(ScheduleBase):
             "0 0 1 */3 *": "*-01/3-01 00:00:00",
             "5,10 8-18 * jan,jul 0,6": "Sat,Sun *-01,07-* 08..18:05,10:00",
             "0 12 * * 7": "Sun *-*-* 12:00:00",
+            # Every other day of the week: no repetition, which systemd refuses there.
+            "0 0 * * 1,3,5,0": "Mon,Wed,Fri,Sun *-*-* 00:00:00",
+            "0 0 * * 1-7/2": "Mon,Wed,Fri,Sun *-*-* 00:00:00",
             "0 9 15 * *": "*-*-15 09:00:00",
             "@weekly": "Sun *-*-* 00:00:00",
             "@hourly": "*-*-* *:00:00",
