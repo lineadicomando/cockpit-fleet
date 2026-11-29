@@ -1,5 +1,6 @@
 """The store: files put there from the browser or by hand, and the farm a run gets."""
 
+import errno
 import fcntl
 import hashlib
 import io
@@ -278,6 +279,27 @@ class FarmTest(StoreBase):
         intake = [e for e in self.ok("audit.list")["entries"] if e["command"] == "store.intake"]
         self.assertEqual(len(intake), 1)
         self.assertEqual(intake[0]["user"], "anna")
+
+    def test_an_intake_stopped_half_way_says_what_it_took_and_forgets_the_farm(self):
+        run_id, directory = self.launch()
+        (directory / "store" / "a.txt").write_bytes(b"a")
+        (directory / "store" / "b.txt").write_bytes(b"b")
+        rename = os.rename
+
+        def full_disk(source, target, **fds):
+            if source == "b.txt":
+                raise OSError(errno.ENOSPC, "No space left on device")
+            rename(source, target, **fds)
+        self.finish(run_id)
+        with mock.patch.object(storage.os, "rename", full_disk):
+            self.ok("run.reconcile")
+        self.assertEqual((paths.STORE_DIR / "a.txt").read_bytes(), b"a")
+        self.assertFalse((paths.STORE_FARMS / f"{run_id}.json").exists())
+        self.assertFalse((directory / "store").exists())
+        self.assertEqual(self.ok("run.get", {"id": run_id})["status"], "error")
+        intake = [e for e in self.ok("audit.list")["entries"] if e["command"] == "store.intake"]
+        self.assertEqual((len(intake), intake[0]["outcome"]), (1, "error"))
+        self.assertIn("a.txt", intake[0]["detail"])
 
     def test_a_file_replaced_in_the_store_during_the_run_is_not_taken_back(self):
         target = self.by_hand("a.msi", b"before")

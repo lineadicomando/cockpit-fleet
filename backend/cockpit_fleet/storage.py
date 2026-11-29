@@ -1561,28 +1561,36 @@ def take_farm(ctx: Context, run, directory) -> dict | None:
     except (OSError, ValueError):
         return None
     taken: dict = {"added": [], "replaced": [], "changed": [], "skipped": []}
-    with _locked():
-        try:
-            farm = os.open(directory / "store", _DIR_FLAGS)
-        except OSError:
-            farm = None
-        if farm is not None:
-            store = _open_dir(())
+    failure = ""
+    try:
+        with _locked():
             try:
-                _take(ctx, run, farm, store, "", manifest, taken)
-            finally:
-                os.close(farm)
-                os.close(store)
-    drop_farm(run_id)
-    shutil.rmtree(directory / "store", ignore_errors=True)
-    moved = taken["added"] + taken["replaced"] + taken["changed"]
-    if moved or taken["skipped"]:
-        caller = Caller(-1, run["created_by"] or "", None)
-        audit.record(ctx.conn, caller, "store.intake",
-                     {"run_id": run_id, "added": len(taken["added"]),
-                      "replaced": len(taken["replaced"]), "changed": len(taken["changed"]),
-                      "skipped": len(taken["skipped"])},
-                     "ok", "; ".join(moved[:_SHOWN]))
+                farm = os.open(directory / "store", _DIR_FLAGS)
+            except OSError:
+                farm = None
+            if farm is not None:
+                store = _open_dir(())
+                try:
+                    _take(ctx, run, farm, store, "", manifest, taken)
+                finally:
+                    os.close(farm)
+                    os.close(store)
+    except OSError as error:
+        # A full disk, say: what was moved before is in the store, and said.
+        failure = f"stopped: {error.strerror or error}"
+        raise
+    finally:
+        drop_farm(run_id)
+        shutil.rmtree(directory / "store", ignore_errors=True)
+        moved = taken["added"] + taken["replaced"] + taken["changed"]
+        if moved or taken["skipped"] or failure:
+            caller = Caller(-1, run["created_by"] or "", None)
+            audit.record(ctx.conn, caller, "store.intake",
+                         {"run_id": run_id, "added": len(taken["added"]),
+                          "replaced": len(taken["replaced"]), "changed": len(taken["changed"]),
+                          "skipped": len(taken["skipped"])},
+                         "error" if failure else "ok",
+                         "; ".join([failure, *moved[:_SHOWN]] if failure else moved[:_SHOWN]))
     if taken["skipped"]:
         journal.send(f"run {run_id}: {len(taken['skipped'])} files not taken into the store", 4,
                      FLEET_RUN=run_id)

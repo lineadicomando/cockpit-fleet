@@ -370,6 +370,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   layer, are read at once; their time doubled with each layer.
 - Schedules: a cron line on every other day of the week (`0 0 * *
   1,3,5,0`, `1-7/2`) becomes an expression systemd accepts.
+- Store: an intake of what a run left that stops half way (a full disk) is
+  in the audit trail with what it took, and the farm of the run is
+  forgotten.
 
 ### Security
 
