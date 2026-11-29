@@ -651,6 +651,15 @@ class ProbeModuleTest(ScanBase):
         self.assertEqual(self.adhoc({"subnet": "172.16.5.0/24"}, free_form="x")["error"]["code"],
                          "bad_request")
 
+    def test_a_probe_is_held_to_what_the_modules_take(self):
+        # A scan from the controller may cover more; the modules refuse it.
+        self.config = replace(self.config, scan_max_addresses=4096)
+        self.assertTrue(self.adhoc({"subnet": "172.16.4.0/22"})["ok"])
+        for args in ({"subnet": "172.16.0.0/20"},
+                     {"addresses": [f"172.16.{i // 256}.{i % 256}" for i in range(1025)]}):
+            with self.subTest(next(iter(args))):
+                self.assertEqual(self.adhoc(args)["error"]["code"], "bad_request")
+
     def test_an_agent_probes_from_a_node_in_diagnostic(self):
         self.config = replace(self.config, mcp_max_role="admin",
                               chat_profiles=("assisted", "diagnostic"))

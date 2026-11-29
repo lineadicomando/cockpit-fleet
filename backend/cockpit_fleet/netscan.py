@@ -725,6 +725,9 @@ def _neighbours() -> dict[str, str]:
 
 
 PROBE_MODULE = "lineadicomando.fleet.net_probe"
+# What net_probe and win_net_probe take at most, whatever [network]
+# scan_max_addresses allows a scan from the controller.
+PROBE_MAX_ADDRESSES = 1024
 _PROBE_ARGS = ("subnet", "addresses", "ports", "timeout")
 
 
@@ -742,14 +745,17 @@ def check_probe_args(config, inventory, free_form: str, args: dict) -> dict:
     if (subnet is None) == (addresses is None):
         raise BadRequest(f"{PROBE_MODULE}: give either subnet or addresses")
     checked: dict = {}
+    most = min(config.scan_max_addresses, PROBE_MAX_ADDRESSES)
     if subnet is not None:
         if not isinstance(subnet, str):
             raise BadRequest("subnet must be a string")
-        checked["subnet"] = str(check_subnet(config, subnet))
+        network = check_subnet(config, subnet)
+        if network.num_addresses > most:
+            raise BadRequest(f"{PROBE_MODULE} probes at most {most} addresses: {network}")
+        checked["subnet"] = str(network)
     else:
-        if not isinstance(addresses, list) or not 1 <= len(addresses) <= config.scan_max_addresses:
-            raise BadRequest(f"addresses must be a list of 1 to {config.scan_max_addresses}"
-                             " addresses")
+        if not isinstance(addresses, list) or not 1 <= len(addresses) <= most:
+            raise BadRequest(f"addresses must be a list of 1 to {most} addresses")
         known = {str(host.get("address") or host.get("name"))
                  for host in store.loads(inventory["hosts"], []) if isinstance(host, dict)}
         networks = [ipaddress.IPv4Network(entry["subnet"]) for entry in allowed(config)]

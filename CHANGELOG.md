@@ -380,6 +380,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   run's output goes once the output is read again.
 - Documents: a link to `#%` in a document is no longer an error in the
   page.
+- Network: an ad-hoc `net_probe` over more than 1024 addresses, which the
+  modules refuse on the node, is refused at launch, even with `[network]
+  scan_max_addresses` above 1024.
 
 ### Security
 
