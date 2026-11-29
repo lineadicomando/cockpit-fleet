@@ -8,7 +8,12 @@ RUN sed -i '/^tsflags=nodocs/d' /etc/dnf/dnf.conf \
       podman nftables \
  && dnf clean all
 COPY make-rshared.service /etc/systemd/system/
+# sudo opens a logind session (pam_systemd in system-auth): each sudo to
+# root, as fleetctl's to fleet-unit, would mount /run/user/0 afresh and
+# unmount it after, hiding the network namespaces root's podman keeps there
+# (nodes.sh); lingering keeps it mounted from boot.
 RUN systemctl enable make-rshared.service sshd \
+ && mkdir -p /var/lib/systemd/linger && touch /var/lib/systemd/linger/root \
  && useradd -m fleet-it && echo 'fleet-it:ct-ssh-pass-4271' | chpasswd
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]
