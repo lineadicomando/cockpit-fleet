@@ -1,4 +1,4 @@
-# Overview and security model: history
+# Parts and security model: history
 
 Archive: what was tried, measured and found while building the security
 model; not needed to work on it.

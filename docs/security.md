@@ -41,7 +41,7 @@ else. An administrator of the machine can, of course, do anything.
    one instance of the packaged run unit, `fleet-secret` stores, deletes
    or lists secrets and keeps an operator's secret answer for a run. Each
    takes a verb and at most one checked identifier: no path, no option, no
-   unit name ([overview.md](architecture/overview.md)). sudo opens no PAM
+   unit name ([security-model.md](architecture/security-model.md)). sudo opens no PAM
    session for `fleet-unit` (`!pam_session`), so the runs started by the
    scheduler leave no logind session of root behind them in the journal;
    sudo's own line with the command stays.
