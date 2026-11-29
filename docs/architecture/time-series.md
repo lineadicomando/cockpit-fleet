@@ -48,7 +48,7 @@ into lines is in `src/lib/metrics.ts`, tested apart from the page.
 They use `@patternfly/react-charts` 8 (Victory 37), the major that goes with
 PatternFly 6: about 380 kB of minified bundle, so the bundle is split
 (`splitting` in `build.js`) and the charts are a chunk of their own
-(`charts.tsx`, with those of the [Overview](dashboard.md): one chunk, or each
+(`charts.tsx`, with those of the [Overview](overview-page.md): one chunk, or each
 would carry the same styles, which rpmlint refuses), loaded the first time a
 check is opened. `build.js` empties `dist/` before a build, since chunks are
 named by their hash and the package copies the whole directory. A page

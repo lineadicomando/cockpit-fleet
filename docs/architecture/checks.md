@@ -177,9 +177,9 @@ keeps up is shown by [System health](health.md).
 host every 10 minutes): a cycle of 50 hosts and 20 forks takes ~9 s and
 ~680 MB at its peak; 500 hosts hold for 24 hours with no cycle skipped and
 every call of the interface under 0.4 s at p95 (runs in a slice of
-`CPUWeight=20`, [Overview](overview.md)). With `max_concurrent = 1` the
-cycles of an interval run one after the other: at 1000 hosts the last
-waits near half the interval, where `max_concurrent = 2` is needed. At 500 hosts the
+`CPUWeight=20`, [the run sandbox](security-model.md#the-run-sandbox)).
+With `max_concurrent = 1` the cycles of an interval run one after the
+other: at 1000 hosts the last waits near half the interval, where `max_concurrent = 2` is needed. At 500 hosts the
 database grows by ~60 MB a day (raw metrics kept 14 days), the run
 directories of cycles by ~400 MB a day, kept `keep_days`: lower it for a
 large fleet checked often. The runs and measures:

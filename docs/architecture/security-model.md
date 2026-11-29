@@ -1,6 +1,6 @@
-# Overview and security model
+# Parts and security model
 
-## Overview
+## Parts and how a run flows
 
 ```
 Browser (React, PatternFly)

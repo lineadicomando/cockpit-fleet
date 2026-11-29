@@ -1,4 +1,4 @@
-# The Overview
+# The Overview page
 
 The first tab of the page shows the state of the fleet at a glance, from
 what is already kept: nothing is collected or stored for it. One command,
@@ -46,7 +46,7 @@ failed in, not out of how many.
 **Cost.** At 500 hosts with 10 checks each, 200 000 changes of state over
 60 days and 8 640 runs in 30 days, the answer takes about 135 ms for 14
 days and 245 ms for 30, mostly the changes of state (read as tuples, not
-`sqlite3.Row`). The breakdown: [history](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/history/dashboard.md).
+`sqlite3.Row`). The breakdown: [history](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/history/overview-page.md).
 
 **The page** (`OverviewPage.tsx`; the window chosen kept in the browser):
 a row of figures, each leading to its section: hosts (to Hosts), open

@@ -164,7 +164,7 @@ What each closed phase had to show, and how it was shown.
 - **18, the Overview as a dashboard** (18 November): `overview.get`
   tested in `test_overview.py` (sums, windows, the time zone, problems
   and recoveries from hard states) and its figures in `overview.test.ts`;
-  measured at 500 hosts (see [The Overview](dashboard.md)). In a browser,
+  measured at 500 hosts (see [The Overview page](overview-page.md)). In a browser,
   in Italian: as a viewer in the dark theme, Lighthouse 100 for
   accessibility; as an operator in the light theme, on a controller in
   use with 135 hosts and 292 runs in 14 days, the figures, the charts

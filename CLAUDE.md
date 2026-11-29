@@ -35,7 +35,7 @@ run, `test/browser/` scenarios in a browser; `po/`.
 
 ## Non-negotiable rules
 
-From the security model (`docs/architecture/overview.md`); breaking one
+From the security model (`docs/architecture/security-model.md`); breaking one
 needs the user's explicit agreement.
 
 1. **No daemon, no listening port.** Work happens in systemd units started on demand.

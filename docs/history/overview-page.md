@@ -1,6 +1,6 @@
-# The Overview: history
+# The Overview page: history
 
-Archive: what was tried, measured and found while building the Overview;
+Archive: what was tried, measured and found while building the Overview page;
 not needed to work on it.
 
 **16 November**, on the development host: 500 hosts with 10 checks each,
