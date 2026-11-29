@@ -120,24 +120,16 @@ needs the user's explicit agreement.
 
 ## Commands
 
-```
-make help                       # every target
-make build | watch              # frontend bundle, watch mode
-make check | check-ts | check-py   # frontend (node --test) and backend (unittest) tests
-make deb | rpm                  # packages, built in containers (podman), into deb/ or rpm/
-make ct-test DISTRO=alma TESTS="sandbox runs"   # integration scripts in containers (all by default)
-make ct-lifecycle DISTRO=alma OLD=<ref>   # upgrade from OLD (default: latest tag), removal, purge
-make ct-clean                   # remove the containers and images of ct-test
-make browser-up SETUP=checks    # a controller for the tests in a browser on 127.0.0.1:9093, with data
-make browser-test SCENARIO=checks-cycles  # a scenario in a browser
-make browser-down               # remove that controller, its nodes and its data
-make next-version               # version of the next release, from CHANGELOG.md
-make release                    # check, set the version, commit and tag it (only when asked)
-```
+`make help` lists every target. The usual ones: `make build`; `make check`
+(`check-ts`, `check-py`); `make deb | rpm` (in podman); `make ct-test
+DISTRO=debian|fedora|alma [TESTS="sandbox runs"]` (integration scripts in
+containers, all by default; one distribution at a time); `make
+ct-lifecycle`; `make browser-up | browser-test | browser-down`
+(`browser-tests.md`); `make release` only when asked.
 
 Integration scripts (`test/integration/`) run as root on a controller with
 the package installed; what each shows, its variables, whether it wipes:
-`docs/architecture/tests.md`. A new check of a fix should fail without it.
+`docs/architecture/tests.md`. A new test of a fix must fail without it.
 
 ## Test environment
 

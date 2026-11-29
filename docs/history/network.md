@@ -40,3 +40,9 @@ SELinux. `win_net_probe` failed on its first try on `win11` (`windows.sh`
 now runs it): PowerShell does not tell `$batch`, the addresses of a round,
 from `$Batch`, their number, so the second round added an array; renamed,
 the node found the gateway and the controller with their MAC addresses.
+
+**Why 9 s after a sweep.** The kernel keeps a neighbour it had seen before
+for 5 s before its first probe, then probes it three times a second apart:
+read sooner, `/proc/net/arp` would still list as complete a host that is
+gone. Hence `scanner.SETTLE`, also waited by `netscan.probe` and
+`net_probe` when an address is in the table and nowhere else.

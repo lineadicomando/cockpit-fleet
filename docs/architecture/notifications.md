@@ -1,15 +1,15 @@
 # Notifications
 
-A rule names the ends of a run to tell about (`failed`, which covers `error`
-too, `changed`, `succeeded`, `canceled`, which covers a run rejected or
-expired before it started), a run that waits for approval (`approval`),
-which runs (every one, or those of one project, template, schedule or
-inventory) and a channel; what a rule says about checks, and about check
-cycles falling behind (`late`, `caught_up`) or that cannot be prepared
-(`unprepared`, `prepared`), is in [Checks](checks.md). Channels are
-Telegram, a webhook, mail (SMTP) and Matrix, written with the standard
-library. Only playbook runs, ad-hoc commands and workflows are told about,
-not the jobs that serve a project, check cycles or scans.
+A rule (`notify.py`) names the ends of a run to tell about (`failed`, which
+covers `error`; `changed`; `succeeded`; `canceled`, which covers a run
+rejected or expired before it started), a run waiting for approval
+(`approval`), which runs (all, or those of one project, template, schedule
+or inventory) and a channel. What a rule says about checks and about check
+cycles (`late`, `caught_up`, `unprepared`, `prepared`) is in
+[Checks](checks.md). Channels (`channels.py`, standard library only):
+Telegram, webhook, mail (SMTP), Matrix. Only playbook runs, ad-hoc commands
+and workflows are told about (`RUN_KINDS`), not project jobs, check cycles
+or scans.
 
 ```
 reconcile → _finish(run)  ── rules ──▶ notifications (the outbox, one row per channel)
@@ -22,76 +22,65 @@ cockpit-fleet-notify.service    User=cockpit-fleet, secrets/notify/ decrypted by
 Telegram, webhook, SMTP, Matrix
 ```
 
-**Waking without privilege.** The service account cannot start units but
-run units, through `fleet-unit`. A path unit needs nothing of it: writing
-`notify.wake` is enough, and systemd 257 starts the service again when the
-file was written while it ran. Retries need no timer of
-their own: the tick of the scheduler writes the file when a notification's
-time to be tried again has come. No root code was added.
+**Waking without privilege.** The service account can start no unit but
+runs, through `fleet-unit`. A path unit needs nothing of it: writing
+`notify.wake` is enough, and a write while the delivery runs starts it once
+more when it ends. Retries need no timer: the scheduler's tick writes the
+file when a retry is due (`notify.wake_if_due`). No root code.
 
-**Secrets.** A channel has one secret (a bot token, an access token, a
-password; optional for a webhook and for mail), stored with `fleet-secret`
-under the name `n-<channel>-token`. `fleet-secret` keeps the names that begin
-with `n-` in `/etc/cockpit-fleet/secrets/notify/`, and the unit has
-`LoadCredentialEncrypted=notify:` on that directory: PID 1 decrypts the
-secrets of the channels and nothing else, into
-`notify_n-<channel>-token.cred` (systemd keeps the extension). `fleetctl
-notification.deliver` refuses to run without `CREDENTIALS_DIRECTORY`, so
+**Secrets.** A channel has one secret (bot token, access token, password;
+optional for webhook and mail), stored with `fleet-secret` as
+`n-<channel>-token`. `fleet-secret` keeps names beginning with `n-` in
+`/etc/cockpit-fleet/secrets/notify/`; the unit's
+`LoadCredentialEncrypted=notify:` on that directory has PID 1 decrypt
+those and nothing else, into `notify_n-<channel>-token.cred`.
+`notification.deliver` refuses to run without `CREDENTIALS_DIRECTORY`, so
 only the unit delivers. A secret is never in the database, the journal or
 an error: Telegram's token is part of the URL, and every error text is
-masked before it is stored. A webhook URL may say `$secret`, for the
-services that put the token in the address (Slack, Discord); otherwise the
-secret goes in a header the channel names.
+masked before it is stored. A webhook URL may hold `$secret` (Slack,
+Discord); otherwise the secret goes in a header the channel names.
 
 **The outbox.** One row per run and channel, however many rules match (a
-workflow run and each of its steps are runs of their own); a
-run with changes that a rule wants as `changed` and another as `succeeded`
-is told once, as `changed`. Channels are tried one after the other in a
-delivery, each step of a request waiting 15 s at most, so one that does not
-answer delays those after it by that much, and is not tried again in the
-same delivery.
-A failure is tried again after 1, 2, 4 … minutes, at most an hour apart,
-for a day, then given up (`failed`), which an administrator can try again.
-Matrix gets the same transaction identifier when the same message is tried
-again, so a request that arrived but whose answer was lost is not posted
-twice. A redirect is an error, not followed: it would carry a token to
-another host. Anything else that goes wrong while sending (a server that
-does not speak HTTP, a header a secret makes invalid) is a failed attempt
-like the others, said by the class of the error only, as its text may quote
-the secret, and the delivery goes on to the next. An error
-keeps an API's own reason, never the raw body of an answer (viewers read
-errors, and the URL may be one of the network's own). A mail's subject is
-made one line: a host name from an inventory may hold a line break. A
-secret with a control character, or with a space for Telegram and Matrix,
-is refused before anything is sent. Ended notifications are kept 90 days.
+workflow run and each step are runs of their own); a run with changes that
+one rule wants as `changed` and another as `succeeded` is told once, as
+`changed`. A delivery tries channels one after the other, each request step
+waiting 15 s at most (`channels.TIMEOUT`), so one that does not answer
+delays the next by that much and is not tried again in the same delivery
+(the unit's `TimeoutStartSec=10min` bounds the rest). A failure is retried
+after 1, 2, 4 … minutes, at most an hour apart, for a day, then `failed`
+(`notification.retry` by an administrator). Matrix gets the same
+transaction id on a retry, so a request whose answer was lost is not posted
+twice. A redirect is an error, not followed (it would carry a token
+elsewhere). Anything else that fails while sending (a server not speaking
+HTTP, a header a secret makes invalid) is a failed attempt like the others,
+told by the error's class only, since its text may quote the secret, and
+the delivery goes on. An error keeps an API's own reason, never the raw
+body (viewers read errors, and the URL may be internal). A mail subject is
+made one line (a host name may hold a line break). A secret with a control
+character, or a space for Telegram and Matrix, is refused before sending.
+Ended notifications are kept 90 days (pruned by the delivery).
 
-**Grouping and limit.** `window` (seconds, per channel) makes a run's
-notification wait: whatever else ends meanwhile leaves in the same message.
-Beyond `max_per_hour` messages in the last hour, notifications wait until
-one more may go and then leave as one. A test message (`channel.test`) goes
-at once and alone.
+**Grouping and limit.** `window` (seconds, per channel, 0 to 3600) makes a
+notification wait: whatever else comes meanwhile leaves in the same
+message. Beyond `max_per_hour` (default 20) messages in the last hour,
+notifications wait until one more may go, then leave as one. A test
+(`channel.test`) goes at once and alone.
 
-**Messages.** English or Italian, chosen per channel, written in the backend
-(`notify._WORDS`): the outcome, template, project, schedule, who launched,
-hosts by outcome and which failed, and a link to the run,
-`<[notifications] url>/fleet#/runs/ID` (by default
-`https://<fqdn>:9090`). A webhook's body is a JSON template whose strings
-have `$title`, `$text`, `$link`, `$count` replaced; a string that is only
-`"$events"` becomes the list of events. Substitution happens inside the
-parsed strings, so nothing in a message can change the shape of the JSON.
+**Messages.** English or Italian per channel, written in the backend
+(`notify._WORDS`): outcome, template, project, schedule, who launched, hosts
+by outcome and which failed, and a link `<[notifications] url>/fleet#/runs/ID`
+(default `https://<fqdn>:9090`). A webhook body is a JSON template whose
+strings have `$title`, `$text`, `$link`, `$count` replaced, and a string
+that is only `"$events"` becomes the list of events. Substitution is inside
+the parsed strings, so a message cannot change the shape of the JSON.
 
 **The unit** is the backend unsandboxed as `cockpit-fleet-finish@` is,
 plus what a program that only talks to the network can bear:
 `RestrictAddressFamilies`, `@system-service`, no capabilities, no access to
-runs and projects. `systemd-analyze security` rates it 1.5. HTTP goes through
-`[network] proxy`; mail goes straight to its server.
+runs, projects and inventories. HTTP goes through `[network] proxy`; mail
+goes straight to its server.
 
-**Roles.** An administrator creates channels and rules, sets secrets, sends
-tests and tries again; anyone with a role sees the channels (not their
-secrets), the rules and the notifications. Channels and rules are in the
-exported document, without secrets.
-
-Tests: `notify.sh`, against stand-ins of the four services
-(`notify-sinks.py`): each secret where it belongs and in neither the
-database nor the journal, a channel that was down served by the tick once
-it answers.
+**Roles.** An administrator creates channels and rules, sets secrets,
+sends tests and retries; any role sees channels (not their secrets), rules
+and notifications. Channels and rules are exported without secrets
+([Export](export.md)). Tests: `notify.sh` ([Tests](tests.md)).

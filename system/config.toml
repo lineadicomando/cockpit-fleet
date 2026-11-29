@@ -68,7 +68,8 @@
 # Megabytes of memory that check cycles may take together; 0 is half of the
 # controller's.
 #memory_mb = 0
-# Seconds the checks of one host may take before they are cut short.
+# Seconds one task of a check may take on a host before it is cut short
+# (a check as a playbook has as many as its tasks).
 #timeout = 60
 # The same for the slow kinds (the CMDB, updates, compliance), which run in
 # cycles of their own, apart from the other checks.

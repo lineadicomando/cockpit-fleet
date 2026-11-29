@@ -28,3 +28,6 @@ model; not needed to work on it.
   November: each run the scheduler started opened a logind session of root,
   about 17 lines of journal per run, 15–22% of the journal with checks
   every minute.
+- **`ANSIBLE_CONFIG`.** `/dev/null` was tried to load no configuration:
+  Ansible rejects it (it wants a `.cfg` extension); hence a file generated
+  for the run.

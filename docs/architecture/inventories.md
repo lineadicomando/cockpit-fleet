@@ -1,94 +1,83 @@
 # Inventories
 
 Inventories of files, the inventory chosen at launch, and inventories
-written in the interface. Projects are in [projects.md](projects.md); the
-page of the files and the editor in [files.md](files.md).
+written in the interface. Projects: [projects.md](projects.md); the page
+of the files and the editor: [files.md](files.md).
 
-**Inventories.** A file inventory is a path of a project: a file of hosts, a
-directory of sources (read together, as Ansible does: static files and plugin
-configurations side by side), or the YAML file of an inventory plugin. Every
-one is read by a job, in the sandbox, so a plugin runs there and nowhere
-else. A plugin gets no credential beyond the vault of the inventory.
+**Inventories.** A file inventory is a path of a project: a file of hosts,
+a directory of sources (static files and plugin configurations read
+together, as Ansible does), or the YAML file of an inventory plugin. Every
+one is read by a job, in the sandbox, so a plugin runs there only, with no
+credential beyond the inventory's vault.
 
-A job enables Ansible's default inventory plugins but `script`: an
-executable file of a project is read as text and never run. `[inventories]
-scripts = true` in `config.toml` puts it back, for the whole installation;
-the script runs in the sandbox like the rest of the project. And
-`ANSIBLE_INVENTORY_UNPARSED_FAILED` is set: an inventory that nothing can
-read fails the job, instead of a playbook going on with no host and ending
-as a successful run of nothing.
+A job enables Ansible's default inventory plugins but `script`
+(`runner._INVENTORY_PLUGINS`): an executable file is read as text, never
+run, unless `[inventories] scripts = true` (whole installation; the script
+then runs in the sandbox). `ANSIBLE_INVENTORY_UNPARSED_FAILED` is set: an
+inventory nothing can read fails the job instead of a playbook succeeding
+on no host.
 
-The reading is `ansible-inventory --list --export`, whose listing holds
-every variable of the inventory, those of a file encrypted with Ansible
-Vault in clear (inline `!vault` values stay encrypted). So it is written
-in the run's runtime directory, gone with the unit, and `fleet-run` writes
-to the run's directory only the hosts, the groups and the three variables
-that say how a host is reached (`ansible_host`, `ansible_port`,
-`ansible_connection`: `runner.listing_hosts`), which fleetctl deletes once
-it has taken them. The whole listings that versions before 0.3.0 kept are
-removed by the packages on such an upgrade (`debian/cockpit-fleet.postinst`,
-`%pre` of the spec), not those of later versions, which a run not yet
-collected needs.
+The reading is `ansible-inventory --list --export`, which holds every
+variable, a Vault-encrypted file's in clear (inline `!vault` values stay
+encrypted). So it is written in the run's runtime directory, gone with the
+unit; `fleet-run` writes to the run's directory only hosts, groups and the
+three variables of how a host is reached (`ansible_host`, `ansible_port`,
+`ansible_connection`: `runner.listing_hosts`), which `fleetctl` deletes
+once taken. The whole listings of versions before 0.3.0 are removed by the
+packages on such an upgrade (`debian/cockpit-fleet.postinst`, `%pre` of
+the spec).
 
 A file inventory serves templates, ad-hoc commands and checks of any
-project, not only its own: playbooks from a public git repository, say,
-and the inventory of a school, with its vault, in a project of its own.
-When the project of the job is another, the job gets, beside the copy of
-its own project, a copy of what the inventory reads as `inventory/`, at
-the same path: its directory, or the directory its file is in (its
-`group_vars` and `host_vars`), the whole project for a file at its top.
-The copy is made like that of a project, from `/` part by part, so a link
-on the way is refused. Only the collections of the job's project are
-copied: an inventory plugin that comes from the collections of the
-inventory's project is not there.
+project (public playbooks from git, a school's inventory with its vault in
+a project of its own). When the job's project is another, the job also
+gets a copy of what the inventory reads as `inventory/`, at the same path:
+its directory, or the directory its file is in (`group_vars`,
+`host_vars`), the whole project for a file at its top; copied like a
+project, from `/` part by part, a link on the way refused. Only the job's
+project's collections are copied: an inventory plugin from the
+inventory's project's collections is missing.
 
 **The inventory chosen at launch.** A template's `inventory_id` is its
-default; `inventory_ids` lists the others whoever launches it may choose
-instead (table `template_inventories`, schema 38), and `any_inventory`
-lets them choose any, so that one template serves several labs alike.
-`run.start` takes `inventory_id`, refused (`conflict`) when the template
-does not allow it, and the run records the inventory it is on, which is
-what runs in series, the rules of notifications, approvals and the filters
-read. The template's limit applies to the inventory chosen; the sets of
-variables are that inventory's, then the template's. An inventory carries
-a machine credential of its own (`machine_credential_id`): a run takes the
-template's if it has one, else the inventory's, so the accounts of labs
-that differ need no template each; an ad-hoc command or a check with none
-takes it too. An inventory that a template allows cannot be deleted (the
-answer names the templates), nor kept as a starter. The list of templates
-shows a template under each inventory it allows, "also on N others"
-beside it, and launches it there. A row speaks of what it is listed
-under: its "Last run" is the last there ("Never here", and muted the last
-elsewhere with its inventory, when it has none there), and so are the
-order by last run and the filter by outcome; grouped otherwise, the last
-on any inventory, with that inventory's name when it is not the one of
-the column. `template.list` gives `last_runs`, the last run on each
-inventory by id, beside `last_run`, which carries its `inventory_id` (the
-one chosen at launch: `runs.inventory_id`). The launch form offers the
-choice when there is one, and `fleet launch --inventory` takes a name. A schedule
-keeps the inventory it launches on (null: the default), and an agent's
-tool of the template takes `inventory_id`, an enum of the inventories
-allowed (every one not kept as a starter, for "any").
+default; `inventory_ids` lists others a launch may choose (table
+`template_inventories`, schema 38), `any_inventory` allows any, so one
+template serves several labs. `run.start` takes `inventory_id`
+(`conflict` when not allowed; `resources.launch_inventory`), and the run
+records it (`runs.inventory_id`): runs in series, notifications,
+approvals and filters read that. The template's limit applies to the
+inventory chosen; sets of variables are the inventory's, then the
+template's. An inventory has its own `machine_credential_id`: a run takes
+the template's, else the inventory's (so labs with different accounts
+need no template each); an ad-hoc command or a check with none takes it
+too. An inventory a template allows cannot be deleted (the answer names
+the templates) nor kept as a starter.
 
-A template may have no default (`inventory_id` null, schema 39), so that
-one serving every lab alike cannot run on the wrong one by a launch that
-forgot to choose: it must then allow others, or any (`bad_request`
-otherwise), and every launch names one. `run.start` without
-`inventory_id` answers `bad_request` ("no default inventory: choose one");
-so does `schedule.create` or `.update` without one, and an agent's tool of
-it requires `inventory_id` even when it allows a single inventory (a
-template whose allowed inventories are all starters is no tool). The
-default is not taken away while a schedule relies on it (`conflict`,
-naming the schedules): one of the template naming no inventory, or one of
-a workflow that names none with the template as a step. In the interface
-the form offers "None: chosen at each launch", the launch form has no
-inventory chosen until one is, and the list shows such a template, when
-not grouped by inventory, as "chosen at launch (N allowed)".
+The template list shows a template under each inventory it allows ("also
+on N others") and launches it there. A row speaks of what it is listed
+under: "Last run" is the last there ("Never here", the last elsewhere
+muted with its inventory), as are the order by last run and the filter by
+outcome; not grouped by inventory, the last anywhere, naming its
+inventory when not the column's. `template.list` gives `last_runs` (by
+inventory id) beside `last_run`, which carries its `inventory_id`. The
+launch form offers the choice when there is one; `fleet launch
+--inventory` takes a name. A schedule keeps the inventory it launches on
+(null: the default); an agent's tool of the template takes `inventory_id`,
+an enum of those allowed (for "any", every one not kept as a starter).
 
-**Inventories written in the interface** are a tree of files, like a managed
-project, with a git repository beside it (not a hidden managed project
-behind each, which every list, export and check of projects would have had
-to leave out):
+A template may have no default (`inventory_id` null, schema 39), so a
+launch that forgot to choose cannot hit the wrong lab: it must then allow
+others or any (`bad_request` otherwise). `run.start`, `schedule.create`
+and `.update` without `inventory_id` answer `bad_request` ("has no default
+inventory: choose one"); its agent tool requires `inventory_id` even with
+one allowed (a template whose allowed inventories are all starters is no
+tool). The default is not removed while a schedule relies on it
+(`conflict`, naming them): one of the template naming no inventory, or of
+a workflow naming none with the template as a step. The form offers "None:
+chosen at each launch", the launch form starts with none chosen, and the
+list shows "chosen at launch (N allowed)" when not grouped by inventory.
+
+**Inventories written in the interface** are a tree of files with a git
+repository beside it, like a managed project (not a hidden managed project
+each, which every list, export and check of projects would have to skip):
 
 ```
 /var/lib/cockpit-fleet/inventories/<id>/tree/       the files, what a run copies
@@ -96,31 +85,29 @@ to leave out):
 /var/lib/cockpit-fleet/inventories/<id>/lock        one change at a time
 ```
 
-The `file.*` commands work on it by its id (an inventory's starts with `i`,
-a project's with `p`), under the same rules as on a managed project: the
-same paths, the same limits, a commit for each change, history, restore,
-download, and a clone and push at a terminal; not `file.check`, since an
-inventory has no playbook. A change reads the inventory again. Its source
-is the whole tree, read as Ansible reads a directory of sources (a file of
-hosts with `group_vars/` and `host_vars/` beside it, a vault file, files
-of plugins with the names they want, `*.aws_ec2.yml`), or a file or
-directory of it: the inventory's `path`. A run gets a copy of the tree as
-`inventory/`, made as the copy of a project is; an executable file in it
+The `file.*` commands take its id (an inventory's starts with `i`, a
+project's with `p`), under the rules of a managed project: paths, limits,
+a commit per change, history, restore, download, clone and push at a
+terminal; `file.check` checks the whole inventory ([files.md](files.md)).
+A change reads the inventory again. Its source is the
+whole tree, read as Ansible reads a directory of sources (hosts with
+`group_vars/` and `host_vars/`, a vault file, plugin files named as they
+want, `*.aws_ec2.yml`), or a file or directory of it: the inventory's
+`path`. A run gets a copy of the tree as `inventory/`; an executable in it
 is never run as a script, whatever `[inventories] scripts` says.
 
-`inventory.create` and `inventory.update` still take `content`: the text of
-its main file, `hosts.yaml` (or `hosts` for INI), written as a commit;
-`inventory.create` also takes `files`, every file of the tree, which is how
-an export brings an inventory back. An inventory written before it was a
-tree had its text in the database (`content`): the first time its tree is
-needed, the text becomes `hosts.yaml` (or `hosts`) of a new repository, in
-a commit of the service account, and leaves the database, with no step of
-the upgrade. The revision of the tree is in the database (schema 20) and in
-what `inventory.get` answers.
+`inventory.create` and `inventory.update` take `content`, the text of the
+main file, `hosts.yaml` (`hosts` for INI), written as a commit;
+`inventory.create` also takes `files`, the whole tree, which is how an
+export comes back. An inventory from before trees has its text in the
+database (`content`): when its tree is first needed, the text becomes the
+main file of a new repository (a commit of the service account) and
+leaves the database. The tree's revision is in the database (schema 20)
+and in `inventory.get`.
 
-The YAML files the backend names itself end in `.yaml` (`decisions.md`,
-"YAML extension"). An inventory made before 0.3.0 keeps its `hosts.yml`:
-`inventory.get` and `inventory.update` use it as the main file while there
-is no `hosts.yaml` beside it, and renaming it is left to the
-administrator. What a user names keeps its name, and what is read is
-still read under both (`requirements.yml`, a playbook starter `NAME.yml`).
+Files the backend names end in `.yaml` (`decisions.md`, "YAML
+extension"). An inventory made before 0.3.0 keeps `hosts.yml`
+(`files.OLD_MAIN`): `inventory.get` and `inventory.update` use it while
+there is no `hosts.yaml`; renaming is left to the administrator. What a
+user names keeps its name, and both are read (`requirements.yml`, a
+playbook starter `NAME.yml`).
