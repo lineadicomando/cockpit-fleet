@@ -7,7 +7,7 @@ for the administrator of the machine; every command runs as root.
 
 | What | Where | In a backup |
 |---|---|---|
-| The database: projects, inventories, credentials (without their secrets), templates, schedules, workflows, checks and their states, time series, notifications, the history of runs, the audit log | `/var/lib/cockpit-fleet/fleet.db` (with `-wal` and `-shm` beside it) | yes, copied as below |
+| The database: projects, inventories, credentials (without their secrets), templates, schedules, workflows, checks and their states, time series (for `[metrics]` `raw_days`, `hourly_days`, `daily_days`), notifications, the history of runs, the audit log | `/var/lib/cockpit-fleet/fleet.db` (with `-wal` and `-shm` beside it) | yes, copied as below |
 | Projects written in the interface (a git repository each, with their history), uploaded archives, collections installed for projects, checkouts of git projects | `/var/lib/cockpit-fleet/projects/` | yes; git projects and their collections can also be fetched again |
 | Inventories written in the interface (their files, a git repository each, with their history) | `/var/lib/cockpit-fleet/inventories/` | yes |
 | The store: files that playbooks copy to nodes, what runs fetched | `/var/lib/cockpit-fleet/store/` (what each file is and who put it there is in the database) | if its files cannot be downloaded again; it may be large. `store-uploads/` and `store-farms/` beside it are not needed |
