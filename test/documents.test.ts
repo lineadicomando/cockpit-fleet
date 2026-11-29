@@ -7,6 +7,8 @@ import { uploadToStore } from "../src/lib/store.ts";
 test("the links of a rendered document go where the renderer said, and nowhere else", () => {
     assert.deepEqual(linkTarget("fleet:doc/reports/a%20b.md#cause"), { kind: "document", path: "reports/a b.md", fragment: "cause" });
     assert.deepEqual(linkTarget("#cause"), { kind: "fragment", id: "cause" });
+    // A malformed escape is no link, not an exception in the click handler.
+    assert.equal(linkTarget("#%"), null);
     assert.deepEqual(linkTarget("fleet:run/42"), { kind: "run", id: "42" });
     assert.deepEqual(linkTarget("fleet:host/web01"), { kind: "host", id: "web01" });
     assert.deepEqual(linkTarget("fleet:template/t1"), { kind: "section", section: "templates", id: "t1" });
