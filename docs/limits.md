@@ -95,7 +95,10 @@ What is protected and what is not, for an administrator, is in
   changes; an inventory created by an agent, `fleetctl` or `fleet` is not
   read until something reads it (the page asks for it), so an agent sees it
   with no hosts; `whoami` lists the commands of the role, not of the
-  profile; the questions of the page show a tool's description in English.
+  profile; the questions of the page show a tool's description in English;
+  without questions, an agent cancels any run its role may (`run.cancel`,
+  not only its session's) and turns schedules off (`schedule.disable`,
+  those of checks too), unasked and not counted against its limits.
 - Skills: the frontmatter of a `SKILL.md` is read for its name and
   description only, not as YAML; only `.md` and `.txt` files beside it,
   none in subdirectories; read when a session starts, so a change waits for
