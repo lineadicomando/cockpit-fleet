@@ -1330,6 +1330,22 @@ class RunnerPhase2Test(unittest.TestCase):
             runner.build_inventory_argv({**spec, "inventory": "../project/x"}, self.run,
                                         self.runtime, None)
 
+    def test_groups_nested_deep_and_shared_are_read_at_once(self):
+        # Each layer's two groups both have the next layer's two as children:
+        # 2**40 paths to the host at the bottom.
+        listing = {"all": {"children": ["g0a", "g0b"]}, "_meta": {"hostvars": {}}}
+        for layer in range(40):
+            children = [f"g{layer + 1}a", f"g{layer + 1}b"] if layer < 39 else []
+            for side in "ab":
+                listing[f"g{layer}{side}"] = {"children": children}
+        listing["g39a"]["hosts"] = ["pc1"]
+        listing["g20b"]["children"] = [*listing["g20b"]["children"], "g0a"]  # a cycle
+        started = time.monotonic()
+        hosts = jobs.parse_inventory(listing)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual([host["name"] for host in hosts], ["pc1"])
+        self.assertEqual(len(hosts[0]["groups"]), 79)  # all but g39b, beside it
+
     def test_inventory_listing_reduced(self):
         listing = {
             "_meta": {"hostvars": {

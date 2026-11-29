@@ -859,12 +859,19 @@ def parse_inventory(listing: dict) -> list[dict]:
     hostvars = listing.get("_meta", {}).get("hostvars", {})
     groups: dict[str, list[str]] = {}
 
-    def members(group: str, seen: tuple[str, ...] = ()) -> set[str]:
-        entry = listing.get(group, {})
-        found = set(entry.get("hosts", []))
-        for child in entry.get("children", []):
-            if child not in seen:
-                found |= members(child, (*seen, group))
+    def members(group: str) -> set[str]:
+        # Every group below it visited once: children shared layer after layer
+        # would otherwise be walked once a path, twice as many each layer.
+        found: set[str] = set()
+        visited = {group}
+        pending = [group]
+        while pending:
+            entry = listing.get(pending.pop(), {})
+            found.update(entry.get("hosts", []))
+            for child in entry.get("children", []):
+                if child not in visited:
+                    visited.add(child)
+                    pending.append(child)
         return found
 
     for group in listing:

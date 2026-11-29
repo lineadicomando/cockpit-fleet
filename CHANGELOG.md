@@ -366,6 +366,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
   ciphertext of its secrets above all) is removed all the same; a
   directory a playbook made in place of a file the backend removes no
   longer fails its collection.
+- Inventories: groups nested deep whose children are shared, layer after
+  layer, are read at once; their time doubled with each layer.
 
 ### Security
 
