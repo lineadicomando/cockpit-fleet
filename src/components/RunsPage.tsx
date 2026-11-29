@@ -21,7 +21,7 @@ import {
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
 import { parseAnsi } from "../lib/ansi.ts";
-import { addEvents, changesByHost, countOutcomes, diffLines, type HostChanges, type TaskView } from "../lib/events.ts";
+import { addEvents, changesByHost, countOutcomes, diffLines, lastPlay, type HostChanges, type TaskView } from "../lib/events.ts";
 import { call } from "../lib/fleet.ts";
 import { recapSummary } from "../lib/runs.ts";
 import { formatTime, runDuration } from "../lib/format.ts";
@@ -382,11 +382,8 @@ export function RunDetailPage({ id }: { id: string }) {
                 state.events = chunk.offset;
                 if (chunk.text) {
                     const play = state.play;
-                    setTasks(current => {
-                        const next = addEvents(current, chunk.text, play);
-                        state.play = next.play;
-                        return next.tasks;
-                    });
+                    state.play = lastPlay(chunk.text, play);
+                    setTasks(current => addEvents(current, chunk.text, play).tasks);
                 }
                 more = chunk.more;
             }

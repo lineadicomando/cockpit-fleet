@@ -353,6 +353,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - The packages install `CHANGELOG.md` with the rest of the documentation,
   and the documents installed link to those of the repository they do not
   hold.
+- Runs: the Tasks and Changes tabs of a run that has ended show all its
+  events, not only those of its first 256 KiB.
 
 ### Security
 

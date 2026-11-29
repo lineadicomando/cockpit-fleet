@@ -423,11 +423,13 @@ def _read_from(ctx: Context, params: Values, name: str) -> dict:
             data = source.read(_CHUNK)
     except FileNotFoundError:
         data = b""
+    # Read before trimming: a chunk cut to whole lines is short of _CHUNK.
+    more = len(data) == _CHUNK
     if name.endswith(".jsonl"):
         # Whole lines only: the last one may still be being written.
         data = data[: data.rfind(b"\n") + 1]
     return {"text": data.decode(errors="replace"), "offset": offset + len(data),
-            "more": len(data) == _CHUNK}
+            "more": more and bool(data)}
 
 
 _CHUNK_PARAMS = {"id": Id(), "offset": Int(0, 2**62, default=0)}
