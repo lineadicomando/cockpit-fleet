@@ -360,6 +360,7 @@ entries go under `[Unreleased]`, under the heading of their kind.
   still starting, its files removed under it; nor is one whose unit is
   being stopped. A run waits for a busy store 30 seconds, then starts
   without it and says so in its output.
+- `fleet launch --inventory` is in the manual page and in completion.
 
 ### Security
 

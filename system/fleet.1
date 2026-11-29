@@ -14,6 +14,8 @@ fleet \- drive Ansible through cockpit-fleet from a terminal
 .IR name = value ]...
 .RB [ \-\-limit
 .IR pattern ]
+.RB [ \-\-inventory
+.IR inventory ]
 .RB [ \-\-check ]
 .RB [ \-\-diff ]
 .RB [ \-\-serial ]
@@ -198,6 +200,8 @@ With
 .BR \-\-serial ,
 the run waits in the queue while another run is running on its inventory or
 one launched before it is queued there, whatever their outcome.
+.B \-\-inventory
+runs it on another of the inventories the template allows, by name or id.
 .BR \-\-tags ,
 .BR \-\-skip\-tags ,
 .B \-\-forks

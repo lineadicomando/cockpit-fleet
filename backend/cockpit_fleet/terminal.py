@@ -8,7 +8,7 @@ its stdin: never on a command line.
 
     fleet AREA VERB [--param value]...   any command of fleetctl, for example
                                          fleet run list --status failed
-    fleet launch TEMPLATE [-a NAME=VALUE]...
+    fleet launch TEMPLATE [-a NAME=VALUE]... [--inventory INVENTORY]
     fleet log RUN [-f]
     fleet result RUN [--wait]
     fleet secret CREDENTIAL FIELD | --channel CHANNEL | --varset SET VARIABLE
@@ -574,8 +574,8 @@ def _shortcut_candidates(before: list[str], current: str, areas: list[str],
                           if name.startswith(f"{given[0]}."))
         return []
     if current.startswith("-"):
-        return {"launch": ["--answer", "--limit", "--check", "--diff", "--serial", "--tags",
-                           "--skip-tags", "--forks", "--verbosity", "--detach"],
+        return {"launch": ["--answer", "--limit", "--inventory", "--check", "--diff", "--serial",
+                           "--tags", "--skip-tags", "--forks", "--verbosity", "--detach"],
                 "log": ["--follow"], "result": ["--wait"], "secret": ["--channel", "--varset"],
                 "assistant": ["--profile"]}.get(name, [])
     if name == "assistant" and given and given[-1] == "--profile":
@@ -587,6 +587,8 @@ def _shortcut_candidates(before: list[str], current: str, areas: list[str],
         return []
     if name == "launch" and given and given[-1] == "--verbosity":
         return [str(level) for level in range(5)]
+    if name == "launch" and given and given[-1] == "--inventory":
+        return _names(lookup, "inventory")
     if name == "launch" and not positional:
         return _names(lookup, "template")
     if name in ("log", "result") and not positional:

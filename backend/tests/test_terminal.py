@@ -77,7 +77,8 @@ class CompleteTest(unittest.TestCase):
         self.assertEqual(complete(COMMANDS, ["run", "start", "--t"]), ["--template-id", "--tags"])
         self.assertIn("--json", complete(COMMANDS, ["run", "list", "--"]))
         self.assertIn("--detach", complete(COMMANDS, ["launch", "x", "--"]))
-        for option in ("--serial", "--tags", "--skip-tags", "--forks", "--verbosity"):
+        for option in ("--inventory", "--serial", "--tags", "--skip-tags", "--forks",
+                       "--verbosity"):
             self.assertIn(option, complete(COMMANDS, ["launch", "x", "--"]))
         self.assertEqual(complete(COMMANDS, ["launch", "x", "--verbosity", ""]),
                          ["0", "1", "2", "3", "4"])
@@ -88,6 +89,7 @@ class CompleteTest(unittest.TestCase):
         listed = {"template.list": {"templates": [{"id": "t1", "name": "Say hello"},
                                                  {"id": "t2", "name": "Patch"}]},
                   "run.list": {"runs": [{"id": "r9"}, {"id": "r8"}]},
+                  "inventory.list": {"inventories": [{"id": "i1", "name": "lab2"}]},
                   "credential.list": {"credentials": [{"id": "c1", "name": "nodes",
                                                        "secret_names": {"private_key": "c-x",
                                                                         "password": "c-y"}}]}}
@@ -100,6 +102,8 @@ class CompleteTest(unittest.TestCase):
         self.assertEqual(complete(COMMANDS, ["launch", "S"], lookup), ["Say hello"])
         self.assertEqual(complete(COMMANDS, ["launch", "'Say h"], lookup), ["Say hello"])
         self.assertEqual(complete(COMMANDS, ["launch", "Say\\ h"], lookup), ["Say hello"])
+        self.assertEqual(complete(COMMANDS, ["launch", "x", "--inventory", ""], lookup),
+                         ["lab2"])
         self.assertEqual(complete(COMMANDS, ["log", ""], lookup), ["r9", "r8"])
         self.assertEqual(complete(COMMANDS, ["secret", "nodes", ""], lookup),
                          ["password", "private_key"])
