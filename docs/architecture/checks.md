@@ -259,8 +259,13 @@ their charts ([Time series](time-series.md)) and its last changes. The
 three lists of "Hosts" are filtered by text and grouped by inventory in
 the browser, as "Assets" is ("Long lists" in [the interface](interface.md));
 the counters are what `state.list` counts for the inventory chosen, not for
-the text, since the problems alone are loaded outside the grid. "Checks"
-has the checks and the maintenance windows.
+the text, since the problems alone are loaded outside the grid. Among the
+problems a host that cannot be reached is one row, its reachability, the
+checks it could not run (`suppressed`) folded in it behind a link
+(`foldUnreachable` in `src/lib/hosts.ts`; under the first of them when its
+reachability is not a problem); what is shown and counted are rows, the
+count of a group its problems. "Checks" has the checks and the
+maintenance windows.
 
 The list of checks is filtered, grouped and sorted in the browser, from
 what `check.list` already returns: a text searched in the name, the kind,

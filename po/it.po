@@ -5189,3 +5189,11 @@ msgid "more_count"
 msgid_plural "more_count_plural"
 msgstr[0] "e un altro"
 msgstr[1] "e altri {{count}}"
+
+msgid "Hide the checks it could not run"
+msgstr "Nascondi i check che non ha potuto eseguire"
+
+msgid "unreachable_checks_count"
+msgid_plural "unreachable_checks_count_plural"
+msgstr[0] "E {{count}} check che non ha potuto eseguire"
+msgstr[1] "E altri {{count}} check che non ha potuto eseguire"

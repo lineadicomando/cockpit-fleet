@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    DEFAULT_HOSTS_VIEW, hostGroups, hostMatches, isHostGroupOpen, readHostListView, readHostsView, stateMatches, withHostGroupsOpen,
+    DEFAULT_HOSTS_VIEW, foldUnreachable, hostGroups, hostMatches, isHostGroupOpen, readHostListView, readHostsView, stateMatches, withHostGroupsOpen,
 } from "../src/lib/hosts.ts";
 import type { CheckState, FleetHost } from "../src/lib/types.ts";
 
@@ -70,4 +70,26 @@ test("a stored view not understood falls back to the default", () => {
         { search: "web", groupBy: "inventory", show: "grid", open: { "inventory:a": false } });
     assert.deepEqual(readHostListView(JSON.stringify({ search: "x".repeat(500), groupBy: "inventory", show: "grid" })),
         { search: "x".repeat(200), groupBy: "inventory", open: {} });
+});
+
+function problem(host_id: string, check: string, kind: string, suppressed = false): CheckState {
+    return { host_id, check_id: check, host: host_id, check, kind, inventory_id: "i", state: suppressed ? "unknown" : "critical", suppressed } as CheckState;
+}
+
+test("the checks a host down could not run are folded under its reachability, in order", () => {
+    const states = [
+        problem("pc1", "ping", "reachability"),
+        problem("srv", "disk", "disk"),
+        problem("pc1", "disk", "disk", true),
+        problem("pc1", "memory", "memory", true),
+        problem("srv", "cpu", "cpu"),
+    ];
+    const rows = foldUnreachable(states).map(row => [row.host_id, row.check, row.folded.map(one => one.check)]);
+    assert.deepEqual(rows, [["pc1", "ping", ["disk", "memory"]], ["srv", "disk", []], ["srv", "cpu", []]]);
+});
+
+test("without its reachability among the problems, the first check of the host holds the others", () => {
+    const rows = foldUnreachable([problem("pc1", "disk", "disk", true), problem("pc2", "cpu", "cpu"), problem("pc1", "memory", "memory", true)])
+        .map(row => [row.check, row.folded.map(one => one.check)]);
+    assert.deepEqual(rows, [["disk", ["memory"]], ["cpu", []]]);
 });
