@@ -94,7 +94,13 @@ const SECTIONS: Record<string, string> = {
 };
 
 export function linkTarget(href: string): LinkTarget | null {
-    if (href.startsWith("#")) return { kind: "fragment", id: decodeURIComponent(href.slice(1)) };
+    if (href.startsWith("#")) {
+        try {
+            return { kind: "fragment", id: decodeURIComponent(href.slice(1)) };
+        } catch {
+            return null;  // "#%", say: no heading has that id
+        }
+    }
     if (/^(https?:\/\/|mailto:)/i.test(href)) return { kind: "outside", url: href };
     const found = /^fleet:([a-z]+)(?:\/([^#]*))?(?:#(.*))?$/.exec(href);
     if (!found) return null;

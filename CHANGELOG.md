@@ -378,6 +378,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
   place that closed any dialog open on them; a run or a scan that cannot
   be loaded is no longer asked for every second or two; an error reading a
   run's output goes once the output is read again.
+- Documents: a link to `#%` in a document is no longer an error in the
+  page.
 
 ### Security
 
