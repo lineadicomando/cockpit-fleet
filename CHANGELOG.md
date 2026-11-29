@@ -147,6 +147,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Hosts: among the problems, a host that cannot be reached is one row,
+  its reachability, the checks it could not run folded under it and
+  shown on request, instead of a row for each.
 - Runs: the page of a run tells its outcome in a line under the title,
   the hosts that were unreachable or failed by name, how many changed
   something and how many went well, before the details of the launch.

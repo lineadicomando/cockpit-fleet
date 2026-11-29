@@ -145,6 +145,9 @@ modules support check mode; the playbook needs no `fleet_result`.
   `[checks] reminder_hours` (24).
 - An operator acknowledges a problem in **Hosts**: it is not told again
   until it is ok again.
+- A host that cannot be reached is one problem in **Hosts**, its
+  reachability; its other checks, unknown and not told about, are folded
+  under it ("And 6 checks it could not run").
 - A check that changes state in half of its last 20 results (10 at least)
   flaps, and is not told about until it changes in fewer than a quarter.
 - A maintenance window (a host, or a group, up to 90 days) keeps its hosts

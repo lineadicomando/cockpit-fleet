@@ -26,7 +26,7 @@ import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
 import { originPath } from "../lib/sections.ts";
-import { hostGroups, hostMatches, isHostGroupOpen, readHostsView, stateMatches, withHostGroupsOpen, type HostsView } from "../lib/hosts.ts";
+import { foldUnreachable, hostGroups, hostMatches, type FoldedState, isHostGroupOpen, readHostsView, stateMatches, withHostGroupsOpen, type HostsView } from "../lib/hosts.ts";
 import type { Group } from "../lib/listview.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import { chat } from "../lib/chat-agent.ts";
@@ -199,13 +199,45 @@ function groupProps<T>(grouping: Grouping) {
 }
 
 function Problems({ groups, grouping, onChanged, onError }: {
-    groups: Group<CheckState>[];
+    groups: Group<FoldedState>[];
     grouping: Grouping;
     onChanged: () => void;
     onError: (text: string) => void;
 }) {
     const { t } = useTranslation();
     const grouped = grouping.grouped;
+    // The hosts down whose folded checks are shown.
+    const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+    const toggle = (hostId: string) => setUnfolded(current => {
+        const next = new Set(current);
+        if (next.has(hostId)) next.delete(hostId); else next.add(hostId);
+        return next;
+    });
+    const line = (state: CheckState, open: boolean, folded: CheckState[] = []) => (
+        <Tr key={`${state.host_id}-${state.check_id}`} isHidden={grouped && !open}>
+            {grouped && <Td />}
+            <Td dataLabel={t("State")}><div><StateLabel state={state.state} /><Flags state={state} /></div></Td>
+            <Td dataLabel={t("Host")}>
+                <Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openHost(state.host_id)}>{state.host}</Button>
+            </Td>
+            <Td dataLabel={t("Which check")}><Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openCheck(state.check_id)}>{state.check}</Button></Td>
+            <Td dataLabel={t("What it found")}>
+                <div>
+                    {state.summary}
+                    {folded.length > 0 && (
+                        <Button variant="link" isInline aria-expanded={unfolded.has(state.host_id)} style={{ display: "block" }}
+                            onClick={() => toggle(state.host_id)}>
+                            {unfolded.has(state.host_id)
+                                ? t("Hide the checks it could not run")
+                                : t("unreachable_checks_count", { count: folded.length })}
+                        </Button>
+                    )}
+                </div>
+            </Td>
+            <Td dataLabel={t("Since")} modifier="nowrap"><Since seconds={state.changed_at ?? state.checked_at} /></Td>
+            <Td isActionCell><StateActions state={state} onChanged={onChanged} onError={onError} /></Td>
+        </Tr>
+    );
     return (
         <Table variant="compact" aria-label={t("Problems")}>
             <Thead>
@@ -214,20 +246,13 @@ function Problems({ groups, grouping, onChanged, onError }: {
                     <Th>{t("State")}</Th><Th>{t("Host")}</Th><Th>{t("Which check")}</Th><Th>{t("What it found")}</Th><Th>{t("Since")}</Th><Th screenReaderText={t("Actions")} />
                 </Tr>
             </Thead>
-            <GroupedRows groups={groups} width={grouped ? 7 : 6} {...groupProps<CheckState>(grouping)}
-                count={group => t("checks_failed_count", { count: group.items.length })}
+            <GroupedRows groups={groups} width={grouped ? 7 : 6} {...groupProps<FoldedState>(grouping)}
+                count={group => t("checks_failed_count", { count: group.items.reduce((sum, state) => sum + 1 + state.folded.length, 0) })}
                 row={(state, open) => (
-                    <Tr key={`${state.host_id}-${state.check_id}`} isHidden={grouped && !open}>
-                        {grouped && <Td />}
-                        <Td dataLabel={t("State")}><div><StateLabel state={state.state} /><Flags state={state} /></div></Td>
-                        <Td dataLabel={t("Host")}>
-                            <Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openHost(state.host_id)}>{state.host}</Button>
-                        </Td>
-                        <Td dataLabel={t("Which check")}><Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openCheck(state.check_id)}>{state.check}</Button></Td>
-                        <Td dataLabel={t("What it found")}>{state.summary}</Td>
-                        <Td dataLabel={t("Since")} modifier="nowrap"><Since seconds={state.changed_at ?? state.checked_at} /></Td>
-                        <Td isActionCell><StateActions state={state} onChanged={onChanged} onError={onError} /></Td>
-                    </Tr>
+                    <React.Fragment key={`${state.host_id}-${state.check_id}`}>
+                        {line(state, open, state.folded)}
+                        {unfolded.has(state.host_id) && state.folded.map(one => line(one, open))}
+                    </React.Fragment>
                 )} />
         </Table>
     );
@@ -349,10 +374,11 @@ export function HostsPage() {
         const byId = new Map(loaded.hosts.map(host => [host.id, host]));
         const hosts = bySeverityOfHost(loaded.hosts.filter(host => hostMatches(host, view.search)));
         if (show === "problems") {
+            // A host down is a row, the checks it could not run folded in it.
             const all = bySeverity(loaded.states.filter(state => state.state !== null && state.state !== "ok"));
-            const shown = all.filter(state => stateMatches(state, byId.get(state.host_id), view.search));
+            const shown = foldUnreachable(all.filter(state => stateMatches(state, byId.get(state.host_id), view.search)));
             const nameOf = (state: CheckState) => byId.get(state.host_id)?.inventory ?? inventoryNames.get(state.inventory_id) ?? "";
-            return { total: all.length, shown: shown.length, states: hostGroups(shown, grouping.grouped, nameOf), hosts: [] };
+            return { total: foldUnreachable(all).length, shown: shown.length, states: hostGroups(shown, grouping.grouped, nameOf), hosts: [] };
         }
         // The grid has a row for a host with some check only.
         const rows = show === "grid" ? loaded.hosts.filter(host => loaded.states.some(state => state.host_id === host.id)) : loaded.hosts;

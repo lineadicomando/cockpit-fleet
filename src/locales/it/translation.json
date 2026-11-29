@@ -1799,5 +1799,9 @@
   "recap_ok_count_other": "{{count}} OK",
   "more_count_one": "e un altro",
   "more_count_many": "e altri {{count}}",
-  "more_count_other": "e altri {{count}}"
+  "more_count_other": "e altri {{count}}",
+  "Hide the checks it could not run": "Nascondi i check che non ha potuto eseguire",
+  "unreachable_checks_count_one": "E {{count}} check che non ha potuto eseguire",
+  "unreachable_checks_count_many": "E altri {{count}} check che non ha potuto eseguire",
+  "unreachable_checks_count_other": "E altri {{count}} check che non ha potuto eseguire"
 }
