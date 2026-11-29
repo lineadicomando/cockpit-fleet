@@ -38,7 +38,7 @@ test("runDuration uses the current time for a run still going", () => {
     assert.equal(runDuration({ started_at: 100, finished_at: 110 }, 999), "10 s");
 });
 
-import { addEvents, changesByHost, countOutcomes, diffLines } from "../src/lib/events.ts";
+import { addEvents, changesByHost, countOutcomes, diffLines, lastPlay } from "../src/lib/events.ts";
 
 const line = (event: object) => `${JSON.stringify(event)}\n`;
 
@@ -76,6 +76,14 @@ test("addEvents continues across chunks and ignores what it cannot read", () => 
     assert.deepEqual(second.tasks.map(task => [task.name, task.play, Object.keys(task.hosts)]), [["A", "P", ["a"]], ["B", "P", []]]);
     // The earlier result is not modified in place.
     assert.deepEqual(first.tasks[0].hosts, {});
+});
+
+test("lastPlay gives the play addEvents leaves running", () => {
+    const text = line({ event: "play_start", play: "P" }) + line({ event: "task_start", task: "A", task_uuid: "t1" }) +
+        line({ event: "play_start", play: "Q" }) + "not json\n";
+    assert.equal(lastPlay(text), addEvents([], text).play);
+    assert.equal(lastPlay(text), "Q");
+    assert.equal(lastPlay(line({ event: "task_start", task: "B", task_uuid: "t2" }), "Q"), "Q");
 });
 
 test("changesByHost collects the diffs of every task under their host", () => {

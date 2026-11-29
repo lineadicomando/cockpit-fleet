@@ -43,6 +43,22 @@ interface RawEvent {
     result?: { msg?: unknown; stderr?: unknown };
 }
 
+// The play the last of these lines leaves running: what addEvents returns as
+// play, known without waiting for React to run the updater that calls it.
+export function lastPlay(text: string, play = ""): string {
+    let current = play;
+    for (const line of text.split("\n")) {
+        if (!line.includes('"play_start"')) continue;
+        try {
+            const event: RawEvent = JSON.parse(line);
+            if (event.event === "play_start") current = event.play ?? "";
+        } catch {
+            continue;
+        }
+    }
+    return current;
+}
+
 export function addEvents(tasks: TaskView[], text: string, play = ""): { tasks: TaskView[]; play: string } {
     // Copies, so that the list passed in (React state) is never modified.
     const result = tasks.map(task => ({ ...task }));

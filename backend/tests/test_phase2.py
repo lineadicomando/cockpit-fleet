@@ -680,7 +680,20 @@ class RunTest(Base):
         self.assertEqual(self.ok("run.log", {"id": run["id"], "offset": 4})["text"], "two\n")
         events = self.ok("run.events", {"id": run["id"]})
         self.assertEqual((events["text"], events["offset"]), ('{"a": 1}\n{"b": 2}\n', 18))
+        self.assertFalse(events["more"])
         self.assertEqual(self.code("run.log", {"id": run["id"]}, role="viewer"), "forbidden")
+
+    def test_events_longer_than_a_chunk_are_read_to_the_end(self):
+        run = self.ok("run.start", {"template_id": self.template()["id"]})
+        line = b'{"event": "' + b"x" * 1000 + b'"}\n'
+        whole = line * 600  # more than one chunk, and no chunk ends on a line
+        (paths.RUNS_DIR / run["id"] / "events.jsonl").write_bytes(whole)
+        read, offset, more = b"", 0, True
+        while more:
+            chunk = self.ok("run.events", {"id": run["id"], "offset": offset})
+            read += chunk["text"].encode()
+            offset, more = chunk["offset"], chunk["more"]
+        self.assertEqual(read, whole)
         self.assertEqual(self.code("run.log", {"id": "../../etc"}), "bad_request")
 
     def test_an_agent_reads_the_log_in_small_chunks_of_whole_lines_and_searches_it(self):
