@@ -147,6 +147,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Credentials: a secret already set can be removed when editing the
+  credential ("Remove it"), instead of only replaced.
 - Assistant: when it asks before an action, each identifier among the
   arguments is shown with the kind and name of what it names, or said to
   name nothing.

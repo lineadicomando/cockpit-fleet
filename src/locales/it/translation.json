@@ -1804,5 +1804,7 @@
   "unreachable_checks_count_one": "E {{count}} check che non ha potuto eseguire",
   "unreachable_checks_count_many": "E altri {{count}} check che non ha potuto eseguire",
   "unreachable_checks_count_other": "E altri {{count}} check che non ha potuto eseguire",
-  "Nothing in Fleet has this identifier": "Niente in Fleet ha questo identificativo"
+  "Nothing in Fleet has this identifier": "Niente in Fleet ha questo identificativo",
+  "Remove it": "Rimuovilo",
+  "Removed when you save.": "Viene rimosso al salvataggio."
 }

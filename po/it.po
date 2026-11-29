@@ -5200,3 +5200,9 @@ msgstr[1] "E altri {{count}} check che non ha potuto eseguire"
 
 msgid "Nothing in Fleet has this identifier"
 msgstr "Niente in Fleet ha questo identificativo"
+
+msgid "Remove it"
+msgstr "Rimuovilo"
+
+msgid "Removed when you save."
+msgstr "Viene rimosso al salvataggio."

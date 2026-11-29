@@ -13,7 +13,7 @@ fixes, minor changes (refinements of what exists) and field use, toward
 `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (886
-backend, 280 frontend tests). Under way: the review of the interface
+backend, 282 frontend tests). Under way: the review of the interface
 (below).
 
 ## Minor changes decided
@@ -28,8 +28,8 @@ backend, 280 frontend tests). Under way: the review of the interface
   `check.get`), linked from wherever a check is named; relative times and
   results not updated (`stale`); a run's outcome in a line under its
   title; the problems of an unreachable host folded; the question of the
-  chat with the names of what its identifiers name (`object.names`).
-  Left, by impact: clearing a credential's secret; the audit's objects
+  chat with the names of what its identifiers name (`object.names`); a
+  credential's secret removed when editing it. Left: the audit's objects
   and filters (backend).
 
 ## To study
