@@ -3,14 +3,14 @@
 
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Content, EmptyState, EmptyStateFooter, Flex, FlexItem, Label, ToggleGroup, ToggleGroupItem, Tooltip } from "@patternfly/react-core";
+import { Content, EmptyState, EmptyStateFooter, Flex, FlexItem, Label, ToggleGroup, ToggleGroupItem, Tooltip } from "@patternfly/react-core";
 import { CompressIcon, ExpandIcon, ListIcon } from "@patternfly/react-icons";
 import { Tbody, Td, Tr } from "@patternfly/react-table";
 import { useStoredState } from "../lib/hooks.ts";
 import type { HostListView } from "../lib/hosts.ts";
 import type { Group } from "../lib/listview.ts";
 import { useSession } from "../lib/session.tsx";
-import { ExpandCell, SearchInput } from "./pf.tsx";
+import { Button, ExpandCell, SearchInput } from "./pf.tsx";
 
 // A view of a list kept per user of Cockpit, so that it outlives a change of tab.
 export function useStoredView<T>(name: string, read: (text: string | null) => T): [T, (view: T) => void] {

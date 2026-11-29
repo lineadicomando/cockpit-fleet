@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Checkbox, Flex, FlexItem, FormGroup, FormHelperText, FormSelect, FormSelectOption, Grid, GridItem, HelperText, HelperTextItem, Label, TextInput } from "@patternfly/react-core";
+import { Checkbox, Flex, FlexItem, FormGroup, FormHelperText, FormSelect, FormSelectOption, Grid, GridItem, HelperText, HelperTextItem, Label, TextInput } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
 import { answerSecret, call } from "../lib/fleet.ts";
@@ -25,7 +25,7 @@ import { PathInput } from "./PathInput.tsx";
 import { MultiSearchSelect } from "./SearchSelect.tsx";
 import { OverridesSection } from "./Overrides.tsx";
 import { FilterChips, GroupByChoice, GroupRow, NothingMatches, useStoredView } from "./ListView.tsx";
-import { ActionsColumn, SearchInput } from "./pf.tsx";
+import { ActionsColumn, Button, SearchInput } from "./pf.tsx";
 
 const words = (text: string) => text.split(/[\s,]+/).filter(Boolean);
 

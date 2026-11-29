@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Checkbox, Content, Flex, FlexItem, FormGroup, FormHelperText, FormSelect, FormSelectOption, Grid, GridItem, HelperText, HelperTextItem, TextArea, TextInput } from "@patternfly/react-core";
+import { Checkbox, Content, Flex, FlexItem, FormGroup, FormHelperText, FormSelect, FormSelectOption, Grid, GridItem, HelperText, HelperTextItem, TextArea, TextInput } from "@patternfly/react-core";
+import { Button } from "./pf.tsx";
 import { type Answers, type DraftProblem, type FieldDraft, answerProblem, draftProblem, newDraft } from "../lib/survey.ts";
 import type { SurveyField, SurveyType } from "../lib/types.ts";
 

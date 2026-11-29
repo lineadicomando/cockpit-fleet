@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, MenuToggle, Select, SelectList, SelectOption, TextInputGroup, TextInputGroupMain, TextInputGroupUtilities } from "@patternfly/react-core";
+import { MenuToggle, Select, SelectList, SelectOption, TextInputGroup, TextInputGroupMain, TextInputGroupUtilities } from "@patternfly/react-core";
+import { Button } from "./pf.tsx";
 import { FileIcon, FolderIcon, TimesIcon } from "@patternfly/react-icons";
 import { matchPaths } from "../lib/files.ts";
 import type { PathChoice } from "../lib/files.ts";

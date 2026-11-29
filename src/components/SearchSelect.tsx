@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Label, LabelGroup, MenuToggle, Select, SelectGroup, SelectList, SelectOption, TextInputGroup, TextInputGroupMain, TextInputGroupUtilities } from "@patternfly/react-core";
+import { Label, LabelGroup, MenuToggle, Select, SelectGroup, SelectList, SelectOption, TextInputGroup, TextInputGroupMain, TextInputGroupUtilities } from "@patternfly/react-core";
+import { Button } from "./pf.tsx";
 import { TimesIcon } from "@patternfly/react-icons";
 import { flatOptions, searchGroups, type SearchGroup } from "../lib/search.ts";
 
