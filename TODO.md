@@ -12,18 +12,17 @@ fixes, minor changes (refinements of what exists) and field use, toward
 1.0.0. Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (888
-backend, 285 frontend tests). Nothing decided is left: field use and
+To resume: `git status`, `git log origin/main..`; `make check` (893
+backend, 286 frontend tests). Nothing decided is left: field use and
 fixes. Done last: the review of the interface (28–29 November, its steps
 in `[Unreleased]`), `fleet-unit` with no PAM session, the renaming of
 `security-model.md` and `overview-page.md` (`decisions.md`).
 
 ## Integration
 
-Last runs. 29 November, containers, the three distributions: the 22
-scripts of `make ct-test` (all but `windows`, `measure-events`, `load`;
-`checks` on Fedora failed once under the load of another script and passed
-alone). Earlier: `make ct-lifecycle` (from 0.3.0) on Debian; on the VMs
+Last runs. 29 November, containers, the three distributions, after the
+fixes of the general review: the 22 scripts of `make ct-test` (all but
+`windows`, `measure-events`, `load`), all passed. Earlier: `make ct-lifecycle` (from 0.3.0) on Debian; on the VMs
 `netscan` on the three (`win11` up), `windows` on `deb13`; at `0.4.0+82`
 `sandbox` with run D, `runs`, `workflows`, `schedules` on `alma10`, the
 last three on `fed44` (SELinux enforcing, no denial); at `0.4.0+96`
