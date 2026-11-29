@@ -479,6 +479,36 @@ class RunTest(Base):
                                 (jobs._START_GRACE + 1, lost["id"]))
         self.assertEqual(self.ok("run.get", {"id": lost["id"]})["status"], "error")
 
+    def test_what_fails_after_a_run_is_recorded_does_not_change_its_outcome(self):
+        template = self.template()
+        # A playbook that made a directory of a name the backend removes as a file.
+        made = self.ok("run.start", {"template_id": template["id"]})
+        directory = paths.RUNS_DIR / made["id"]
+        (directory / "archive").mkdir()
+        (directory / "archive" / "x").write_text("x")
+        self.finish(made["id"])
+        self.assertEqual(self.ok("run.get", {"id": made["id"]})["status"], "successful")
+        self.assertFalse((directory / "archive").exists())
+
+        # Anything else that fails once the outcome is recorded.
+        run = self.ok("run.start", {"template_id": template["id"]})
+        directory = paths.RUNS_DIR / run["id"]
+        (directory / "creds").mkdir(exist_ok=True)
+        tidy = jobs._tidy
+        calls = []
+
+        def failing_once(*args):
+            calls.append(args)
+            if len(calls) == 1:
+                raise OSError("disk")
+            tidy(*args)
+        self.finish(run["id"])
+        with mock.patch.object(jobs, "_tidy", failing_once):
+            got = self.ok("run.get", {"id": run["id"]})
+        self.assertEqual((got["status"], got["error"]), ("successful", ""))
+        self.assertEqual(len(calls), 2)
+        self.assertFalse((directory / "creds").exists())
+
     def test_a_run_slow_to_start_after_others_of_its_pass_is_not_taken_for_lost(self):
         template = self.template()
         self.config = dataclasses.replace(self.config, max_concurrent_runs=0)
