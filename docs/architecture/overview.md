@@ -49,11 +49,10 @@ from inside a run, where `NoNewPrivileges` disables sudo.
 The sudoers line of `fleet-unit` comes with `!pam_session`: the scheduler
 and the units that finish runs call it from outside any login session, and
 where sudo's PAM stack includes `pam_systemd` (Fedora, AlmaLinux) each call
-opened a logind session of root, mounting and unmounting `/run/user/0`,
-about 17 lines of journal per run (measured on the lab's VMs, 29 November:
-15–22% of the journal with checks every minute). `fleet-unit` needs nothing
-of a PAM session; sudo still logs the command. Calls from the interface go
-to `fleetctl` from inside the person's Cockpit session and opened none.
+opened a logind session of root (`/run/user/0` mounted and unmounted, lines
+in the journal for every run). `fleet-unit` needs nothing of a PAM session;
+sudo still logs the command. The sudo to `fleetctl` comes from inside the
+person's Cockpit session and opens none.
 
 ## Secrets
 

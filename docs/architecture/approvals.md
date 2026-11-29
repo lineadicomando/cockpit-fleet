@@ -42,10 +42,9 @@ a schedule of a template that needs an approval (an operator could
 approve what it launches); an operator still turns one off.
 
 **Agents.** An ad-hoc command an agent asks for waits in `confirm` for the
-person it acts for (`run.adhoc`), unless diagnostic (`profiles.is_diagnostic`,
-as in `_through`: a module of `[mcp] adhoc_modules`, without become and
-with no template in its arguments, whose lookups would run on the
-controller); it expires as the others. Nobody reads
+person it acts for (`run.adhoc`), unless diagnostic
+(`profiles.is_diagnostic`, as in `_through`: [Agents](agents.md),
+"Profiles of the assistant"); it expires as the others. Nobody reads
 what an agent runs before it runs, and the agent may be steered by what a
 node wrote. Unless the person allowed that very call in the chat page
 just before (`consent.py`, table `chat_consents`, schema 40): on "once"
@@ -55,9 +54,9 @@ answers the agent; an agent's `run.adhoc` in that session, for that user,
 with the same digest of its checked parameters, within ten minutes, uses
 the consent (once) and starts with an approval already `approved` by the
 person in `confirm`, comment "confirmed in the chat page". A consent
-covers that very call only, not one in other words. In a session
-"Without questions" ([The chat](chat.md)) the command starts at once,
-`unattended` in its options, with no row of approval. `run.result` gives
+covers that very call only, not one in other words. In the mode
+`unattended` ([Agents](agents.md), "Modes without questions") the command
+starts at once, `unattended` in its options, with no row of approval. `run.result` gives
 a waiting run as not done, with its mode, at once. An agent never
 approves nor confirms, not even its user's run: a call made for one has
 no rights, and the commands refuse it whatever its role; `approval.list`

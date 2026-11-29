@@ -6,11 +6,12 @@ in [inventories.md](inventories.md); the page of the files, the editor and
 syntax checks in [files.md](files.md); how a run uses them in
 [Jobs](jobs.md).
 
-**Git projects.** `project.sync` (admin) queues a sync job, which makes a fresh shallow fetch of one reference into
-its own directory and drops `.git`; the result replaces the project's tree
-only if the fetch succeeded, and only if it is a directory, not a link.
-Hooks are disabled, submodules are not followed,
-and `GIT_ALLOW_PROTOCOL` leaves only https and ssh. A token is handed to git by
+**Git projects.** `project.sync` (admin) queues a sync job, which makes a
+fresh shallow fetch of one reference into its own directory and drops
+`.git`; the result replaces the project's tree only if the fetch
+succeeded, and only if it is a directory, not a link. Hooks are disabled,
+submodules are not followed, and `GIT_ALLOW_PROTOCOL` leaves only https
+and ssh. A token is handed to git by
 an askpass helper that reads it from the credentials directory, so it is in
 neither argv nor the environment. The git commands are quiet, so the job
 ends by writing what it fetched (the reference, the revision, the date and
@@ -93,14 +94,15 @@ reconcile        checkout/ replaces projects/<id>/tree; revision = SHA-256 of th
 ```
 
 The archive travels like every other parameter, so there is still one way
-into the backend. The browser sends the JSON in pieces of at most 64 KiB (`frames()`
-of `fleet.ts`) on the same standard input, and `fleetctl` holds it in memory whole: that is what bounds
-the size, 20 MB by default (`[projects] max_upload_mb`, at most 50). `fleetctl`
+into the backend. The browser sends the JSON in pieces of at most 64 KiB
+(`frames()` of `fleet.ts`) on standard input, and `fleetctl` holds it in
+memory whole: that is what bounds the size, 20 MB by default (`[projects]
+max_upload_mb`, at most 50). `fleetctl`
 does nothing with the archive but count and digest its bytes; the format is
 read from the content, in the sandbox, never from the name.
 
-The job does not call `extract` of `tarfile` or `zipfile`: `archive.py` reads
-the members and writes each one itself.
+The job does not call `extract` of `tarfile` or `zipfile`: `archive.py`
+reads the members and writes each one itself.
 
 | In the archive | What happens |
 |---|---|
@@ -112,12 +114,12 @@ the members and writes each one itself.
 | anything under `.git`, in any case | left out |
 | more than 20 000 files, or more than 500 MB once unpacked | refused; the size is counted as it is written, not as declared |
 
-A refused archive leaves nothing: the project keeps the tree and the revision
-it had, and shows the reason. A single directory that holds everything else,
-as `project-1.0/` in most archives, is not kept: its content is the project.
-The revision is the digest `fleetctl` took of what it received, not something
-the job reports; and what the job leaves is taken as the tree only if it is a
-directory, not a link.
+A refused archive leaves nothing: the project keeps the tree and the
+revision it had, and shows the reason. A single directory that holds
+everything else, as `project-1.0/` in most archives, is not kept: its
+content is the project. The revision is the digest `fleetctl` took of what
+it received, not something the job reports; what the job leaves is taken
+as the tree only if it is a directory, not a link.
 
 **Collections from Galaxy.** A project of any kind may list the collections
 it needs in a requirements file: the first one found among

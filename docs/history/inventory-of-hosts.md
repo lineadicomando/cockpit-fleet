@@ -11,3 +11,8 @@ also run by hand in containers of Fedora 44 (dnf5), AlmaLinux 10 (dnf4,
 security updates told apart) and openSUSE Leap 15.6 (zypper, which had no
 update to find). Windows Update searched over SSH with a key and no
 `become` on Windows 11 (`windows.sh`).
+
+**Exports in Firefox.** A `blob:` link clicked in the page's own iframe was
+refused against the shell's `frame-src 'self'`, which a package's
+manifest does not reach (Firefox 160, Cockpit 369 and 370): hence the
+click in the document of Cockpit's shell.

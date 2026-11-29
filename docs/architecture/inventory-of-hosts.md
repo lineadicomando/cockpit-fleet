@@ -29,7 +29,7 @@ so), dnf by `check-update` and `updateinfo list --security`, zypper by its XML
 output and the security patches; the metadata the node has is used, and
 `refresh` (which needs `become`) updates it first. Windows Update is searched
 through its COM interface without downloading anything, from the SSH logon
-with a key, with no `become` (`windows.sh`). The node
+with a key, with no `become`. The node
 reports the metrics `updates` and `security_updates`; the default threshold
 is a warning from one security update.
 
@@ -70,7 +70,7 @@ An export is made in the browser as a `blob:` link (`saveBlob` in
 `src/lib/cmdb.ts`, also behind the other files the interface saves),
 clicked in the document of Cockpit's shell: Firefox checks a click in the
 page's own iframe against the shell's `frame-src 'self'`, which a
-package's manifest does not reach (Firefox 160, Cockpit 369 and 370). The
+package's manifest does not reach. The
 page of a host has what it is made of: hardware, packages, services,
 updates, changes and, for an operator, drift. From its updates an
 operator launches a template of the same inventory, narrowed to that host,

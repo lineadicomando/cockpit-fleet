@@ -41,9 +41,11 @@ show, under "At a terminal" (`AtTerminal` in `common.tsx`), the `fleet`
 command that does the same (`fleet launch` with the answers typed so far,
 never the secret ones, which `fleet` asks for; `fleet log -f` or `fleet
 result`; `fleet project upload --archive`; `fleet store put`, `fleet doc
-put`), quoted for a POSIX shell, with a
-button to copy it and one that opens Cockpit's terminal in a new tab:
-Cockpit's terminal cannot be handed a command, so it is pasted. Five
+put`), quoted for a POSIX shell, with a button to copy it and one that opens
+Cockpit's terminal in a new tab, at an address built from the shell's own
+(`src/lib/shell.ts`; outside the shell, `cockpit.jump`), so that leaving
+does not end a conversation of the chat: Cockpit's terminal cannot be
+handed a command, so it is pasted. Five
 commands meant for other programs (`run.reconcile`, `mcp.tools`,
 `chat.start`, `scheduler.tick`, `notification.deliver`) are not listed,
 and still answer.

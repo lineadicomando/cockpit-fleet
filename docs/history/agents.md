@@ -12,3 +12,5 @@ launch a template, wait for it and report host and tasks.
 256 KiB, with its colours, came to some 61,000 characters for a log of
 54 KB, past what Claude Code takes from a tool (about 25,000 tokens);
 Claude Code then put it in a file the agent had no tool to read.
+Giving the agent `Read` for the file Claude Code writes was ruled out: it
+reads any file of the user's.

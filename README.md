@@ -40,6 +40,8 @@ nodes through Ansible alone, without installing an agent on them.
 - **Keep files for the nodes** — a store of installers and images of any
   size, uploaded from the browser or an SFTP client (WinSCP, sshfs) or
   written by playbooks, that every run can copy to nodes.
+- **Keep documents** — reports and notes in Markdown, written by people
+  or the assistant, in folders, each change in a history of its own.
 - **Watch the fleet** — health checks with states, hardware and software
   inventory, pending updates, configuration drift, with history and charts.
 - **See it at a glance** — an Overview of hosts, open problems, runs by

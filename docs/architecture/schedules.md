@@ -15,8 +15,7 @@ the timer and starts nothing else; `selfcheck` warns when it is not active.
 **Times.** The expression is read by `systemd-analyze calendar`, so it means
 here what it means in a unit, and a time zone of the tz database may follow
 it (`timezone`, empty for the controller's own). The answer is read in UTC
-(the `(in UTC):` lines, under `LC_ALL=C.UTF-8`); the same output was checked
-on systemd 257 and 259. `next_at` is computed when a schedule is saved or
+(the `(in UTC):` lines, under `LC_ALL=C.UTF-8`). `next_at` is computed when a schedule is saved or
 turned on, and by the tick from the current time after each time it handles;
 a random delay, if asked for, is added to it then, so the list shows the time
 it will really go. An expression with no time left is refused when saved.

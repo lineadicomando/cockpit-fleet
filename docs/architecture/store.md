@@ -14,7 +14,8 @@ store_files (database)                   path, size, mtime_ns, inode, sha256, or
 ```
 
 One store for the controller, read by every run, not for secrets
-([decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md), "Store"). Viewers list and download; operators and administrators also
+([decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md),
+"Store"). Viewers list and download; operators and administrators also
 upload, move, copy, delete and download from URLs (`store.uploads`,
 `store.downloads` and `store.discard` are an operator's). The tree is on
 disk; the database keeps what the disk cannot say: the digest, where a file
@@ -22,9 +23,9 @@ came from (`upload`, `run`, `found` when put there by hand) and who put it
 there. `sync()` brings the rows up to date with the tree at each listing
 (no digest there: a listing must answer at once), which holds at most
 20 000 entries and twelve levels (`complete` false beyond, which the page
-says); a file whose inode, size
-or mtime changed, or that appeared, gets its digest from the tick of the
-scheduler, 40 s of it at most per tick, a file begun being finished.
+says); a file whose inode, size or mtime changed, or that appeared, gets
+its digest from the tick of the scheduler, 40 s of it at most per tick, a
+file begun being finished.
 
 **A run gets the store as hard links.** When a run of a playbook or an
 ad-hoc command starts (in `dispatch`, not when it is queued: a run waiting
@@ -70,8 +71,8 @@ ahead of what `fleetctl` says it has written: with `progress`, `store.put`
 writes a line `{"received": N}` before its answer for each MiB it writes.
 Not Cockpit's acknowledgements (`send-acks: bytes`): the bridge sends them
 as it receives the bytes, before the pipe to `fleetctl` takes them, so a
-fast network fills the bridge's memory. No message
-of the page is larger than 64 KiB (`FRAME`, `frames()` in `fleet.ts` for
+fast network fills the bridge's memory. No message of the page is larger
+than 64 KiB (`FRAME`, `frames()` in `fleet.ts` for
 input on stdin): cockpit-ws 370 closes the whole session on a message from
 the browser over 128 KiB. `fleetctl` writes to a `.part` in
 `store-uploads/`, digests as it receives, refuses more bytes than declared,
@@ -140,8 +141,8 @@ once. `statvfs@openssh.com` gives what `store.put` would accept: the free
 space of the disk less the gigabyte it keeps, within `[store] max_gb`. The
 Store page says how to connect, under "With an SFTP client"
 (`SftpAccess`): the server to name, and the line of `sftp` for the caller
-at the address the browser reached. What SFTP leaves undone: [limits.md](../limits.md),
-"Store".
+at the address the browser reached. What SFTP leaves undone:
+[limits.md](../limits.md), "Store".
 
 **Downloads from URLs.** `store.fetch` (operators) queues a job of kind
 `download` (`fetch.py`), in the sandbox of a run like every job that
@@ -164,8 +165,7 @@ gigabytes does not hold a place of the playbooks; `run.cancel` stops one as
 it stops a run.
 
 **Sources.** A file downloaded from a URL keeps it as its source
-(`store_sources`, schema 27, which gave one to the files downloaded
-before): the URL, the digest it was asked to have, the
+(`store_sources`, schema 27): the URL, the digest it was asked to have, the
 validators the server gave (ETag, Last-Modified), how often it is checked
 (`never`, `daily`, `weekly`, `monthly`, `store.track`), when it was last
 checked and last changed, and what went wrong. A file replaced by other
@@ -211,9 +211,9 @@ dropped from the desktop (`webkitGetAsEntry`, empty folders made with
 `store.mkdir`) or chosen, names already there asked about once for all
 (replaced, uploads only; kept beside as `name (1).ext`; skipped), a menu
 per entry and at the pointer, a panel of details (digest, origin,
-`{{ fleet_store }}/path` to copy into a playbook). Reloading the page while
-uploads go on asks first. A move is shown before
-the backend answers and can be undone from the notice. Every action that a
+`{{ fleet_store }}/path` to copy into a playbook). Reloading the page
+while uploads go on asks first. A move is shown before the backend answers
+and can be undone from the notice. Every action that a
 drag does has a key or a menu too (WCAG 2.2, 2.5.7). Chrome on Linux gives
 a drag's `dragover` and `drop` no modifier, so the page keeps whether Ctrl
 or Alt is down from the keys and `dragstart`. The lists of uploads, of
@@ -261,8 +261,8 @@ entry is listed, and every file opened and closed, before the first byte,
 so that a path that is not there or not readable fails while the answer
 can still say so; then a thread writes the tar into a pipe that `main()`
 copies out, nothing of it held whole, opening each file again as it gets
-to it: one open at a time (all of them kept open ran out of descriptors
-past about a thousand). A file gone meanwhile is left out. The paths of a
+to it: one open at a time, which bounds the descriptors. A file gone
+meanwhile is left out. The paths of a
 link are bounded by the length of a URL: the page refuses a selection whose
 link would pass 6000 characters (`ARCHIVE_LINK`) and asks for its folder
 instead.

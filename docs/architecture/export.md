@@ -19,8 +19,8 @@ template are in it as they are. Not in it: maintenance windows, the store,
 documents, runs, the audit trail, the profiles of the assistant.
 
 `config.import` (8 MB, 2000 entries a section at most) creates what the
-document lists and is not there yet, by name; what exists is left as it is, so importing twice changes nothing. Each
-thing goes through the command that creates it from the interface: the same
+document lists and is not there yet, by name; what exists is left as it is, so importing twice changes
+nothing. Each thing goes through the command that creates it from the interface: the same
 checks apply (a local project outside the allowed roots is refused, a host key
 that differs from the trusted one is not replaced) and the same audit record
 is left, next to the one of the import itself. One thing that cannot be

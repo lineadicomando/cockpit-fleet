@@ -37,9 +37,8 @@ cycle reports; no fact gathering is spent on it.
 
 **One task per host.** The catalog is one module in two files: `checks.py`
 for Linux and `win_checks.ps1` for Windows, with the same parameters and the
-same output. Ansible would not choose between them by itself: for a host
-without a PowerShell shell it looks a module up with no suffix, and took the
-`.ps1` (ansible-core 2.20). So the task names the action
+same output. Ansible does not choose between them by itself (it can take
+the `.ps1` for a host without PowerShell), so the task names the action
 `lineadicomando.fleet.checks`, which runs on the controller and calls one
 module or the other according to the shell plugin of the connection. Every
 check of a host runs in that one task, which matters on Windows, where a
@@ -141,10 +140,9 @@ the node, the module copied, run and removed. A host whose inventory sets
 project says, and SSH to a PowerShell shell is always pipelined by Ansible.
 Connections are not kept from one cycle to the next: kept by the account,
 any run of any project could use the open connections of another
-inventory, `become` included (rule 8 of `CLAUDE.md`); kept by a unit per
-group, they would need a unit that stays up and sessions that outlive a
-revoked credential or host key. Nor are facts cached: the checks gather
-none.
+inventory, `become` included (rule 8 of `CLAUDE.md`); a unit per group
+would have to stay up (weighed in the history). Nor are facts cached: the
+checks gather none.
 
 **Sizing.** Every cycle leaves a row in `cycles`: its group (the
 inventory, and the kind or the check of the user when it goes in cycles of
@@ -177,12 +175,11 @@ keeps up is shown by [System health](health.md).
 
 **At scale** (`test/integration/load.sh`, 2 vCPUs and 4 GB, ten checks a
 host every 10 minutes): a cycle of 50 hosts and 20 forks takes ~9 s and
-~680 MB at its peak; 500 hosts held for 24 hours with no cycle skipped and
-every call of the interface under 0.4 s at p95, once runs had their
-slice's `CPUWeight=20` ([Overview](overview.md)) and the page of hosts asked
-for every state only in its grid. With `max_concurrent = 1` the cycles of
-an interval run one after the other: at 1000 hosts the last waits near half
-the interval, where `max_concurrent = 2` is needed. At 500 hosts the
+~680 MB at its peak; 500 hosts hold for 24 hours with no cycle skipped and
+every call of the interface under 0.4 s at p95 (runs in a slice of
+`CPUWeight=20`, [Overview](overview.md)). With `max_concurrent = 1` the
+cycles of an interval run one after the other: at 1000 hosts the last
+waits near half the interval, where `max_concurrent = 2` is needed. At 500 hosts the
 database grows by ~60 MB a day (raw metrics kept 14 days), the run
 directories of cycles by ~400 MB a day, kept `keep_days`: lower it for a
 large fleet checked often. The runs and measures:

@@ -4,7 +4,7 @@ What is left. How each closed phase was shown:
 `docs/architecture/acceptance.md`; a developer's workstation and lab VMs:
 `CLAUDE.local.md` (not tracked).
 
-## Status (28 November 2026)
+## Status (29 November 2026)
 
 Phases 0–24 closed, and the assistant without questions. 21–24 were the
 last to add features (`decisions.md`, "Freeze of features"): since then
@@ -13,24 +13,9 @@ fixes, minor changes (refinements of what exists) and field use, toward
 `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (888
-backend, 285 frontend tests). Under way: the review of the interface
-(below).
-
-## Minor changes decided
-
-- **A review of the interface** (28 November, the frontend only): a first
-  block done (nothing typed lost without asking, launches and the end of a
-  key's trust asked first, notices and lists that tell the truth, the
-  Overview's problems, a run's template and inventory, a check's details,
-  the chat that stays where it is read, wording; seen in a browser on
-  `deb13`, with lists on a narrow screen fixed); unit tests, docs. Then
-  the page of a check (its hosts, its cycles, the changes on its hosts;
-  `check.get`), linked from wherever a check is named; relative times and
-  results not updated (`stale`); a run's outcome in a line under its
-  title; the problems of an unreachable host folded; the question of the
-  chat with the names of what its identifiers name (`object.names`); a
-  credential's secret removed when editing it; the audit's objects and
-  filters (`audit.list`). The review is done.
+backend, 285 frontend tests). Nothing under way: the review of the
+interface (28–29 November, its steps in `[Unreleased]`) is done, and
+`fleet-unit` opens no PAM session (`decisions.md`).
 
 ## To study
 
@@ -47,15 +32,14 @@ backend, 285 frontend tests). Under way: the review of the interface
 
 ## Integration
 
-Last runs, 26 and 27 November. Containers, the three distributions:
-`runs`, `schedules`, `workflows`, `negative`, `checks`, `chat`, `mcp`,
-`cli`, `documents`, `store`, `sandbox` (with run D); Debian only:
-`netscan`, `make ct-lifecycle` (from 0.3.0); earlier `files`. VMs:
+Last runs. 29 November, containers, the three distributions: the 22
+scripts of `make ct-test` (all but `windows`, `measure-events`, `load`;
+`checks` on Fedora failed once under the load of another script and passed
+alone). Earlier: `make ct-lifecycle` (from 0.3.0) on Debian; on the VMs
 `netscan` on the three (`win11` up), `windows` on `deb13`; at `0.4.0+82`
 `sandbox` with run D, `runs`, `workflows`, `schedules` on `alma10`, the
-last three on `fed44` (SELinux enforcing, no denial); 28 November at
-`0.4.0+96` `workflows` in containers on the three, `sandbox` with run D
-on `deb13`.
+last three on `fed44` (SELinux enforcing, no denial); at `0.4.0+96`
+`sandbox` with run D on `deb13`.
 
 ## Future
 

@@ -12,8 +12,7 @@ upload. `src/components/pf.tsx` wraps those components with translated text,
 and pages import them from there, never from PatternFly: `Alert`,
 `AlertActionCloseButton`, `Button`, `ClipboardCopy`, `FileUpload`, `Modal`,
 `NumberInput`, `Pagination`, `SearchInput`, `Spinner`, `Tabs`, `TabPanel`,
-`ActionsColumn`, and
-`ExpandCell` for the cell that opens a row (`Td`'s own `expand` takes no
+`ActionsColumn`, and `ExpandCell` for the cell that opens a row (`Td`'s own `expand` takes no
 label). The wrappers also mend what an audit found:
 
 - a modal's close button is drawn by the wrapper, since PatternFly gives it
@@ -78,7 +77,8 @@ way to the error.
 
 **Long lists.** Checks, job templates, workflows, host keys and the hosts
 of Hosts and Assets are filtered and grouped (checks, templates and
-workflows also sorted) in the browser, from what their `list` command returns: none is paged, and at
+workflows also sorted) in the browser, from what their `list` command
+returns: none is paged, and at
 the sizes measured (hundreds of each) there is no reason to ask the
 backend again for each change of a filter. The pieces they share are in
 `src/lib/listview.ts` (groups, the stored view read back defensively) and
@@ -139,8 +139,8 @@ labels ("Show Filters", "Close …") are English that cannot be translated.
   tied to its name. Not: tables of details (`borders={false}`), the row
   holding the expanded details of the one above, selected and clickable
   rows (PatternFly styles them) and the head of a group (`fleet-group-row`
-  of `GroupRow`). The rows of a group are expandable rows of PatternFly,
-  so that a closed group hides them, and are highlighted.
+  of `GroupRow`). The rows of a group, hidden while it is closed, are
+  highlighted.
 
 **Times.** What is read for how fresh it is says how long ago, or in how
 long (`When` in `common.tsx`, `formatRelative` in `src/lib/format.ts`,
@@ -171,8 +171,8 @@ late; Runs, a run, Templates, Workflows, Schedules, Notifications, Network,
 a syntax check in Files, and Projects and Inventories after a change, only
 while something they show is not over (every 1–3 s). The Store asks every
 10 s whether it changed (`store.list` with `since`), with a short answer
-when it did not. systemd's signals on D-Bus (at once and free while idle) were
-weighed and left: a second channel beside `fleetctl` (`decisions.md`).
+when it did not. Why polling and not systemd's signals on D-Bus:
+`decisions.md`, "Pages that follow changes".
 
 **Choosing one of many.** Where a form chooses a job template (a
 workflow's step, a schedule, a rule of notifications), a workflow, or the

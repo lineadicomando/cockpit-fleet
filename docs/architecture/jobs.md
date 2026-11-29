@@ -16,15 +16,13 @@ A run unit executes one job described by `spec.json` in its directory;
 | `download`, `copy` | files of the store ([The store](store.md)) |
 | `netscan` | the scan of a subnet ([The network](network.md)) |
 
-When a reading of an inventory fails, Ansible quotes the lines it could
-not read, which may hold passwords: why, and the output of an
-`inventory` job or of the `syntax` check of an inventory, are for
-administrators only. A run of a workflow is not a job: it has no unit, and
-its steps are runs of playbooks ([Workflows](workflows.md)). All of them
-need the sandbox, because all of them work on what a project brings:
-inventory plugins and scripts, git itself, the rules a project gives to
-ansible-lint, an archive made by anyone, a list of sources to download
-from.
+A failed reading of an inventory quotes the lines Ansible could not read,
+which may hold passwords: the reason, and the output of an `inventory` job
+or of the `syntax` check of an inventory, are for administrators only. A
+run of a workflow is not a job: it has no unit, and its steps are runs of
+playbooks ([Workflows](workflows.md)). Every kind needs the sandbox, since
+each works on what a project or a user brings: inventory plugins and
+scripts, git, a project's ansible-lint rules, an uploaded archive, a URL.
 
 When a job is queued, `fleetctl` prepares `/var/lib/cockpit-fleet/runs/<id>/`:
 
@@ -41,11 +39,9 @@ When a job is queued, `fleetctl` prepares `/var/lib/cockpit-fleet/runs/<id>/`:
 The copy of a local project opens each directory and file from the one
 that holds it, following no link, so a tree its owner changes while it is
 copied cannot lead outside it (into the database, say). What the service
-account cannot read there (logs or reports that a tool of the owner writes
-with mode 0600, in a directory git ignores) is left out of the copy instead
-of failing the job, which would fail every run of such a project on files
-it never used; the paths left out head the run's output, written to
-`stdout.log` before the unit starts.
+account cannot read there (a log a tool of the owner writes with mode
+0600, say) is left out rather than failing every run; the paths left out
+head the run's output, written to `stdout.log` before the unit starts.
 
 The run can write in its own directory, so what it leaves there is read by
 `fleetctl`, outside the sandbox, through `jobs.open_run_file`: without
@@ -95,8 +91,9 @@ collects the run (`store.flock_within`). A unit that is gone without a
 and may step on each other's hosts. A run of a template or an ad-hoc
 command launched with `serial` (`options.serial`; ticked by default in the
 launch forms, off in the API and in `fleet launch` without `--serial`) is
-passed over by `dispatch` while another run is running on its inventory, or one launched before it (a lower `rowid`) is
-queued there (`jobs._AHEAD`), and takes no place in its lane meanwhile.
+passed over by `dispatch` while another run is running on its inventory,
+or one launched before it (a lower `rowid`) is queued there
+(`jobs._AHEAD`), and takes no place in its lane meanwhile.
 Running ones count whatever their age (one approved after a later launch is
 queued only then), and so does one chosen in the same pass. Runs waiting
 for approval, check cycles and workflow runs (whose steps count) do not.
@@ -168,8 +165,9 @@ variables are checked the same way), 64 KB at most per object, 20 sets at
 most to a template or an inventory (`variables.MAX_PER_TEMPLATE`). A set
 in use cannot be deleted (a foreign key); deleting a template frees its
 sets. A set wins over the defaults of roles and over the inventory's
-`group_vars`, which depend on the hosts. The form of a template shows what a run will get, variable by
-variable, with where each comes from (`src/lib/variables.ts`).
+`group_vars`, which depend on the hosts. The form of a template shows
+what a run will get, variable by variable, with where each comes from
+(`src/lib/variables.ts`).
 
 A set's secret variables (`secrets`: a name for a random slot) have their
 values stored by `fleet-secret` as `s-SLOT`, like a credential's, set apart
@@ -234,10 +232,9 @@ with the same command line a template gets.
   "tasks": [{"name": "<module>", "<module>": "<free form>", "args": {…}}]}]
 ```
 
-So the module and its arguments are never in argv, the events and
-everything built on them work as for any run, and there is one way to
-build a command line to keep safe. The
-arguments are those of a task: a line in free form (the command of `command`
+So the module and its arguments are never in argv, events work as for
+any run, and there is one command line to keep safe. The arguments are
+those of a task: a line in free form (the command of `command`
 and `shell`, or `key=value` pairs, as after `-a`), a mapping, or both; the
 interface offers the line. The play targets `all` and the pattern is given as
 `--limit`, so one that matches no host fails the run instead of ending with
@@ -292,9 +289,9 @@ run, and a second use is refused. Until then it launches a run with the
 secret, so it is in no record: `fleet-secret` logs no name, the audit masks
 every ticket (`a-***`). The waiting directory is on tmpfs, writable by the
 service account so that it can take a file away, and tmpfiles removes what
-no run took within an hour. The helper refuses to store more than 500
-waiting answers, or one above 4 KiB. The value is in clear in two places only, both
-private to the unit and gone with it: the credentials directory and the
+no run took within an hour. The helper refuses more than 500 waiting
+answers, or one above 4 KiB. The value is in clear in two places only,
+both private to the unit and gone with it: the credentials directory and the
 variables file. The run records which variables were given as secrets, never
 their values. A secret field has no default and no bounds: a default would be
 stored in clear, and nothing that could check a length ever sees the value.

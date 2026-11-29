@@ -36,19 +36,19 @@ input and output.
   own launch), are written to the `audit` table and to the journal
   (`journalctl -t cockpit-fleet`, with `FLEET_USER`, `FLEET_COMMAND`,
   `FLEET_OUTCOME` fields, and `FLEET_VIA` when the call was made for an
-  agent); `audit.list` (admin) reads the table, newest first, filtered by
-  user, command or area (`template`), outcome, an object named among the
-  parameters (`instr` on the quoted identifier: a scan, no index) and calls
-  made for an agent; each record carries the objects its parameters name
-  (`id`, `..._id`, `..._ids`), with kind and name from `objects.names`, or
-  no name once the object is gone (names are not kept in the record, so a
-  deleted object is known by its identifier only). Parameters
-  marked as secret are replaced before being stored, and so is a value
-  typed where a secret was expected (an answer to a secret field of a
-  survey, given in clear rather than as a ticket, or a default for it): the
-  error that refuses it carries the value, and the record masks it wherever
-  it appears. Identifiers and the limit are kept whole, other values cut at
-  200 characters each, so that a long answer does not push them out. An
+  agent). `audit.list` (admin) reads the table, newest first, filtered by
+  user, command or area (`template`), outcome, calls made for an agent,
+  and an object named among the parameters (`instr` on the quoted
+  identifier: a scan, no index). Each record comes with the objects its
+  parameters name (`id`, `..._id`, `..._ids`; ten at most), kind and name
+  from `objects.names`: names are not kept in the record, so a deleted
+  object is known by its identifier only. Parameters marked as secret are
+  replaced before being stored, and so is a value typed where a secret was
+  expected (an answer to a secret field of a survey, given in clear rather
+  than as a ticket, or a default for it): the error that refuses it
+  carries the value, and the record masks it wherever it appears.
+  Identifiers and the limit are kept whole, other values cut at 200
+  characters each, so that a long answer does not push them out. An
   agent's call to a command that is not a tool (`tool=False`) is refused
   here too, not only by `fleet-mcp`. `fleet-secret` runs as root and cannot
   write to the database, so it logs to the journal only.
@@ -68,6 +68,7 @@ and gets the admin role; the audit trail then shows `root`, not the person.
 
 Commands are added as CLAUDE.md says ("Adding things"). The declared
 parameters check the input before the handler runs (an unknown parameter
-is refused) and describe the command as JSON Schema to an agent. A command with several forms, a project of one
-kind or another, declares the parameters of all of them and refuses those
-that mean nothing in the form asked for.
+is refused) and describe the command as JSON Schema to an agent. A command
+with several forms, a project of one kind or another, declares the
+parameters of all of them and refuses those that mean nothing in the form
+asked for.
