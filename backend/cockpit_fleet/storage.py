@@ -80,13 +80,26 @@ def _mkdirs() -> None:
         directory.mkdir(mode=0o750 if directory == paths.STORE_DIR else 0o700, exist_ok=True)
 
 
+# How long a run that is starting waits for the store: less than the grace
+# of jobs._START_GRACE, past which a run not started is taken for lost.
+FARM_LOCK_WAIT = 30
+
+
+class _Busy(Exception):
+    """The lock of the store was not free within the wait asked."""
+
+
 @contextmanager
-def _locked() -> Iterator[None]:
-    """One change of the tree at a time: a farm is made or taken in whole."""
+def _locked(wait: float | None = None) -> Iterator[None]:
+    """One change of the tree at a time: a farm is made or taken in whole.
+    With WAIT, _Busy when the lock is not free within it."""
     _mkdirs()
     fd = os.open(paths.STORE_LOCK, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        if wait is None:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        elif not store.flock_within(fd, wait):
+            raise _Busy
         yield
     finally:
         os.close(fd)
@@ -1434,27 +1447,31 @@ def make_farm(directory, run_id: str) -> None:
     manifest: dict = {}
     refused: list[str] = []
     note = ""
-    with _locked():
-        source = _open_dir(())
-        try:
-            os.mkdir(farm, 0o700)
-            target = os.open(farm, _DIR_FLAGS)
+    try:
+        with _locked(FARM_LOCK_WAIT):
+            source = _open_dir(())
             try:
-                _link_tree(source, target, "", manifest, refused)
+                os.mkdir(farm, 0o700)
+                target = os.open(farm, _DIR_FLAGS)
+                try:
+                    _link_tree(source, target, "", manifest, refused)
+                finally:
+                    os.close(target)
+            except OSError as error:
+                shutil.rmtree(farm, ignore_errors=True)
+                manifest = {}
+                if error.errno == errno.EXDEV:
+                    note = ("fleet: the store is not on the file system of the runs, so this run"
+                            " was not given it (fleet_store is not defined)\n")
+                else:
+                    note = f"fleet: the store could not be given to this run: {error.strerror}\n"
             finally:
-                os.close(target)
-        except OSError as error:
-            shutil.rmtree(farm, ignore_errors=True)
-            manifest = {}
-            if error.errno == errno.EXDEV:
-                note = ("fleet: the store is not on the file system of the runs, so this run"
-                        " was not given it (fleet_store is not defined)\n")
-            else:
-                note = f"fleet: the store could not be given to this run: {error.strerror}\n"
-        finally:
-            os.close(source)
-        if not note:
-            _manifest(run_id).write_text(json.dumps(manifest))
+                os.close(source)
+            if not note:
+                _manifest(run_id).write_text(json.dumps(manifest))
+    except _Busy:
+        note = ("fleet: the store was busy for too long, so this run was not given it"
+                " (fleet_store is not defined)\n")
     if refused:
         note += (f"fleet: {len(refused)} files of the store were left out of this run: they"
                  " are not the service account's own\n")

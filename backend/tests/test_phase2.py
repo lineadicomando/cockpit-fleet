@@ -5,6 +5,7 @@ import dataclasses
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -27,6 +28,9 @@ from cockpit_fleet import (  # noqa: F401
 from cockpit_fleet.auth import Caller
 from cockpit_fleet.config import Config
 from cockpit_fleet.errors import BadRequest, Conflict, Unavailable
+
+# Before Base patches it.
+_UNIT_ACTIVE = jobs._unit_active
 
 
 class Base(unittest.TestCase):
@@ -471,8 +475,44 @@ class RunTest(Base):
         self.active.discard(lost["id"])
         # Just started: the unit may simply not be up yet.
         self.assertEqual(self.ok("run.get", {"id": lost["id"]})["status"], "running")
-        self.ctx().conn.execute("UPDATE runs SET started_at = started_at - 60 WHERE id = ?", (lost["id"],))
+        self.ctx().conn.execute("UPDATE runs SET started_at = started_at - ? WHERE id = ?",
+                                (jobs._START_GRACE + 1, lost["id"]))
         self.assertEqual(self.ok("run.get", {"id": lost["id"]})["status"], "error")
+
+    def test_a_run_slow_to_start_after_others_of_its_pass_is_not_taken_for_lost(self):
+        template = self.template()
+        self.config = dataclasses.replace(self.config, max_concurrent_runs=0)
+        first = self.ok("run.start", {"template_id": template["id"]})
+        second = self.ok("run.start", {"template_id": template["id"]})
+        self.config = dataclasses.replace(self.config, max_concurrent_runs=2)
+        clock = [store.now()]
+        ctx = self.ctx()
+
+        def fleet_unit(verb, run_id):
+            # Starting each takes longer than the grace; meanwhile a page
+            # collects the runs, the second's unit not up yet.
+            clock[0] += jobs._START_GRACE - 10
+            if run_id == first["id"]:
+                row = ctx.conn.execute("SELECT * FROM runs WHERE id = ?",
+                                       (second["id"],)).fetchone()
+                jobs._collect(ctx, row)
+            self.active.add(run_id)
+
+        with mock.patch.object(store, "now", lambda: clock[0]), \
+                mock.patch.object(jobs, "_fleet_unit", fleet_unit):
+            jobs.dispatch(ctx)
+            rows = {row["id"]: row for row in ctx.conn.execute("SELECT * FROM runs")}
+        self.assertEqual([rows[run["id"]]["status"] for run in (first, second)],
+                         ["running", "running"])
+        # Its duration counts from its own start.
+        self.assertEqual(rows[second["id"]]["started_at"], clock[0])
+
+    def test_a_unit_starting_or_stopping_is_still_the_run_s(self):
+        for state, live in (("active", True), ("activating", True), ("deactivating", True),
+                            ("inactive", False), ("failed", False), ("", False)):
+            done = subprocess.CompletedProcess([], 0 if state == "active" else 3, f"{state}\n")
+            with mock.patch.object(jobs.subprocess, "run", return_value=done):
+                self.assertIs(_UNIT_ACTIVE("r-x"), live, state)
 
     def test_templates_tell_their_last_run(self):
         template = self.template()

@@ -355,6 +355,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
   hold.
 - Runs: the Tasks and Changes tabs of a run that has ended show all its
   events, not only those of its first 256 KiB.
+- Runs: a run started after others in the same pass, or while the store was
+  busy, is no longer recorded as ended without a result while its unit is
+  still starting, its files removed under it; nor is one whose unit is
+  being stopped. A run waits for a busy store 30 seconds, then starts
+  without it and says so in its output.
 
 ### Security
 

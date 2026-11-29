@@ -86,6 +86,14 @@ collecting (the holder collects; queued runs still start); `run.reconcile`
 of the unit that ends waits 2 minutes, then fails, and a later reading
 collects the run (`store.flock_within`). A unit that is gone without a
 `result.json` is recorded as an error, or as canceled if that was asked.
+Gone means neither active nor starting nor stopping (`systemctl
+is-active`: a unit being stopped is still writing its outcome), and 90 s
+(`_START_GRACE`) after its own start: `dispatch` sets `started_at` again
+just before it prepares each run it chose and once its unit has started,
+since the runs before it in the pass took their time, and that time is
+bounded: the store is waited for 30 s (`storage.FARM_LOCK_WAIT`, then the
+run goes without it and says so at the head of its output), the start of
+the unit 30 s.
 
 **Runs in series.** Two runs on one inventory would otherwise run at once
 and may step on each other's hosts. A run of a template or an ad-hoc

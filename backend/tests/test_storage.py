@@ -299,6 +299,18 @@ class FarmTest(StoreBase):
         self.assertEqual(json.loads((runtime / "fleet_store.json").read_text()),
                          {"fleet_store": str(directory / "store")})
 
+    def test_a_store_busy_for_too_long_is_not_waited_for_by_a_starting_run(self):
+        self.by_hand("apps/kept.msi", b"kept")
+        storage._mkdirs()
+        holder = os.open(paths.STORE_LOCK, os.O_RDWR | os.O_CREAT, 0o600)
+        self.addCleanup(os.close, holder)
+        fcntl.flock(holder, fcntl.LOCK_EX)  # a long intake, say
+        with mock.patch.object(storage, "FARM_LOCK_WAIT", 0.2):
+            run_id, directory = self.launch()
+        self.assertFalse((directory / "store").exists())
+        self.assertFalse((paths.STORE_FARMS / f"{run_id}.json").exists())
+        self.assertIn("the store was busy", (directory / "stdout.log").read_text())
+
     def test_a_canceled_run_forgets_its_farm(self):
         self.config = self.config.__class__(**{**self.config.as_dict(), "max_concurrent_runs": 1})
         first, _ = self.launch()
