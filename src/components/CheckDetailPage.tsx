@@ -23,7 +23,7 @@ import { useCan } from "../lib/session.tsx";
 import type { CheckDetail, Run } from "../lib/types.ts";
 import { StaleLabel, StateCountLabels, StateLabel, useKindNames, useStateNames } from "./ChecksPage.tsx";
 import { Details, Flags, MetricHistory, Metrics, Since, StateActions } from "./HostsPage.tsx";
-import { ListState, PageNav, RunStatusLabel, SectionHeader, announceRun, isActiveRun, message, openHost, openRun, When } from "./common.tsx";
+import { ListState, PageNav, RunStatusLabel, SectionHeader, StaleAlert, announceRun, isActiveRun, message, openHost, openRun, When } from "./common.tsx";
 import { Alert, ExpandCell, SearchInput, Spinner } from "./pf.tsx";
 
 const POLL = 15_000;
@@ -49,7 +49,7 @@ export function CheckDetailPage({ id }: { id: string }) {
     const reload = () => { check.reload(); cycles.reload(); };
     usePolling(reload, cycling ? CYCLE_POLL : POLL, true);
 
-    if (check.error) return <Alert variant="danger" isInline title={check.error.message} />;
+    if (check.error && !check.data) return <Alert variant="danger" isInline title={check.error.message} />;
     if (!check.data) return null;
     const data = check.data;
     const toggle = (key: string) => setExpanded(current => {
@@ -78,6 +78,7 @@ export function CheckDetailPage({ id }: { id: string }) {
                 origin && { label: t("Back"), onClick: () => cockpit.location.go(origin) },
                 { label: t("All checks"), onClick: () => cockpit.location.go(["checks"]) },
             ]} />
+            <StaleAlert loaded={check} />
             <SectionHeader title={data.name}>
                 {can("check.run") && data.enabled && <Button variant="secondary" onClick={runNow}>{t("Check now")}</Button>}
             </SectionHeader>

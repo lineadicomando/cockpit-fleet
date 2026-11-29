@@ -37,7 +37,7 @@ import {
 } from "../lib/workflow.ts";
 import type { ApprovalMode, Inventory, Project, Run, Schedule, StepCondition, Template, Workflow, WorkflowEdge, WorkflowProgress, StepState } from "../lib/types.ts";
 import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
-import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
+import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, StaleAlert, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
 import { SurveyAnswers } from "./SurveyEditor.tsx";
@@ -641,7 +641,7 @@ export function WorkflowSteps({ id }: { id: string }) {
     usePolling(progress.reload, 2000, running ?? true);
     const [error, setError] = useState<string | null>(null);
 
-    if (progress.error) return <Alert variant="danger" isInline title={progress.error.message} />;
+    if (progress.error && !progress.data) return <Alert variant="danger" isInline title={progress.error.message} />;
     if (!progress.data) return null;
     const data = progress.data;
     const byId = new Map(data.nodes.map(node => [node.id, node]));
@@ -661,6 +661,7 @@ export function WorkflowSteps({ id }: { id: string }) {
 
     return (
         <>
+            <StaleAlert loaded={progress} />
             {error && <Alert variant="danger" isInline title={error} style={{ marginBottom: "1rem" }} />}
             {data.resumed_from && (
                 <Content component="p">

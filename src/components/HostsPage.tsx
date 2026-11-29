@@ -33,7 +33,7 @@ import { chat } from "../lib/chat-agent.ts";
 import type { CheckState, FleetHost, HostDetail, Inventory, StateCounts } from "../lib/types.ts";
 import { HostInventory } from "./AssetsPage.tsx";
 import { MaintenanceModal, StateCountLabels, StateLabel, useStateNames } from "./ChecksPage.tsx";
-import { FormModal, ListState, PageNav, SectionHeader, message, openCheck, openHost, When } from "./common.tsx";
+import { FormModal, ListState, PageNav, SectionHeader, StaleAlert, message, openCheck, openHost, When } from "./common.tsx";
 import { GroupedRows, HostListToolbar, NothingMatches, useStoredView } from "./ListView.tsx";
 import { Alert, AlertActionCloseButton, ExpandCell, Spinner } from "./pf.tsx";
 
@@ -493,7 +493,7 @@ export function HostDetailPage({ id }: { id: string }) {
     const [maintaining, setMaintaining] = useState(false);
     usePolling(() => host.reload(), POLL, true);
 
-    if (host.error) return <Alert variant="danger" isInline title={host.error.message} />;
+    if (host.error && !host.data) return <Alert variant="danger" isInline title={host.error.message} />;
     if (!host.data) return null;
     const data = host.data;
     const toggle = (key: string) => setExpanded(current => {
@@ -508,6 +508,7 @@ export function HostDetailPage({ id }: { id: string }) {
                 origin && { label: t("Back"), onClick: () => cockpit.location.go(origin) },
                 { label: t("All hosts"), onClick: () => cockpit.location.go(["hosts"]) },
             ]} />
+            <StaleAlert loaded={host} />
             <SectionHeader title={data.name}>
                 {can("maintenance.create") && (
                     <Button variant="secondary" onClick={() => setMaintaining(true)} isDisabled={!refs.data}>{t("Maintenance…")}</Button>

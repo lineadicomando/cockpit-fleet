@@ -312,7 +312,7 @@ function ScanResults({ id }: { id: string }) {
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [dialog, setDialog] = useState<"" | "inventory" | "macs">("");
     const [done, setDone] = useState("");
-    usePolling(() => result.reload(), 2000, !result.data?.done);
+    usePolling(() => result.reload(), 2000, result.data ? !result.data.done : !result.error);
     const seen: Record<string, string> = { tcp: t("TCP"), icmp: t("ICMP"), arp: t("ARP") };
     const seenHelp: Record<string, string> = {
         tcp: t("A port open, or a connection refused"),

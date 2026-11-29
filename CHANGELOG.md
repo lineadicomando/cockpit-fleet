@@ -373,6 +373,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Store: an intake of what a run left that stops half way (a full disk) is
   in the audit trail with what it took, and the farm of the run is
   forgotten.
+- The pages of a run, a host, a check and a workflow run keep what they
+  show when a refresh fails, with a warning, instead of an error in its
+  place that closed any dialog open on them; a run or a scan that cannot
+  be loaded is no longer asked for every second or two; an error reading a
+  run's output goes once the output is read again.
 
 ### Security
 
