@@ -13,22 +13,23 @@ fixes, minor changes (refinements of what exists) and field use, toward
 `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (888
-backend, 285 frontend tests). Nothing under way: the review of the
-interface (28–29 November, its steps in `[Unreleased]`) is done, and
+backend, 285 frontend tests). Next: the renaming below. The review of
+the interface (28–29 November, its steps in `[Unreleased]`) is done, and
 `fleet-unit` opens no PAM session (`decisions.md`).
 
-## To study
+## Minor changes decided
 
-- **The names of `overview.md` and `dashboard.md`** (`docs/architecture/`):
-  "Overview and security model" (what `CLAUDE.md`'s rules cite) and "The
-  Overview" page (`overview.get`); a search for one finds the other.
-  Before renaming, weigh: `security-model.md` for the first (and where its
-  parts and flow go), `overview-page.md` or as it is for the second, not
-  to be taken for `docs/security.md`; the references (7 to `overview.md`
-  in 5 files, 5 to `dashboard.md` in 4, `docs/history/dashboard.md`,
-  sections cited by name); links from installed documents, released
-  packages and the README on GitHub; or only a line at the top of each
-  ("not the page: see …").
+- **Rename `overview.md` and `dashboard.md`** (`docs/architecture/`;
+  decided 29 November): "Overview and security model" (what `CLAUDE.md`'s
+  rules cite) and "The Overview" page (`overview.get`) are taken for each
+  other, and a search for one finds the other. The names proposed:
+  `security-model.md` for the first (and where its parts and flow go),
+  `overview-page.md` for the second, neither to be taken for
+  `docs/security.md`. To do with it: the references (7 to `overview.md` in
+  5 files, 5 to `dashboard.md` in 4), `docs/history/overview.md` and
+  `dashboard.md`, sections cited by name, links from installed documents
+  and from the README on GitHub; released packages keep the old names, so
+  a line at the old path on GitHub, if needed, points to the new one.
 
 ## Integration
 
