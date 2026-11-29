@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Content, FormGroup, FormHelperText, FormSelect, FormSelectOption, HelperText, HelperTextItem, ModalVariant, Radio, TextInput } from "@patternfly/react-core";
+import { Content, FormGroup, FormHelperText, FormSelect, FormSelectOption, HelperText, HelperTextItem, ModalVariant, Radio, TextInput } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
 import { call } from "../lib/fleet.ts";
@@ -11,7 +11,7 @@ import type { Credential, Project, Starter } from "../lib/types.ts";
 import { uploadArchive } from "../lib/upload.ts";
 import { AtTerminal, ConfirmDelete, DuplicateModal, FormModal, StarterLabel, StarterModal, ListState, SectionHeader, message, announceRun } from "./common.tsx";
 import { uploadCommand } from "../lib/terminal.ts";
-import { ActionsColumn, Alert, FileUpload } from "./pf.tsx";
+import { ActionsColumn, Alert, Button, FileUpload } from "./pf.tsx";
 import { StarterSelect } from "./StarterSelect.tsx";
 
 interface ProjectList {

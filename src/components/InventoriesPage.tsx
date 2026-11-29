@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import cockpit from "cockpit";
 import { useTranslation } from "react-i18next";
-import { Button, FormGroup, FormHelperText, FormSelect, FormSelectOption, HelperText, HelperTextItem, Label, Radio, TextInput } from "@patternfly/react-core";
+import { FormGroup, FormHelperText, FormSelect, FormSelectOption, HelperText, HelperTextItem, Label, Radio, TextInput } from "@patternfly/react-core";
 import { ExpandableRowContent, Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
@@ -13,7 +13,7 @@ import { CodeEditor } from "./CodeEditor.tsx";
 import { ProbeModal } from "./NetworkPage.tsx";
 import { ConfirmDelete, DuplicateModal, FormModal, StarterLabel, StarterModal, ListState, SectionHeader, message } from "./common.tsx";
 import { PathInput } from "./PathInput.tsx";
-import { ActionsColumn, Alert, ExpandCell } from "./pf.tsx";
+import { ActionsColumn, Alert, Button, ExpandCell } from "./pf.tsx";
 import { StarterSelect } from "./StarterSelect.tsx";
 import { SetOrderField } from "./VariablesPage.tsx";
 
