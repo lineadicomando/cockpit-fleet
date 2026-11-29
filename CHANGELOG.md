@@ -374,6 +374,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
   a command on the controller, in the run's sandbox, with the credential
   of the command; the page of the chat asked about it, an agent at a
   terminal did not have to. Since 0.3.0.
+- Assistant: a diagnostic ad-hoc command, which starts without asking, now
+  runs without become in every case. A project's `ansible.cfg` with
+  `become = True`, or an inventory's `ansible_become`, made it run as root
+  on the nodes, and an agent could choose that project.
 
 ## [0.4.0] - 2026-11-18
 

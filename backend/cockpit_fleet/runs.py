@@ -314,9 +314,14 @@ def run_adhoc(ctx: Context, params: Values) -> dict:
            "project_id": project_id, "inventory_id": inventory_id,
            "revision": project["revision"] if project else "", "options": json.dumps(options),
            "session": ctx.session}
-    if is_agent(ctx.via) and not profiles.is_diagnostic(
-            {"module": module, "become": become, "free_form": free_form, "args": args},
-            ctx.config.mcp_adhoc_modules):
+    diagnostic = profiles.is_diagnostic(
+        {"module": module, "become": become, "free_form": free_form, "args": args},
+        ctx.config.mcp_adhoc_modules)
+    if is_agent(ctx.via) and diagnostic:
+        # It starts unasked because it is without become: so it must be,
+        # whatever the project's ansible.cfg or the inventory say.
+        spec["no_become"] = True
+    if is_agent(ctx.via) and not diagnostic:
         # Nobody reads what an agent runs before it runs: the person it acts
         # for does now, or did in the chat page just before. A program
         # steered by what a node wrote cannot.
