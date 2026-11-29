@@ -1,7 +1,7 @@
 # Backup and restore
 
-What a controller keeps, what to copy, and how to put it back. This page is
-for the administrator of the machine; every command runs as root.
+What a controller keeps, what to copy, and how to put it back. Every
+command here runs as root.
 
 ## What there is
 
@@ -19,8 +19,8 @@ for the administrator of the machine; every command runs as root.
 | Local projects | the directories of `[projects] local_roots` | with the rest of the machine's data |
 | Secrets, encrypted | `/etc/cockpit-fleet/secrets/` | only for this same machine (below) |
 
-`/var/lib/cockpit-fleet/cache` holds nothing that cannot be computed
-again.
+The rest of `/var/lib/cockpit-fleet` (`cache/`, locks, stamps) is made
+again by itself.
 
 ## Secrets
 
@@ -103,14 +103,14 @@ Add `etc/cockpit-fleet/secrets` for a restore on this same machine,
 
    ```sh
    systemctl start cockpit-fleet-scheduler.timer cockpit-fleet-notify.path
-   fleet selfcheck            # as a user of cockpit-fleet-admin
+   fleet selfcheck
    ```
 
    The System tab shows the same. Runs that were running when the copy was
-   made end with an error, "the run ended without a result", at the first
-   tick. Runs that were still queued start then, if their directory came
-   back with the rest; cancel them in **Runs** first if they should not. A
-   run whose directory was not restored keeps its outcome, without output.
+   made end at the first tick with the error "the run ended without a
+   result". Runs still queued start then, if their directory came back
+   with the rest; cancel them in **Runs** first if they should not. A run
+   whose directory was not restored keeps its outcome, without output.
 
 5. Elsewhere, type the secrets again (above), and trust the host keys
    again only if the nodes changed: the trusted keys are in the database.
@@ -121,12 +121,11 @@ Add `etc/cockpit-fleet/secrets` for a restore on this same machine,
 users, vault identifiers, never a secret), projects, inventories, host keys,
 sets of variables (the names of their secret variables, not their values),
 templates, workflows, schedules, checks, channels and rules, each named by
-its name. "Import" on another controller creates what it does not have yet
-and leaves alone what has the same name; it reports each item. It carries
-no files of a project (written in the interface, an uploaded archive; those
+its name. "Import" on another controller creates what it does not have yet,
+leaves alone what has the same name, and reports each item. It carries no
+files of a project (written in the interface, an uploaded archive; those
 of an inventory written in the interface are in it), no store, no
 document, no run, no state of a check, no audit log, and no secret: set
-them afterwards. At a
-terminal: `fleet config export --json > fleet.json` (without `--json` it
+them afterwards. At a terminal: `fleet config export --json > fleet.json` (without `--json` it
 prints the document for reading), and `fleet config import --document
 @fleet.json`.

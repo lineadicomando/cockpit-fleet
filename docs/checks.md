@@ -2,27 +2,28 @@
 
 A check runs on the hosts of a group of an inventory, every so often, and
 gives each host a state: ok, warning, critical or unknown. Nothing is
-installed on the nodes: Ansible reaches them as it does for a run. This page
-is for the administrator who sets checks up, and for whoever writes one as a
-playbook. How cycles are planned, sized and recorded is in
-[architecture/checks.md](architecture/checks.md).
+installed on the nodes: Ansible reaches them as for a run. How cycles are
+planned, sized and recorded: [architecture/checks.md](architecture/checks.md).
 
 ## The parts of a check
 
 In **Checks**, "New check":
 
-- **Kind**: one of the catalog below, a playbook of a project, or a
-  compliance playbook.
-- **Inventory** and **group**: the hosts it applies to (`all` for every
-  host of the inventory). The hosts come from the inventory as Fleet last
-  read it; it reads again, every hour, the inventories that checks use.
-- **Interval**: how often a host is checked. **Attempts** and **retry
-  interval**: a problem is *soft* until it has been seen that many times in
-  a row, checked again at the retry interval meanwhile; then it is *hard*,
-  and only a hard change is told about. A recovery is hard at once.
-- **Machine credential** and **become**: how Ansible logs in, as for a run;
-  with no credential, the inventory's.
-- **Parameters** (some kinds of the catalog) and **thresholds**.
+- **What to check**: a kind of the catalog below, a playbook of a project,
+  or a compliance playbook.
+- **Inventory** and **Hosts**: every host of the inventory, or one of its
+  groups. The hosts are those of the inventory as Fleet last read it; it
+  reads again, every hour, the inventories that checks use.
+- **Every**: how often a host is checked (1 minute to 7 days; 5 minutes by
+  default, 6 hours for `cmdb` and `updates`, 1 hour for compliance).
+  **Attempts before a problem** (3) and **Meanwhile, every** (60 s): a
+  problem is *soft* until it has been seen that many times in a row,
+  checked again at that pace meanwhile; then it is *hard*, and only a hard
+  change is told about. A recovery, and a change from one problem to
+  another, are hard at once.
+- **Machine credential** and **Become root**: how Ansible logs in, as for
+  a run; with no credential, the inventory's.
+- **Parameters** (some kinds of the catalog) and **Thresholds**.
 
 Apply `reachability` to every host: a host Ansible cannot reach has that
 check critical and its other checks unknown and silent, so that it is told
@@ -42,26 +43,26 @@ metrics; the summary says in a line what it found.
 | `services` | whether the services named are running (systemd units, Windows services) | `names`, required | `not_running` – / 1 |
 | `uptime` | time since boot, whether a reboot is required | | `reboot_required` 1 / – |
 | `certificates` | days before certificates expire: PEM or DER files, directories, a Windows store such as `Cert:\LocalMachine\My` | `paths`, required | `days_left` 30 / 7 |
-| `clock` | how far the node's clock is from the controller's, in seconds | | `offset` 10 / 60 |
+| `clock` | how far the node's clock is from the controller's, in seconds, network delay included | | `offset` 10 / 60 |
 | `cmdb` | hardware, packages and services, kept in **Assets** with their changes | | warning for one cycle when the hardware changed |
 | `updates` | updates available (apt, dnf, zypper, Windows Update searched without installing) | `refresh` (needs become) | `security_updates` 1 / –, `updates` – / – |
 
+A list parameter takes at most 100 entries.
+
 `cmdb`, `updates` and compliance checks are *slow*: they run in cycles of
-their own (`cmdb` and `updates` every 6 hours unless told otherwise), with
-`[checks] slow_timeout` (900 s) as their limit, so that a long search for
-updates does not hold back a disk check.
+their own, with `[checks] slow_timeout` (900 s) as their limit, so that a
+long search for updates does not hold back a disk check.
 
 ## Thresholds
 
-Thresholds are applied on the controller when a result arrives, not on the
-node, so changing one needs nothing new on the nodes. Each metric may have a
-warning and a critical value; a check sets only those that differ from the
-defaults, and a threshold applies to every metric of its name (every
-filesystem, for `used_pct`). When the critical value is below the warning
-one, lower is worse, as with the days before a certificate expires. Leave a
-value empty to have no threshold of that level: a metric whose defaults say
-lower is worse (`days_left`) keeps that direction with one value alone, any
-other is then worse when higher.
+Thresholds are applied on the controller when a result arrives, so
+changing one needs nothing on the nodes and holds from the next result.
+Each metric may have a warning and a critical value; a check sets only
+those that differ from the defaults, and a threshold applies to every
+metric of its name (every filesystem, for `used_pct`). A critical below
+the warning means lower is worse (`days_left`). An empty value is no
+threshold of that level: with one value alone, a metric whose defaults say
+lower is worse keeps that direction, any other is worse when higher. Thresholds are per check, not per host.
 
 ## A check as a playbook
 
@@ -98,8 +99,8 @@ project needs nothing to use it.
 |---|---|
 | `state` | `ok` (the default), `warning`, `critical` or `unknown`, or 0 to 3 |
 | `summary` | one line for a person, at most 500 characters |
-| `metrics` | a list of measures, each with `name` (lowercase letters, digits and `_`, beginning with a letter, at most 64), `value` (a number; a template's text is read as one), and optionally `unit`, `instance` (which disk, which service), `min` and `max` |
-| `details` | a mapping, anything else worth keeping with the result (at most 16 KB as JSON) |
+| `metrics` | a list of measures, each with `name` (lowercase letters, digits and `_`, beginning with a letter, at most 64), `value` (a number; a template's text is read as one), and optionally `unit` (at most 16 characters), `instance` (which disk, which service; at most 256), `min` and `max` |
+| `details` | a mapping, anything else worth keeping with the result (at most 16 KB as JSON, else left out) |
 
 It runs on the controller and sends nothing to the node, so it is the same
 for Linux and Windows hosts. What becomes of it:
@@ -133,7 +134,8 @@ it in `--check --diff`: nothing is changed. The tasks that *would* change
 something are the drift. The metric `changed` counts them, with a warning
 from one by default; their differences are kept per host and shown on its
 page, under "Drift", to operators and administrators (they may hold the
-content of files). A failed task makes the state unknown.
+content of files). A failed task makes the state unknown. Every task has
+`[checks] slow_timeout` as its limit.
 
 Any playbook written to be run normally can be a compliance check, if its
 modules support check mode; the playbook needs no `fleet_result`.
@@ -142,23 +144,22 @@ modules support check mode; the playbook needs no `fleet_result`.
 
 - A hard problem is told to the channels whose rules ask for `problem`, and
   its end for `recovery`. A problem nobody acknowledged is told again after
-  `[checks] reminder_hours` (24).
+  `[checks] reminder_hours` (24; 0 never), as `reminder`.
 - An operator acknowledges a problem in **Hosts**: it is not told again
   until it is ok again.
-- A host that cannot be reached is one problem in **Hosts**, its
-  reachability; its other checks, unknown and not told about, are folded
-  under it ("And 6 checks it could not run").
+- In **Hosts**, the checks an unreachable host could not run are folded
+  under its reachability ("And 6 checks it could not run").
 - A check that changes state in half of its last 20 results (10 at least)
-  flaps, and is not told about until it changes in fewer than a quarter.
+  flaps, and is not told about until its changes fall to a quarter.
 - A maintenance window (a host, or a group, up to 90 days) keeps its hosts
-  from being told about; what is still a problem when it ends is told then.
+  from being told about while their checks still run; what is still a
+  problem when it ends is told then.
 - A result is *not updated* when its check is due again for longer than its
-  interval, and at least 5 minutes: no cycle has checked that host since,
-  because the cycles are late, cannot start or fail (**System** says
-  which). It is marked so on the pages of hosts and of the check, faded in
-  the grid, and counted beside the states in **Checks**: an OK that is not
-  updated may no longer hold. Nothing is told about it; the delays of the
-  cycles themselves are, to the rules that ask for `late` or `unprepared`.
+  interval, and at least 5 minutes: its cycles are late, cannot start or
+  fail (**System** says which). It is marked so on the pages, faded in the
+  grid and counted in **Checks**: an OK not updated may no longer hold.
+  Nothing is told about it; the delays of the cycles are, to the rules
+  that ask for `late` or `unprepared`.
 
 ## Following the cycles
 
@@ -166,32 +167,31 @@ The checks run in *cycles*: one run of Ansible over the hosts that are due,
 with every check due on each. A cycle is a run like the others, of the type
 "Check cycle", left out of **Runs** unless the filter by type asks for it.
 
-- In **Checks**, a check shows "Checking" while a cycle holds it, and its
-  last cycle, which opens the page of that run. "Check now" opens a notice
-  with the cycle it queued.
-- The name of a check opens its page: its state on each of its hosts, the
-  worst first (each opening the host's page, with its measures and
-  charts), its recent cycles and the changes of state on its hosts. The
-  name of a check on the page of a host, among the problems or in what a
-  cycle found opens it too.
-- The page of a cycle has, for every role, what it found on each host for
-  each check (state and summary, as judged then), the worst first; its
-  output, for operators and administrators, has a line for each host that
-  did not go well.
+- In **Checks**, a check shows "Checking" while a cycle holds it, and a
+  link to its last cycle. "Check now" opens a notice with the cycle it
+  queued.
+- The page of a check (its name, wherever shown): its state on each host,
+  the worst first, with measures and charts; its recent cycles; the changes
+  of state on its hosts.
+- The page of a cycle: what it found on each host for each check, as
+  judged then, the worst first; its output (operators and administrators)
+  has a line for each host that did not go well.
 - A cycle is kept `[checks] keep_days` (7) after it ends, then deleted with
   its output: what the checks found stays in their states and their
   history. What the checks measure is kept as it came `[metrics] raw_days`
   (14), then as hourly aggregates `hourly_days` (90) and daily ones
   `daily_days` (730).
-- For a large fleet, `[checks]` sizes the cycles: `max_concurrent` (1)
-  cycles at a time apart from the runs, as many again for the slow kinds;
-  `shard_size` (50) hosts in a cycle at most, fewer when the last cycles
-  took more than half their interval; `forks` (20) hosts in parallel in a
-  cycle, fewer when the memory the last cycles took would not fit in
-  `memory_mb` (0: half of the controller's), shared by the cycles that may
-  run at once. A group of checks whose cycles have not ended when they are
-  due again skips them; after `late_after` (3) in a row it is said to fall
-  behind, to the rules that ask for it.
+- `[checks]` sizes the cycles, each value a ceiling the last cycles may
+  only lower: `max_concurrent` (1) cycles at a time apart from the runs,
+  as many again for the slow kinds; `shard_size` (50) hosts a cycle, fewer
+  when that many would take over half the interval; `forks` (20, at most
+  `[runs] max_forks`), fewer when they would not fit in `memory_mb` (0:
+  half the controller's), shared by the cycles that may run at once. A
+  group whose cycles have not ended when due again skips them; after
+  `late_after` (3) in a row it falls behind, told to the rules that ask
+  for `late`. **System** shows how cycles keep up. Beyond ~1000 hosts
+  every 10 minutes, set `max_concurrent = 2`; for a large fleet checked
+  often, lower `keep_days` (500 hosts: ~400 MB of cycles a day).
 
 ## At a terminal
 
@@ -202,7 +202,7 @@ fleet check get ID                         # its state on each host, the changes
 fleet check create --kind disk --name disk --inventory-id lab --group all \
     --thresholds '{"used_pct": {"warning": 80, "critical": 90}}'
 fleet state list --problems
-fleet run list --check-id disk               # the cycles that held a check
+fleet run list --check-id disk             # the cycles that held a check
 fleet check cycle RUN                      # what one cycle found, host by host
 ```
 

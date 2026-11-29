@@ -37,3 +37,12 @@ needed to work on it.
   Debian 13 with ansible-core 2.19.11 (`adhoc.sh`).
 - **Surveys.** Answers tagged `!unsafe` used as written: checked on
   ansible-core 2.19 (Debian 13) and 2.20.
+- **A run starting taken for lost** (29 November). `dispatch` gave every
+  run of a pass one `started_at` and waited for the store without a
+  limit: a page collecting meanwhile recorded the last run as ended
+  without a result and removed its files. Hence a clock per run, set
+  before it is prepared and once its unit is up, the store waited 30 s,
+  the grace 90 s, and `activating`/`deactivating` counted as live.
+- **`_lost` over a recorded run** (29 November). It recorded an error over
+  a run already recorded (a second notification) and left its project
+  copy and ciphertext; it now records only a run still running, and tidies.

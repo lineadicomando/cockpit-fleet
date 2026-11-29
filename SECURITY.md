@@ -20,12 +20,5 @@ You will receive a response within 5 business days. Once the issue is confirmed 
 
 ## Security model
 
-Whoever can launch a playbook is effectively root on the managed nodes, so the
-design keeps the controller's own privileged surface as small as possible: no
-daemon and no listening port, runs in sandboxed systemd units under an
-unprivileged account, two small root helpers that take one identifier each,
-and secrets that only PID 1 can decrypt, for the one run that needs them.
-
-What it protects, from whom, and its known limits are in
-[docs/security.md](docs/security.md); how each property is built and tested is
-in [docs/architecture.md](docs/architecture.md).
+What it protects, from whom, and its known limits:
+[docs/security.md](docs/security.md).

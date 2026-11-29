@@ -61,31 +61,23 @@ network devices.
 No daemon and no listening port. A run is a systemd unit started on demand,
 sandboxed, under an unprivileged account; secrets are encrypted with
 `systemd-creds` and only PID 1 can decrypt them, for the one run that needs
-them. Details and measurements are in [docs/architecture.md](docs/architecture.md),
-the security model in [docs/security.md](docs/security.md).
-
-## Requirements
-
-- Controller: Debian 13, Fedora 44 or AlmaLinux 10, with Cockpit ≥ 337,
-  `ansible-core` ≥ 2.16, systemd ≥ 257, Python ≥ 3.12
-- Development machine: Node.js ≥ 22.6, npm, Make, Python ≥ 3.12, podman (to build the packages)
+them. Details and measurements: [docs/architecture.md](docs/architecture.md).
 
 ## Build and install
 
-The packages of each release, for Debian 13, Fedora 44 and AlmaLinux 10, are
-on the [releases page](https://github.com/lineadicomando/cockpit-fleet/releases).
-To build them from the sources:
+The packages of each release are on the
+[releases page](https://github.com/lineadicomando/cockpit-fleet/releases);
+what a controller needs, how to install it and give people access:
+[docs/install.md](docs/install.md).
+
+To build the packages from the sources (Node.js ≥ 22.6, npm, Make,
+Python ≥ 3.12, podman):
 
 ```bash
 npm install
-make deb                                    # builds deb/cockpit-fleet_<version>_all.deb
-sudo apt install ./deb/cockpit-fleet_*.deb  # on a Debian controller
-make rpm                                    # builds rpm/cockpit-fleet-<version>-1.{fc44,el10}.noarch.rpm
-sudo dnf install ./rpm/cockpit-fleet-*.fc44.noarch.rpm  # on Fedora; .el10 on AlmaLinux
+make deb    # deb/cockpit-fleet_<version>_all.deb, built in a Debian 13 container
+make rpm    # rpm/cockpit-fleet-<version>-1.{fc44,el10}.noarch.rpm
 ```
-
-Access comes from the groups `cockpit-fleet-*` the package creates: what
-each may do, and what to set up first, is in [docs/install.md](docs/install.md).
 
 ## Development
 
@@ -97,12 +89,11 @@ make help           # all targets
 ```
 
 Anything beyond the frontend (unit, helpers, sudoers) needs the package
-installed. The integration tests in `test/integration/` run as root on a
-controller and check the privilege boundaries and the run sandbox. `make
-ct-test DISTRO=debian|fedora|alma` runs them in containers of that
-distribution, with rootless podman. Scenarios in `test/browser/` drive the
-interface in a browser, as tests (`make browser-up`, `browser-test`;
-`docs/architecture/browser-tests.md`).
+installed: `make ct-test DISTRO=debian|fedora|alma` runs the integration
+scripts of `test/integration/` (privilege boundaries, the run sandbox) as
+root in a container of that distribution, with rootless podman; the
+scenarios of `test/browser/` drive the interface in a browser. What each
+test shows: [docs/architecture/tests.md](docs/architecture/tests.md).
 
 Translations: strings are English in the source; `make pot` extracts them,
 `po/it.po` holds the Italian text and `make po-compile` compiles it.

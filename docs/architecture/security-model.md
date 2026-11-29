@@ -22,10 +22,8 @@ ansible-playbook
 ```
 
 `fleet` at a terminal and the assistant (`fleet-mcp`, `fleet-chat`) reach
-`fleetctl` the same way, through the same sudoers line, as the user who
-runs them. There is no daemon and no listening socket. Everything that
-runs is either a short command started by the web console or a systemd
-unit started on demand.
+`fleetctl` through the same sudoers line, as the user who runs them. No
+daemon, no listening socket: short commands, and units started on demand.
 
 ## Privilege boundaries
 
@@ -34,7 +32,7 @@ Two programs run as root. Both validate the name or id they take against
 
 | Helper | Called by | Does |
 |---|---|---|
-| `fleet-unit start\|stop ID` | `cockpit-fleet`, through one sudoers line | `systemctl start\|stop cockpit-fleet-run@ID.service`; before a start, copies the run's `creds/` into `/run/cockpit-fleet/creds/ID` (below) |
+| `fleet-unit start\|stop ID` | `cockpit-fleet`, through one sudoers line (`system/cockpit-fleet.sudoers`) | `systemctl start\|stop cockpit-fleet-run@ID.service`; before a start, copies the run's `creds/` into `/run/cockpit-fleet/creds/ID` (below) |
 | `fleet-secret set\|delete NAME`, `list` | administrators | encrypts stdin with `systemd-creds` into `/etc/cockpit-fleet/secrets/NAME.cred` (`secrets/notify/` for a name beginning with `n-`, a notification channel's) |
 | `fleet-secret answer` | operators and administrators | encrypts stdin into `/run/cockpit-fleet/answers/`, under a name it chooses and prints |
 
@@ -46,45 +44,40 @@ details as a start: arbitrary code as root for any matching name with no
 unit file. `fleet-unit` builds the unit name itself, and is out of reach
 from inside a run, where `NoNewPrivileges` disables sudo.
 
-The sudoers line of `fleet-unit` comes with `!pam_session`: the scheduler
-and the units that finish runs call it from outside any login session, and
-where sudo's PAM stack includes `pam_systemd` (Fedora, AlmaLinux) each call
-opened a logind session of root (`/run/user/0` mounted and unmounted, lines
-in the journal for every run). `fleet-unit` needs nothing of a PAM session;
-sudo still logs the command. The sudo to `fleetctl` comes from inside the
-person's Cockpit session and opens none.
+The sudoers line of `fleet-unit` has `!pam_session`: called from outside
+any login session (the scheduler, the units that finish runs), where sudo's
+PAM stack has `pam_systemd` (Fedora, AlmaLinux) each call would open a
+logind session of root. `fleet-unit` needs nothing of PAM; sudo still logs
+the command.
 
 ## Secrets
 
-- `fleet-secret set` encrypts the value with the host key (and the TPM2, when
-  the machine has a usable one), without an embedded name, since one secret
-  is loaded under a different credential name depending on its purpose.
-  There is no command to read a value back.
-- The ciphertext is readable by the service account and useless to it: only
-  PID 1 can decrypt.
+- `fleet-secret set` encrypts with `systemd-creds` (host key, plus the
+  TPM2 when usable), without an embedded name, since one secret is loaded
+  under different credential names by purpose; at most 64 KiB. Nothing
+  reads a value back. The ciphertext is readable by the service account
+  and useless to it: only PID 1 decrypts.
 - When a run is queued, the ciphertext files it needs are copied into its
   `creds/` directory, named after their purpose: `private_key`,
   `key_passphrase`, `connection_password`, `become_password`,
   `vault_password_N`, and `survey_N`, `secret_var_N` ([Jobs](jobs.md)).
 - The unit has `LoadCredentialEncrypted=fleet:/run/cockpit-fleet/creds/%i`.
   `fleet-unit`, as root, fills that directory from the run's `creds/` just
-  before `systemctl start`, and empties it once the start has returned
+  before `systemctl start` and empties it once the start returns
   (`Type=exec`: the credentials are read by then). The units that start
-  runs through it (`cockpit-fleet-finish@`, the scheduler) have that
-  directory among their `ReadWritePaths`: `fleet-unit` runs in their mount
-  namespace, where `ProtectSystem=strict` leaves `/run` read-only. systemd
-  decrypts every file there into `/run/credentials/<unit>/fleet_<purpose>`,
-  a directory mounted for that unit only and removed when it stops.
-- Why the copy: PID 1 reads those paths as root and (systemd 257, Debian 13)
-  follows symbolic links, so a `creds/` that the account turned into a link
-  would have it decrypt root's own credentials of other services
-  (`/etc/credstore.encrypted`) into a run. The copy (`credstage.py`) reaches
-  each part of the path without following a link, and takes only regular
-  files of the account with one link, 256 KiB and 128 files at most. The
-  run directory itself is still bound into the unit by path: an account
-  that swapped it for a link between the check and the start could bind
-  another directory, whose files the run reads only as far as their own
-  permissions let the account.
+  runs through it (`cockpit-fleet-finish@`, the scheduler) list it in
+  `ReadWritePaths`: `fleet-unit` runs in their mount namespace, where
+  `ProtectSystem=strict` leaves `/run` read-only. systemd decrypts each
+  file into `/run/credentials/<unit>/fleet_<purpose>`, mounted for that
+  unit only and removed when it stops.
+- Why the copy: PID 1 reads those paths as root and (systemd 257) follows
+  links, so a `creds/` the account turned into a link would have it
+  decrypt root's own credentials (`/etc/credstore.encrypted`) into a run.
+  `credstage.py` reaches each part of the path without following a link
+  and takes only regular files of the account with one link, 256 KiB and
+  128 files at most. The run directory itself is still bound by path: an
+  account that swapped it for a link before the start could bind another
+  directory, which the run reads only as far as the account may.
 - `fleet-run` passes those files to Ansible with `--private-key` (or loads
   it into an `ssh-agent` when it has a passphrase),
   `--connection-password-file`, `--become-password-file` and `--vault-id
@@ -112,7 +105,8 @@ another's decrypted secrets through `/proc/PID/root`
 | write to a private `/tmp` and a throwaway home | use sudo or setuid binaries, write `/etc` or `/usr`, read `/home` |
 | leave processes running while it runs | outlive its run, or change its outcome (`jobs.md`) |
 
-Three settings are less strict than they could be, each for a measured reason:
+Three settings are less strict than they could be, each for a measured reason
+([history](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/history/security-model.md)):
 
 - **Home is a writable tmpfs**, not read-only: with the local connection,
   Ansible creates its temporary directory under the account's home. That
@@ -120,9 +114,9 @@ Three settings are less strict than they could be, each for a measured reason:
   there: a module run on the controller keeps its temporary files in it,
   and `get_url` the whole download, which in the tmpfs would be bounded by
   memory.
-- **`SystemCallErrorNumber=EPERM`**, without a deny list on top of
-  `@system-service`: modules executed on the controller call `chown()` even when
-  nothing changes, and a seccomp kill made `copy` fail with "Bad system call".
+- **`SystemCallErrorNumber=EPERM`**, no deny list on top of
+  `@system-service`: modules on the controller call `chown()` even when
+  nothing changes, and a seccomp kill fails them.
 - **No `ProcSubset=pid`**: fact gathering on the controller reads
   `/proc/meminfo` and `/proc/cpuinfo`.
 
@@ -134,19 +128,16 @@ What runs hold of their own (the SSH control sockets, the agent) is in
 their runtime directory, private to the unit; a service on the controller
 must not trust a local connection for being local.
 
-`ANSIBLE_CONFIG` points to a file generated for the run. Ansible rejects
-`/dev/null` here (it wants a `.cfg` extension), and setting it also keeps an
-`ansible.cfg` inside the project from being loaded.
+`ANSIBLE_CONFIG` points to a `.cfg` generated for the run, which also keeps
+an `ansible.cfg` inside the project from being loaded.
 
-Runs go in `system-cockpitfleet.slice` (`system/`), whose `CPUWeight=20`
-puts them behind the interface and the units that record results when the
-processor is contended, and leaves them all of it otherwise. Without a
-weight systemd keeps the cpu controller off in `system.slice`, and the
-forks of one check cycle made each `fleetctl` call ten times slower
-([Checks](checks.md), "At scale"). The weight changes no isolation: the
-slice holds only runs, each still in its own unit and namespaces.
+Runs go in `system-cockpitfleet.slice`, whose `CPUWeight=20` puts them
+behind the interface and the units that record results when the processor
+is contended, and leaves them all of it otherwise; without a weight the
+cpu controller stays off in `system.slice` and a check cycle's forks made
+each `fleetctl` call ten times slower ([Checks](checks.md), "At scale").
+The slice holds only runs; it changes no isolation.
 
-SSH uses `StrictHostKeyChecking=yes` with a known-hosts file in the run
-directory and no global file. A host with an unknown key is refused, including
-when a password is used. `ControlPersist` (60 s) works inside the sandbox: several
-tasks produce one login.
+SSH uses `StrictHostKeyChecking=yes`, the run's `known_hosts` and no global
+file: a host with an unknown key is refused, with a password too.
+`ControlPersist=60s` works in the sandbox: several tasks, one login.
