@@ -17,6 +17,7 @@ import configparser
 import json
 import math
 import re
+import shlex
 from pathlib import Path
 
 from .errors import BadRequest
@@ -801,8 +802,11 @@ def build_env(run_dir: Path, runtime_dir: Path, events: bool = True,
 
 
 def _ssh_options(run_dir: Path) -> str:
+    # One string, split by Ansible (ANSIBLE_SSH_ARGS) and by a shell (git runs
+    # GIT_SSH_COMMAND with sh -c): paths quoted, and nothing of the spec in it.
+    known_hosts = shlex.quote(str(run_dir / "known_hosts"))
     return (
-        f"-o StrictHostKeyChecking=yes -o UserKnownHostsFile={run_dir / 'known_hosts'} "
+        f"-o StrictHostKeyChecking=yes -o UserKnownHostsFile={known_hosts} "
         "-o GlobalKnownHostsFile=/dev/null"
     )
 
@@ -866,7 +870,7 @@ def build_sync(
         key = credentials_dir / "fleet_git_private_key"
         token = credentials_dir / "fleet_git_token"
         if key.is_file() and not needs_agent(credentials_dir, "git_"):
-            ssh += f" -o IdentitiesOnly=yes -i {key}"
+            ssh += f" -o IdentitiesOnly=yes -i {shlex.quote(str(key))}"
         if token.is_file():
             # git asks the helper for the user name and the password: the token
             # is read from its file and never appears in argv or env.
