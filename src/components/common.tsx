@@ -142,6 +142,20 @@ export function SectionHeader({ title, children }: { title: string; children?: R
 }
 
 // Spinner, error or empty state for a list; renders children once there is data.
+// A refresh that failed leaves what was loaded in sight, said to be maybe out
+// of date: a page, and a dialog open on it, are not taken away by one error.
+export function StaleAlert<T>({ loaded }: { loaded: Loaded<T> }) {
+    const { t } = useTranslation();
+    if (!loaded.error || !loaded.data) return null;
+    return (
+        <Alert variant="warning" isInline title={t("Could not refresh: what is shown may be out of date.")}
+            actionLinks={<AlertActionLink onClick={loaded.reload}>{t("Try again")}</AlertActionLink>}
+            style={{ marginBottom: "1rem" }}>
+            {loaded.error.message}
+        </Alert>
+    );
+}
+
 export function ListState<T>({ loaded, isEmpty, emptyTitle, emptyBody, children }: {
     loaded: Loaded<T>;
     isEmpty: (data: T) => boolean;
@@ -153,13 +167,7 @@ export function ListState<T>({ loaded, isEmpty, emptyTitle, emptyBody, children 
     const retry = <AlertActionLink onClick={loaded.reload}>{t("Try again")}</AlertActionLink>;
     if (loaded.error && !loaded.data) return <Alert variant="danger" isInline title={loaded.error.message} actionLinks={retry} />;
     if (!loaded.data) return <Spinner aria-label={t("Loading")} />;
-    // A refresh that failed leaves what was loaded in sight, said to be maybe out of date.
-    const stale = loaded.error && (
-        <Alert variant="warning" isInline title={t("Could not refresh: what is shown may be out of date.")} actionLinks={retry}
-            style={{ marginBottom: "1rem" }}>
-            {loaded.error.message}
-        </Alert>
-    );
+    const stale = <StaleAlert loaded={loaded} />;
     if (isEmpty(loaded.data)) {
         return (
             <>

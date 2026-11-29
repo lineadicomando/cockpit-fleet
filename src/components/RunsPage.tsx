@@ -30,7 +30,7 @@ import { originPath } from "../lib/sections.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import { chat } from "../lib/chat-agent.ts";
 import type { Chunk, HostStats, Overrides, Run, RunStatus } from "../lib/types.ts";
-import { AtTerminal, FormModal, ListState, PageNav, RunStatusLabel, SectionHeader, isActiveRun, message, openRun, When } from "./common.tsx";
+import { AtTerminal, FormModal, ListState, PageNav, RunStatusLabel, SectionHeader, StaleAlert, isActiveRun, message, openRun, When } from "./common.tsx";
 import { runCommand } from "../lib/terminal.ts";
 import { AdhocModal } from "./AdhocModal.tsx";
 import { DecideButtons, PendingApprovals } from "./ApprovalsPage.tsx";
@@ -351,7 +351,8 @@ export function RunDetailPage({ id }: { id: string }) {
     const [error, setError] = useState<string | null>(null);
     const [confirmCancel, setConfirmCancel] = useState(false);
     const position = useRef({ log: 0, events: 0, play: "", busy: false, again: false, done: false });
-    const active = run.data ? isActive(run.data.status) : true;
+    // A run that cannot be loaded (deleted, say) is not asked for again and again.
+    const active = run.data ? isActive(run.data.status) : !run.error;
     // The output of a scan is a map of the network, for administrators.
     const mayRead = can("run.log") && (run.data?.kind !== "netscan" || can("netscan.result"));
     const session = useSession();
@@ -387,6 +388,7 @@ export function RunDetailPage({ id }: { id: string }) {
                 }
                 more = chunk.more;
             }
+            setError(null);  // one fetch that failed is behind once the next reads
         } catch (ex) {
             setError(message(ex));
         } finally {
@@ -410,7 +412,7 @@ export function RunDetailPage({ id }: { id: string }) {
         run.reload();
     }
 
-    if (run.error) return <Alert variant="danger" isInline title={run.error.message} />;
+    if (run.error && !run.data) return <Alert variant="danger" isInline title={run.error.message} />;
     if (!run.data) return null;
     const data = run.data;
     const hasTasks = data.kind === "playbook" || data.kind === "adhoc";
@@ -433,6 +435,7 @@ export function RunDetailPage({ id }: { id: string }) {
                 { label: t("All runs"), onClick: () => cockpit.location.go(["runs"]) },
                 data.kind === "netscan" && can("netscan.result") && { label: t("Hosts found"), onClick: () => cockpit.location.go(["network", data.id]) },
             ]} />
+            <StaleAlert loaded={run} />
             <SectionHeader title={data.title}>
                 {data.approval && <DecideButtons runId={data.id} title={data.title} canDecide={!!data.approval.can_decide} onDone={run.reload} />}
                 {helped && <Button variant="secondary" onClick={askForHelp}>{t("Assistance")}</Button>}
