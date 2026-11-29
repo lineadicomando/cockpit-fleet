@@ -5197,3 +5197,6 @@ msgid "unreachable_checks_count"
 msgid_plural "unreachable_checks_count_plural"
 msgstr[0] "E {{count}} check che non ha potuto eseguire"
 msgstr[1] "E altri {{count}} check che non ha potuto eseguire"
+
+msgid "Nothing in Fleet has this identifier"
+msgstr "Niente in Fleet ha questo identificativo"

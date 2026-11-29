@@ -1803,5 +1803,6 @@
   "Hide the checks it could not run": "Nascondi i check che non ha potuto eseguire",
   "unreachable_checks_count_one": "E {{count}} check che non ha potuto eseguire",
   "unreachable_checks_count_many": "E altri {{count}} check che non ha potuto eseguire",
-  "unreachable_checks_count_other": "E altri {{count}} check che non ha potuto eseguire"
+  "unreachable_checks_count_other": "E altri {{count}} check che non ha potuto eseguire",
+  "Nothing in Fleet has this identifier": "Niente in Fleet ha questo identificativo"
 }

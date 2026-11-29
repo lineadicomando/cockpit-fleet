@@ -1026,6 +1026,7 @@
   "Nothing collected yet: apply a check of the kind Hardware and software to the hosts, in Checks.": "Nothing collected yet: apply a check of the kind Hardware and software to the hosts, in Checks.",
   "Nothing collected yet: apply a check of the kind Hardware and software to this host, in Checks.": "Nothing collected yet: apply a check of the kind Hardware and software to this host, in Checks.",
   "Nothing failed in these days.": "Nothing failed in these days.",
+  "Nothing in Fleet has this identifier": "Nothing in Fleet has this identifier",
   "Nothing it does is asked about, but deleting: it runs ad-hoc commands on the nodes, become included, and changes templates, inventories, schedules and the rest, as soon as it decides to.": "Nothing it does is asked about, but deleting: it runs ad-hoc commands on the nodes, become included, and changes templates, inventories, schedules and the rest, as soon as it decides to.",
   "Nothing matches {{query}}.": "Nothing matches {{query}}.",
   "Nothing matches what was typed": "Nothing matches what was typed",

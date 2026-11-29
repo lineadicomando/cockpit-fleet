@@ -31,7 +31,8 @@ import { documentLocation, writtenDocument } from "../lib/documents.ts";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
-import { useSession } from "../lib/session.tsx";
+import { OBJECT_ID, namesObjects, objectIds, type ObjectName } from "../lib/objects.ts";
+import { useCan, useSession } from "../lib/session.tsx";
 import type { ChatAgentInfo, ChatGuide, ChatInfo } from "../lib/types.ts";
 import { FormModal, SectionHeader, TerminalCommand as Command, openRun } from "./common.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
@@ -304,8 +305,63 @@ function Conversation({ items, busy, children }: { items: Item[]; busy: boolean;
 // How long the buttons of a question wait before they can be pressed.
 const ASK_PAUSE = 600;
 
+// What an identifier in a question names, from object.names: null until it
+// is known, or when it cannot be asked.
+function useObjectNames(ask: Ask): Record<string, ObjectName> | null {
+    const can = useCan();
+    const [names, setNames] = useState<Record<string, ObjectName> | null>(null);
+    useEffect(() => {
+        setNames(null);
+        const ids = objectIds(ask.input);
+        if (ids.length === 0 || !can("object.names")) return;
+        let live = true;
+        call<{ names: Record<string, ObjectName> }>("object.names", { ids })
+            .then(found => { if (live) setNames(found.names); })
+            .catch(() => undefined);
+        return () => { live = false; };
+    }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
+    return names;
+}
+
+// An identifier of a question, with the kind and name of what it names; or
+// said to name nothing, once object.names has answered without it.
+function ObjectValue({ id, names }: { id: string; names: Record<string, ObjectName> | null }) {
+    const { t } = useTranslation();
+    const kinds: Record<string, string> = {
+        credential: t("Credential"), project: t("Project"), inventory: t("Inventory"),
+        template: t("Job template"), workflow: t("Workflow"), schedule: t("Schedule"),
+        variable_set: t("Set of variables"), host: t("Host"), check: t("Check"),
+        channel: t("Channel"), rule: t("Rule"), run: t("Run"),
+    };
+    const found = names?.[id];
+    if (found) {
+        return (
+            <span>
+                <Label isCompact>{kinds[found.kind] ?? found.kind}</Label>{" "}
+                <strong>{found.name || id}</strong>{" "}
+                <code className="fleet-chat-value">{id}</code>
+            </span>
+        );
+    }
+    return (
+        <span>
+            <code className="fleet-chat-value">{id}</code>
+            {names && OBJECT_ID.test(id) && <>{" "}<Label isCompact color="orange">{t("Nothing in Fleet has this identifier")}</Label></>}
+        </span>
+    );
+}
+
+// The value of a field of a question: what its identifiers name, or the value as it is.
+function FieldValue({ field, value, names }: { field: string; value: unknown; names: Record<string, ObjectName> | null }) {
+    const ids = Array.isArray(value) ? value : [value];
+    if (namesObjects(field) && ids.length > 0 && ids.every(one => typeof one === "string" && OBJECT_ID.test(one))) {
+        return <>{(ids as string[]).map(id => <div key={id}><ObjectValue id={id} names={names} /></div>)}</>;
+    }
+    return <code className="fleet-chat-value">{shown(value)}</code>;
+}
+
 // A call that changes something, said in words before it is made.
-function AskModal({ ask, profile }: { ask: Ask; profile: string }) {
+export function AskModal({ ask, profile }: { ask: Ask; profile: string }) {
     const { t } = useTranslation();
     const profiles = useProfiles();
     const kind = useClasses();
@@ -313,6 +369,7 @@ function AskModal({ ask, profile }: { ask: Ask; profile: string }) {
         ? Object.entries(ask.input as Record<string, unknown>)
         : [];
     const explained = ask.tool?.inputSchema.properties ?? {};
+    const names = useObjectNames(ask);
     // Another question takes the place of one just answered, under the same
     // buttons: a second click, or one landing as it changes, must not allow
     // it unread.
@@ -338,7 +395,7 @@ function AskModal({ ask, profile }: { ask: Ask; profile: string }) {
                             <DescriptionListGroup key={name}>
                                 <DescriptionListTerm>{name}</DescriptionListTerm>
                                 <DescriptionListDescription>
-                                    <code className="fleet-chat-value">{shown(value)}</code>
+                                    <FieldValue field={name} value={value} names={names} />
                                     {explained[name]?.description && <Content component="small">{explained[name].description}</Content>}
                                 </DescriptionListDescription>
                             </DescriptionListGroup>

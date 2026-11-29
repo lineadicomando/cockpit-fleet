@@ -181,7 +181,11 @@ person to report an end.
 (`session/request_permission`); the page answers as the tool's `question`
 in `mcp.tools` says ([Agents](agents.md), "Questions by profile"): alone
 for `none`; for `ask` and `every` it shows the tool's description, its
-arguments, the profile and the class, and waits: once, always in this
+arguments, the profile and the class, and waits. An identifier in an
+argument (`id`, `..._id`, `..._ids`) is shown with the kind and name of
+what it names (`object.names`, `objects.py`: the letter of an identifier
+says its table), or said to name nothing, an agent's slip to read before
+allowing. Then: once, always in this
 conversation (`ask` only, for the whole class: "always" on a launch
 trusts the other launches and cancels), refuse. "Once" on `run_adhoc` is
 first recorded in the backend (`chat.consent`), so the command does not

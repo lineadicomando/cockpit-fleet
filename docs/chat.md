@@ -222,6 +222,10 @@ message again.
   chat a request to investigate it, which the user edits and sends; nothing
   is sent by itself. `diagnostic` is suggested for a new session, when it
   is enabled.
+- When the page asks before an action, an identifier among its arguments
+  shows the kind and name of what it names (a template, an inventory, a
+  credential…), or "Nothing in Fleet has this identifier" when it names
+  nothing: read those before allowing.
 - An ad-hoc command the assistant asks for, other than one of `[mcp]
   adhoc_modules` without become and with no template (`{{ }}`) in its
   arguments, does not start until the user confirms it (unless "Without questions" is on): "Allow once" when the page asks,

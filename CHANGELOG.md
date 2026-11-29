@@ -147,6 +147,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Assistant: when it asks before an action, each identifier among the
+  arguments is shown with the kind and name of what it names, or said to
+  name nothing.
 - Hosts: among the problems, a host that cannot be reached is one row,
   its reachability, the checks it could not run folded under it and
   shown on request, instead of a row for each.
