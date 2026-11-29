@@ -12,8 +12,8 @@ fixes, minor changes (refinements of what exists) and field use, toward
 1.0.0. Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (886
-backend, 282 frontend tests). Under way: the review of the interface
+To resume: `git status`, `git log origin/main..`; `make check` (888
+backend, 285 frontend tests). Under way: the review of the interface
 (below).
 
 ## Minor changes decided
@@ -29,8 +29,8 @@ backend, 282 frontend tests). Under way: the review of the interface
   results not updated (`stale`); a run's outcome in a line under its
   title; the problems of an unreachable host folded; the question of the
   chat with the names of what its identifiers name (`object.names`); a
-  credential's secret removed when editing it. Left: the audit's objects
-  and filters (backend).
+  credential's secret removed when editing it; the audit's objects and
+  filters (`audit.list`). The review is done.
 
 ## To study
 

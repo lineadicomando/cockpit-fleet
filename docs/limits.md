@@ -159,7 +159,10 @@ What is protected and what is not, for an administrator, is in
   cycles on real nodes.
 - Time series and maintenance: ingest writes outside a transaction (0.12 s
   for 5000 values, half in one); aggregates by UTC day; rows of runs, state
-  changes and the audit grow without end; deleting run output and giving
+  changes and the audit grow without end (a filter of the audit by object
+  or user scans it, newest first, until a page is full; the record of a
+  creation names its object by name, not identifier, so it is not among
+  that object's records); deleting run output and giving
   pages back seen in unit tests and containers only.
 - Scale: SSH not weighed (3 nodes beside 500 local aliases are too few to
   say what opening connections costs; connections kept per group stay

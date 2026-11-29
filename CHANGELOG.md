@@ -147,6 +147,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Audit log: each record names the objects it was about (a template, an
+  inventory…), and the log is filtered by user, action, outcome, object
+  (a click on one) and what was done for an agent; the parameters of a
+  record open on request.
 - Credentials: a secret already set can be removed when editing the
   credential ("Remove it"), instead of only replaced.
 - Assistant: when it asks before an action, each identifier among the

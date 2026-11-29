@@ -9,7 +9,7 @@ import subprocess
 
 from . import __version__, audit, db, jobs, paths
 from .auth import allowed
-from .cli import COMMANDS, Context, Int, Values, command
+from .cli import COMMANDS, Bool, Choice, Context, Id, Int, Str, Values, command
 from .errors import FleetError
 
 # AlmaLinux 10 has 2.16; Debian 13 has 2.19.
@@ -46,12 +46,22 @@ def config_show(ctx: Context, params: Values) -> dict:
          params={
              "limit": Int(1, 500, default=50),
              "before": Int(1, 2**62),
+             "user": Str("Only what this user did", max_length=64),
+             "command": Str("Only this command, or the commands of an area (template)",
+                            max_length=64),
+             "outcome": Choice(("", "ok", "denied", "error"), "Only this outcome", default=""),
+             "object": Id("Only the records naming this object among their parameters",
+                          required=False),
+             "agents": Bool("Only what was done for an agent"),
          })
 def audit_list(ctx: Context, params: Values) -> dict:
-    """The audit trail, newest first: who did what and what was refused."""
+    """The audit trail, newest first: who did what and what was refused, each
+    record with the objects its parameters name (kind and name; no name when
+    the object is gone)."""
     limit = params["limit"]
-    before = params["before"]
-    entries = audit.entries(ctx.conn, limit, before)
+    entries = audit.entries(ctx.conn, limit, params["before"], user=params["user"] or "",
+                            command=params["command"] or "", outcome=params["outcome"],
+                            object_id=params["object"] or "", agents=params["agents"])
     return {"entries": entries, "more": len(entries) == limit}
 
 

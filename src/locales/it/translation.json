@@ -1806,5 +1806,15 @@
   "unreachable_checks_count_other": "E altri {{count}} check che non ha potuto eseguire",
   "Nothing in Fleet has this identifier": "Niente in Fleet ha questo identificativo",
   "Remove it": "Rimuovilo",
-  "Removed when you save.": "Viene rimosso al salvataggio."
+  "Removed when you save.": "Viene rimosso al salvataggio.",
+  "Only what names this object": "Solo ciò che riguarda questo oggetto",
+  "Gone": "Non più presente",
+  "Filter by user": "Filtra per utente",
+  "Filter by action": "Filtra per azione",
+  "Any action": "Qualsiasi azione",
+  "Filter by outcome": "Filtra per esito",
+  "Only done for an agent": "Solo per conto di un agente",
+  "Every object": "Tutti gli oggetti",
+  "Nothing recorded matches these filters": "Nessuna voce corrisponde a questi filtri",
+  "Objects": "Oggetti"
 }

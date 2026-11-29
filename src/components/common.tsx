@@ -386,3 +386,14 @@ export function AtTerminal({ text }: { text: string }) {
         </ExpandableSection>
     );
 }
+
+// What each kind of object.names and of the audit's objects is called.
+export function useObjectKinds(): Record<string, string> {
+    const { t } = useTranslation();
+    return {
+        credential: t("Credential"), project: t("Project"), inventory: t("Inventory"),
+        template: t("Job template"), workflow: t("Workflow"), schedule: t("Schedule"),
+        variable_set: t("Set of variables"), host: t("Host"), check: t("Check"),
+        channel: t("Channel"), rule: t("Rule"), run: t("Run"),
+    };
+}
