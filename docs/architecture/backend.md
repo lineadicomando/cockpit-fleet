@@ -36,7 +36,13 @@ input and output.
   own launch), are written to the `audit` table and to the journal
   (`journalctl -t cockpit-fleet`, with `FLEET_USER`, `FLEET_COMMAND`,
   `FLEET_OUTCOME` fields, and `FLEET_VIA` when the call was made for an
-  agent); `audit.list` (admin) reads the table, newest first. Parameters
+  agent); `audit.list` (admin) reads the table, newest first, filtered by
+  user, command or area (`template`), outcome, an object named among the
+  parameters (`instr` on the quoted identifier: a scan, no index) and calls
+  made for an agent; each record carries the objects its parameters name
+  (`id`, `..._id`, `..._ids`), with kind and name from `objects.names`, or
+  no name once the object is gone (names are not kept in the record, so a
+  deleted object is known by its identifier only). Parameters
   marked as secret are replaced before being stored, and so is a value
   typed where a secret was expected (an answer to a secret field of a
   survey, given in clear rather than as a ticket, or a default for it): the

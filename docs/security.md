@@ -141,7 +141,9 @@ limit on agents, or by the command itself), is in the audit log (the tab
 "Audit log", for administrators) and in the journal
 (`journalctl -t cockpit-fleet`, with `FLEET_USER`, `FLEET_COMMAND`,
 `FLEET_OUTCOME`), with who did it, through what (the page, `fleet` at a
-terminal, an agent), and the parameters, secrets left out. `fleet-secret`
+terminal, an agent), and the parameters, secrets left out. The tab names
+the objects of each record and filters by user, action, outcome, object
+and what agents did (`fleet audit list --object ID`). `fleet-secret`
 logs which secret was set or deleted, never the value. The database is the
 record; the journal is a copy for convenience, and any local account can
 send the journal a record with the same identifier, so when reading it

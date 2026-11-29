@@ -5206,3 +5206,33 @@ msgstr "Rimuovilo"
 
 msgid "Removed when you save."
 msgstr "Viene rimosso al salvataggio."
+
+msgid "Only what names this object"
+msgstr "Solo ciò che riguarda questo oggetto"
+
+msgid "Gone"
+msgstr "Non più presente"
+
+msgid "Filter by user"
+msgstr "Filtra per utente"
+
+msgid "Filter by action"
+msgstr "Filtra per azione"
+
+msgid "Any action"
+msgstr "Qualsiasi azione"
+
+msgid "Filter by outcome"
+msgstr "Filtra per esito"
+
+msgid "Only done for an agent"
+msgstr "Solo per conto di un agente"
+
+msgid "Every object"
+msgstr "Tutti gli oggetti"
+
+msgid "Nothing recorded matches these filters"
+msgstr "Nessuna voce corrisponde a questi filtri"
+
+msgid "Objects"
+msgstr "Oggetti"

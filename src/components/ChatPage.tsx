@@ -34,7 +34,7 @@ import { useLoad, usePolling } from "../lib/hooks.ts";
 import { OBJECT_ID, namesObjects, objectIds, type ObjectName } from "../lib/objects.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import type { ChatAgentInfo, ChatGuide, ChatInfo } from "../lib/types.ts";
-import { FormModal, SectionHeader, TerminalCommand as Command, openRun } from "./common.tsx";
+import { FormModal, SectionHeader, TerminalCommand as Command, openRun, useObjectKinds } from "./common.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
 import { PendingDrafts } from "./Drafts.tsx";
 import { ChatApprovals } from "./ApprovalsPage.tsx";
@@ -327,12 +327,7 @@ function useObjectNames(ask: Ask): Record<string, ObjectName> | null {
 // said to name nothing, once object.names has answered without it.
 function ObjectValue({ id, names }: { id: string; names: Record<string, ObjectName> | null }) {
     const { t } = useTranslation();
-    const kinds: Record<string, string> = {
-        credential: t("Credential"), project: t("Project"), inventory: t("Inventory"),
-        template: t("Job template"), workflow: t("Workflow"), schedule: t("Schedule"),
-        variable_set: t("Set of variables"), host: t("Host"), check: t("Check"),
-        channel: t("Channel"), rule: t("Rule"), run: t("Run"),
-    };
+    const kinds = useObjectKinds();
     const found = names?.[id];
     if (found) {
         return (

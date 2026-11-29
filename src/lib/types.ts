@@ -123,6 +123,14 @@ export interface Check {
 
 export type AuditOutcome = "ok" | "denied" | "error";
 
+// An object a record's parameters name: no name when it is gone.
+export interface AuditObject {
+    field: string;
+    id: string;
+    kind: string;
+    name: string;
+}
+
 export interface AuditEntry {
     id: number;
     ts: number;
@@ -138,6 +146,7 @@ export interface AuditEntry {
     // without questions it was made in ("" when its person was asked).
     profile: string;
     mode?: string;
+    objects?: AuditObject[];
 }
 
 export type CredentialKind = "machine" | "vault" | "source";

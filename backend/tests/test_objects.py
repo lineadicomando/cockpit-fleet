@@ -34,3 +34,46 @@ class ObjectNamesTest(CheckBase):
         for kind, table, column in objects.KINDS.values():
             self.ctx("viewer").conn.execute(f"SELECT id, {column} FROM {table} LIMIT 0")  # noqa: S608
             self.assertTrue(kind)
+
+
+class AuditObjectsTest(CheckBase):
+    def audit(self, **params):
+        return self.ok("audit.list", params)["entries"]
+
+    def test_each_record_names_its_objects_and_is_found_by_them(self):
+        template = self.template()
+        other = self.ok("template.create", {"name": "other", "project_id": template["project_id"],
+                                            "playbook": "site.yml",
+                                            "inventory_id": template["inventory_id"]})
+        self.ok("template.update", {"id": template["id"], "name": "deploy-2",
+                                    "project_id": template["project_id"], "playbook": "site.yml",
+                                    "inventory_id": template["inventory_id"]})
+        self.ok("template.delete", {"id": other["id"]})
+        update = self.audit(command="template.update")[0]
+        self.assertEqual([(o["field"], o["kind"], o["name"]) for o in update["objects"]],
+                         [("id", "template", "deploy-2"), ("inventory_id", "inventory", "inv"),
+                          ("project_id", "project", "site")])
+        # Gone: its kind by its letter, no name.
+        gone = self.audit(command="template.delete")[0]["objects"]
+        self.assertEqual(gone, [{"field": "id", "id": other["id"], "kind": "template", "name": ""}])
+        # The history of one object, whichever field named it.
+        self.assertEqual([e["command"] for e in self.audit(object=template["id"])], ["template.update"])
+        self.assertEqual([e["command"] for e in self.audit(object=template["inventory_id"])],
+                         ["template.update", "template.create", "template.create"])
+        self.assertEqual(self.audit(object="t000000000000"), [])
+
+    def test_records_are_filtered_by_area_command_user_outcome_and_agent(self):
+        self.template()
+        self.code("template.delete", {"id": "t000000000000"})
+        self.code("audit.list", {}, role="viewer")
+        areas = {e["command"] for e in self.audit(command="template")}
+        self.assertEqual(areas, {"template.create", "template.delete"})
+        self.assertEqual(self.audit(command="templ"), [])
+        self.assertEqual([e["command"] for e in self.audit(command="template", outcome="error")],
+                         ["template.delete"])
+        self.assertEqual([e["command"] for e in self.audit(outcome="denied")], ["audit.list"])
+        self.assertTrue(self.audit(user="anna"))
+        self.assertEqual(self.audit(user="nobody"), [])
+        self.assertEqual(self.audit(agents=True), [])
+        for bad in ({"outcome": "maybe"}, {"object": "../x"}, {"agents": "yes"}):
+            self.assertEqual(self.code("audit.list", bad), "bad_request", bad)
