@@ -126,6 +126,14 @@ Three settings are less strict than they could be, each for a measured reason:
 - **No `ProcSubset=pid`**: fact gathering on the controller reads
   `/proc/meminfo` and `/proc/cpuinfo`.
 
+The network is the controller's (runs reach the nodes): a playbook also
+reaches what listens on the controller's loopback and its abstract Unix
+sockets (`@name`), which no file permission guards and the tmpfs over
+`/run` does not hide, and may listen there for another run to connect.
+What runs hold of their own (the SSH control sockets, the agent) is in
+their runtime directory, private to the unit; a service on the controller
+must not trust a local connection for being local.
+
 `ANSIBLE_CONFIG` points to a file generated for the run. Ansible rejects
 `/dev/null` here (it wants a `.cfg` extension), and setting it also keeps an
 `ansible.cfg` inside the project from being loaded.

@@ -180,7 +180,18 @@ with every check due on each. A cycle is a run like the others, of the type
   did not go well.
 - A cycle is kept `[checks] keep_days` (7) after it ends, then deleted with
   its output: what the checks found stays in their states and their
-  history.
+  history. What the checks measure is kept as it came `[metrics] raw_days`
+  (14), then as hourly aggregates `hourly_days` (90) and daily ones
+  `daily_days` (730).
+- For a large fleet, `[checks]` sizes the cycles: `max_concurrent` (1)
+  cycles at a time apart from the runs, as many again for the slow kinds;
+  `shard_size` (50) hosts in a cycle at most, fewer when the last cycles
+  took more than half their interval; `forks` (20) hosts in parallel in a
+  cycle, fewer when the memory the last cycles took would not fit in
+  `memory_mb` (0: half of the controller's), shared by the cycles that may
+  run at once. A group of checks whose cycles have not ended when they are
+  due again skips them; after `late_after` (3) in a row it is said to fall
+  behind, to the rules that ask for it.
 
 ## At a terminal
 

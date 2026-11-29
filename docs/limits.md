@@ -8,7 +8,10 @@ What is protected and what is not, for an administrator, is in
 - Runs: a failed run leaves its unit failed, so the system is `degraded`
   until `reset-failed` (`CollectMode=inactive-or-failed` untried);
   Cockpit's admin access without a group is audited as `root`; integration
-  tests not in CI ([tests.md](architecture/tests.md), "CI").
+  tests not in CI ([tests.md](architecture/tests.md), "CI"); a run reaches
+  the controller's loopback and abstract Unix sockets, and may listen there
+  for another (no `PrivateNetwork`: runs need the network;
+  [security-model.md](architecture/security-model.md)).
 - Projects: a git token over https untried on a real private repo; with
   `ansible-win_edulab` whether the key or the inventory's password logged
   in was not looked at; the uploaded archive is not kept, no progress bar;
