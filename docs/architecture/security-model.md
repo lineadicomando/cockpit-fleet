@@ -122,9 +122,11 @@ Four settings are less strict than they could be, each for a measured reason
 - **No `RestrictSUIDSGID`**: its filter refuses `openat2()` whole (ENOSYS),
   which tar extracts with on Fedora 44, so `unarchive` on the controller
   failed. A filter cannot be loosened for one call. The setuid file a run
-  may now make is the service account's, never root's, and no other user
-  reaches it: the state directory is 0750 with an empty group, `/tmp`,
-  `/var/tmp` and the runtime directory are private (`sandbox.sh` tries).
+  may now make is the service account's, never root's, and of no use to
+  another user: the state directory is 0750 with an empty group, `/tmp`
+  and `/var/tmp` are private; the runtime directory is the run's, which
+  may open it to others, but `/run` is mounted nosuid by systemd
+  (`sandbox.sh` tries the run's directory and the runtime one).
 
 The network is the controller's (runs reach the nodes): a playbook also
 reaches what listens on the controller's loopback and its abstract Unix

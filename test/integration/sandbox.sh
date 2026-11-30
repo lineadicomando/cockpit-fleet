@@ -159,10 +159,19 @@ expect_ok "events end with stats"        sh -c "tail -n 1 '$RUNS/$A/events.jsonl
 expect_ok "human-readable log is kept"   grep -q 'PLAY RECAP' "$RUNS/$A/stdout.log"
 if grep -rq 'alpha-value' "$RUNS/$A/events.jsonl" "$RUNS/$A/stdout.log"; then fail "secret leaked into run output"; else pass "secret is not in run output"; fi
 # The unit does not refuse setuid files (RestrictSUIDSGID): what keeps one
-# from other users is that they reach nothing a run writes.
+# from other users is that they do not reach the run directory.
 runuser -u cockpit-fleet -- sh -c "mkdir -p $RUNS/$A/open && chmod 0777 $RUNS/$A $RUNS/$A/open && touch $RUNS/$A/open/file && chmod 4755 $RUNS/$A/open/file"
 expect_ok     "a setuid file in a run directory is there"  test -u "$RUNS/$A/open/file"
 expect_denied "other users do not reach a run directory"   runuser -u nobody -- test -e "$RUNS/$A/open/file"
+# The runtime directory is the run's, which may open it: there it is /run,
+# mounted nosuid, that makes the file useless. B is still running.
+OPEN=/run/cockpit-fleet-run-$B
+# Not a program of coreutils: on AlmaLinux those may be scripts, never setuid.
+runuser -u cockpit-fleet -- sh -c "umask 077; chmod 0711 $OPEN && echo x > $OPEN/private && cp /usr/bin/grep $OPEN/grep && chmod 4755 $OPEN/grep"
+expect_ok     "a setuid file in a runtime directory is there" runuser -u nobody -- test -u "$OPEN/grep"
+expect_ok     "the account reads its own file there"          runuser -u cockpit-fleet -- grep -q x "$OPEN/private"
+expect_denied "a setuid file in a runtime directory does not elevate" runuser -u nobody -- "$OPEN/grep" -q x "$OPEN/private"
+runuser -u cockpit-fleet -- rm -f "$OPEN/grep" "$OPEN/private"
 if [ -e "/run/cockpit-fleet-run-$A" ]; then fail "runtime directory left behind"; else pass "runtime directory removed after the run"; fi
 if [ -e "/run/credentials/cockpit-fleet-run@$A.service" ]; then fail "credentials left behind"; else pass "credentials removed after the run"; fi
 
