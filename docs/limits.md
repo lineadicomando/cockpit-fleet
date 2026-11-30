@@ -48,6 +48,9 @@ decisions behind these limits:
     whose file shrinks meanwhile ends short. An upload of 1.5 GiB dropped
     on the page once failed at once, not reproduced (the page now says
     why).
+  - Uploads, here and in Documents, stop when the browser's tab is closed
+    or reloaded or the session ends (the tab asks first): the file is on
+    the person's computer, and only that page can read it.
   - Copies share blocks only on XFS and Btrfs, and count their whole size
     against `[store] max_gb` there too; a copy made by a job is of the
     files as they were when asked.
@@ -66,8 +69,7 @@ decisions behind these limits:
   documents, 4 MB each and 16 MB a document at most. A text is at most
   1 MiB; an attachment's upload is not resumed. A text being edited asks
   before a reload, its own links and Cancel, not before Fleet's tabs,
-  which lose it; uploads in progress stop when the section is left (said
-  under them). Search reads every text at each call (no index); the
+  which lose it. Search reads every text at each call (no index); the
   listing stops at 20 000 entries. PDF only through the browser's
   printing. Two people editing one text: the second save is refused, its
   changes carried over by hand.

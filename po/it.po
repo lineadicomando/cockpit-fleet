@@ -5077,8 +5077,18 @@ msgstr "Lancia subito ciò che lancia ai suoi orari, con le sue risposte; il pro
 msgid "Keep editing"
 msgstr "Continua a modificare"
 
-msgid "Leaving this page stops the uploads not finished."
-msgstr "Lasciare questa pagina interrompe i caricamenti non finiti."
+msgid "Uploads go on while other sections are shown; reloading or closing the browser's tab stops them."
+msgstr "I caricamenti continuano mentre si guardano altre sezioni; ricaricare o chiudere la scheda del browser li interrompe."
+
+msgid "uploads_left_count"
+msgid_plural "uploads_left_count_plural"
+msgstr[0] "{{count}} caricamento in corso ({{percent}}%)"
+msgstr[1] "{{count}} caricamenti in corso ({{percent}}%)"
+
+msgid "uploads_failed_count"
+msgid_plural "uploads_failed_count_plural"
+msgstr[0] "{{count}} caricamento non riuscito"
+msgstr[1] "{{count}} caricamenti non riusciti"
 
 msgid "Only the first files of this inventory are listed."
 msgstr "Sono elencati solo i primi file di questo inventario."

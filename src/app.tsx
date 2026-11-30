@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import cockpit from "cockpit";
 import {
     Bullseye,
+    Flex,
+    FlexItem,
     Page,
     PageSection,
     Tab,
@@ -38,6 +40,7 @@ import { TemplatesPage } from "./components/TemplatesPage.tsx";
 import { WorkflowsPage } from "./components/WorkflowsPage.tsx";
 import { SessionContext } from "./lib/session.tsx";
 import { StartedRuns } from "./components/common.tsx";
+import { UploadsElsewhere } from "./components/UploadsElsewhere.tsx";
 import { SECTIONS, groupOf, visibleGroups } from "./lib/sections.ts";
 import { Spinner, TabPanel, Tabs } from "./components/pf.tsx";
 
@@ -167,7 +170,10 @@ export function App() {
     return (
         <Page sidebar={null} isContentFilled={filled}>
             <PageSection>
-                <Title headingLevel="h1" size="2xl">Fleet</Title>
+                <Flex justifyContent={{ default: "justifyContentSpaceBetween" }} alignItems={{ default: "alignItemsCenter" }}>
+                    <FlexItem><Title headingLevel="h1" size="2xl">Fleet</Title></FlexItem>
+                    <FlexItem><UploadsElsewhere /></FlexItem>
+                </Flex>
             </PageSection>
             {body()}
             <StartedRuns />

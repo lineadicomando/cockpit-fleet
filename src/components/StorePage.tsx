@@ -25,6 +25,7 @@ import {
     uploadToStore, visibleDownloads,
     type PendingUpload, type StoreDownload, type StoreFile, type StoreList, type StoreUnchanged,
 } from "../lib/store.ts";
+import { useUploads } from "../lib/uploads.ts";
 import { shellLine } from "../lib/terminal.ts";
 import { AtTerminal, FormModal, SectionHeader, openRun } from "./common.tsx";
 import { FileManager, type FileOps, type FileTools } from "./FileManager.tsx";
@@ -56,7 +57,7 @@ export function StorePage({ directory }: { directory: string }) {
     // lists do not go by themselves, which would move the page under the pointer.
     const [closed, setClosed] = useStoredState("store-downloads-closed", readClosed);
     const tools = useRef<FileTools | null>(null);
-    const [sending, setSending] = useState<string | null>(null);
+    const sending = useUploads().sending.store;
 
     const canUpload = can("store.put");
     const canRefresh = can("store.refresh");
@@ -236,7 +237,7 @@ export function StorePage({ directory }: { directory: string }) {
             <FileManager<StoreFile> kind="store" directory={directory} go={go} list={list} data={data} reload={list.reload}
                 can={{ upload: canUpload, move: can("store.move"), copy: can("store.copy"), delete: can("store.delete") }}
                 ops={ops} tools={tools} between={between} onDialog={setListDialog}
-                afterUploads={pending.reload} onSending={setSending}
+                afterUploads={pending.reload}
                 words={{
                     root: t("Store"), top: t("the top of the store"), searchAll: t("Search the whole store"), inAll: t("In the whole store"),
                     listLabel: t("Files of the store"), empty: t("The store is empty"),

@@ -264,6 +264,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Network: an inventory made from a scan with no host chosen takes the
   hosts in no inventory yet, not the controller itself, and the button
   says how many.
+- Store and Documents: uploads go on while other sections of Fleet are
+  shown, and their progress is there on coming back; meanwhile a link
+  beside the title says how far they are, or that some failed. Reloading
+  or closing the browser's tab still stops them, and asks first.
 
 ### Deprecated
 
@@ -391,6 +395,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Network: an ad-hoc `net_probe` over more than 1024 addresses, which the
   modules refuse on the node, is refused at launch, even with `[network]
   scan_max_addresses` above 1024.
+- Store: an upload left going by changing section was listed among those
+  that had stopped, with "Discard", and could not be canceled.
+- Store and Documents: "Resume" on a canceled upload left it, and those
+  after it, waiting for ever.
 
 ### Security
 
