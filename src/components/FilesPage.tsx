@@ -650,6 +650,15 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                                                         <Button variant="secondary" onClick={() => guardClose([tab.path])}>{t("Close")}</Button>
                                                     </Flex>
                                                 </Flex>
+                                                {editable && tab.file && !tab.file.binary && (
+                                                    <Flex className="fleet-file-save" alignItems={{ default: "alignItemsCenter" }}>
+                                                        <FlexItem grow={{ default: "grow" }}>
+                                                            <TextInput aria-label={t("What changed")} placeholder={t("What changed (optional)")} value={note}
+                                                                onChange={(_e, value) => setNote(value)} maxLength={80} />
+                                                        </FlexItem>
+                                                        <Button variant="primary" onClick={save} isLoading={saving} isDisabled={!isDirty(tab) || saving}>{t("Save")}</Button>
+                                                    </Flex>
+                                                )}
                                                 {tab.error && <Alert variant="danger" isInline title={tab.error} />}
                                                 {tab.file?.binary && (
                                                     <Alert variant="info" isInline isPlain
@@ -662,15 +671,6 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                                                         onSave={() => { if (editable && isDirty(tab) && !saving) save(); }} />
                                                 )}
                                                 {!tab.file && !tab.error && <Spinner aria-label={t("Loading")} />}
-                                                {editable && tab.file && !tab.file.binary && (
-                                                    <Flex alignItems={{ default: "alignItemsCenter" }}>
-                                                        <FlexItem grow={{ default: "grow" }}>
-                                                            <TextInput aria-label={t("What changed")} placeholder={t("What changed (optional)")} value={note}
-                                                                onChange={(_e, value) => setNote(value)} maxLength={80} />
-                                                        </FlexItem>
-                                                        <Button variant="primary" onClick={save} isLoading={saving} isDisabled={!isDirty(tab) || saving}>{t("Save")}</Button>
-                                                    </Flex>
-                                                )}
                                                 {checkId && <CheckResult key={checkId} id={checkId} />}
                                             </Flex>
                                         )}

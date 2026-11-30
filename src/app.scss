@@ -56,6 +56,17 @@
 }
 .fleet-files-tree { max-block-size: 75vh; overflow: auto; }
 .fleet-files-filter { margin-block-end: var(--pf-t--global--spacer--sm); }
+// What saves the open file, above the editor: it stays in sight when the page
+// is scrolled, above the editor that goes under it.
+.fleet-file-save {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--pf-t--global--z-index--xs, 100);
+    padding-block: var(--pf-t--global--spacer--xs);
+    background: var(--pf-t--global--background--color--primary--default);
+    // Over the outline of the editor too, which is drawn outside its box.
+    box-shadow: 0 0 0 4px var(--pf-t--global--background--color--primary--default);
+}
 .fleet-files-selection {
     margin-block-end: var(--pf-t--global--spacer--sm);
     font-size: var(--pf-t--global--font--size--sm);
