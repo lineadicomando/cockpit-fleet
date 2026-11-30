@@ -100,7 +100,7 @@ function DocumentsFolder({ directory }: { directory: string }) {
                     {t("{{used}} used of {{limit}}.", { used: formatBytes(list.data.used), limit: formatBytes(list.data.limit) })}
                 </Content>
             )}
-            <FileManager<DocFile> kind="documents" directory={directory} go={go} list={list} data={list.data} reload={list.reload}
+            <FileManager<DocFile> kind="documents" directory={directory} go={go} list={list} data={list.data} reload={list.reload} refresh={() => { list.reload(); waiting.reload(); }}
                 can={{ upload: canUpload, move: can("doc.move"), copy: can("doc.copy"), delete: can("doc.delete") }}
                 ops={ops} tools={tools}
                 words={{

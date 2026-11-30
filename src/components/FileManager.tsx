@@ -16,8 +16,9 @@ import {
     ToolbarContent,
     ToolbarGroup,
     ToolbarItem,
+    Tooltip,
 } from "@patternfly/react-core";
-import { FileIcon, FolderIcon } from "@patternfly/react-icons";
+import { FileIcon, FolderIcon, SyncAltIcon } from "@patternfly/react-icons";
 import { Table, Tbody, Td, Th, Thead, Tr, type ThProps } from "@patternfly/react-table";
 import { formatBytes } from "../lib/checks.ts";
 import { basename, dirname, isInside, relocate, topmost } from "../lib/files.ts";
@@ -106,6 +107,8 @@ interface Props<F extends Listed> {
     // What is shown: the listing, or a fresher one the page found.
     data: Listing<F> | null;
     reload: () => void;
+    // Read again because the user asked: what else the page shows too.
+    refresh?: () => void;
     can: { upload: boolean; move: boolean; copy: boolean; delete: boolean };
     ops: FileOps;
     words: FileWords;
@@ -639,6 +642,12 @@ export function FileManager<F extends Listed>(props: Props<F>) {
                 </ToolbarItem>
                 <ToolbarItem alignSelf="center">
                     <Checkbox id={`${kind}-everywhere`} label={words.inAll} isChecked={everywhere} onChange={(_e, value) => setEverywhere(value)} />
+                </ToolbarItem>
+                <ToolbarItem>
+                    {/* Not disabled while it reads: it would lose the focus. */}
+                    <Tooltip content={t("Refresh")} aria="none">
+                        <Button variant="plain" aria-label={t("Refresh")} icon={<SyncAltIcon />} isLoading={list.loading} onClick={props.refresh ?? reload} />
+                    </Tooltip>
                 </ToolbarItem>
                 {chosen.length > 0 && chosenSize && (
                     <ToolbarGroup>

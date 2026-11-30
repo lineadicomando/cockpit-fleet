@@ -24,8 +24,8 @@ function tree(count: number): Listing<Listed> {
     return { files, directories: ["docs", "docs/sub"], complete: true };
 }
 
-function draw(data: Listing<Listed>, directory = "docs") {
-    const done: { removed: string[][]; moved: unknown[] } = { removed: [], moved: [] };
+function draw(data: Listing<Listed>, directory = "docs", refresh?: () => void) {
+    const done: { removed: string[][]; moved: unknown[]; reloads: number } = { removed: [], moved: [], reloads: 0 };
     const ops: FileOps = {
         move: async moves => { done.moved.push(moves); },
         copy: async () => ({}),
@@ -36,7 +36,7 @@ function draw(data: Listing<Listed>, directory = "docs") {
     };
     const list: Loaded<Listing<Listed>> = { data, error: null, loading: false, reload: () => {} };
     render(
-        <FileManager<Listed> kind="test" directory={directory} go={() => {}} list={list} data={data} reload={() => {}}
+        <FileManager<Listed> kind="test" directory={directory} go={() => {}} list={list} data={data} reload={() => { done.reloads++; }} refresh={refresh}
             can={{ upload: true, move: true, copy: true, delete: true }} ops={ops} words={WORDS} columns={[]}
             openFile={() => {}} deleteText={paths => `Delete ${paths.length}?`} />,
     );
@@ -90,4 +90,20 @@ test("deleting a selected file asks first, then removes it", async () => {
     assert.ok(within(dialog).getByText("Delete 1?"));
     await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete" })));
     assert.deepEqual(done.removed, [["docs/f0001.txt"]]);
+});
+
+test("the list is read again when asked, the selection kept", async () => {
+    const done = draw(tree(3));
+    await act(async () => fireEvent.click(screen.getByRole("checkbox", { name: "Select f0001.txt" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refresh" })));
+    assert.equal(done.reloads, 1);
+    assert.equal(!!screen.queryByText("1 selected"), true);
+});
+
+test("a page that shows more than the list reads that again too", async () => {
+    let refreshed = 0;
+    const done = draw(tree(3), "docs", () => { refreshed++; });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refresh" })));
+    assert.equal(refreshed, 1);
+    assert.equal(done.reloads, 0);
 });
