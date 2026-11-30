@@ -200,7 +200,11 @@ folders dropped (`webkitGetAsEntry`, empty folders by `store.mkdir`) or
 chosen, names already there asked about once for all (replace, uploads
 only; keep both as `name (1).ext`; skip), a menu per entry and at the
 pointer, a details panel (digest, origin, `{{ fleet_store }}/path` to
-copy). Reloading during uploads asks first. A move shows before the
+copy). Uploads belong to the plugin, not to the page
+(`src/lib/uploads.ts`: a queue for each list, one file at a time), so they
+go on while other sections are shown; a link beside the plugin's title
+(`UploadsElsewhere.tsx`) then says how far they are or that some failed.
+Reloading or closing the tab during uploads asks first. A move shows before the
 backend answers and can be undone from the notice. Every drag action has
 a key or menu too (WCAG 2.2, 2.5.7). Chrome on Linux gives `dragover` and
 `drop` no modifier, so the page tracks Ctrl and Alt from the keys and

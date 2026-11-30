@@ -23,9 +23,10 @@ import { formatBytes } from "../lib/checks.ts";
 import { basename, dirname, isInside, relocate, topmost } from "../lib/files.ts";
 import { useStoredState, type Loaded } from "../lib/hooks.ts";
 import {
-    chosenFolder, describe, droppedOf, filterEntries, indexStore, joinPath, moveInList, PER_PAGE, pageOf, rangeBetween, readPerPage, readStoreSort, removeFromList, searchStore, settle, sizeOf, sortEntries,
-    type Clash, type Dropped, type Entry, type Listed, type Listing, type StoreSortKey, type Upload,
+    chosenFolder, droppedOf, filterEntries, indexStore, joinPath, moveInList, PER_PAGE, pageOf, rangeBetween, readPerPage, readStoreSort, removeFromList, searchStore, settle, sizeOf, sortEntries,
+    type Clash, type Dropped, type Entry, type Listed, type Listing, type StoreSortKey,
 } from "../lib/store.ts";
+import { cancelUpload, closeUploads, queueUploads, removeUpload, resumeUpload, unfinished, useShownUploads, type Begin } from "../lib/uploads.ts";
 import { ConfirmDelete, ListState, message } from "./common.tsx";
 import { ContextMenu, type MenuEntry } from "./ContextMenu.tsx";
 import { RelocateModal } from "./RelocateModal.tsx";
@@ -37,18 +38,6 @@ import { ActionsColumn, Alert, Pagination, SearchInput } from "./pf.tsx";
 // and pasted, uploaded from the desktop, with a menu on each; all of it can
 // be done from the keyboard and the menus too. What it lists, and how each
 // change is made, is the page's: the store, the documents.
-
-type UploadState = "waiting" | "sending" | "done" | "failed" | "cancelled";
-
-interface UploadItem {
-    key: number;
-    file: File;
-    path: string;
-    replace: boolean;
-    sent: number;
-    state: UploadState;
-    error?: string;
-}
 
 export interface Move {
     path: string;
@@ -62,8 +51,7 @@ export interface FileOps {
     copy(copies: Move[]): Promise<{ made?: string[]; notice?: string }>;
     remove(paths: string[]): Promise<void>;
     mkdir(path: string): Promise<void>;
-    // An upload begun, or null when STILL says it was cancelled meanwhile.
-    upload(file: File, path: string, replace: boolean, onProgress: (sent: number) => void, still: () => boolean): Promise<Upload | null>;
+    upload: Begin;
     download(path: string): Promise<unknown>;
     // Folders, or many entries, in one archive.
     downloadMany?: (paths: string[]) => Promise<void>;
@@ -134,8 +122,6 @@ interface Props<F extends Listed> {
     // The panel beside the list for one entry.
     details?: (entry: Entry<F>, tools: FileTools) => React.ReactNode;
     afterUploads?: () => void;
-    // The path being uploaded now, or null: the page may list it elsewhere.
-    onSending?: (path: string | null) => void;
     // Whether a dialog of the list is open: the page holds its polling meanwhile.
     onDialog?: (open: boolean) => void;
     // Shown between the uploads and the list: the page's own tables.
@@ -166,7 +152,6 @@ export function FileManager<F extends Listed>(props: Props<F>) {
     const { t } = useTranslation();
     // What a drag of entries carries: their paths, as JSON.
     const DRAGGED = `application/x-cockpit-fleet-${kind}`;
-    const [uploads, setUploads] = useState<UploadItem[]>([]);
     const [dialog, setDialog] = useState<Dialog | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -187,8 +172,6 @@ export function FileManager<F extends Listed>(props: Props<F>) {
     const chooser = useRef<HTMLInputElement>(null);
     const folderChooser = useRef<HTMLInputElement>(null);
     const uploadInto = useRef("");
-    const current = useRef<Upload | null>(null);
-    const nextKey = useRef(1);
     const searchId = `${kind}-search`;
 
     useEffect(() => {
@@ -249,57 +232,16 @@ export function FileManager<F extends Listed>(props: Props<F>) {
         return () => window.removeEventListener("keydown", onKey);
     }, [dialog, menu, searchId]);
 
-    function update(key: number, change: Partial<UploadItem>) {
-        setUploads(items => items.map(item => item.key === key ? { ...item, ...change } : item));
-    }
-
-    // One upload at a time, in the order they were asked for.
-    const uploadsLeft = useRef(0);
-    // Cancelled while it was being got ready, before it had anything to stop.
-    const cancelled = useRef(new Set<number>());
-    uploadsLeft.current = uploads.filter(item => item.state === "waiting").length;
-    const sending = uploads.some(item => item.state === "sending");
-    const next = uploads.find(item => item.state === "waiting");
-    // Reloading or closing the browser's tab while uploads go on asks first.
-    const uploading = sending || !!next;
-    useEffect(() => {
-        if (!uploading) return;
-        const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
-        window.addEventListener("beforeunload", warn);
-        return () => window.removeEventListener("beforeunload", warn);
-    }, [uploading]);
-    useEffect(() => {
-        if (sending || !next) return;
-        const item = next;
-        update(item.key, { state: "sending" });
-        props.onSending?.(item.path);
-        (async () => {
-            try {
-                const upload = await ops.upload(item.file, item.path, item.replace, sent => update(item.key, { sent }),
-                    () => !cancelled.current.has(item.key));
-                if (!upload) return;
-                current.current = upload;
-                await upload.done;
-                // An earlier attempt at the same file is done with too.
-                setUploads(items => items.filter(other => other.key === item.key || other.path !== item.path || other.state === "waiting" || other.state === "sending")
-                    .map(other => other.key === item.key ? { ...other, state: "done", sent: item.file.size } : other));
-            } catch (ex) {
-                setUploads(items => items.map(other => other.key !== item.key ? other
-                    : { ...other, state: other.state === "cancelled" ? "cancelled" : "failed", error: describe(ex) }));
-            } finally {
-                current.current = null;
-                props.onSending?.(null);
-                // The list follows the uploads, but not after each of a hundred small files.
-                if (!uploadsLeft.current) reload();
-                props.afterUploads?.();
-            }
-        })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [sending, next?.key]);
+    // Uploads go on with the page left, and are found again here.
+    const uploads = useShownUploads(kind, left => {
+        // The list follows the uploads, but not after each of a hundred small files.
+        if (!left) reload();
+        props.afterUploads?.();
+    });
+    const uploading = uploads.some(unfinished);
 
     function queue(files: { file: File; path: string; replace: boolean }[]) {
-        const added = files.map(item => ({ key: nextKey.current++, ...item, sent: 0, state: "waiting" as const }));
-        setUploads(items => [...items.filter(item => item.state !== "done"), ...added]);
+        queueUploads(kind, files, ops.upload);
     }
 
     // Files from the desktop into the folder INTO, with the folders they were
@@ -323,12 +265,6 @@ export function FileManager<F extends Listed>(props: Props<F>) {
     function pick(into: string, folder: boolean) {
         uploadInto.current = into;
         (folder ? folderChooser : chooser).current?.click();
-    }
-
-    function cancel(item: UploadItem) {
-        cancelled.current.add(item.key);
-        update(item.key, { state: "cancelled" });
-        if (item.state === "sending") current.current?.cancel();
     }
 
     async function act(action: () => Promise<unknown>) {
@@ -837,15 +773,15 @@ export function FileManager<F extends Listed>(props: Props<F>) {
             )}
             {props.list.data && !props.list.data.complete && <Alert variant="warning" isInline title={words.incomplete} style={{ marginBottom: "1rem" }} />}
 
-            {uploading && <Content component="small">{t("Leaving this page stops the uploads not finished.")}</Content>}
+            {uploading && <Content component="small">{t("Uploads go on while other sections are shown; reloading or closing the browser's tab stops them.")}</Content>}
             {uploads.length > 0 && (
                 <Table variant="compact" aria-label={t("Uploads")} style={{ marginBottom: "1rem" }}>
                     <Thead>
                         <Tr>
                             <Th>{t("Uploading")}</Th><Th width={40}>{t("Progress")}</Th>
-                            {sending || next
+                            {uploading
                                 ? <Th screenReaderText={t("Actions")} />
-                                : <Th modifier="fitContent"><Button variant="link" isInline onClick={() => setUploads([])}>{t("Close")}</Button></Th>}
+                                : <Th modifier="fitContent"><Button variant="link" isInline onClick={() => closeUploads(kind)}>{t("Close")}</Button></Th>}
                         </Tr>
                     </Thead>
                     <Tbody>
@@ -862,11 +798,11 @@ export function FileManager<F extends Listed>(props: Props<F>) {
                                             variant={item.state === "done" ? "success" : undefined} />}
                                 </Td>
                                 <Td isActionCell>
-                                    {(item.state === "waiting" || item.state === "sending") && <Button variant="link" onClick={() => cancel(item)}>{t("Cancel")}</Button>}
+                                    {unfinished(item) && <Button variant="link" onClick={() => cancelUpload(item)}>{t("Cancel")}</Button>}
                                     {(item.state === "failed" || item.state === "cancelled") && (
                                         <>
-                                            <Button variant="link" onClick={() => update(item.key, { state: "waiting", error: undefined })}>{t("Resume")}</Button>
-                                            <Button variant="link" onClick={() => setUploads(items => items.filter(other => other.key !== item.key))}>{t("Remove from the list")}</Button>
+                                            <Button variant="link" onClick={() => resumeUpload(item)}>{t("Resume")}</Button>
+                                            <Button variant="link" onClick={() => removeUpload(item)}>{t("Remove from the list")}</Button>
                                         </>
                                     )}
                                 </Td>
