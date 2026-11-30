@@ -209,8 +209,7 @@ before the backend answers and can be undone from the notice. Every drag
 action has a key or menu too (WCAG 2.2, 2.5.7). Chrome on Linux gives
 `dragover` and `drop` no modifier, so the page tracks Ctrl and Alt from
 the keys and `dragstart`. "Refresh" reads the tree, the uploads that
-stopped and the downloads again at once; Documents, which does not poll,
-has it too. The lists of uploads, downloads and copies stay until closed,
+stopped and the downloads again at once. The lists of uploads, downloads and copies stay until closed,
 so the page does not move under the pointer.
 
 **Many at once, copies, and a listing that has not changed.** `store.move`

@@ -22,6 +22,24 @@ controller in UTC no schedule was ever due.
   failed so in two runs in a row, for every script with nodes (`cmdb`,
   `multihost`, `checks`, `store`), while Debian passed them.
 
+- On 30 November, on another Fedora 44 host, it failed so in two runs of
+  `store` in a row, while `runs` and `schedules` (no nodes) passed; on the
+  VM `alma10` `store` passed whole (78 checks, 51 s, SELinux enforcing, no
+  denial).
+
+## Runs of the integration scripts
+
+- 29 November, containers, the three distributions, after the fixes of the
+  general review: the 22 scripts of `make ct-test` (all but `windows`,
+  `measure-events`, `load`) passed; `checks` on Fedora failed at times
+  under the load of another script (its notifications late, 947 s) and
+  passed alone (390 s).
+- Earlier: `make ct-lifecycle` (from 0.3.0) on Debian; on the VMs `netscan`
+  on the three (`win11` up), `windows` on `deb13`; at `0.4.0+82` `sandbox`
+  with run D, `runs`, `workflows`, `schedules` on `alma10`, the last three
+  on `fed44` (SELinux enforcing, no denial); at `0.4.0+96` `sandbox` with
+  run D on `deb13`.
+
 ## The lab's VMs
 
 A controller starts from the distribution's cloud image, with cloud-init

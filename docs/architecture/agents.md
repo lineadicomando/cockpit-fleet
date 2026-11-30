@@ -222,7 +222,8 @@ line: a person reviews whole files, and git's merge would write conflict
 markers into a playbook.
 
 In the interface (`Drafts.tsx`) an administrator is told of waiting drafts
-on the page of the assistant (looked at again after each answer) and on
+on the page of the assistant (looked at again after each answer, not while an earlier conversation is
+replayed) and on
 the files of the project or inventory. The review shows `draft.diff`,
 every change chosen but conflicts, and merges what is chosen with the
 revision shown. "Edit the draft" opens the files at

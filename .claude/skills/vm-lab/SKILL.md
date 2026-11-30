@@ -172,6 +172,9 @@ file, and navigate to `http://127.0.0.1:9091/fleet`. What makes it work:
   the first line of its stdin, the rest reaches the command (`tar -cf - … |
   lab.sh root deb13 'tar -xf - …'`). With nothing to pass, give it
   `</dev/null`.
+- The journal of `alma10` goes with a shutdown (volatile): read it before
+  `stop`. A `grep` of the journal through `root` also finds its own
+  command line, which sudo records: bracket a letter (`lock[e]d`).
 - SSH skips host key checks: the VMs are rebuilt and reverted.
 - Messages of the libvirt daemon may come in the host's language whatever
   the client's locale: parse `--name` lists, not messages.

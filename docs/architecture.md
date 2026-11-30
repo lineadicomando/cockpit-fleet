@@ -11,6 +11,7 @@ way): [history/](https://github.com/lineadicomando/cockpit-fleet/tree/main/docs/
 |---|---|
 | [security-model.md](architecture/security-model.md) | The parts and how a run flows; the security model: privilege boundaries (why no polkit rule), secrets, the run sandbox |
 | [backend.md](architecture/backend.md) | `fleetctl`: the registry of commands, roles and rights, the audit |
+| [adding.md](architecture/adding.md) | What to touch when adding a command, a page, a job kind, a string |
 | [jobs.md](architecture/jobs.md) | Runs and the other jobs, `fleet-run`, the queue and lanes, runs in series; what a launch is given: host keys, keys with a passphrase, vaults, sets of variables and secret variables, limits, ad-hoc commands, surveys, secret answers, masking |
 | [projects.md](architecture/projects.md) | Projects (git, managed, uploaded, local), Galaxy, `ansible.cfg`, starters, duplicates |
 | [inventories.md](architecture/inventories.md) | Inventories (files, directories of sources, scripts; written in the interface), the inventory chosen at launch |

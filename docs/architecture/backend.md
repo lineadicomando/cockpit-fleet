@@ -54,11 +54,10 @@ argv; `store.sftp` speaks SFTP on its input and output.
   connect, with foreign keys off so that a table others refer to can be
   rebuilt; a database from a newer version is refused. The lock is taken
   only when there is something to migrate, so that a read does not wait for
-  a writer. A lock is waited for 30 s (`BUSY_TIMEOUT`; 5 s were too few for
-  a run that wrote an 8 GiB image on the same disk): the checkpoint of the
-  last connection that closes keeps out who opens, for as long as its fsync
-  takes. The kinds of
-  projects and of runs are checked by the commands, not the schema.
+  a writer. Locks are waited for 30 s (`BUSY_TIMEOUT`): the checkpoint of
+  the last connection that closes keeps out who opens for as long as its
+  fsync takes, seconds on a busy disk. The kinds of projects and of runs
+  are checked by the commands, not the schema.
 - **Configuration.** `/etc/cockpit-fleet/config.toml`, root-owned. A missing
   file means defaults; an unknown key is an error, so a typo cannot leave a
   limit at its default. `config.show` (admin) gives the values in force.
@@ -67,7 +66,7 @@ An administrator of the machine in no role group is refused by sudo. With
 Cockpit's administrative access on, the frontend retries as root and gets
 the admin role; the audit trail then shows `root`, not the person.
 
-Commands are added as `CLAUDE.md` says ("Adding things"). The declared
+How a command is added: [adding.md](adding.md). The declared
 parameters check the input before the handler runs (an unknown one is
 refused) and describe the command as JSON Schema to an agent. A command
 with several forms (a project of one kind or another) declares the
