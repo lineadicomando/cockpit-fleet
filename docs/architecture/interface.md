@@ -101,7 +101,8 @@ cannot be translated.
   last run's outcome (failed or error; under way, waiting for approval
   included; canceled, rejected or expired; successful; never launched);
   under an inventory, the outcome of the last run there
-  ([Inventories](inventories.md)). `template.list` gives each template its
+  ([Inventories](inventories.md)); filtered on an inventory, its group
+  alone, though a template is under each it allows. `template.list` gives each template its
   `last_run` (any run with its `template_id`, a workflow's step too) and
   its last on each inventory, in one query over the index `runs_template`
   (schema 19); it does not reconcile runs as `run.list` does, so a run
@@ -111,7 +112,8 @@ cannot be translated.
   at all; filtered by text (name, description, steps, their templates,
   project, inventory), project, inventory, a feature (an approval at a
   step or its template, an inventory chosen at launch, scheduled or not)
-  and outcome (`src/lib/workflow.ts`); "Launch" under an inventory opens
+  and outcome (`src/lib/workflow.ts`); filtered on an inventory or a
+  project and grouped by it, its group alone; "Launch" under an inventory opens
   the launch form on it. The steps column lays them in the columns of
   `layers()` (`StepColumns`): an `<ol>`, an arrow between columns as CSS
   content with empty alternative text, the steps of one column framed

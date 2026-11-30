@@ -99,6 +99,22 @@ test("a template that allows other inventories is under each of them", () => {
     assert.deepEqual(names(filterTemplates(spread, view({ search: "lab" }), names3)), ["wol", "anywhere"]);
 });
 
+test("filtered on an inventory, the templates are under that one alone", () => {
+    const spread = [
+        template("wol", "p1", "i1", { inventory_ids: ["i2"] }, ["failed", 100]),
+        template("anywhere", "p1", null, { any_inventory: true }),
+        template("here", "p1", "i1"),
+    ];
+    const listed = (more: Partial<TemplatesView>) => listTemplates(spread, view({ inventory: "i2", ...more }), NAMES);
+    const shown = (more: Partial<TemplatesView>) => listed(more).groups.map(group => [group.key, names(group.items)]);
+    assert.deepEqual(shown({}), [["i2", ["anywhere", "wol"]]]);
+    assert.equal(listed({}).shown, 2);
+    // Failed on the default, which the filter leaves out.
+    assert.deepEqual(shown({ outcome: "failed" }), []);
+    assert.equal(listed({ outcome: "failed" }).shown, 0);
+    assert.deepEqual(shown({ groupBy: "project" }), [["p1", ["anywhere", "wol"]]]);
+});
+
 test("under an inventory a template speaks of its last run there", () => {
     const at = (id: string, status: RunStatus, time: number, inventory: string) =>
         ({ id, status, created_at: time, finished_at: null, inventory_id: inventory });
