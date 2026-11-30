@@ -147,6 +147,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Projects and inventories: "Save" and "What changed" are above the editor
+  of a file, and stay in sight when the page is scrolled.
 - Packages: sudo opens no PAM session for `fleet-unit`, so on Fedora and
   AlmaLinux the runs the scheduler starts no longer open and close a
   logind session of root each, with its lines in the journal.

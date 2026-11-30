@@ -79,6 +79,9 @@ Jinja, INI, JSON, Python), indentation, search. CodeMirror writes its
 styles as a `<style>` element, which Cockpit's content security policy
 refuses, so it is mounted in a shadow root, where it uses constructed
 style sheets, which the policy allows; the policy is not relaxed.
+On the page of the files, what saves ("What changed", "Save") is above the
+editor and sticky (`.fleet-file-save`): below it, it was under the bottom
+of a window of ordinary height.
 
 Completion for Ansible files has three sources. Keywords of plays, tasks
 and roles are a list in the frontend; where the cursor is (play, task, a
