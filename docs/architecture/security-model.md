@@ -89,7 +89,7 @@ which ciphertext goes into which run): [security.md](../security.md),
 
 ## The run sandbox
 
-`system/cockpit-fleet-run@.service`. `systemd-analyze security` rates it 1.5.
+`system/cockpit-fleet-run@.service`. `systemd-analyze security` rates it 1.7.
 
 Every run executes as the same account, so the sandbox also separates runs
 from each other: each has its own PID namespace (`PrivatePIDs=yes`, systemd
@@ -105,7 +105,7 @@ another's decrypted secrets through `/proc/PID/root`
 | write to a private `/tmp` and a throwaway home | use sudo or setuid binaries, write `/etc` or `/usr`, read `/home` |
 | leave processes running while it runs | outlive its run, or change its outcome (`jobs.md`) |
 
-Three settings are less strict than they could be, each for a measured reason
+Four settings are less strict than they could be, each for a measured reason
 ([history](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/history/security-model.md)):
 
 - **Home is a writable tmpfs**, not read-only: with the local connection,
@@ -119,6 +119,12 @@ Three settings are less strict than they could be, each for a measured reason
   nothing changes, and a seccomp kill fails them.
 - **No `ProcSubset=pid`**: fact gathering on the controller reads
   `/proc/meminfo` and `/proc/cpuinfo`.
+- **No `RestrictSUIDSGID`**: its filter refuses `openat2()` whole (ENOSYS),
+  which tar extracts with on Fedora 44, so `unarchive` on the controller
+  failed. A filter cannot be loosened for one call. The setuid file a run
+  may now make is the service account's, never root's, and no other user
+  reaches it: the state directory is 0750 with an empty group, `/tmp`,
+  `/var/tmp` and the runtime directory are private (`sandbox.sh` tries).
 
 The network is the controller's (runs reach the nodes): a playbook also
 reaches what listens on the controller's loopback and its abstract Unix
