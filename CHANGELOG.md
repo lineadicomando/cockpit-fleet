@@ -296,6 +296,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - "cannot open the database: database is locked" while a run kept the disk
   busy: a command that only reads no longer waits for one that writes, and
   a lock is waited for 30 seconds, not 5.
+- Assistant: opening an earlier conversation asked for the drafts once for
+  each of its messages.
 - Runs: on Fedora 44 an archive could not be extracted on the controller
   (`unarchive`, `tar`; "Function not implemented"), in the store or in the
   run's own directory: the unit of runs no longer sets `RestrictSUIDSGID`,

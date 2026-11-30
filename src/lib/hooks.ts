@@ -52,6 +52,13 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): Loaded
     return { data, error, loading, reload };
 }
 
+// The last value seen while `settled`; until then, the first one.
+export function useSettled<T>(value: T, settled: boolean): T {
+    const last = useRef(value);
+    if (settled) last.current = value;
+    return last.current;
+}
+
 // Whether the browser's tab is shown, followed as it changes.
 export function usePageVisible(): boolean {
     const [visible, setVisible] = useState(document.visibilityState !== "hidden");
