@@ -5,7 +5,7 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import cockpit, { calls, setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
 import { ChatApprovals } from "../src/components/ApprovalsPage.tsx";
-import { SessionRuns } from "../src/components/ChatPage.tsx";
+import { ChatDrafts, SessionRuns } from "../src/components/ChatPage.tsx";
 import type { ChatState } from "../src/lib/chat.ts";
 import { SessionContext } from "../src/lib/session.tsx";
 import type { ApprovalEntry, ChatInfo, Session } from "../src/lib/types.ts";
@@ -84,4 +84,24 @@ test("a run of the conversation not ended opens on the page of the runs", async 
         cockpit.location.go = go;
         cockpit.location.path = [];
     }
+});
+
+test("the drafts are asked for once for a conversation replayed, and after each answer", async () => {
+    calls.length = 0;
+    setSpawnHandler(() => JSON.stringify({ ok: true, data: { drafts: [] } }));
+    const asked = () => calls.filter(call => last(call.args) === "draft.list").length;
+    const at = (sessionId: string, items: number, more: object = {}) => (
+        <ChatDrafts state={{ sessionId, items: Array.from({ length: items }, () => ({ kind: "user", text: "" })), busy: false, loading: false, changing: "", ...more } as unknown as ChatState} />
+    );
+    const view = render(at("", 0));
+    await act(async () => {});
+    assert.equal(asked(), 1);
+    for (let n = 0; n <= 20; n++) await act(async () => view.rerender(at("s1", n, { loading: true })));
+    assert.equal(asked(), 1);
+    await act(async () => view.rerender(at("s1", 20)));
+    assert.equal(asked(), 2);
+    for (let n = 21; n <= 25; n++) await act(async () => view.rerender(at("s1", n, { busy: true })));
+    assert.equal(asked(), 2);
+    await act(async () => view.rerender(at("s1", 25)));
+    assert.equal(asked(), 3);
 });

@@ -30,7 +30,7 @@ import type { Ask, ChatState } from "../lib/chat.ts";
 import { documentLocation, writtenDocument } from "../lib/documents.ts";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
-import { useLoad, usePolling } from "../lib/hooks.ts";
+import { useLoad, usePolling, useSettled } from "../lib/hooks.ts";
 import { OBJECT_ID, namesObjects, objectIds, type ObjectName } from "../lib/objects.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import type { ChatAgentInfo, ChatGuide, ChatInfo } from "../lib/types.ts";
@@ -266,6 +266,14 @@ function ToolCall({ item }: { item: ToolItem }) {
             </Flex>
         </div>
     );
+}
+
+// The drafts that wait, asked for again after each answer: the assistant may
+// have written one. Not while it answers, nor while an earlier conversation
+// is replayed, which adds its items one at a time.
+export function ChatDrafts({ state }: { state: ChatState }) {
+    const stamp = useSettled(`${state.sessionId}:${state.items.length}`, !state.busy && !state.loading && !state.changing);
+    return <PendingDrafts stamp={stamp} />;
 }
 
 function Conversation({ items, busy, children }: { items: Item[]; busy: boolean; children?: React.ReactNode }) {
@@ -872,8 +880,7 @@ export function ChatPage() {
                 )}
             </SectionHeader>
             {state.phase === "starting" && !state.changing && <Spinner aria-label={t("Starting the assistant")} />}
-            {/* Asked for again after each answer: the assistant may have written one. */}
-            {session.commands.includes("draft.list") && <PendingDrafts stamp={state.busy ? "" : `${state.sessionId}:${state.items.length}`} />}
+            {session.commands.includes("draft.list") && <ChatDrafts state={state} />}
             {running && <Instructions state={state} />}
             {state.phase === "ended" && state.items.length > 0 && <Conversation items={state.items} busy={false} />}
             {shown && (
