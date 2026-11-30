@@ -68,8 +68,9 @@ ProtectHostname=yes
 ProtectProc=invisible
 # No RestrictSUIDSGID: its filter cannot read the mode openat2() takes in a
 # structure and refuses the call whole (ENOSYS), and tar extracts with it
-# since the fix of CVE-2025-45582. A setuid file of this account is out of
-# reach: all a run can write is in directories closed to other users.
+# since the fix of CVE-2025-45582. A setuid file of this account is of no
+# use to other users: what a run writes is in directories closed to them, but
+# its runtime directory, which it may open, and /run is mounted nosuid.
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
