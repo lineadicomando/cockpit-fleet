@@ -33,6 +33,19 @@ class DatabaseTest(unittest.TestCase):
         conn = self.opened(db.connect(self.path))
         self.assertEqual(db.schema_version(conn), len(db.MIGRATIONS))
 
+    def test_opening_does_not_wait_for_a_writer(self):
+        db.connect(self.path).close()
+        writer = self.opened(sqlite3.connect(self.path, isolation_level=None))
+        writer.execute("BEGIN IMMEDIATE")
+        with mock.patch.object(db, "BUSY_TIMEOUT", 0.2):
+            conn = self.opened(db.connect(self.path))
+        self.assertEqual(conn.execute("SELECT count(*) FROM audit").fetchone()[0], 0)
+        self.assertEqual(conn.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+
+    def test_a_lock_is_waited_for_on_a_busy_disk(self):
+        conn = self.opened(db.connect(self.path))
+        self.assertEqual(conn.execute("PRAGMA busy_timeout").fetchone()[0], 30000)
+
     def test_later_migrations_apply_on_top_of_existing_data(self):
         conn = self.opened(db.connect(self.path))
         conn.execute("INSERT INTO audit (ts, uid, user, command, params, outcome)"
