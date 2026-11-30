@@ -21,7 +21,12 @@ decisions behind these limits:
   set (the listing is `--export`ed); a file inventory of another project
   gets the job's project's collections only.
 - Editor: open files and unsaved changes survive another tab of Fleet, not
-  a reload of the browser's tab (asked first); no search in file contents;
+  a reload of the browser's tab (asked first); a file changed elsewhere is
+  seen within 10 s and never merged by lines with a text not saved (one of
+  the two is chosen), in a project with no revision (a directory) only when
+  the page is shown again; the assistant reads what is saved, not a text in
+  the editor, and a draft that waits is not told on the open files it
+  changes; no search in file contents;
   syntax check of a playbook without vault password, of an inventory on
   save or on request only (a file of its tree that is no source is not
   checked), listed among runs; completion and module help know only the

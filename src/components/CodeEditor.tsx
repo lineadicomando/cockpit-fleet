@@ -16,6 +16,7 @@ import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, placeholder as hint } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { indentAfter } from "../lib/ansible.ts";
+import { replacement } from "../lib/diff.ts";
 
 // The language of a file, from its name. A YAML file is read as Jinja around
 // YAML, which is what Ansible makes of it.
@@ -187,16 +188,21 @@ export function CodeEditor({ value, onChange, path, label, readOnly = false, onS
     useEffect(() => {
         view.current?.dispatch({ effects: parts.current.completion.reconfigure(completion(complete)) });
     }, [complete]);
-    // A value set from outside: a file loaded, changes given up.
+    // A value set from outside: a file loaded or read again, changes given
+    // up. Only what differs is written, so the cursor and the lines in sight
+    // stay where they are. The editor ends its lines in its own way: a value
+    // that differs in that alone is what it has already.
     useEffect(() => {
         const current = view.current;
-        if (!current || value === current.state.doc.toString()) {
+        const text = value.replace(/\r\n?/g, "\n");
+        const shown = current?.state.doc.toString();
+        if (!current || shown === undefined || text === shown) {
             sent.current = [];
             return;
         }
         if (sent.current.includes(value)) return;
         sent.current = [];
-        current.dispatch({ changes: { from: 0, to: current.state.doc.length, insert: value } });
+        current.dispatch({ changes: replacement(shown, text) });
     }, [value]);
 
     return <div ref={host} className={`fleet-code${className ? ` ${className}` : ""}`} />;

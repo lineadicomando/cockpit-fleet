@@ -5252,3 +5252,36 @@ msgstr "Nascondi il valore"
 
 msgid "Show the value"
 msgstr "Mostra il valore"
+
+msgid "This file was deleted elsewhere"
+msgstr "Questo file è stato eliminato altrove"
+
+msgid "Save it again"
+msgstr "Salvalo di nuovo"
+
+msgid "This file was changed elsewhere while you were editing it"
+msgstr "Questo file è stato modificato altrove mentre lo modificavi"
+
+msgid "Compare"
+msgstr "Confronta"
+
+msgid "Take the saved version"
+msgstr "Prendi la versione salvata"
+
+msgid "Keep mine"
+msgstr "Tieni la mia"
+
+msgid "Your text is still in the editor, not saved. Choose which of the two to go on with: with yours, Save replaces the other, which stays among the changes of the file."
+msgstr "Il tuo testo è ancora nell'editor, non salvato. Scegli con quale delle due versioni continuare: con la tua, Salva sostituisce l'altra, che resta tra le modifiche del file."
+
+msgid "This file was changed elsewhere: what is shown is the version saved now"
+msgstr "Questo file è stato modificato altrove: quella mostrata è la versione salvata ora"
+
+msgid "What differs in {{path}}"
+msgstr "Differenze in {{path}}"
+
+msgid "Lines with − are only in the saved version, lines with + only in your text."
+msgstr "Le righe con − sono solo nella versione salvata, quelle con + solo nel tuo testo."
+
+msgid "Only how the lines end differs."
+msgstr "Differisce solo il modo in cui finiscono le righe."

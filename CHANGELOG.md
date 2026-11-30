@@ -353,6 +353,12 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Approvals: the dialog of an approval or a rejection stays open, with the
   comment typed, when someone else decides first; it says so. It vanished
   with the run from the list.
+- Files of a project or an inventory: a file changed elsewhere while it is
+  open (the assistant's draft merged, another window) is shown as it is
+  saved now; with changes not saved, the page says so and who did it, and
+  lets one compare, take the saved version or keep one's own, instead of
+  refusing Save with "reload it". A file deleted elsewhere can be saved
+  again. A file with Windows line ends no longer opens as "Not saved".
 - Files of a project or an inventory: a file whose tab was open while the
   page was left for another tab of Fleet is read again on coming back; it
   spun for ever.

@@ -1,0 +1,168 @@
+import "./dom.ts";
+import { afterEach, beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import React from "react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { undo } from "@codemirror/commands";
+import { EditorView } from "@codemirror/view";
+import { calls, setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
+import { FilesPage } from "../src/components/FilesPage.tsx";
+import { SessionContext } from "../src/lib/session.tsx";
+
+// Booleans and strings, never elements: a failing assertion prints what it compares.
+
+// What is saved: the files of an inventory written here, as anyone leaves them.
+let saved: Map<string, string>;
+let revision: number;
+const change = (path: string, content: string | null) => {
+    if (content === null) saved.delete(path);
+    else saved.set(path, content);
+    revision++;
+};
+
+let inventory = 0;
+beforeEach(() => {
+    saved = new Map([["hosts.yaml", "one: 1\ntwo: 2\nthree: 3\n"]]);
+    revision = 1;
+    inventory++;
+});
+afterEach(cleanup);
+
+// A file of a name of its own for each test: what is open is kept by inventory.
+const id = () => `i${inventory}`;
+
+function backend(call: SpawnCall): string {
+    const command = call.args[call.args.length - 1];
+    const params = JSON.parse(call.input || "{}");
+    const answer = (data: unknown) => JSON.stringify({ ok: true, data });
+    const refuse = (code: string, message: string) => JSON.stringify({ ok: false, error: { code, message } });
+    const now = saved.get(params.path);
+    switch (command) {
+        case "inventory.list": return answer({ inventories: [{ id: id(), name: "room", kind: "managed" }] });
+        case "file.list": return answer({
+            files: [...saved].map(([path, text]) => ({ path, size: text.length })), directories: [], truncated: false, editable: true, revision: `r${revision}`,
+        });
+        case "file.read": return now === undefined ? refuse("not_found", "no such file")
+            : answer({ path: params.path, content: now, sha256: `sha of ${now}`, binary: false, size: now.length });
+        case "file.history": return answer({ commits: [{ revision: "r2", author: "anna", time: 1_700_000_000, subject: "Take 1 change from a draft" }] });
+        case "file.write":
+            if (params.expected !== (now === undefined ? "" : `sha of ${now}`)) return refuse("conflict", "hosts.yaml was changed by someone else: reload it");
+            change(params.path, params.content);
+            return answer({ revision: `r${revision}`, sha256: `sha of ${params.content}`, check_run_id: null });
+        default: return answer(null);
+    }
+}
+
+async function show() {
+    setSpawnHandler(backend);
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role: "admin", rights: [], version: "0", commands: [], chat: false }}>
+            <FilesPage id={id()} />
+        </SessionContext.Provider>);
+    });
+}
+
+async function openHosts() {
+    await show();
+    await act(async () => fireEvent.click(within(screen.getByRole("tree")).getByText("hosts.yaml")));
+}
+
+const editor = () => EditorView.findFromDOM((document.querySelector(".fleet-code") as HTMLElement).shadowRoot!.querySelector(".cm-editor") as HTMLElement)!;
+const text = () => editor().state.doc.toString();
+const type = (what: string) => act(async () => editor().dispatch({ changes: { from: 0, insert: what } }));
+const says = (what: string) => screen.queryAllByText(what).length > 0;
+const press = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+const saveOff = () => (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled;
+const written = () => calls.filter(call => call.args[call.args.length - 1] === "file.write").length;
+
+const CHANGED = "This file was changed elsewhere: what is shown is the version saved now";
+const CONFLICT = "This file was changed elsewhere while you were editing it";
+const GONE = "This file was deleted elsewhere";
+
+// The page left for the assistant's, and come back to.
+async function awayAndBack(meanwhile: () => void) {
+    cleanup();
+    meanwhile();
+    await show();
+}
+
+test("an open file with no changes shows what the assistant saved meanwhile", async () => {
+    await openHosts();
+    await awayAndBack(() => change("hosts.yaml", "one: 1\ntwo: 22\nthree: 3\n"));
+    assert.equal(text(), "one: 1\ntwo: 22\nthree: 3\n");
+    assert.equal(says(CHANGED) && document.body.textContent!.includes("Take 1 change from a draft"), true);
+    await type("# mine\n");
+    await press("Save");
+    assert.equal(saved.get("hosts.yaml"), "# mine\none: 1\ntwo: 22\nthree: 3\n");
+    assert.equal(says(CHANGED), false);
+});
+
+test("changes not saved stay, and are compared, then kept", async () => {
+    await openHosts();
+    await type("# mine\n");
+    await awayAndBack(() => change("hosts.yaml", "one: 1\ntwo: 22\nthree: 3\n"));
+    assert.equal(text(), "# mine\none: 1\ntwo: 2\nthree: 3\n");
+    assert.equal(says(CONFLICT) && saveOff(), true);
+    await press("Compare");
+    const lines = [...document.querySelectorAll(".fleet-diff span")].map(line => line.textContent!.trim());
+    assert.deepEqual(lines.filter(line => /^[-+]/.test(line)), ["+# mine", "-two: 22", "+two: 2"]);
+    await act(async () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Keep mine" })));
+    assert.equal(says(CONFLICT) || saveOff(), false);
+    await press("Save");
+    assert.equal(saved.get("hosts.yaml"), "# mine\none: 1\ntwo: 2\nthree: 3\n");
+});
+
+test("the saved version taken can be undone in the editor", async () => {
+    await openHosts();
+    await type("# mine\n");
+    await awayAndBack(() => change("hosts.yaml", "two: 22\n"));
+    await press("Take the saved version");
+    assert.equal(text(), "two: 22\n");
+    assert.equal(says(CONFLICT), false);
+    assert.equal(saveOff(), true);
+    await act(async () => { undo(editor()); });
+    assert.equal(text(), "# mine\none: 1\ntwo: 2\nthree: 3\n");
+    assert.equal(saveOff(), false);
+});
+
+test("a save refused for a change not seen yet offers the same choice", async () => {
+    await openHosts();
+    await type("# mine\n");
+    change("hosts.yaml", "two: 22\n");
+    await press("Save");
+    assert.equal(written(), 1);
+    assert.equal(says(CONFLICT), true);
+    assert.equal(says("hosts.yaml was changed by someone else: reload it"), false);
+    assert.equal(text(), "# mine\none: 1\ntwo: 2\nthree: 3\n");
+});
+
+test("the page finds a change by itself, also while it is shown", async t => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    await openHosts();
+    change("hosts.yaml", "two: 22\n");
+    for (let turn = 0; turn < 3; turn++) await act(async () => { t.mock.timers.tick(10_000); });
+    assert.equal(text(), "two: 22\n");
+});
+
+test("a file deleted elsewhere keeps its text, to be saved again", async () => {
+    await openHosts();
+    await awayAndBack(() => change("hosts.yaml", null));
+    assert.equal(says(GONE), true);
+    await press("Save it again");
+    assert.equal(saved.get("hosts.yaml"), "one: 1\ntwo: 2\nthree: 3\n");
+    assert.equal(says(GONE), false);
+});
+
+test("a change of this page is not told as someone else's", async () => {
+    await openHosts();
+    await type("# mine\n");
+    await press("Save");
+    assert.equal(written(), 1);
+    assert.equal(says(CHANGED) || says(CONFLICT), false);
+});
+
+test("a file with Windows line ends opens with nothing to save", async () => {
+    saved.set("hosts.yaml", "one: 1\r\ntwo: 2\r\n");
+    await openHosts();
+    assert.equal(saveOff(), true);
+});

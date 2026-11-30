@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
     AlertActionLink,
@@ -12,6 +13,7 @@ import {
     HelperTextItem,
     Label,
     ModalBody,
+    ModalFooter,
     ModalHeader,
     ModalVariant,
     Tab,
@@ -22,10 +24,12 @@ import type { IAction } from "@patternfly/react-table";
 import cockpit from "cockpit";
 import { ansibleSource } from "../lib/ansible-source.ts";
 import {
-    ancestors, basename, dirname, filterFiles, isInside, isUsablePath, isYaml, relocate, renamed, topmost, type FileNode,
+    ancestors, basename, dirname, filterFiles, isDirty, isInside, isUsablePath, isYaml, keepMine, reconcile, relocate, renamed, takeTheirs,
+    topmost, type FileNode, type OpenFile,
 } from "../lib/files.ts";
 import { saveBlob } from "../lib/cmdb.ts";
-import { call } from "../lib/fleet.ts";
+import { unifiedDiff } from "../lib/diff.ts";
+import { FleetError, call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
@@ -39,12 +43,14 @@ import { RelocateModal } from "./RelocateModal.tsx";
 import { StarterSelect } from "./StarterSelect.tsx";
 import { DraftReview, PendingDrafts } from "./Drafts.tsx";
 import { Diff, Output } from "./RunsPage.tsx";
-import { Alert, Button, FileUpload, Modal, SearchInput, Spinner, TabPanel, Tabs } from "./pf.tsx";
+import { Alert, AlertActionCloseButton, Button, FileUpload, Modal, SearchInput, Spinner, TabPanel, Tabs } from "./pf.tsx";
 
 // Up to this many files the tree starts open: there is nothing to look for.
 const OPEN_ALL = 40;
 // What the backend keeps of one file.
 const MAX_FILE = 1024 * 1024;
+// How often the page looks for what someone else changed, the assistant too.
+const POLL = 10_000;
 
 interface ChangeResult {
     revision: string;
@@ -53,19 +59,9 @@ interface ChangeResult {
     inventory_run_ids: string[];
 }
 
-// A file open in a tab: what was read, and what is in the editor now.
-interface OpenFile {
-    path: string;
-    file: FileContent | null;
-    text: string;
-    error: string | null;
-}
-
 // The open files of each project or inventory, kept while the page is left
 // for another tab of Fleet; gone when the browser's tab is reloaded.
 const kept = new Map<string, { tabs: OpenFile[]; current: string | null }>();
-
-const isDirty = (tab: OpenFile) => tab.file !== null && !tab.file.binary && tab.text !== tab.file.content;
 
 // What file.download gives, saved by the browser.
 function saveDownload(name: string, data: string) {
@@ -181,7 +177,7 @@ function HistoryModal({ id, draft, path, editable, onRestored, onClose }: {
     draft: Record<string, string>;
     path?: string;
     editable: boolean;
-    onRestored: () => void;
+    onRestored: (revision: string) => void;
     onClose: () => void;
 }) {
     const { t } = useTranslation();
@@ -190,8 +186,7 @@ function HistoryModal({ id, draft, path, editable, onRestored, onClose }: {
     const restore = async (commit: Commit) => {
         setProblem(null);
         try {
-            await call("file.restore", { id, path, revision: commit.revision, ...draft });
-            onRestored();
+            onRestored((await call<{ revision: string }>("file.restore", { id, path, revision: commit.revision, ...draft })).revision);
             onClose();
         } catch (ex) {
             setProblem(message(ex));
@@ -211,6 +206,84 @@ function HistoryModal({ id, draft, path, editable, onRestored, onClose }: {
                     ))}
                 </ListState>
             </ModalBody>
+        </Modal>
+    );
+}
+
+// Who made the change that met an open file, when, and what it was.
+function ChangedBy({ commit }: { commit?: Commit | null }) {
+    const { i18n } = useTranslation();
+    if (!commit) return null;
+    return <Content component="small">{commit.author} · {formatTime(commit.time, i18n.language)} · {commit.subject}</Content>;
+}
+
+// What someone else did to an open file, and what can be done about it.
+function ChangedElsewhere({ tab, editable, saving, onCompare, onTake, onKeep, onSaveAgain, onClose, onDismiss }: {
+    tab: OpenFile;
+    editable: boolean;
+    saving: boolean;
+    onCompare: () => void;
+    onTake: () => void;
+    onKeep: () => void;
+    onSaveAgain: () => void;
+    onClose: () => void;
+    onDismiss: () => void;
+}) {
+    const { t } = useTranslation();
+    if (tab.theirs === null) {
+        return (
+            <Alert variant="warning" isInline title={t("This file was deleted elsewhere")}
+                actionLinks={(
+                    <>
+                        {editable && !tab.file?.binary && <AlertActionLink onClick={onSaveAgain} isDisabled={saving}>{t("Save it again")}</AlertActionLink>}
+                        <AlertActionLink onClick={onClose}>{t("Close")}</AlertActionLink>
+                    </>
+                )}>
+                <ChangedBy commit={tab.by} />
+            </Alert>
+        );
+    }
+    if (tab.theirs) {
+        return (
+            <Alert variant="warning" isInline title={t("This file was changed elsewhere while you were editing it")}
+                actionLinks={(
+                    <>
+                        {!tab.theirs.binary && <AlertActionLink onClick={onCompare}>{t("Compare")}</AlertActionLink>}
+                        <AlertActionLink onClick={onTake}>{t("Take the saved version")}</AlertActionLink>
+                        <AlertActionLink onClick={onKeep}>{t("Keep mine")}</AlertActionLink>
+                    </>
+                )}>
+                <ChangedBy commit={tab.by} />
+                <Content component="p">{t("Your text is still in the editor, not saved. Choose which of the two to go on with: with yours, Save replaces the other, which stays among the changes of the file.")}</Content>
+            </Alert>
+        );
+    }
+    if (!tab.updated) return null;
+    return (
+        <Alert variant="info" isInline title={t("This file was changed elsewhere: what is shown is the version saved now")}
+            actionClose={<AlertActionCloseButton onClose={onDismiss} />}>
+            <ChangedBy commit={tab.by} />
+        </Alert>
+    );
+}
+
+// The text in the editor beside what is saved now.
+function CompareModal({ tab, onTake, onKeep, onClose }: { tab: OpenFile; onTake: () => void; onKeep: () => void; onClose: () => void }) {
+    const { t } = useTranslation();
+    const saved = tab.theirs?.content ?? "";
+    const text = useMemo(() => unifiedDiff(saved, tab.text), [saved, tab.text]);
+    return (
+        <Modal variant={ModalVariant.large} isOpen onClose={onClose}>
+            <ModalHeader title={t("What differs in {{path}}", { path: tab.path })}
+                description={t("Lines with − are only in the saved version, lines with + only in your text.")} />
+            <ModalBody>
+                {text ? <Diff text={text} /> : <Content component="p">{t("Only how the lines end differs.")}</Content>}
+            </ModalBody>
+            <ModalFooter>
+                <Button variant="secondary" onClick={onTake}>{t("Take the saved version")}</Button>
+                <Button variant="secondary" onClick={onKeep}>{t("Keep mine")}</Button>
+                <Button variant="link" onClick={onClose}>{t("Close")}</Button>
+            </ModalFooter>
         </Modal>
     );
 }
@@ -291,6 +364,7 @@ type Dialog =
     | { kind: "history"; path?: string }
     | { kind: "replace"; files: File[]; into: string; existing: string[] }
     | { kind: "import"; into: string }
+    | { kind: "compare"; path: string }
     | { kind: "discard"; paths: string[]; then: () => void };
 
 // The files of one project: shown for any project, edited when the project is
@@ -321,6 +395,14 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
     const [checkId, setCheckId] = useState<string | null>(null);
     const [importId, setImportId] = useState<string | null>(null);
     const [dialog, setDialog] = useState<Dialog | null>(null);
+    // The tabs as last drawn, for what goes on after an answer.
+    const tabsRef = useRef(tabs);
+    tabsRef.current = tabs;
+    // The last time each open file was asked for.
+    const reads = useRef(new Map<string, number>());
+    // The revision the open files were read at, and those made by this page.
+    const seen = useRef<string | null | undefined>(undefined);
+    const own = useRef(new Set<string>());
     const uploader = useRef<HTMLInputElement>(null);
     const [uploadInto, setUploadInto] = useState("");
 
@@ -333,6 +415,10 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
     const anyDirty = tabs.some(isDirty);
 
     useEffect(() => { kept.set(keptKey, { tabs, current }); }, [keptKey, tabs, current]);
+
+    // Not under a dialog: what it asks about is the files as they were listed,
+    // and a change quotes their revision.
+    usePolling(list.reload, POLL, !dialog && !reviewing);
 
     // Leaving the page with changes not saved asks first.
     useEffect(() => {
@@ -355,22 +441,68 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
         setTabs(all => all.map(candidate => (candidate.path === path ? { ...candidate, ...patch } : candidate)));
     }
 
-    async function read(path: string) {
+    // Reads an open file again, and meets what it finds with what is in the
+    // editor. False if it has to be asked again.
+    async function read(path: string, quiet = false): Promise<boolean> {
+        const asked = (reads.current.get(path) ?? 0) + 1;
+        reads.current.set(path, asked);
+        // Moved, closed, saved or read again since: this answer is an old one.
+        const isOld = () => reads.current.get(path) !== asked;
+        let fresh: FileContent | null = null;
         try {
-            const loaded = await call<FileContent>("file.read", { id, path, ...inDraft });
-            patchTab(path, { file: loaded, text: loaded.content, error: null });
+            fresh = await call<FileContent>("file.read", { id, path, ...inDraft });
         } catch (ex) {
-            patchTab(path, { error: message(ex) });
+            if (isOld()) return true;
+            const before = tabsRef.current.find(candidate => candidate.path === path);
+            if (!before?.file) {
+                patchTab(path, { error: message(ex) });
+                return true;
+            }
+            if (!(ex instanceof FleetError)) return false;
+            if (ex.code !== "not_found") {
+                patchTab(path, { error: ex.message });
+                return true;
+            }
         }
+        if (isOld()) return true;
+        const before = tabsRef.current.find(candidate => candidate.path === path);
+        if (!before) return true;
+        // Drawn at once: a key pressed before the editor shows the new text
+        // would be an old text, to be saved over what was just read.
+        flushSync(() => setTabs(all => all.map(candidate => (candidate.path === path ? reconcile(candidate, fresh, quiet) : candidate))));
+        const after = reconcile(before, fresh, quiet);
+        if (after !== before && before.file && (after.updated || after.theirs !== undefined) && editable) {
+            // Who did it is said once it is known; the rest does not wait.
+            call<{ commits: Commit[] }>("file.history", { id, path, limit: 1, ...inDraft })
+                .then(history => patchTab(path, { by: history.commits[0] ?? null }), () => { /* said without it */ });
+        }
+        return true;
     }
 
-    // A tab kept while its read was on its way: the answer went to the page
-    // that was left, so it is read again.
+    // What is no longer there is no longer selected.
     useEffect(() => {
-        for (const one of saved?.tabs ?? []) {
-            if (!one.file && !one.error) read(one.path);
+        if (!list.data) return;
+        const there = new Set([...files, ...directories]);
+        setSelected(before => ([...before].every(path => there.has(path)) ? before : new Set([...before].filter(path => there.has(path)))));
+    }, [list.data]);
+
+    // What is open follows what is saved: read again when the page is shown,
+    // and when the files are no longer at the revision they were read at.
+    const revision = list.data?.revision;
+    useEffect(() => {
+        if (!list.data || seen.current === revision) return;
+        const first = seen.current === undefined;
+        seen.current = revision;
+        const quiet = !first && own.current.has(revision ?? "");
+        for (const one of tabsRef.current) {
+            read(one.path, quiet).then(done => { if (!done) seen.current = undefined; });
         }
-    }, []);
+    }, [list.data]);
+
+    // What is chosen between the text in the editor and what is saved now.
+    function settle(path: string, choose: (tab: OpenFile) => OpenFile) {
+        setTabs(all => all.map(candidate => (candidate.path === path ? choose(candidate) : candidate)));
+    }
 
     function openFile(path: string) {
         setCheckId(null);
@@ -400,9 +532,17 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
 
     // One change of the files, all or nothing, on the revision listed.
     async function apply(operations: object[], message?: string): Promise<ChangeResult> {
-        const done = await call<ChangeResult>("file.change", {
-            id, operations, revision: list.data?.revision ?? "", ...(message ? { message } : {}), ...inDraft,
-        });
+        let done: ChangeResult;
+        try {
+            done = await call<ChangeResult>("file.change", {
+                id, operations, revision: list.data?.revision ?? "", ...(message ? { message } : {}), ...inDraft,
+            });
+        } catch (ex) {
+            // Refused for a change of someone else: listed as they are now.
+            if (ex instanceof FleetError && ex.code === "conflict") list.reload();
+            throw ex;
+        }
+        own.current.add(done.revision);
         setSelected(new Set());
         list.reload();
         return done;
@@ -427,7 +567,12 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
             }
             return path;
         };
-        setTabs(all => all.map(candidate => ({ ...candidate, path: move(candidate.path) })));
+        setTabs(all => all.map(candidate => {
+            const path = move(candidate.path);
+            if (path === candidate.path) return candidate;
+            // Read between the move and its answer, it was found missing.
+            return { ...candidate, path, theirs: candidate.theirs ?? undefined };
+        }));
         setCurrent(path => (path ? move(path) : path));
         setOpen(previous => new Set([...(previous ?? [])].map(move)));
     }
@@ -457,11 +602,6 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
             operations.push({ op: "write", path, data: await fileBase64(file), expected });
         }
         await apply(operations, chosen.length === 1 ? undefined : t("Upload {{number}} files", { number: chosen.length }));
-        // What was replaced and is open, unchanged, is read again.
-        for (const path of replace) {
-            const open = tabs.find(candidate => candidate.path === path);
-            if (open && !isDirty(open)) read(path);
-        }
     }
 
     function startUpload(chosen: File[], into: string) {
@@ -479,19 +619,33 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
     }
 
     async function save() {
-        if (!tab?.file) return;
-        const { path, text } = tab;
+        if (!tab?.file || tab.theirs) return;
+        const { path, text, file } = tab;
+        // What is read while it is saved may be from before.
+        const forget = () => reads.current.set(path, (reads.current.get(path) ?? 0) + 1);
         setSaving(true);
         setProblem(null);
+        forget();
         try {
-            const done = await call<{ sha256: string; check_run_id: string | null }>(
-                "file.write", { id, path, content: text, expected: tab.file.sha256, message: note, ...inDraft });
-            patchTab(path, { file: { ...tab.file, content: text, sha256: done.sha256 } });
+            const done = await call<{ revision: string; sha256: string; check_run_id: string | null }>(
+                "file.write", { id, path, content: text, expected: tab.theirs === null ? "" : file.sha256, message: note, ...inDraft });
+            forget();
+            own.current.add(done.revision);
+            patchTab(path, { file: { ...file, content: text, sha256: done.sha256 }, theirs: undefined, by: undefined, updated: false, error: null });
             setNote("");
             setCheckId(done.check_run_id);
             list.reload();
         } catch (ex) {
-            setProblem(message(ex));
+            forget();
+            // Changed by someone else since it was read: what is saved now is
+            // met as when it is found by itself, with what can be done about it.
+            const before = tabsRef.current.find(candidate => candidate.path === path);
+            if (ex instanceof FleetError && ex.code === "conflict") {
+                await read(path);
+                list.reload();
+            }
+            if (tabsRef.current.find(candidate => candidate.path === path)?.file === before?.file
+                && tabsRef.current.find(candidate => candidate.path === path)?.theirs === before?.theirs) setProblem(message(ex));
         }
         setSaving(false);
     }
@@ -644,7 +798,7 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                                                         {isDirty(tab) && <Label isCompact color="orange" style={{ marginInlineStart: "0.5rem" }}>{t("Not saved")}</Label>}
                                                     </FlexItem>
                                                     <Flex gap={{ default: "gapSm" }}>
-                                                        {(ofInventory ? !tab.file?.binary : isYaml(tab.path)) && <Button variant="secondary" onClick={check} isDisabled={!tab.file || isDirty(tab)}>{t("Check syntax")}</Button>}
+                                                        {(ofInventory ? !tab.file?.binary : isYaml(tab.path)) && <Button variant="secondary" onClick={check} isDisabled={!tab.file || tab.theirs === null || isDirty(tab)}>{t("Check syntax")}</Button>}
                                                         {editable && <Button variant="secondary" onClick={() => setDialog({ kind: "history", path: tab.path })}>{t("Changes")}</Button>}
                                                         {!draft && <Button variant="secondary" onClick={() => download(tab.path)}>{t("Download")}</Button>}
                                                         <Button variant="secondary" onClick={() => guardClose([tab.path])}>{t("Close")}</Button>
@@ -656,9 +810,14 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                                                             <TextInput aria-label={t("What changed")} placeholder={t("What changed (optional)")} value={note}
                                                                 onChange={(_e, value) => setNote(value)} maxLength={80} />
                                                         </FlexItem>
-                                                        <Button variant="primary" onClick={save} isLoading={saving} isDisabled={!isDirty(tab) || saving}>{t("Save")}</Button>
+                                                        <Button variant="primary" onClick={save} isLoading={saving} isDisabled={!isDirty(tab) || !!tab.theirs || saving}>{t("Save")}</Button>
                                                     </Flex>
                                                 )}
+                                                <ChangedElsewhere tab={tab} editable={editable} saving={saving}
+                                                    onCompare={() => setDialog({ kind: "compare", path: tab.path })}
+                                                    onTake={() => settle(tab.path, takeTheirs)} onKeep={() => settle(tab.path, keepMine)}
+                                                    onSaveAgain={save} onClose={() => guardClose([tab.path])}
+                                                    onDismiss={() => patchTab(tab.path, { updated: false })} />
                                                 {tab.error && <Alert variant="danger" isInline title={tab.error} />}
                                                 {tab.file?.binary && (
                                                     <Alert variant="info" isInline isPlain
@@ -742,12 +901,13 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
             )}
             {dialog?.kind === "history" && (
                 <HistoryModal id={id} draft={inDraft} path={dialog.path} editable={editable} onClose={() => setDialog(null)}
-                    onRestored={() => {
-                        list.reload();
-                        const restored = dialog.path;
-                        // As after an upload: a tab with changes not saved keeps them (its save then meets the version restored).
-                        tabs.filter(candidate => restored && isInside(candidate.path, restored) && !isDirty(candidate)).forEach(candidate => read(candidate.path));
-                    }} />
+                    onRestored={revision => { own.current.add(revision); list.reload(); }} />
+            )}
+            {dialog?.kind === "compare" && tabs.find(candidate => candidate.path === dialog.path)?.theirs && (
+                <CompareModal tab={tabs.find(candidate => candidate.path === dialog.path)!}
+                    onTake={() => { settle(dialog.path, takeTheirs); setDialog(null); }}
+                    onKeep={() => { settle(dialog.path, keepMine); setDialog(null); }}
+                    onClose={() => setDialog(null)} />
             )}
             {reviewing && (
                 <DraftReview id={id} draft={draft} onClose={() => setReviewing(false)}
