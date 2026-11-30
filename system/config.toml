@@ -195,6 +195,18 @@
 # person merges, and a template that needs approval still waits for a person. Each user accepts its risks once,
 # recorded in the audit log, and turns it on for each conversation.
 #unattended = false
+# Whether the assistant of the chat page may use the web, with the agent's own
+# tools (Claude's WebSearch and WebFetch): "off"; "search", a search, made at
+# the provider of its model; "full", also opening the pages of sites of the
+# internet, fetched on this controller as the user. What it searches for and
+# the addresses it opens leave the controller, and whoever writes a page may
+# try to steer an agent that reads it: with the questions off, more so. Each
+# is asked about, with "always" for searches or for one site, and recorded in
+# the audit log; without questions, searches are not asked about. The pages
+# of the sites of web_domains (and of the names under them) are never asked
+# about: that they may be read, not that what they offer may be run.
+#web = "off"
+#web_domains = []
 #[chat.agents.claude]
 #command = ["/opt/cockpit-fleet-agent/bin/claude-agent-acp"]
 #label = "Claude"

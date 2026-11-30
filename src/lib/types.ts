@@ -51,6 +51,8 @@ export interface ChatInfo {
     // What holds an agent in the mode autonomous.
     autonomous_runs: number;
     autonomous_dry_run: boolean;
+    web: string;
+    web_domains: string[];
     max_sessions: number;
     open_sessions: number;
 }

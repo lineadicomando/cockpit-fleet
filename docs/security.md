@@ -182,6 +182,13 @@ are off as installed. How to turn them on, and what each profile allows:
   `administrator` (`chat.unattended`, audited): then ad-hoc commands and
   changes run with nobody reading them first; the page still asks before
   a deletion.
+- The web (`[chat] web`, off as installed) adds what a page says to what
+  can steer an agent, and the addresses and searches to what leaves the
+  controller. The page asks, except for the sites of `[chat] web_domains`
+  and, without questions, for searches; `chat.web` records each and refuses
+  addresses that are not of the internet. A net, not a control: the agent
+  runs as its user, who has the network of the controller anyway
+  ([chat.md](chat.md), "The web").
 - Accepting the risks of a profile beyond `assisted` (`chat.accept`,
   audited, required by `chat.start`) is consent, not a control; so are
   the questions of the page or of the agent's program at a terminal: the

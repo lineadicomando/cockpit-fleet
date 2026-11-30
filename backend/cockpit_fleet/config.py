@@ -13,6 +13,8 @@ from pathlib import Path, PurePosixPath
 from .errors import Unavailable
 from .profiles import ALIASES, AUTONOMOUS, DIAGNOSTIC_MODULES, PROFILES
 from .validators import MODULE_RE
+from .web import DOMAIN_RE
+from .web import MODES as WEB_MODES
 
 # An archive reaches fleetctl whole, on its input: this bounds its memory.
 MAX_UPLOAD_MB = 50
@@ -104,6 +106,10 @@ class Config:
     chat_unattended: bool = False
     # And the changes to the documents it may make in one session.
     chat_autonomous_writes: int = 20
+    # Whether an agent of the chat page may search the web and open pages of
+    # it, and the sites whose pages it opens unasked (web.py).
+    chat_web: str = "off"
+    chat_web_domains: tuple[str, ...] = ()
     # Where the web console is reached, for the links in notifications.
     notify_url: str = ""
     # Check cycles: how many at once (apart from runs), at most so many hosts
@@ -296,7 +302,8 @@ def parse(text: str) -> Config:
 
     chat = _section(data, "chat", {"agents", "max_sessions", "profiles", "default_profile",
                                    "autonomous_runs", "autonomous_dry_run",
-                                   "autonomous_writes", "unattended", "autonomous"})
+                                   "autonomous_writes", "unattended", "autonomous",
+                                   "web", "web_domains"})
     agents = chat.get("agents", {})
     if not isinstance(agents, dict) or len(agents) > _MAX_AGENTS:
         raise ConfigError(f"chat.agents must be at most {_MAX_AGENTS} tables, one per agent")
@@ -322,6 +329,14 @@ def parse(text: str) -> Config:
     unattended = chat.get("unattended", False)
     if not isinstance(unattended, bool):
         raise ConfigError("chat.unattended must be true or false")
+    chat_web = chat.get("web", Config.chat_web)
+    if chat_web not in WEB_MODES:
+        raise ConfigError(f"chat.web must be one of: {', '.join(WEB_MODES)}")
+    domains = chat.get("web_domains", [])
+    if (not isinstance(domains, list) or len(domains) > 100
+            or any(not isinstance(one, str) or not DOMAIN_RE.fullmatch(one) for one in domains)):
+        raise ConfigError("chat.web_domains must be a list of at most 100 names of sites, in"
+                          " lower case, such as example.com")
 
     notifications = _section(data, "notifications", {"url"})
     notify_url = notifications.get("url", "")
@@ -376,6 +391,8 @@ def parse(text: str) -> Config:
         chat_autonomous_dry_run=dry_run,
         chat_unattended=unattended,
         chat_autonomous=autonomous,
+        chat_web=chat_web,
+        chat_web_domains=tuple(dict.fromkeys(domains)),
         chat_autonomous_writes=_int(chat, "chat", "autonomous_writes",
                                     Config.chat_autonomous_writes, 1, 1000),
         notify_url=notify_url.rstrip("/"),

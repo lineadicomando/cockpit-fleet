@@ -155,6 +155,12 @@ instructions.
   learns of it only from its instructions and from what the backend
   refuses; no cap of calls, so nothing but a person watching ("Stop
   everything") stops an agent steered by a node.
+- The web: the page holds it, not the backend (the agent runs as the user);
+  a name is resolved again when the agent connects (DNS rebinding), and a
+  name that does not resolve on the controller is let through (a proxy);
+  redirects within a site are followed by `WebFetch` unseen (not tried
+  towards the local network); nothing checks what a search or an address
+  carries out; the calls are counted by nothing. Not at a terminal.
 - The role `chat_agent`: tried on x86_64 only, versions pinned in the
   role, no script runs it, untried behind a proxy; controllers configured
   before `{allowed_tools}` ask about every call until the role is run

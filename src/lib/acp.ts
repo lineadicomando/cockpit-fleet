@@ -154,6 +154,14 @@ export function namedByAgent(toolCall: unknown): boolean {
     return typeof name === "string" && name.startsWith(TOOL_PREFIX);
 }
 
+// The agent's own tool a call is for ("WebSearch"), as the agent names it in
+// an update of the call; "" when it does not say. Never from the title.
+export function agentTool(toolCall: unknown): string {
+    if (!isObject(toolCall) || !isObject(toolCall._meta) || !isObject(toolCall._meta.claudeCode)) return "";
+    const name = toolCall._meta.claudeCode.toolName;
+    return typeof name === "string" ? name : "";
+}
+
 // The tool of fleet-mcp a call is for, or "" when it is something else.
 export function fleetTool(toolCall: unknown): string {
     if (!isObject(toolCall)) return "";

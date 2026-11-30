@@ -3,7 +3,7 @@
 // goes on while another tab of the plugin is shown; it ends with the page.
 
 import type { ChatSessionRun, ChatSessionRuns } from "./types.ts";
-import { AUTH_REQUIRED, AcpError, Connection, MCP_SERVER, NOTICE_MARK, applyUpdate, fleetTool, namedByAgent, permissionOutcome, type Item } from "./acp.ts";
+import { AUTH_REQUIRED, AcpError, Connection, MCP_SERVER, NOTICE_MARK, applyUpdate, agentTool, fleetTool, namedByAgent, permissionOutcome, type Item } from "./acp.ts";
 
 // A tool of fleet-mcp, as mcp.tools describes it.
 export interface ToolInfo {
@@ -44,6 +44,40 @@ export interface SessionInfo {
     updatedAt: string;
 }
 
+// A search of the web, or a page of it to open and its site.
+export interface WebCall {
+    kind: "search" | "page";
+    value: string;
+    site: string;
+}
+
+// What the agent may do on the web, as [chat] web of config.toml says.
+export type WebMode = "off" | "search" | "full";
+const WEB_TOOLS: Record<WebMode, string[]> = { off: [], search: ["WebSearch"], full: ["WebSearch", "WebFetch"] };
+
+// The call of the agent's tool NAME, when it is one for the web the page lets
+// it have; one that does not say what it is for is not.
+export function webCall(mode: WebMode, name: string, input: unknown): WebCall | null {
+    if (!WEB_TOOLS[mode].includes(name) || !isObject(input)) return null;
+    if (name === "WebSearch") {
+        return typeof input.query === "string" && input.query ? { kind: "search", value: input.query, site: "" } : null;
+    }
+    if (typeof input.url !== "string") return null;
+    try {
+        // As the agent, which reads addresses as a browser does, will open it:
+        // the backend is asked about that, not about what it would read itself.
+        const url = new URL(input.url);
+        return { kind: "page", value: url.href, site: url.hostname.replace(/\.$/, "") };
+    } catch {
+        return null;
+    }
+}
+
+// Whether a site is one of DOMAINS, or under one of them.
+export function listed(site: string, domains: string[]): boolean {
+    return domains.some(domain => site === domain || site.endsWith(`.${domain}`));
+}
+
 // A call the agent wants to make, waiting for the person's answer.
 export interface Ask {
     title: string;
@@ -52,6 +86,8 @@ export interface Ask {
     input: unknown;
     // Whether "always" may be answered, for the class of the tool.
     always: boolean;
+    // A call of the agent's own tools for the web, when it is one.
+    web?: WebCall;
 }
 
 export type Answer = "once" | "always" | "refuse";
@@ -120,6 +156,10 @@ export type LimitRuns = (session: string, runs: number) => Promise<void>;
 // the command does not wait to be confirmed again (chat.consent).
 export type Consent = (session: string, command: string, input: unknown) => Promise<void>;
 
+// Records in the backend what the agent is let search for or open on the web,
+// which refuses what it may not (chat.web).
+export type RecordWeb = (session: string, kind: "search" | "page", value: string) => Promise<void>;
+
 // The commands whose call by an agent waits for its person in the backend,
 // unless the person allowed it here first.
 export const CONSENTED = ["run.adhoc"];
@@ -147,7 +187,7 @@ export function drawSession(): string {
 
 interface Waiting {
     ask: Ask;
-    // The class "always" would trust, empty when it may not be answered.
+    // The class (or search, or site) "always" would trust, empty when it may not be answered.
     trusts: string;
     resolve: (answer: Answer | null) => void;
 }
@@ -172,9 +212,12 @@ export class Chat {
     // What the agent is given with every session: where, and its only MCP server.
     // From fleet-chat: where the agent runs, its server, and the instructions
     // fleetctl composed for it, added to the agent's own.
-    private setup: { cwd: string; mcp: unknown; instructions: string } | null = null;
+    private setup: { cwd: string; mcp: unknown; instructions: string; web: WebMode; webDomains: string[] } | null = null;
     private canList = false;
-    // The classes of tools trusted for the conversation.
+    // The agent's own name of the tool of each call, as its updates said it: a
+    // request for a permission does not say it of a tool that is not a server's.
+    private named = new Map<string, string>();
+    // The classes of tools, the searches and the sites trusted for the conversation.
     private always = new Set<string>();
     private waiting: Waiting[] = [];
     // A change of profile under way: the conversation to open again in it,
@@ -184,6 +227,7 @@ export class Chat {
     private readonly watch: Watch | null;
     private readonly consent: Consent | null;
     private readonly setUnattended: SetUnattended | null;
+    private readonly recordWeb: RecordWeb | null;
     // The runs of the conversation seen not ended once the agent was idle: the
     // agent is told when they end, unless the person stopped them; those
     // ended and not told yet, while the agent is answering.
@@ -195,13 +239,14 @@ export class Chat {
     private watchAgain = false;
 
     constructor(spawn: Spawn, loadTools: LoadTools, limitRuns: LimitRuns = async () => undefined, watch: Watch | null = null,
-                consent: Consent | null = null, setUnattended: SetUnattended | null = null) {
+                consent: Consent | null = null, setUnattended: SetUnattended | null = null, recordWeb: RecordWeb | null = null) {
         this.spawn = spawn;
         this.loadTools = loadTools;
         this.limitRuns = limitRuns;
         this.watch = watch;
         this.consent = consent;
         this.setUnattended = setUnattended;
+        this.recordWeb = recordWeb;
     }
 
     subscribe = (listener: () => void): (() => void) => {
@@ -229,6 +274,7 @@ export class Chat {
         this.set({ phase: "starting", agent, profile });
         this.always.clear();
         this.tools = new Map();
+        this.named.clear();
         this.setup = null;
         const transport = this.spawn(agent, profile, text => this.connection?.feed(text), error => this.ended(transport, error));
         this.transport = transport;
@@ -325,6 +371,8 @@ export class Chat {
                 cwd: String(params.cwd ?? "/"),
                 mcp: { ...(isObject(params.mcp) ? params.mcp : {}), name: MCP_SERVER },
                 instructions: typeof params.instructions === "string" ? params.instructions : "",
+                web: params.web === "search" || params.web === "full" ? params.web : "off",
+                webDomains: Array.isArray(params.web_domains) ? params.web_domains.filter(one => typeof one === "string") : [],
             };
             const layers = (Array.isArray(params.layers) ? params.layers : []).filter(isObject).map(one => ({
                 layer: String(one.layer ?? ""), source: String(one.source ?? ""), text: String(one.text ?? ""),
@@ -345,6 +393,10 @@ export class Chat {
             const status = isObject(params.authStatus) ? params.authStatus : {};
             if (status.kind === "none") this.set({ needsLogin: true });
         } else if (method === "session/update" && params.sessionId === this.state.sessionId) {
+            if (isObject(params.update) && typeof params.update.toolCallId === "string") {
+                const name = agentTool(params.update);
+                if (name) this.named.set(params.update.toolCallId, name);
+            }
             const items = applyUpdate(this.state.items, params.update);
             if (items !== this.state.items) this.set({ items });
         }
@@ -390,18 +442,24 @@ export class Chat {
     }
 
     // What every session is started with: fleet-mcp as the only server, no
-    // tool of the agent's own, and none of the user's settings for it, which
-    // could bring other servers or rules that allow a call without asking.
+    // tool of the agent's own but those for the web where config.toml lets it
+    // have them, and none of the user's settings for it, which could bring
+    // other servers or rules that allow a call without asking. The rule that
+    // asks is for the sites Claude opens with no question of its own.
     private sessionParams(): object {
         const mcp = this.setup!.mcp as { args?: unknown };
         const args = Array.isArray(mcp.args) ? mcp.args : [];
+        const web = this.recordWeb ? WEB_TOOLS[this.setup!.web] : [];
         return {
             cwd: this.setup!.cwd,
             mcpServers: [{ ...mcp, args: [...args, "--session", this.state.fleetSession] }],
             _meta: {
                 disableBuiltInTools: true,
                 systemPrompt: { append: this.setup!.instructions },
-                claudeCode: { options: { settingSources: [], strictMcpConfig: true } },
+                claudeCode: { options: {
+                    settingSources: [], strictMcpConfig: true,
+                    ...(web.length ? { tools: web, settings: { permissions: { ask: web } } } : {}),
+                } },
             },
         };
     }
@@ -559,6 +617,8 @@ export class Chat {
 
     private async requested(method: string, params: Record<string, unknown>): Promise<unknown> {
         if (method !== "session/request_permission") throw new AcpError(-32601, `method not found: ${method}`);
+        const web = this.webCalled(params.toolCall);
+        if (web) return this.requestedWeb(web, params);
         const name = fleetTool(params.toolCall);
         // A template made after the chat began is a tool the page has not seen.
         if (name && !this.tools.has(name)) await this.reloadTools();
@@ -577,6 +637,36 @@ export class Chat {
         if (answer === null) return { outcome: { outcome: "cancelled" } };
         if (answer !== "refuse") await this.consented(tool, call.rawInput);
         return permissionOutcome(params.options, answer !== "refuse");
+    }
+
+    private webCalled(toolCall: unknown): WebCall | null {
+        if (!isObject(toolCall) || !this.setup || !this.recordWeb) return null;
+        const name = agentTool(toolCall) || this.named.get(String(toolCall.toolCallId ?? "")) || "";
+        return webCall(this.setup.web, name, toolCall.rawInput);
+    }
+
+    // A search is not asked about without questions, a page of a site of
+    // web_domains never; what is let through is recorded first, and refused
+    // when the backend refuses it or cannot record it.
+    private async requestedWeb(web: WebCall, params: Record<string, unknown>): Promise<unknown> {
+        const call = params.toolCall as Record<string, unknown>;
+        const trusts = web.kind === "search" ? "web-search" : `web:${web.site}`;
+        const free = web.kind === "search" ? this.state.unattended : listed(web.site, this.setup!.webDomains);
+        if (!free && !this.always.has(trusts)) {
+            const answer = await new Promise<Answer | null>(resolve => {
+                this.waiting.push({ ask: { title: String(call.title ?? ""), tool: null, input: call.rawInput, always: true, web }, trusts, resolve });
+                this.set({ ask: this.waiting[0].ask });
+            });
+            if (answer === null) return { outcome: { outcome: "cancelled" } };
+            if (answer === "refuse") return permissionOutcome(params.options, false);
+        }
+        try {
+            await this.recordWeb!(this.state.fleetSession, web.kind, web.value);
+        } catch (ex) {
+            this.fail(ex);
+            return permissionOutcome(params.options, false);
+        }
+        return permissionOutcome(params.options, true);
     }
 
     // A call the backend would hold for the person to confirm again: the

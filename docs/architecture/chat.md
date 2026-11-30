@@ -75,6 +75,25 @@ that allow a call unasked), and instructions added to the agent's own.
 The client offers neither files nor a terminal. The session's directory
 is the user's home.
 
+**The web** (`web.py`). Where `[chat] web` allows it, `_fleet/ready`
+carries `web` and `web_domains`, and the session's options `tools`
+(`WebSearch`, and `WebFetch` with `full`), which in the adapter prevail
+over `disableBuiltInTools`, kept so that an adapter without them gives no
+tool; and `settings.permissions.ask` for the same tools, without which
+Claude opens a list of sites of its own (`learn.microsoft.com` among them)
+with no question. The request for a permission of such a tool does not name
+it: the page knows it by `toolCallId` from the update that came before
+(`_meta.claudeCode.toolName`), never from the title. `WebFetch` connects to
+loopback and to the local network (only `localhost` and names without a dot
+are refused, and http becomes https, so a certificate it does not trust is
+all that stops it): the page calls `chat.web` (viewer, audited, not a tool)
+before each call let through, with the address as a browser reads it
+(`URL.href`), since the agent does and Python would not read
+`https://127.0.0.1\@example.com/` the same way. `chat.web` refuses what
+`[chat] web` does not allow, a host that is not a name, and a name that
+resolves to an address that is not global; a refusal, or no answer, refuses
+the call. The layer `web` of the instructions says how to use them.
+
 **Instructions in layers** (`instructions.py`). `chat.start` composes
 them, for page and terminal alike, and answers with the text and its
 layers, each with its source, to be shown: the base (where it is, which

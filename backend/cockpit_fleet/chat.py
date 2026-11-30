@@ -12,7 +12,7 @@ more runs, or cancel those not ended.
 import os
 from pathlib import Path
 
-from . import agents, autonomy, consent, instructions, jobs, profiles, skills, store
+from . import agents, autonomy, consent, instructions, jobs, profiles, skills, store, web
 from .auth import ROLES
 from .cli import Bool, Choice, Context, Int, Obj, Str, Values, command
 from .errors import (
@@ -173,6 +173,9 @@ def chat_agents(ctx: Context, params: Values) -> dict:
         # What holds an agent in the mode autonomous, to tell the user.
         "autonomous_runs": config.chat_autonomous_runs,
         "autonomous_dry_run": config.chat_autonomous_dry_run,
+        # Whether it may search the web and open its pages, and which unasked.
+        "web": config.chat_web,
+        "web_domains": list(config.chat_web_domains),
         "max_sessions": config.chat_max_sessions,
         "open_sessions": open_sessions(),
     }
@@ -221,8 +224,10 @@ def chat_start(ctx: Context, params: Values) -> dict:
     if open_sessions() > limit:
         raise SessionsFull(f"{limit} chat sessions are open already, the most this controller"
                        " allows ([chat] max_sessions in config.toml)")
+    # The page asks about each call of the web; a terminal has nobody who does.
+    mode = web.OFF if params["terminal"] else ctx.config.chat_web
     found = instructions.layers(profile, "terminal" if params["terminal"] else "page",
-                                skills=skills.index(ctx))
+                                skills=skills.index(ctx), web=mode)
     # What the agent gets is under the ceiling for agents, as fleet-mcp has it.
     role = _agent_role(ctx)
     allowed = [tool["name"] for tool in agents.tools(ctx, role, profile)
@@ -230,7 +235,8 @@ def chat_start(ctx: Context, params: Values) -> dict:
     return {"agent": agent.name, "profile": profile,
             "command": list(agent.terminal if params["terminal"] else agent.command),
             "instructions": instructions.compose(found), "layers": found,
-            "allowed_tools": allowed}
+            "allowed_tools": allowed, "web": mode,
+            "web_domains": list(ctx.config.chat_web_domains) if mode == web.FULL else []}
 
 
 @command("chat.accept", role="viewer", mutating=True, tool=False,
@@ -406,3 +412,25 @@ def chat_unattended(ctx: Context, params: Values) -> dict:
                               f" accepted yet")
     consent.set_unattended(ctx.conn, session, ctx.caller.user, params["on"], params["profile"])
     return {"unattended": params["on"]}
+
+
+@command("chat.web", role="viewer", mutating=True, tool=False,
+         params={"session": _SESSION,
+                 "kind": Choice(("search", "page"), "What the agent asked for"),
+                 "value": Str("The text of the search, or the address of the page",
+                              required=True, max_length=4096)})
+def chat_web(ctx: Context, params: Values) -> dict:
+    """Record that an agent of the caller is let search the web or open a page
+    of it, in a session of fleet-mcp; refused, so that the chat page refuses
+    the agent, where [chat] web does not allow it or the page is of the
+    controller or of its network. The audit trail keeps what went out."""
+    _session(params)
+    allowed = ctx.config.chat_web
+    if allowed == web.OFF or (params["kind"] == "page" and allowed != web.FULL):
+        raise Conflict("the assistant may not do this on the web on this controller"
+                       " ([chat] web in config.toml)")
+    if params["kind"] == "page":
+        web.check_page(params["value"])
+    else:
+        web.check_query(params["value"])
+    return {}
