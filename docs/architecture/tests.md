@@ -131,8 +131,10 @@ Known failures: under the load of another script (`CT_JOBS` 2),
 `checks.sh` may miss a timing of its own (Fedora, 29 November; passes
 alone). On AlmaLinux in a container on a Fedora 44 host, podman at times
 fails to build the nodes' image ("mounting an overlay over build context
-directory ... invalid argument"), failing every script with nodes: use the
-VM `alma10` then. The Fedora image keeps root's linger so that
+directory ... invalid argument"), failing every script with nodes, some
+only after long timeouts (`store.sh`: "no container with name or ID
+fleet-node-1", then downloads that time out): stop it and use the VM
+`alma10`. The Fedora image keeps root's linger so that
 `/run/user/0` stays mounted for the nodes' podman (without it, netavark's
 "invalid namespace path" in `cmdb.sh`).
 

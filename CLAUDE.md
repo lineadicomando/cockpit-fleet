@@ -11,7 +11,7 @@ managed nodes through Ansible alone (agentless).
 | `TODO.md` | status, the phase under way, what is left; done items move out to the files below | first, at the start of a session |
 | `docs/architecture/*.md` (index `docs/architecture.md`) | per area: what exists, why, the figures that matter; `acceptance.md` how each closed phase was shown | only the area at hand; update it with every change of design |
 | `docs/decisions.md` | what was decided with the user, one row per topic, dated | search for the topic |
-| `docs/limits.md` | known limits left as they are, by area; add when a change leaves something undone, remove when done | search for the topic |
+| `docs/limits.md` | known limits left as they are, by area; add when a change leaves something undone, remove when done | the section of the area (`## AREA`) |
 | `docs/history/*.md` | archive per area: trials, measurements, how things were found | only when asked, or to know why a figure is what it is |
 | `CHANGELOG.md` | for users: a line under `[Unreleased]`, in the commit that makes the change | the headings of `[Unreleased]` when adding a line; never whole |
 | `docs/install.md`, `security.md`, `checks.md`, `backup.md`, `chat.md` | for the administrator of a controller: keep them in step with roles, `config.toml`, the catalog, `fleet_result`, the files kept, `[chat]` | when that changes |
@@ -82,41 +82,16 @@ needs the user's explicit agreement.
 
 ## Adding things
 
-- **A backend command**: `@command("area.verb", role=..., mutating=...,
-  redact=(...), params={...})` in a module that `cli.load_commands`
-  imports; every parameter declared (`Str`, `Int`, `Bool`, `Id`, `Strs`,
-  `Objs`, `Obj`, `Choice` of `cli.py`) and read from the `Values` the
-  handler gets. Its docstring and parameters are what an agent sees of it
-  as a tool (`tool=False` keeps it from agents) and what `fleet help`
-  shows. `agent=` when its class is not the default (`cli.AGENT_CLASSES`;
-  then `CLASS_TABLE` in `test_agents.py`); always the table of roles in
-  `test_negative.py`, also `RIGHTS` for `right=` and `HOUSEKEEPING` for a
-  read that writes the database. A file: `max_input=`, or of any size
-  `stream=` (not a tool; as `store.put`, `store.read`). Raise the errors
-  of `errors.py`: their codes are part of the interface (add, never
-  rename). Test it as `backend/tests/test_cli.py` does.
-- **A schema change**: append to `MIGRATIONS` in `db.py`; never edit a
-  released entry.
-- **A frontend call**: `call<T>("area.verb", params)` from `src/lib/fleet.ts`.
-  Hide what a role cannot do with `useCan()` (`lib/session.tsx`), never
-  relying on it.
-- **A job kind**: `fleet-run` dispatches on `spec["kind"]`; the command
-  line in `runner.py` (tested), the run directory prepared by the command
-  that queues it, the result handled in `jobs._collect`.
-- **A page**: a component under `src/components/`, its section in `GROUPS`
-  of `src/lib/sections.ts`, its title and route in `src/app.tsx`, a keyword
-  in `src/manifest.json`; `useLoad` (`lib/hooks.ts`), `ListState`,
-  `FormModal`, `ConfirmDelete` (`common.tsx`), `FileManager.tsx` for a
-  tree. What `src/components/pf.tsx` wraps (`Alert`, `Modal`, `Tabs`,
-  `Pagination`, `ActionsColumn`…) comes from there, not from PatternFly:
-  it carries translated text. Cockpit's policy refuses inline `<style>`
-  and `style` attributes (React's `style` prop is fine). What it does for
-  a role (`session.commands`, which `useCan` reads) and sends the backend:
-  `test/NAME.test.tsx`, asserting on booleans and strings, never on an
-  element (a failing assertion prints it whole: gigabytes of happy-dom).
-- **A string**: English through `t()`, Italian in `po/it.po`, then
-  `make pot && make po-compile`. Plurals: a symbolic key (`things_count`)
-  whose English forms are edited by hand in `src/locales/en/translation.json`.
+Before adding a backend command, a parameter or a job kind, a page, or a
+translated string, read `docs/architecture/adding.md` (which files, which
+tables of tests). Always: a schema change is appended to `MIGRATIONS` in
+`db.py`, a released entry is never edited; error codes (`errors.py`) are
+added, never renamed; the frontend calls the backend only through
+`call("area.verb", params)` (`src/lib/fleet.ts`) and takes what `pf.tsx`
+wraps from there, not from PatternFly; a string goes through `t()`, with
+its Italian in `po/it.po`, then `make pot && make po-compile`. A component
+test asserts on booleans and strings, never on an element (a failing
+assertion prints it whole: gigabytes of happy-dom).
 
 ## Commands
 

@@ -165,7 +165,8 @@ hidden (`visibilitychange`), and asks once as soon as it is shown again.
 | Pending approvals above Runs | 5 s, always (in the Assistant, while its conversation has runs) |
 | Runs, a run, Templates, Workflows, Schedules, Notifications, Network, a syntax check in Files; Projects and Inventories after a change | 1–3 s, only while something shown is not over |
 | The files of a project or inventory | 10 s, not under a dialog (open files read again when the revision is another) |
-| Store | 10 s, `store.list` with `since` (a short answer when nothing changed) |
+| Store | 10 s, not under a dialog, `store.list` with `since` (a short answer when nothing changed) |
+| Documents | not at all: "Refresh" beside the filter (the Store has it too) |
 
 Why polling and not systemd's signals on D-Bus: `decisions.md`, "Pages
 that follow changes".
