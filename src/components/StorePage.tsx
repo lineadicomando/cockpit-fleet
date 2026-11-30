@@ -63,6 +63,12 @@ export function StorePage({ directory }: { directory: string }) {
     const canRefresh = can("store.refresh");
     const go = (path: string) => cockpit.location.go(["store", ...(path ? path.split("/") : [])]);
 
+    const refresh = () => {
+        list.reload();
+        pending.reload();
+        downloads.reload();
+    };
+
     useEffect(() => {
         setFresh(null);
     }, [list.data]);
@@ -234,7 +240,7 @@ export function StorePage({ directory }: { directory: string }) {
                         : t("{{used}} used; {{free}} free on the disk.", { used: formatBytes(list.data.used), free: formatBytes(list.data.free) })}
                 </Content>
             )}
-            <FileManager<StoreFile> kind="store" directory={directory} go={go} list={list} data={data} reload={list.reload}
+            <FileManager<StoreFile> kind="store" directory={directory} go={go} list={list} data={data} reload={list.reload} refresh={refresh}
                 can={{ upload: canUpload, move: can("store.move"), copy: can("store.copy"), delete: can("store.delete") }}
                 ops={ops} tools={tools} between={between} onDialog={setListDialog}
                 afterUploads={pending.reload}
