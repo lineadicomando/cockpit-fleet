@@ -15,8 +15,8 @@ fixes, minor changes (refinements of what exists) and field use, toward
 To resume: `git status`, `git log origin/main..`; `make check` (903
 backend, 326 frontend tests). Under way: the web for the
 assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
-`negative` passed on the three on 30 November), not yet tried from a page
-with a real agent. Then, outside this repository,
+`negative` passed on the three on 30 November; tried from the page of a
+controller with a real agent the same day). Then, outside this repository,
 a role of `win_workman` that builds an `install.wim` on a Windows node, with
 a skill of `win_edulab`; to try there: the Windows converter of UUP dump
 (wim only, rights, disk), and a repair with its image.
