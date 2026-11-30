@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Checkbox, Content, Flex, FlexItem, FormGroup, FormHelperText, FormSelect, FormSelectOption, Grid, GridItem, HelperText, HelperTextItem, TextArea, TextInput } from "@patternfly/react-core";
+import { SecretInput } from "./common.tsx";
 import { Button } from "./pf.tsx";
 import { type Answers, type DraftProblem, type FieldDraft, answerProblem, draftProblem, newDraft } from "../lib/survey.ts";
 import type { SurveyField, SurveyType } from "../lib/types.ts";
@@ -171,7 +172,7 @@ export function SurveyAnswers({ survey, answers, onChange }: { survey: SurveyFie
                                 validated={problem ? "error" : "default"} />
                         )}
                         {field.type === "secret" && (
-                            <TextInput id={id} type="password" autoComplete="new-password" value={text} onChange={(_e, typed) => set(field.name, typed)} />
+                            <SecretInput id={id} value={text} onChange={(_e, typed) => set(field.name, typed)} />
                         )}
                         {(field.help || problem) && (
                             <FormHelperText>

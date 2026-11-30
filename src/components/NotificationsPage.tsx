@@ -24,7 +24,7 @@ import { EMPTY_FORM, destination, formOf, settingsOf, type ChannelForm } from ".
 import { useCan } from "../lib/session.tsx";
 import { templateGroups } from "../lib/workflow.ts";
 import type { Channel, ChannelKind, CheckDef, CheckEvent, FleetHost, Inventory, Notification, NotifyEvent, NotifyRule, Project, RuleScope, RunEvent, Schedule, SystemEvent, Template } from "../lib/types.ts";
-import { ConfirmDelete, FormModal, ListState, SectionHeader, message, openHost, openRun } from "./common.tsx";
+import { ConfirmDelete, FormModal, ListState, SecretInput, SectionHeader, message, openHost, openRun } from "./common.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
 import { ActionsColumn, Alert, NumberInput } from "./pf.tsx";
@@ -197,7 +197,7 @@ function ChannelModal({ channel, onClose, onDone }: { channel?: Channel; onClose
             </FormGroup>
             <KindFields kind={kind} form={form} set={(key, value) => setForm(current => ({ ...current, [key]: value }))} />
             <FormGroup label={labels.secrets[kind]} isRequired={kind === "telegram" || kind === "matrix"} fieldId="ch-secret">
-                <TextInput id="ch-secret" type="password" autoComplete="new-password" value={secret} onChange={(_e, value) => setSecretValue(value)} />
+                <SecretInput id="ch-secret" value={secret} onChange={(_e, value) => setSecretValue(value)} />
                 <Help>
                     {channel?.secret
                         ? t("Already set. Leave empty to keep it.")

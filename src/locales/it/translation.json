@@ -1822,5 +1822,7 @@
   "Only done for an agent": "Solo per conto di un agente",
   "Every object": "Tutti gli oggetti",
   "Nothing recorded matches these filters": "Nessuna voce corrisponde a questi filtri",
-  "Objects": "Oggetti"
+  "Objects": "Oggetti",
+  "Hide the value": "Nascondi il valore",
+  "Show the value": "Mostra il valore"
 }

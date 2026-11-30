@@ -6,7 +6,7 @@ import { call, deleteSecret, setSecret } from "../lib/fleet.ts";
 import { useLoad } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import type { Credential, CredentialKind } from "../lib/types.ts";
-import { ConfirmDelete, FormModal, ListState, SectionHeader } from "./common.tsx";
+import { ConfirmDelete, FormModal, ListState, SecretInput, SectionHeader } from "./common.tsx";
 import { ActionsColumn, Button } from "./pf.tsx";
 
 const FIELDS: Record<CredentialKind, string[]> = {
@@ -54,7 +54,7 @@ function SecretFields({ kind, values, onChange, existing, removed, onRemove }: {
                         ? <TextArea id={`cred-${field}`} value={values[field] ?? ""} rows={4} resizeOrientation="vertical"
                             onChange={(_e, value) => onChange(field, value)} spellCheck={false} isDisabled={removed?.has(field)}
                             style={{ fontFamily: "var(--pf-t--global--font--family--mono)" }} />
-                        : <TextInput id={`cred-${field}`} type="password" autoComplete="new-password" isDisabled={removed?.has(field)}
+                        : <SecretInput id={`cred-${field}`} isDisabled={removed?.has(field)}
                             value={values[field] ?? ""} onChange={(_e, value) => onChange(field, value)} />}
                     {existing?.[field] && (
                         <FormHelperText>

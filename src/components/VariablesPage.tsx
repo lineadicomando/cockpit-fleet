@@ -12,7 +12,7 @@ import { useCan } from "../lib/session.tsx";
 import type { VariableSecret, VariableSet } from "../lib/types.ts";
 import { effectiveVariables, moved, parseVariables } from "../lib/variables.ts";
 import { CodeEditor } from "./CodeEditor.tsx";
-import { ConfirmDelete, FormModal, ListState, SectionHeader } from "./common.tsx";
+import { ConfirmDelete, FormModal, ListState, SecretInput, SectionHeader } from "./common.tsx";
 import { ActionsColumn } from "./pf.tsx";
 
 const shown = (value: unknown) => JSON.stringify(value);
@@ -45,7 +45,7 @@ function SecretVariables({ rows, onChange }: { rows: SecretRow[]; onChange: (row
                                             placeholder="license_key" onChange={(_e, value) => change(row.key, { name: value })} />}
                                 </Td>
                                 <Td dataLabel={t("Value")}>
-                                    <TextInput id={`varset-secret-value-${index}`} type="password" autoComplete="new-password"
+                                    <SecretInput id={`varset-secret-value-${index}`}
                                         aria-label={row.name ? t("Value of {{name}}", { name: row.name }) : t("Value of the new secret variable")}
                                         value={row.value} onChange={(_e, value) => change(row.key, { value })}
                                         placeholder={row.saved?.set ? t("Set: leave empty to keep it") : t("Not set")} />
