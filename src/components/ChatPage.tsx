@@ -79,6 +79,8 @@ function useProfiles() {
 // in the mode of its profile: autonomous in assisted, unattended in administrator.
 function useUnattendedRisks(info: ChatInfo, mode: string): string[] {
     const { t } = useTranslation();
+    const web = !info.web || info.web === "off" ? []
+        : [t("It may use the web: it searches without asking, so what it searches for may carry out of the controller what it read here, and what it reads there can steer it.")];
     if (mode === "autonomous") {
         const held = t("It launches what is defined and changes the documents without asking you. Fleet holds it instead: at most the runs you choose for each conversation ({{runs}} unless you change them) and those you allow later, nothing on an inventory in maintenance, no schedule turned on, and it never silences a problem.", { runs: info.autonomous_runs });
         return [
@@ -86,12 +88,14 @@ function useUnattendedRisks(info: ChatInfo, mode: string): string[] {
             t("Nobody confirms its launches: a playbook it launches runs on the nodes as soon as it asks for it."),
             t("Only the limits of Fleet hold it, not your judgement: within them it may launch what you would not have."),
             t("The output of runs and commands is written by the managed nodes. Whoever controls a node can write there text meant to steer the assistant, and without questions it can do more with it."),
+            ...web,
         ];
     }
     return [
         t("Nothing it does is asked about, but deleting: it runs ad-hoc commands on the nodes, become included, and changes templates, inventories, schedules and the rest, as soon as it decides to."),
         t("A change it makes is made in your name, and nobody reads it before: what the nodes write in the output of runs can steer it into changes you would have refused."),
         t("What still holds it: your role, its profile, the drafts for the files it writes, the approvals of templates, and Stop everything, which cancels its runs."),
+        ...web,
     ];
 }
 
@@ -389,9 +393,18 @@ export function AskModal({ ask, profile }: { ask: Ask; profile: string }) {
                     ? t("Profile {{profile}} · {{kind}}", { profile: profiles.name(profile), kind: kind(ask.tool.class) })
                     : t("Profile {{profile}}", { profile: profiles.name(profile) })} />
             <ModalBody>
-                {ask.tool
-                    ? <Content component="p">{ask.tool.description}</Content>
-                    : <Alert variant="warning" isInline title={t("The assistant asks to use something that is not one of your tools in Fleet: {{name}}", { name: ask.title })} />}
+                {ask.web && (
+                    <Alert variant="warning" isInline
+                        title={ask.web.kind === "search" ? t("The assistant asks to search the web") : t("The assistant asks to open a page of {{site}}", { site: ask.web.site })}>
+                        {ask.web.kind === "search"
+                            ? t("What it searches for leaves the controller: read it before allowing it.")
+                            : t("The address leaves the controller, and whoever writes the page may try to steer the assistant: read the address before allowing it.")}
+                    </Alert>
+                )}
+                {ask.tool && <Content component="p">{ask.tool.description}</Content>}
+                {!ask.tool && !ask.web && (
+                    <Alert variant="warning" isInline title={t("The assistant asks to use something that is not one of your tools in Fleet: {{name}}", { name: ask.title })} />
+                )}
                 {fields.length > 0 && (
                     <DescriptionList isHorizontal isCompact style={{ marginBlockStart: "1rem" }}>
                         {fields.map(([name, value]) => (
@@ -412,6 +425,11 @@ export function AskModal({ ask, profile }: { ask: Ask; profile: string }) {
                 {ask.always && ask.tool && (
                     <Button variant="secondary" isDisabled={!ready} onClick={() => chat.answer("always")}>
                         {t("Always allow {{kind}} in this conversation", { kind: kind(ask.tool.class) })}
+                    </Button>
+                )}
+                {ask.always && ask.web && (
+                    <Button variant="secondary" isDisabled={!ready} onClick={() => chat.answer("always")}>
+                        {ask.web.kind === "search" ? t("Always allow searches in this conversation") : t("Always allow {{site}} in this conversation", { site: ask.web.site })}
                     </Button>
                 )}
                 <Button variant="link" onClick={() => chat.answer("refuse")}>{t("Refuse")}</Button>
@@ -593,6 +611,7 @@ function Instructions({ state }: { state: ChatState }) {
     const from = (layer: { layer: string; source: string }) => {
         if (layer.layer === "base") return t("From Fleet");
         if (layer.layer === "profile") return t("From Fleet, for the profile");
+        if (layer.layer === "web") return t("From Fleet, for the web");
         if (layer.layer === "controller") return t("From this controller ({{source}})", { source: layer.source });
         if (layer.layer === "skills") return t("Skills of the projects, their collections, this controller and the documents");
         return layer.source;

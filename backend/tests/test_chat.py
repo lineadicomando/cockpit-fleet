@@ -149,12 +149,67 @@ class CommandsTest(Base):
         self.assertEqual([layer["layer"] for layer in data.pop("layers")], ["base", "profile"])
         self.assertIn("run_list", data.pop("allowed_tools"))
         self.assertEqual(data, {"agent": "claude", "profile": "assisted",
-                                "command": ["/opt/agent/bin/acp", "--stdio"]})
+                                "command": ["/opt/agent/bin/acp", "--stdio"],
+                                "web": "off", "web_domains": []})
+        self.assertIn("Your only tools are", told)
         self.assertIn("chat page", told)
         self.assertIn("profile assisted", told)
         row = self.ctx().conn.execute("SELECT * FROM audit").fetchone()
         self.assertEqual((row["command"], row["outcome"], row["user"]),
                          ("chat.start", "ok", "anna"))
+
+    def test_the_web_is_told_to_the_page_only(self):
+        self.config = replace(self.config, chat_web="full", chat_web_domains=("uupdump.net",))
+        data = self.ok("chat.start", {"agent": "claude"}, role="viewer")
+        self.assertEqual((data["web"], data["web_domains"]), ("full", ["uupdump.net"]))
+        self.assertEqual([layer["layer"] for layer in data["layers"]], ["base", "profile", "web"])
+        self.assertNotIn("only tools", data["layers"][0]["text"])
+        self.assertIn("WebFetch", data["instructions"])
+        data = self.ok("chat.start", {"agent": "claude", "terminal": True}, role="viewer")
+        self.assertEqual((data["web"], data["web_domains"]), ("off", []))
+        self.assertNotIn("WebFetch", data["instructions"])
+        self.config = replace(self.config, chat_web="search")
+        data = self.ok("chat.start", {"agent": "claude"}, role="viewer")
+        self.assertEqual((data["web"], data["web_domains"]), ("search", []))
+        self.assertNotIn("WebFetch", data["instructions"])
+
+    def web(self, value, kind="page", address="93.184.215.14"):
+        found = [(2, 1, 6, "", (address, 443))]
+        with mock.patch("cockpit_fleet.web.socket.getaddrinfo", return_value=found):
+            answer = self.call("chat.web", {"session": "0123456789abcdef", "kind": kind,
+                                            "value": value}, role="viewer")
+        return None if answer["ok"] else answer["error"]["code"]
+
+    def test_what_goes_to_the_web_is_allowed_and_recorded(self):
+        page = "https://uupdump.net/known.php?q=26200"
+        self.assertEqual(self.web(page), "conflict")
+        self.assertEqual(self.web("0x800f081f", "search"), "conflict")
+        self.config = replace(self.config, chat_web="search")
+        self.assertEqual(self.web(page), "conflict")
+        self.assertIsNone(self.web("0x800f081f", "search"))
+        self.assertEqual(self.web(" ", "search"), "bad_request")
+        self.config = replace(self.config, chat_web="full")
+        self.assertIsNone(self.web(page))
+        rows = self.ctx().conn.execute("SELECT params FROM audit WHERE command = 'chat.web'"
+                                       " AND outcome = 'ok' ORDER BY id").fetchall()
+        self.assertEqual([json.loads(row["params"])["value"] for row in rows],
+                         ["0x800f081f", page])
+
+    def test_no_page_of_the_controller_or_its_network(self):
+        self.config = replace(self.config, chat_web="full")
+        for url in ("https://127.0.0.1:9090/", "https://[::1]/", "https://2130706433/",
+                    "https://localhost/", "https://nas/", "https://93.184.215.14/"):
+            self.assertEqual(self.web(url), "forbidden", url)
+        for address in ("127.0.0.1", "192.168.1.1", "10.0.0.1", "169.254.169.254", "::1",
+                        "fe80::1%eth0", "fd00::1", "::ffff:192.168.1.1", "100.64.0.1"):
+            self.assertEqual(self.web("https://local.example.com/", address=address),
+                             "forbidden", address)
+        for url in ("file:///etc/passwd", "https://user:pw@example.com/", "ftp://example.com/"):
+            self.assertEqual(self.web(url), "bad_request", url)
+        # Behind a proxy the name may not resolve here.
+        with mock.patch("cockpit_fleet.web.socket.getaddrinfo", side_effect=OSError):
+            self.ok("chat.web", {"session": "0123456789abcdef", "kind": "page",
+                                 "value": "https://example.com/"}, role="viewer")
 
     def test_its_program_for_a_terminal_when_it_has_one(self):
         data = self.ok("chat.start", {"agent": "claude", "terminal": True}, role="viewer")
@@ -426,6 +481,11 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(said[0]["params"]["profile"], "assisted")
         self.assertEqual((said[0]["params"]["instructions"], said[0]["params"]["layers"]),
                          ("Be brief.", layers))
+        self.assertEqual((said[0]["params"]["web"], said[0]["params"]["web_domains"]), ("off", []))
+        answer["data"].update(web="full", web_domains=["uupdump.net"])
+        said = self.run_it(answer, popen)[1]
+        self.assertEqual((said[0]["params"]["web"], said[0]["params"]["web_domains"]),
+                         ("full", ["uupdump.net"]))
         answer["data"]["profile"] = "observer"
         self.run_it(answer, popen, ("fleet-chat", "--profile", "observer", "claude"))
         self.assertEqual(self.asked, [("chat.start", {"agent": "claude", "profile": "observer"})])

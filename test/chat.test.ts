@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AcpError, Connection, NOTICE_MARK, applyUpdate, fleetTool, namedByAgent, permissionOutcome, type Item } from "../src/lib/acp.ts";
-import { Chat, question, type ToolInfo, type Transport } from "../src/lib/chat.ts";
+import { Chat, listed, question, webCall, type ToolInfo, type Transport } from "../src/lib/chat.ts";
 import type { ChatSessionRun, ChatSessionRuns } from "../src/lib/types.ts";
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -135,6 +135,11 @@ class Agent {
     // The calls the person allowed, recorded in the backend; why that fails, when it does.
     consents: { session: string; command: string; input: unknown; before: number }[] = [];
     consentFails = "";
+    // What the page let the agent do on the web; why the backend refuses it.
+    webbed: [string, string, string][] = [];
+    webFails = "";
+    // What fleet-chat says of the web (chat.start).
+    web: object = {};
     private onData: (text: string) => void = () => undefined;
     private onExit: (error: string) => void = () => undefined;
     // How the agent answers each method; a function gets the message.
@@ -179,6 +184,9 @@ class Agent {
         }, async (session, on, profile) => {
             this.unattendedCalls.push([session, on, profile]);
             if (on) this.unattendedSessions.add(session); else this.unattendedSessions.delete(session);
+        }, async (session, kind, value) => {
+            if (this.webFails) throw new Error(this.webFails);
+            this.webbed.push([session, kind, value]);
         });
     }
 
@@ -212,6 +220,7 @@ class Agent {
                 agent: "claude", cwd: "/home/anna", profile, instructions: "Be brief.",
                 layers: [{ layer: "base", source: "package", text: "Be brief." }],
                 mcp: { command: "/usr/libexec/cockpit-fleet/fleet-mcp", args: ["--profile", profile], env: [] },
+                ...this.web,
             },
         });
         await tick();
@@ -225,6 +234,15 @@ class Agent {
         this.say({
             jsonrpc: "2.0", id, method: "session/request_permission",
             params: { sessionId: "s1", options: OPTIONS, toolCall: { toolCallId: `c${id}`, title: tool, rawInput: { limit: "web" }, _meta: { claudeCode: { toolName: `mcp__cockpit-fleet__${tool}` } } } },
+        });
+    }
+
+    // As Claude asks for a tool of its own: an update of the call names it, the request does not.
+    askOwn(id: number, tool: string, rawInput: object, title = tool): void {
+        this.update({ sessionUpdate: "tool_call", toolCallId: `c${id}`, title, status: "pending", rawInput: {}, _meta: { claudeCode: { toolName: tool } } });
+        this.say({
+            jsonrpc: "2.0", id, method: "session/request_permission",
+            params: { sessionId: "s1", options: OPTIONS, toolCall: { toolCallId: `c${id}`, title, rawInput } },
         });
     }
 
@@ -783,4 +801,106 @@ test("a message of the page is told apart when the conversation is replayed", ()
     say("thanks");
     assert.deepEqual(items.map(item => item.kind), ["notice", "agent", "user"]);
     assert.equal((items[0] as { text: string }).text, `${NOTICE_MARK}A run has ended:\n- r1: successful`);
+});
+
+// --- the web ----------------------------------------------------------------------------
+
+const ALLOWED = { outcome: { outcome: "selected", optionId: "allow-once" } };
+const REJECTED = { outcome: { outcome: "selected", optionId: "reject" } };
+
+async function online(web: object): Promise<Agent> {
+    const agent = new Agent();
+    agent.web = web;
+    await agent.ready("administrator");
+    agent.chat.send("look it up");
+    await tick();
+    return agent;
+}
+
+test("the agent has its tools for the web only as config.toml says, and asks before each", async () => {
+    const options = async (web: object) => (await online(web)).last("session/new").params._meta;
+    assert.equal((await options({ web: "off" })).claudeCode.options.tools, undefined);
+    assert.equal((await options({ web: "anything" })).claudeCode.options.tools, undefined);
+    const search = await options({ web: "search" });
+    assert.equal(search.disableBuiltInTools, true);
+    assert.deepEqual(search.claudeCode.options, { settingSources: [], strictMcpConfig: true, tools: ["WebSearch"], settings: { permissions: { ask: ["WebSearch"] } } });
+    assert.deepEqual((await options({ web: "full" })).claudeCode.options.settings, { permissions: { ask: ["WebSearch", "WebFetch"] } });
+});
+
+test("a page is asked about, or always for its site, and recorded before it is opened", async () => {
+    const agent = await online({ web: "full", web_domains: ["uupdump.net"] });
+    agent.askOwn(70, "WebFetch", { url: "https://forum.example.com/a", prompt: "x" });
+    await tick();
+    assert.equal(agent.chat.getState().ask?.web?.site, "forum.example.com");
+    assert.equal(agent.answerTo(70), undefined);
+    agent.chat.answer("always");
+    await tick();
+    assert.deepEqual(agent.answerTo(70)!.result, ALLOWED);
+    agent.askOwn(71, "WebFetch", { url: "https://forum.example.com/b" });
+    await tick();
+    assert.deepEqual(agent.answerTo(71)!.result, ALLOWED);
+    // Another site, though under the same name, is another question.
+    agent.askOwn(72, "WebFetch", { url: "https://other.example.com/" });
+    await tick();
+    agent.chat.answer("refuse");
+    await tick();
+    assert.deepEqual(agent.answerTo(72)!.result, REJECTED);
+    // One of web_domains, with what is under it, is not asked about.
+    agent.askOwn(73, "WebFetch", { url: "https://api.uupdump.net/listid.php" });
+    await tick();
+    assert.deepEqual(agent.answerTo(73)!.result, ALLOWED);
+    const session = agent.chat.getState().fleetSession;
+    assert.deepEqual(agent.webbed, [
+        [session, "page", "https://forum.example.com/a"], [session, "page", "https://forum.example.com/b"],
+        [session, "page", "https://api.uupdump.net/listid.php"],
+    ]);
+});
+
+test("what the backend refuses or cannot record is refused to the agent, and said", async () => {
+    const agent = await online({ web: "full", web_domains: ["uupdump.net"] });
+    agent.webFails = "not of the internet";
+    agent.askOwn(74, "WebFetch", { url: "https://uupdump.net/" });
+    await tick();
+    assert.deepEqual(agent.answerTo(74)!.result, REJECTED);
+    assert.deepEqual(agent.chat.getState().items.slice(-1), [{ kind: "error", text: "not of the internet" }]);
+});
+
+test("without questions a search is not asked about, a page of another site still is", async () => {
+    const agent = await online({ web: "full", web_domains: [] });
+    agent.askOwn(75, "WebSearch", { query: "0x800f081f" });
+    await tick();
+    assert.equal(agent.chat.getState().ask?.web?.kind, "search");
+    agent.chat.answer("once");
+    await tick();
+    await agent.chat.unattend(true);
+    agent.askOwn(76, "WebSearch", { query: "dism" });
+    agent.askOwn(77, "WebFetch", { url: "https://forum.example.com/" });
+    await tick();
+    assert.deepEqual(agent.answerTo(76)!.result, ALLOWED);
+    assert.equal(agent.answerTo(77), undefined);
+    assert.equal(agent.chat.getState().ask?.web?.site, "forum.example.com");
+});
+
+test("a tool for the web not given, or known only by its title, is none of them", async () => {
+    const agent = await online({ web: "search", web_domains: [] });
+    await agent.chat.unattend(true);
+    agent.askOwn(78, "WebFetch", { url: "https://example.com/" });
+    await tick();
+    assert.equal(agent.chat.getState().ask?.web, undefined);
+    agent.chat.answer("refuse");
+    agent.askOwn(79, "Bash", { query: "x" }, "WebSearch");
+    await tick();
+    assert.equal(agent.answerTo(79), undefined);
+    assert.deepEqual(agent.webbed, []);
+});
+
+test("an address is read as the agent reads it", () => {
+    // Read elsewhere, the host would be example.com.
+    const call = webCall("full", "WebFetch", { url: "https://127.0.0.1\\@example.com/" });
+    assert.equal(call?.site, "127.0.0.1");
+    assert.equal(call?.value, "https://127.0.0.1/@example.com/");
+    assert.equal(webCall("full", "WebFetch", { url: "nowhere" }), null);
+    assert.equal(webCall("off", "WebSearch", { query: "x" }), null);
+    assert.equal(listed("evil-uupdump.net", ["uupdump.net"]), false);
+    assert.equal(listed("api.uupdump.net", ["uupdump.net"]), true);
 });

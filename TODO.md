@@ -12,9 +12,14 @@ fixes, minor changes (refinements of what exists) and field use, toward
 1.0.0. Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (899
-backend, 319 frontend tests). Nothing is under way; what comes next is what
-field use shows.
+To resume: `git status`, `git log origin/main..`; `make check` (903
+backend, 326 frontend tests). Under way: the web for the
+assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
+`negative` passed on the three on 30 November), not yet tried from a page
+with a real agent. Then, outside this repository,
+a role of `win_workman` that builds an `install.wim` on a Windows node, with
+a skill of `win_edulab`; to try there: the Windows converter of UUP dump
+(wim only, rights, disk), and a repair with its image.
 
 ## Open
 

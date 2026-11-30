@@ -105,6 +105,8 @@ comments of `config.toml`, say what each does):
 #autonomous_dry_run = false  # its templates in check mode only
 #autonomous_writes = 20      # changes to the documents per conversation
 #unattended = false          # allow "Without questions" in administrator
+#web = "off"                 # "search", or "full": also open pages ("The web")
+#web_domains = []            # sites whose pages it opens unasked
 #[chat.agents.NAME]          # command, label, login, terminal
 ```
 
@@ -322,6 +324,38 @@ description: Maintaining a lab: wake the PCs, update them, shut them down,
   documents and in the audit log (`skill.approve`; `fleet skill approve
   --name NAME --revision ID` at a terminal, the revision that `fleet skill
   list` gives); an agent can never give it.
+
+## The web
+
+With `[chat] web`, off as installed, the assistant of the page may use two
+tools of the agent's own (Claude's):
+
+- `"search"`: `WebSearch`. The provider of the model makes the search and
+  answers with titles, addresses and excerpts.
+- `"full"`: also `WebFetch`, which opens a page from the controller, as the
+  user, and gives the model its text or a summary.
+
+Each call is asked about, showing the search or the whole address, with
+"always" for searches or for that site in the conversation. The pages of
+the sites of `web_domains`, and of the names under them, are never asked
+about; searches are not while "Without questions" is on, pages of other
+sites still are. An address that is not a site's name, or a name that
+resolves to the controller or to a private network, is refused. Every call
+let through is in the audit log (`chat.web`), and one that cannot be
+recorded is refused.
+
+Before turning it on:
+
+- A search and an address leave the controller. The assistant is told to
+  put no name, address, user or output of the network in them; nothing
+  checks that it does not.
+- Anyone may have written a page. One that steers the assistant can do what
+  its profile and the questions let it do: without questions in
+  `administrator`, ad-hoc commands on the nodes that nobody reads first.
+- A site in `web_domains` is one that may be read, not one whose files may
+  be run: what a playbook downloads, it checks.
+
+Not at a terminal (`fleet assistant`). An agent other than Claude ignores it.
 
 ## At a terminal
 

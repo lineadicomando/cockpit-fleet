@@ -147,6 +147,13 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Credentials, sets of variables, notification channels and the secret
   questions of a launch: a button with an eye shows or hides what is
   typed in the field of a password or another secret.
+- Assistant: it may search the web and open pages of the internet, with the
+  agent's own tools, where `[chat] web` is `"search"` or `"full"` (`"off"`
+  as installed). Each is asked about, with "always" for searches or for a
+  site; pages of the sites of `[chat] web_domains` are not, nor searches
+  without questions. What goes out is in the audit log (`chat.web`); the
+  addresses of the controller and of its network are refused. On the chat
+  page only.
 
 ### Changed
 

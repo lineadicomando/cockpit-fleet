@@ -5306,3 +5306,27 @@ msgstr "Una bozza dell'assistente modifica questo file"
 
 msgid "Merge it before changing the file here: once both did, it can no longer be merged as it is."
 msgstr "Uniscila prima di cambiare il file qui: una volta cambiato da entrambe le parti, non si può più unire così com'è."
+
+msgid "The assistant asks to search the web"
+msgstr "L'assistente chiede di cercare sul web"
+
+msgid "The assistant asks to open a page of {{site}}"
+msgstr "L'assistente chiede di aprire una pagina di {{site}}"
+
+msgid "What it searches for leaves the controller: read it before allowing it."
+msgstr "Ciò che cerca esce dal controller: leggilo prima di consentire."
+
+msgid "The address leaves the controller, and whoever writes the page may try to steer the assistant: read the address before allowing it."
+msgstr "L'indirizzo esce dal controller, e chi scrive la pagina può provare a pilotare l'assistente: leggi l'indirizzo prima di consentire."
+
+msgid "Always allow searches in this conversation"
+msgstr "Consenti sempre le ricerche in questa conversazione"
+
+msgid "Always allow {{site}} in this conversation"
+msgstr "Consenti sempre {{site}} in questa conversazione"
+
+msgid "It may use the web: it searches without asking, so what it searches for may carry out of the controller what it read here, and what it reads there can steer it."
+msgstr "Può usare il web: cerca senza chiedere, quindi una ricerca può portare fuori dal controller ciò che ha letto qui, e ciò che legge lì può pilotarlo."
+
+msgid "From Fleet, for the web"
+msgstr "Da Fleet, per il web"

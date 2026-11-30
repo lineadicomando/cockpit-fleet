@@ -89,6 +89,18 @@ class ConfigTest(unittest.TestCase):
         with self.assertRaises(ConfigError):
             parse('[chat]\nunattended = "yes"')
 
+    def test_the_web_is_off_unless_allowed(self):
+        self.assertEqual((parse("").chat_web, parse("").chat_web_domains), ("off", ()))
+        config = parse('[chat]\nweb = "full"\nweb_domains = ["uupdump.net", "a.example.com"]')
+        self.assertEqual((config.chat_web, config.chat_web_domains),
+                         ("full", ("uupdump.net", "a.example.com")))
+        for bad in ('web = true', 'web = "on"', 'web = []', 'web_domains = "a.com"',
+                    'web_domains = ["https://a.com"]', 'web_domains = ["A.com"]',
+                    'web_domains = ["localhost"]', 'web_domains = ["127.0.0.1"]',
+                    'web_domains = ["*.com"]', 'web_domains = ["com"]', 'web_domains = [3]'):
+            with self.assertRaises(ConfigError, msg=bad):
+                parse("[chat]\n" + bad)
+
     def test_diagnostic_modules_are_among_those_of_ad_hoc_commands(self):
         self.assertIn("ansible.builtin.setup", parse("").mcp_adhoc_modules)
         self.assertNotIn("ansible.builtin.shell", parse("").mcp_adhoc_modules)

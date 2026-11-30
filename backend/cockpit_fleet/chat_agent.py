@@ -173,6 +173,8 @@ def main(argv: list[str], sink=sys.stdout, call=fleetctl, popen=subprocess.Popen
         "profile": answer["data"]["profile"],
         "instructions": answer["data"]["instructions"],
         "layers": answer["data"]["layers"],
+        "web": answer["data"].get("web", "off"),
+        "web_domains": answer["data"].get("web_domains", []),
         "mcp": {"name": MCP_NAME, "command": str(LIBEXEC_DIR / "fleet-mcp"),
                 "args": mcp_args(answer), "env": []},
     })

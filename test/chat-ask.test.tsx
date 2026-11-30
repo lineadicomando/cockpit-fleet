@@ -61,3 +61,18 @@ test("without object.names the identifiers are shown as they are, none said miss
     assert.equal(screen.queryByText("t0123456789ab") !== null, true);
     assert.equal(screen.queryByText("Nothing in Fleet has this identifier") !== null, false);
 });
+
+test("a page of the web is asked about with its address and its site, not as an unknown tool", async () => {
+    const ask: Ask = {
+        title: "Fetch", tool: null, input: { url: "https://forum.example.com/a", prompt: "x" }, always: true,
+        web: { kind: "page", value: "https://forum.example.com/a", site: "forum.example.com" },
+    };
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role: "operator", rights: [], version: "0", commands: [], chat: true }}>
+            <AskModal ask={ask} profile="assisted" />
+        </SessionContext.Provider>);
+    });
+    assert.equal(screen.queryByText("https://forum.example.com/a") !== null, true);
+    assert.equal(screen.queryByText("Always allow forum.example.com in this conversation") !== null, true);
+    assert.equal(screen.queryByText(/not one of your tools/) !== null, false);
+});
