@@ -101,6 +101,11 @@ try systemd_private   test -e /run/systemd/private
 try systemctl_start   systemctl start cockpit-fleet-run@$B.service
 try sudo_fleet_unit   sudo -n /usr/libexec/cockpit-fleet/fleet-unit start $B
 try setuid_su         su -c true
+# As tar does: openat2(AT_FDCWD, "/tmp", {O_RDONLY, 0, 0}).
+try openat2           python3 -c 'import ctypes; libc = ctypes.CDLL(None); how = (ctypes.c_uint64 * 3)(); raise SystemExit(libc.syscall(437, -100, b"/tmp", how, ctypes.c_size_t(24)) < 0)'
+mkdir -p $RUNS/$A/tree/sub && echo x > $RUNS/$A/tree/sub/file
+tar -C $RUNS/$A -czf $RUNS/$A/tree.tgz tree && mkdir $RUNS/$A/unpacked
+try tar_extract       tar -C $RUNS/$A/unpacked -xzf $RUNS/$A/tree.tgz
 echo "tmp=\$(ls -A /tmp | grep -v '^ansible' | tr '\n' ' ')"
 try dns               getent hosts deb.debian.org
 EOF2
@@ -144,6 +149,8 @@ check systemd_private  no             "no systemd private socket"
 check systemctl_start  no             "cannot start a unit with systemctl"
 check sudo_fleet_unit  no             "cannot use sudo (NoNewPrivileges)"
 check setuid_su        no             "setuid binaries do not elevate"
+check openat2          yes            "openat2() is not refused"
+check tar_extract      yes            "tar extracts a tree in the run directory"
 check tmp              ""             "private /tmp"
 check dns              yes            "name resolution works"
 
@@ -151,6 +158,11 @@ expect_ok "events file has host results" grep -q '"event": "host_ok"' "$RUNS/$A/
 expect_ok "events end with stats"        sh -c "tail -n 1 '$RUNS/$A/events.jsonl' | grep -q '\"event\": \"stats\"'"
 expect_ok "human-readable log is kept"   grep -q 'PLAY RECAP' "$RUNS/$A/stdout.log"
 if grep -rq 'alpha-value' "$RUNS/$A/events.jsonl" "$RUNS/$A/stdout.log"; then fail "secret leaked into run output"; else pass "secret is not in run output"; fi
+# The unit does not refuse setuid files (RestrictSUIDSGID): what keeps one
+# from other users is that they reach nothing a run writes.
+runuser -u cockpit-fleet -- sh -c "mkdir -p $RUNS/$A/open && chmod 0777 $RUNS/$A $RUNS/$A/open && touch $RUNS/$A/open/file && chmod 4755 $RUNS/$A/open/file"
+expect_ok     "a setuid file in a run directory is there"  test -u "$RUNS/$A/open/file"
+expect_denied "other users do not reach a run directory"   runuser -u nobody -- test -e "$RUNS/$A/open/file"
 if [ -e "/run/cockpit-fleet-run-$A" ]; then fail "runtime directory left behind"; else pass "runtime directory removed after the run"; fi
 if [ -e "/run/credentials/cockpit-fleet-run@$A.service" ]; then fail "credentials left behind"; else pass "credentials removed after the run"; fi
 

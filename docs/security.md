@@ -49,7 +49,9 @@ else. An administrator of the machine can, of course, do anything.
    not the database, the projects the backend keeps, other runs,
    `/etc/cockpit-fleet`, the system bus or `/home`. Its own process and IPC
    namespaces keep one run from the secrets of another, though all run as
-   the same account; sudo and setuid programs do nothing inside it. Its
+   the same account; sudo and setuid programs do nothing inside it. The
+   directories it writes are closed to other users: keep
+   `/var/lib/cockpit-fleet` 0750 and the group `cockpit-fleet` empty. Its
    outcome is the runner's, not the playbook's: nothing of a run outlives
    it, and none of its processes can change whether it succeeded.
 6. **Ansible's command line is built by the backend**, never by the page,

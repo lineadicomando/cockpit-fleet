@@ -287,6 +287,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Runs: on Fedora 44 an archive could not be extracted on the controller
+  (`unarchive`, `tar`; "Function not implemented"), in the store or in the
+  run's own directory: the unit of runs no longer sets `RestrictSUIDSGID`,
+  which refuses a system call tar uses.
 - Templates and workflows grouped by inventory: the filter by inventory
   shows that inventory alone, no longer the others that the templates and
   workflows found also allow; likewise the filter by project of workflows
