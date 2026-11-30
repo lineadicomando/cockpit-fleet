@@ -148,6 +148,9 @@ test("filtered on an inventory or a project, the workflows are under that one al
     // Failed on the other inventory.
     assert.deepEqual(shown({ inventory: "i2", outcome: "failed" }), []);
     assert.deepEqual(shown({ groupBy: "project", project: "p2" }), [["p2", ["w1"]]]);
+    // Grouped otherwise, the last run there too.
+    assert.deepEqual(shown({ groupBy: "outcome", inventory: "i2" }), [["never", ["w1"]]]);
+    assert.deepEqual(shown({ groupBy: "project", inventory: "i2", outcome: "failed" }), []);
 });
 
 test("the workflows are filtered by text, project, feature and grouped by project", () => {

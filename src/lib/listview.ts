@@ -65,6 +65,12 @@ export function isOpen(open: Record<string, boolean>, groupBy: string, key: stri
     return open[`${groupBy}:${key}`] ?? fallback;
 }
 
+// The inventory a row speaks of and launches on: that of the group it is under,
+// when grouped by it, else the one the list is filtered on, if any.
+export function rowInventory(view: { groupBy: string; inventory: string }, group: string): string | undefined {
+    return view.groupBy === "inventory" ? group : view.inventory || undefined;
+}
+
 // The groups opened, or closed, by hand.
 export function withOpen(open: Record<string, boolean>, groupBy: string, keys: string[], value: boolean): Record<string, boolean> {
     return { ...open, ...Object.fromEntries(keys.map(key => [`${groupBy}:${key}`, value])) };

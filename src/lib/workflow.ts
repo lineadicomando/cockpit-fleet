@@ -2,7 +2,7 @@
 // the list of workflows: filters, groups and order, from what workflow.list,
 // template.list and schedule.list return.
 
-import { byGroupName, byGroupOrder, isOpen, oneOf, readObject, readOpen, readText, withOpen, type Group } from "./listview.ts";
+import { byGroupName, byGroupOrder, isOpen, oneOf, readObject, readOpen, readText, rowInventory, withOpen, type Group } from "./listview.ts";
 import type { SearchGroup } from "./search.ts";
 import { OUTCOMES, outcomeOfRun, type Outcome } from "./templates.ts";
 import type { ApprovalMode, StepCondition, Template, Workflow, WorkflowEdge, WorkflowRun } from "./types.ts";
@@ -194,7 +194,7 @@ export function filterWorkflows(workflows: Workflow[], view: WorkflowsView, name
     return workflows.filter(workflow => {
         if (view.project && !workflowProjects(workflow, names).includes(view.project)) return false;
         if (view.inventory && !workflowInventories(workflow, names.inventories).includes(view.inventory)) return false;
-        if (view.outcome && outcomeOfRun(workflow.last_run) !== view.outcome) return false;
+        if (view.outcome && outcomeOfRun(lastWorkflowRun(workflow, view.inventory || undefined)) !== view.outcome) return false;
         if (view.trait === "approval" && !workflow.nodes.some(node => stepAsksApproval(node, names.template))) return false;
         if (view.trait === "choose" && workflow.inventory_id) return false;
         if (view.trait === "scheduled" && names.schedules(workflow.id) === 0) return false;
@@ -243,14 +243,15 @@ function groupUnder(workflows: Workflow[], keys: (workflow: Workflow) => string[
 }
 
 // The groups the page shows and how many workflows are in them. Under an
-// inventory a row speaks of that inventory: its last run there decides the
-// filter by outcome and the order by last run.
+// inventory, or filtered on one, a row speaks of that inventory: its last run
+// there decides the outcome and the order by last run.
 export function listWorkflows(workflows: Workflow[], view: WorkflowsView, names: WorkflowNames): { groups: WorkflowGroup[]; shown: number } {
     if (view.groupBy === "none" || view.groupBy === "outcome" || view.groupBy === "project") {
-        const shown = sortWorkflows(filterWorkflows(workflows, view, names), view.sort, view.descending);
+        const where = rowInventory(view, "");
+        const shown = sortWorkflows(filterWorkflows(workflows, view, names), view.sort, view.descending, where);
         const groups = view.groupBy === "none" ? [{ key: "", name: "", items: shown }]
             : view.groupBy === "project" ? groupUnder(shown, workflow => workflowProjects(workflow, names), names.project, view.project)
-            : byGroupOrder(groupUnder(shown, workflow => [outcomeOfRun(workflow.last_run)], () => ""), OUTCOMES);
+            : byGroupOrder(groupUnder(shown, workflow => [outcomeOfRun(lastWorkflowRun(workflow, where))], () => ""), OUTCOMES);
         return { groups, shown: shown.length };
     }
     const kept = filterWorkflows(workflows, { ...view, outcome: "" }, names);

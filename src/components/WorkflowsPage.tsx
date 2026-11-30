@@ -35,6 +35,7 @@ import {
     stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowProjects,
     type StepCell, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
 } from "../lib/workflow.ts";
+import { rowInventory } from "../lib/listview.ts";
 import type { ApprovalMode, Inventory, Project, Run, Schedule, StepCondition, Template, Workflow, WorkflowEdge, WorkflowProgress, StepState } from "../lib/types.ts";
 import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
 import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, StaleAlert, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
@@ -455,7 +456,7 @@ export function WorkflowsPage() {
                             <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} /> <When inline seconds={run.created_at} /></span>
                         </Button>
                     );
-                    // Under an inventory, the last run there, or the last elsewhere, muted.
+                    // Under an inventory, or filtered on one, the last run there, or the last elsewhere, muted.
                     const lastRunCell = (workflow: Workflow, where?: string) => {
                         const run = lastWorkflowRun(workflow, where);
                         const any = workflow.last_run;
@@ -474,7 +475,7 @@ export function WorkflowsPage() {
                         return run ? runLink(run) : t("Never");
                     };
 
-                    // where: the inventory of the group it is listed under, if grouped by inventory.
+                    // where: the inventory it is listed under or the list is filtered on, if any (rowInventory).
                     const row = (workflow: Workflow, open: boolean, where?: string) => {
                         const count = names.schedules(workflow.id);
                         const asks = workflow.nodes.some(node => stepAsksApproval(node, names.template));
@@ -541,10 +542,10 @@ export function WorkflowsPage() {
                                             <Tbody key={group.key} isExpanded={open}>
                                                 <GroupRow title={title(group)} count={t("workflows_count", { count: group.items.length })} open={open} width={width}
                                                     onToggle={() => setView(withWorkflowGroupsOpen(view, [group], !open))} />
-                                                {group.items.map(workflow => row(workflow, open, view.groupBy === "inventory" ? group.key : undefined))}
+                                                {group.items.map(workflow => row(workflow, open, rowInventory(view, group.key)))}
                                             </Tbody>
                                         );
-                                    }) : <Tbody>{groups[0].items.map(workflow => row(workflow, true))}</Tbody>}
+                                    }) : <Tbody>{groups[0].items.map(workflow => row(workflow, true, rowInventory(view, "")))}</Tbody>}
                                 </Table>
                             )}
                         </>

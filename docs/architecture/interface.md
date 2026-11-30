@@ -100,7 +100,7 @@ cannot be translated.
   (an approval, questions, scheduled or not, from `schedule.list`) and the
   last run's outcome (failed or error; under way, waiting for approval
   included; canceled, rejected or expired; successful; never launched);
-  under an inventory, the outcome of the last run there
+  under an inventory, or filtered on one, the outcome of the last run there
   ([Inventories](inventories.md)); filtered on an inventory, its group
   alone, though a template is under each it allows. `template.list` gives each template its
   `last_run` (any run with its `template_id`, a workflow's step too) and
@@ -113,8 +113,9 @@ cannot be translated.
   project, inventory), project, inventory, a feature (an approval at a
   step or its template, an inventory chosen at launch, scheduled or not)
   and outcome (`src/lib/workflow.ts`); filtered on an inventory or a
-  project and grouped by it, its group alone; "Launch" under an inventory opens
-  the launch form on it. The steps column lays them in the columns of
+  project and grouped by it, its group alone; "Launch" under an
+  inventory, or filtered on one, opens the launch form on it. The steps
+  column lays them in the columns of
   `layers()` (`StepColumns`): an `<ol>`, an arrow between columns as CSS
   content with empty alternative text, the steps of one column framed
   (they may start together, or be alternatives), a step reached only on
