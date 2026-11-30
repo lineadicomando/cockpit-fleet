@@ -1,5 +1,7 @@
 // The files of a project, as the page that edits them shows them.
 
+import type { Commit, FileContent } from "./types.ts";
+
 export interface FileNode {
     name: string;
     path: string;
@@ -146,4 +148,47 @@ export function visibleNodes(nodes: FileNode[], open: Set<string>, level = 1): {
         { node, level },
         ...(node.children && open.has(node.path) ? visibleNodes(node.children, open, level + 1) : []),
     ]);
+}
+
+// A file open in a tab: what was read, and what is in the editor now.
+export interface OpenFile {
+    path: string;
+    file: FileContent | null;
+    text: string;
+    error: string | null;
+    // What is saved now, when it is not what the text started from: null once
+    // the file is gone, absent while there is nothing to choose.
+    theirs?: FileContent | null;
+    // What was shown was replaced by what someone else saved.
+    updated?: boolean;
+    // The change that did it, when it is known.
+    by?: Commit | null;
+}
+
+export const isDirty = (tab: OpenFile) => tab.file !== null && !tab.file.binary && tab.text !== tab.file.content;
+
+// What becomes of an open file once it is read again: FRESH, or null if it is
+// gone. A text changed and not saved is never touched; one that was not
+// changed follows what is saved, and says so unless the change is the
+// reader's own (QUIET).
+export function reconcile(tab: OpenFile, fresh: FileContent | null, quiet = false): OpenFile {
+    const { theirs, by, ...rest } = tab;
+    if (!tab.file) return fresh ? { ...rest, file: fresh, text: fresh.content, error: null } : tab;
+    if (!fresh) return theirs === null ? tab : { ...rest, theirs: null, updated: false };
+    // As the text started from: also when it was put back as it was.
+    if (fresh.sha256 === tab.file.sha256) return theirs === undefined && !tab.error ? tab : { ...rest, error: null };
+    if (!isDirty(tab) || (!fresh.binary && fresh.content === tab.text)) {
+        return { ...rest, file: fresh, text: fresh.content, error: null, updated: !quiet };
+    }
+    return theirs?.sha256 === fresh.sha256 ? tab : { ...rest, theirs: fresh, updated: false };
+}
+
+// The text in the editor, to be saved over what is saved now.
+export function keepMine({ theirs, by, ...tab }: OpenFile): OpenFile {
+    return theirs ? { ...tab, file: { ...theirs, binary: false } } : { ...tab, theirs, by };
+}
+
+// What is saved now, in place of the text in the editor.
+export function takeTheirs({ theirs, by, ...tab }: OpenFile): OpenFile {
+    return theirs ? { ...tab, file: theirs, text: theirs.content } : { ...tab, theirs, by };
 }

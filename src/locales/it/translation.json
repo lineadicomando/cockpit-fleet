@@ -1824,5 +1824,16 @@
   "Nothing recorded matches these filters": "Nessuna voce corrisponde a questi filtri",
   "Objects": "Oggetti",
   "Hide the value": "Nascondi il valore",
-  "Show the value": "Mostra il valore"
+  "Show the value": "Mostra il valore",
+  "This file was deleted elsewhere": "Questo file è stato eliminato altrove",
+  "Save it again": "Salvalo di nuovo",
+  "This file was changed elsewhere while you were editing it": "Questo file è stato modificato altrove mentre lo modificavi",
+  "Compare": "Confronta",
+  "Take the saved version": "Prendi la versione salvata",
+  "Keep mine": "Tieni la mia",
+  "Your text is still in the editor, not saved. Choose which of the two to go on with: with yours, Save replaces the other, which stays among the changes of the file.": "Il tuo testo è ancora nell'editor, non salvato. Scegli con quale delle due versioni continuare: con la tua, Salva sostituisce l'altra, che resta tra le modifiche del file.",
+  "This file was changed elsewhere: what is shown is the version saved now": "Questo file è stato modificato altrove: quella mostrata è la versione salvata ora",
+  "What differs in {{path}}": "Differenze in {{path}}",
+  "Lines with − are only in the saved version, lines with + only in your text.": "Le righe con − sono solo nella versione salvata, quelle con + solo nel tuo testo.",
+  "Only how the lines end differs.": "Differisce solo il modo in cui finiscono le righe."
 }

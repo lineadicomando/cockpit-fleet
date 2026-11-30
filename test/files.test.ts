@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    ancestors, basename, buildTree, dirname, filterFiles, inventoryChoices, isInside, isUsablePath, isYaml, matchPaths,
-    playbookChoices, relocate, renamed, topmost, visibleNodes,
+    ancestors, basename, buildTree, dirname, filterFiles, inventoryChoices, isDirty, isInside, isUsablePath, isYaml, keepMine, matchPaths,
+    playbookChoices, reconcile, relocate, renamed, takeTheirs, topmost, visibleNodes, type OpenFile,
 } from "../src/lib/files.ts";
 
 test("buildTree nests paths, directories first and each level by name", () => {
@@ -96,4 +96,43 @@ test("visibleNodes skips what is in closed directories", () => {
     assert.deepEqual(visibleNodes(tree, new Set()).map(entry => entry.node.path), ["a", "e.yml"]);
     assert.deepEqual(visibleNodes(tree, new Set(["a"])).map(entry => `${entry.level}:${entry.node.path}`),
         ["1:a", "2:a/b", "2:a/d.yml", "1:e.yml"]);
+});
+
+const version = (content: string) => ({ path: "hosts.yaml", content, sha256: `sha of ${content}` });
+const opened = (content: string, text = content): OpenFile => ({ path: "hosts.yaml", file: version(content), text, error: null });
+
+test("an open file follows what is saved while it has no changes of its own", () => {
+    const tab = opened("one");
+    assert.equal(reconcile(tab, version("one")), tab);
+    const after = reconcile(tab, version("two"));
+    assert.deepEqual([after.text, after.file?.sha256, after.updated, isDirty(after)], ["two", "sha of two", true, false]);
+    assert.equal(reconcile(tab, version("two"), true).updated, false);
+    // The same change made by both: nothing to choose, nothing left to save.
+    const same = reconcile(opened("one", "two"), version("two"));
+    assert.deepEqual([same.text, same.theirs, isDirty(same)], ["two", undefined, false]);
+    // Opened, not read yet.
+    assert.equal(reconcile({ path: "hosts.yaml", file: null, text: "", error: null }, version("one")).text, "one");
+});
+
+test("a text changed and not saved stays, and what is saved now waits for a choice", () => {
+    const met = reconcile(opened("one", "mine"), version("two"));
+    assert.deepEqual([met.text, met.file?.sha256, met.theirs?.content], ["mine", "sha of one", "two"]);
+    assert.equal(reconcile(met, version("two")), met);
+    assert.equal(reconcile(met, version("three")).theirs?.content, "three");
+    assert.equal(reconcile(met, version("one")).theirs, undefined);
+    const mine = keepMine(met);
+    assert.deepEqual([mine.text, mine.file?.sha256, mine.theirs, isDirty(mine)], ["mine", "sha of two", undefined, true]);
+    const taken = takeTheirs(met);
+    assert.deepEqual([taken.text, taken.file?.sha256, taken.theirs, isDirty(taken)], ["two", "sha of two", undefined, false]);
+});
+
+test("an open file that is gone keeps its text, until it is there again", () => {
+    for (const text of ["one", "mine"]) {
+        const gone = reconcile(opened("one", text), null);
+        assert.deepEqual([gone.text, gone.theirs], [text, null]);
+        assert.equal(reconcile(gone, null), gone);
+        assert.deepEqual([reconcile(gone, version("one")).theirs, reconcile(gone, version("one")).text], [undefined, text]);
+    }
+    assert.equal(reconcile(reconcile(opened("one"), null), version("two")).text, "two");
+    assert.equal(reconcile(reconcile(opened("one", "mine"), null), version("two")).theirs?.content, "two");
 });

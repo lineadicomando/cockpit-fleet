@@ -69,9 +69,25 @@ without a mouse. Every change is one `file.change` quoting the revision
 the tree was listed at, so a tree changed meanwhile is refused. Open files
 and unsaved text stay in memory while another tab of Fleet is shown;
 closing a changed tab, leaving by the links above the title or reloading
-asks first; a restore or an upload leaves such a tab alone (its save then
-meets the version restored). A folder made in the page exists in git only
-once a file is in it.
+asks first. A folder made in the page exists in git only once a file is in
+it.
+
+**A file changed elsewhere** (by the assistant, whose draft was merged, by
+another window, a restore, an upload). The page lists the files every 10 s
+but under a dialog, whose change quotes the revision listed, and at once
+when one is refused; open files are read again when the page is shown and
+whenever the revision is another. What becomes of each is `reconcile`
+(`src/lib/files.ts`): a text with nothing to save is replaced, and says so
+unless this page made the change; a text not saved is never touched, and
+"Save" waits for a choice: compare (`src/lib/diff.ts`, lines), take the
+saved version (undone with Ctrl+Z), or keep one's own, which then quotes
+the digest of the other, so a third change is refused as well. A save
+refused comes to the same choice. A file deleted keeps its text, to be
+saved again. Who and what comes from `file.history`. The editor writes only
+what differs, so the cursor stays where it was. The answer to a read that a
+save or a later read overtook is dropped. `file.write` still decides: all
+this only says sooner what it would refuse. No merge by lines: two changes
+to different lines may make YAML that is valid and wrong.
 
 **The editor.** Files, an inventory's text and a template's variables are
 edited with CodeMirror 6 (`CodeEditor.tsx`): highlighting (YAML with
