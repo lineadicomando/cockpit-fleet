@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byGroupOrder, groupItems, isOpen, readOpen, withOpen } from "../src/lib/listview.ts";
+import { byGroupOrder, groupItems, isOpen, readOpen, rowInventory, withOpen } from "../src/lib/listview.ts";
 import {
     allowedInventories, DEFAULT_TEMPLATES_VIEW, filterTemplates, groupTemplates, isTemplateGroupOpen, listTemplates, outcomeOf, overrideFields, overridesOf, readTemplatesView, sortTemplates,
     withoutTemplateFilters, withTemplateGroupsOpen, type TemplatesView,
@@ -113,6 +113,18 @@ test("filtered on an inventory, the templates are under that one alone", () => {
     assert.deepEqual(shown({ outcome: "failed" }), []);
     assert.equal(listed({ outcome: "failed" }).shown, 0);
     assert.deepEqual(shown({ groupBy: "project" }), [["p1", ["anywhere", "wol"]]]);
+    // Grouped otherwise, the last run there too.
+    assert.deepEqual(shown({ groupBy: "outcome" }), [["never", ["anywhere", "wol"]]]);
+    assert.equal(listed({ groupBy: "none", outcome: "failed" }).shown, 0);
+    assert.equal(listed({ groupBy: "none", outcome: "failed", inventory: "i1" }).shown, 1);
+});
+
+test("a row speaks of its group's inventory, else of the one filtered on", () => {
+    assert.equal(rowInventory(view({ inventory: "i2" }), "i1"), "i1");
+    // The group of each step's own inventory, of workflows.
+    assert.equal(rowInventory(view(), ""), "");
+    assert.equal(rowInventory(view({ groupBy: "project", inventory: "i2" }), "p1"), "i2");
+    assert.equal(rowInventory(view({ groupBy: "none" }), ""), undefined);
 });
 
 test("under an inventory a template speaks of its last run there", () => {

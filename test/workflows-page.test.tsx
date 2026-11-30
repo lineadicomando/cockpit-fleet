@@ -98,6 +98,17 @@ test("a workflow is launched from a group on that group's inventory", async () =
     assert.deepEqual(JSON.parse(launch?.input ?? ""), { id: "w1", inventory_id: "i2" });
 });
 
+test("filtered on an inventory and not grouped by it, a workflow is launched there", async () => {
+    await page("operator");
+    fireEvent.change(screen.getByLabelText("Inventory"), { target: { value: "i1" } });
+    fireEvent.click(screen.getByRole("button", { name: "No grouping" }));
+    const rows = screen.getAllByRole("row").filter(row => within(row).queryByText("maintain"));
+    assert.equal(rows.length, 1);
+    assert.equal(within(rows[0]).queryByText("Never here") !== null, true);
+    await act(async () => fireEvent.click(within(rows[0]).getByRole("button", { name: "Launch" })));
+    assert.equal((within(screen.getByRole("dialog")).getByLabelText(/^Inventory/) as HTMLSelectElement).value, "i1");
+});
+
 test("Launch offers the inventories by name, whatever order the backend gives", async () => {
     const original = MAINTAIN.inventory_ids;
     MAINTAIN.inventory_ids = ["i2", "i1"];

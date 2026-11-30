@@ -13,6 +13,7 @@ import {
     allowedInventories, isTemplateGroupOpen, lastRunOf, listTemplates, OUTCOMES, overrideFields, overridesOf, readTemplatesView, withoutTemplateFilters,
     withTemplateGroupsOpen, type Outcome, type TemplateGroup, type TemplateNames, type TemplateSort, type TemplatesView, type Trait,
 } from "../lib/templates.ts";
+import { rowInventory } from "../lib/listview.ts";
 import type { ApprovalMode, Credential, Inventory, Overrides, Project, ProjectPaths, Run, Schedule, Template, TemplateRun, VariableSet } from "../lib/types.ts";
 import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
 import { parseVariables } from "../lib/variables.ts";
@@ -462,7 +463,7 @@ export function TemplatesPage() {
                             <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} /> <When inline seconds={run.created_at} /></span>
                         </Button>
                     );
-                    // Under an inventory, the last run there, or the last elsewhere, muted;
+                    // Under an inventory, or filtered on one, the last run there, or the last elsewhere, muted;
                     // otherwise the last on any, with its inventory if not the one of the column.
                     const lastRunCell = (template: Template, where?: string) => {
                         const run = lastRunOf(template, where);
@@ -489,11 +490,11 @@ export function TemplatesPage() {
                         );
                     };
 
-                    // where: the inventory of the group it is listed under, if grouped by inventory.
+                    // where: the inventory it is listed under or the list is filtered on, if any (rowInventory).
                     const row = (template: Template, open: boolean, where?: string) => {
                         const count = names.schedules(template.id);
                         const allowed = allowedInventories(template, names.inventories).length;
-                        // Listed under an inventory, or by its default: the others; with no default, all of them.
+                        // Of one inventory, or by its default: the others; with no default, all of them.
                         const others = where || template.inventory_id !== null ? allowed - 1 : 0;
                         return (
                             <Tr key={template.id} isHidden={grouped && !open}>
@@ -560,10 +561,10 @@ export function TemplatesPage() {
                                             <Tbody key={group.key} isExpanded={open}>
                                                 <GroupRow title={title(group)} count={t("templates_count", { count: group.items.length })} open={open} width={width}
                                                     onToggle={() => setView(withTemplateGroupsOpen(view, [group], !open))} />
-                                                {group.items.map(template => row(template, open, view.groupBy === "inventory" ? group.key : undefined))}
+                                                {group.items.map(template => row(template, open, rowInventory(view, group.key)))}
                                             </Tbody>
                                         );
-                                    }) : <Tbody>{groups[0].items.map(template => row(template, true))}</Tbody>}
+                                    }) : <Tbody>{groups[0].items.map(template => row(template, true, rowInventory(view, "")))}</Tbody>}
                                 </Table>
                             )}
                         </>
