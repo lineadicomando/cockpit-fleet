@@ -114,7 +114,8 @@ def _author(container_id: str, tip: str) -> tuple[str, int]:
 def draft_list(ctx: Context, params: Values) -> dict:
     """The drafts agents left in managed projects and inventories, waiting
     for a person to merge or discard them: whose session, when last written,
-    how many files they change and how many of those main changed too."""
+    how many files they change and how many of those main changed too; with
+    an id, also which ones."""
     if params["id"]:
         rows = [files.managed(ctx, params["id"])]
     else:
@@ -134,7 +135,10 @@ def draft_list(ctx: Context, params: Values) -> dict:
                           "kind": "inventory" if files.is_inventory(row["id"]) else "project",
                           "draft": session, "revision": tip, "author": author, "time": time,
                           "changes": len(changes),
-                          "conflicts": sum(1 for change in changes if change["conflict"])})
+                          "conflicts": sum(1 for change in changes if change["conflict"]),
+                          **({"files": [{"path": change["path"], "conflict": change["conflict"]}
+                                        for change in changes if not change["directory"]]}
+                             if params["id"] else {})})
     found.sort(key=lambda entry: -entry["time"])
     return {"drafts": found}
 

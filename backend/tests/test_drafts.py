@@ -166,6 +166,10 @@ class DraftTest(Base):
         self.assertEqual([(d["id"], d["kind"], d["draft"], d["author"], d["changes"],
                            d["conflicts"]) for d in drafts],
                          [(self.id, "project", SESSION, "anna", 3, 0)])
+        self.assertNotIn("files", drafts[0])
+        self.assertEqual(self.ok("draft.list", {"id": self.id})["drafts"][0]["files"],
+                         [{"path": "roles/web/tasks/main.yml", "conflict": False},
+                          {"path": "site.yml", "conflict": False}])
         shown = self.diff()
         self.assertEqual([(c["path"], c["status"], c["directory"]) for c in shown["changes"]],
                          [("files", "added", True), ("roles/web/tasks/main.yml", "added", False),
@@ -221,6 +225,8 @@ class DraftTest(Base):
         self.assertEqual([(c["path"], c["conflict"]) for c in shown["changes"]],
                          [("a.yml", True), ("c.yml", False)])
         self.assertEqual(self.ok("draft.list")["drafts"][0]["conflicts"], 1)
+        self.assertEqual(self.ok("draft.list", {"id": self.id})["drafts"][0]["files"],
+                         [{"path": "a.yml", "conflict": True}, {"path": "c.yml", "conflict": False}])
         self.assertEqual(self.code("draft.merge", {"id": self.id, "draft": SESSION,
                                                    "revision": shown["revision"]}), "conflict")
         self.assertFalse((self.main / "c.yml").exists())

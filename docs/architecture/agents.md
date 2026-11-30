@@ -208,7 +208,7 @@ a merge); one it creates has nothing in `main` until then, and its answer
 names the draft.
 
 `drafts.py` is the person's side (admin): `draft.list` (files each
-changes, how many `main` changed too), `draft.diff` (path by path, the
+changes, how many `main` changed too; with `id`, which ones), `draft.diff` (path by path, the
 unified diff from where the draft started, the last syntax check of each),
 `draft.merge` and `draft.discard` (`code`, no tools: a program does not
 approve its own code). A merge quotes the revision reviewed and takes all
@@ -228,6 +228,11 @@ every change chosen but conflicts, and merges what is chosen with the
 revision shown. "Edit the draft" opens the files at
 `projects/ID/drafts/SESSION`, where every file command carries `draft`;
 importing an archive and downloading, which touch `main`, are left out.
+An open file of `main` that a waiting draft changes says so (looked for
+every 10 s), since saving it there stops the merge of that file. The
+review warns of open files with changes not saved, wherever it is opened
+(`src/lib/open-files.ts`): of `main`, whose editor then offers the choice
+of [files.md](files.md), and of the draft, which a merge leaves out.
 `fleet draft diff` writes the same review as text, ending with the `fleet
 draft merge` line quoting the revision; draft commands take the name of a
 managed project or inventory.

@@ -150,6 +150,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Files of a project or an inventory: an open file says when a draft of
+  the assistant changes it, with its review at hand; the review of a draft
+  warns of open files with changes not saved (`draft.list` with an id says
+  which files each draft changes).
 - Projects and inventories: "Save" and "What changed" are above the editor
   of a file, and stay in sight when the page is scrolled.
 - Packages: sudo opens no PAM session for `fleet-unit`, so on Fedora and

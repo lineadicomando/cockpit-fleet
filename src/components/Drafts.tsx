@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+    AlertActionLink,
     Checkbox,
     Content,
     Flex,
@@ -17,6 +18,7 @@ import cockpit from "cockpit";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useLoad } from "../lib/hooks.ts";
+import { unsavedFiles } from "../lib/open-files.ts";
 import type { DraftChange, DraftDiff, DraftInfo } from "../lib/types.ts";
 import { FormModal, RunStatusLabel, message, openRun } from "./common.tsx";
 import { Diff } from "./RunsPage.tsx";
@@ -32,6 +34,15 @@ function ChangeLabel({ change }: { change: DraftChange }) {
     const text = { added: t("Added"), changed: t("Changed"), deleted: t("Deleted") };
     const color = { added: "green", changed: "blue", deleted: "red" } as const;
     return <Label isCompact color={color[change.status]}>{text[change.status]}</Label>;
+}
+
+function UnsavedAlert({ title, body, paths }: { title: string; body: string; paths: string[] }) {
+    return (
+        <Alert variant="warning" isInline title={title} style={{ marginBlockEnd: "1rem" }}>
+            <Content component="p">{body}</Content>
+            <Content component="ul">{paths.map(path => <Content component="li" key={path}><code>{path}</code></Content>)}</Content>
+        </Alert>
+    );
 }
 
 // What a draft would change in main, with the syntax checks of it: taken
@@ -85,6 +96,10 @@ export function DraftReview({ id, draft, onDone, onClose }: {
 
     const data = diff.data;
     const conflicts = data?.changes.filter(change => change.conflict).length ?? 0;
+    // What is being written in the editor and not saved: a merge does not take
+    // it from the draft, and meets it in main.
+    const inDraft = unsavedFiles(id, draft);
+    const inMain = unsavedFiles(id).filter(path => chosen.has(path));
     const onDraftPage = cockpit.location.path.join("/") === draftPath({ id, draft }).join("/");
     return (
         <Modal variant={ModalVariant.large} isOpen onClose={onClose}>
@@ -100,6 +115,14 @@ export function DraftReview({ id, draft, onDone, onClose }: {
                 )}
                 {problem && <Alert variant="danger" isInline title={problem} style={{ marginBlockEnd: "1rem" }} />}
                 {diff.error && <Alert variant="danger" isInline title={diff.error.message} />}
+                {inDraft.length > 0 && (
+                    <UnsavedAlert paths={inDraft} title={t("Files of the draft have changes of yours that were not saved")}
+                        body={t("A merge leaves them out: save them first.")} />
+                )}
+                {inMain.length > 0 && (
+                    <UnsavedAlert paths={inMain} title={t("Files to merge are open with changes of yours that were not saved")}
+                        body={t("Your text stays in the editor, where you then choose between it and the version merged.")} />
+                )}
                 {!data && !diff.error && <Spinner aria-label={t("Loading")} />}
                 {data && (
                     <>
@@ -176,41 +199,66 @@ export function DraftReview({ id, draft, onDone, onClose }: {
     );
 }
 
-// The drafts waiting for a person: of one project or inventory, or of all.
-// Shown only when there are some; asked for again when stamp changes.
-export function PendingDrafts({ id, stamp, onChanged }: { id?: string; stamp?: unknown; onChanged?: () => void }) {
+// The drafts waiting for a person, if there are some: of one project or
+// inventory, or of all, each then with its name.
+export function DraftsNotice({ drafts, named = false, onReview }: { drafts: DraftInfo[]; named?: boolean; onReview: (draft: DraftInfo) => void }) {
     const { t, i18n } = useTranslation();
-    const drafts = useLoad(() => call<{ drafts: DraftInfo[] }>("draft.list", id ? { id } : {}), [stamp]);
+    if (drafts.length === 0) return null;
+    return (
+        <Alert variant="info" isInline style={{ marginBlockEnd: "1rem" }}
+            title={t("drafts_waiting", { count: drafts.length })}>
+            <Content component="p">{t("Files the assistant wrote go to a draft, which no run uses until a person merges it.")}</Content>
+            <Content component="ul">
+                {drafts.map(draft => (
+                    <Content component="li" key={`${draft.id}-${draft.draft}`}>
+                        <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
+                            {named && <FlexItem><strong>{draft.name}</strong></FlexItem>}
+                            <FlexItem>
+                                {t("{{author}}, {{time}}: {{changes}}", {
+                                    author: draft.author, time: formatTime(draft.time, i18n.language), changes: t("files_count", { count: draft.changes }),
+                                })}
+                            </FlexItem>
+                            {draft.conflicts > 0 && <FlexItem><Label isCompact color="orange">{t("conflicts_count", { count: draft.conflicts })}</Label></FlexItem>}
+                            <FlexItem><Button variant="link" isInline onClick={() => onReview(draft)}>{t("Review")}</Button></FlexItem>
+                            <FlexItem><Button variant="link" isInline onClick={() => cockpit.location.go(draftPath(draft))}>{t("Edit")}</Button></FlexItem>
+                        </Flex>
+                    </Content>
+                ))}
+            </Content>
+        </Alert>
+    );
+}
+
+// The drafts of every project and inventory, asked for again when stamp changes.
+export function PendingDrafts({ stamp }: { stamp?: unknown }) {
+    const drafts = useLoad(() => call<{ drafts: DraftInfo[] }>("draft.list", {}), [stamp]);
     const [open, setOpen] = useState<DraftInfo | null>(null);
     const list = drafts.data?.drafts ?? [];
     if (list.length === 0) return null;
     return (
         <>
-            <Alert variant="info" isInline style={{ marginBlockEnd: "1rem" }}
-                title={t("drafts_waiting", { count: list.length })}>
-                <Content component="p">{t("Files the assistant wrote go to a draft, which no run uses until a person merges it.")}</Content>
-                <Content component="ul">
-                    {list.map(draft => (
-                        <Content component="li" key={`${draft.id}-${draft.draft}`}>
-                            <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
-                                {!id && <FlexItem><strong>{draft.name}</strong></FlexItem>}
-                                <FlexItem>
-                                    {t("{{author}}, {{time}}: {{changes}}", {
-                                        author: draft.author, time: formatTime(draft.time, i18n.language), changes: t("files_count", { count: draft.changes }),
-                                    })}
-                                </FlexItem>
-                                {draft.conflicts > 0 && <FlexItem><Label isCompact color="orange">{t("conflicts_count", { count: draft.conflicts })}</Label></FlexItem>}
-                                <FlexItem><Button variant="link" isInline onClick={() => setOpen(draft)}>{t("Review")}</Button></FlexItem>
-                                <FlexItem><Button variant="link" isInline onClick={() => cockpit.location.go(draftPath(draft))}>{t("Edit")}</Button></FlexItem>
-                            </Flex>
-                        </Content>
-                    ))}
-                </Content>
-            </Alert>
-            {open && (
-                <DraftReview id={open.id} draft={open.draft} onClose={() => setOpen(null)}
-                    onDone={() => { drafts.reload(); onChanged?.(); }} />
-            )}
+            <DraftsNotice drafts={list} named onReview={setOpen} />
+            {open && <DraftReview id={open.id} draft={open.draft} onClose={() => setOpen(null)} onDone={drafts.reload} />}
         </>
+    );
+}
+
+// Said on an open file that a draft changes, before it is changed here too.
+export function DraftOnFile({ draft, conflict, onReview }: { draft: DraftInfo; conflict: boolean; onReview: () => void }) {
+    const { t, i18n } = useTranslation();
+    return (
+        <Alert variant={conflict ? "warning" : "info"} isInline
+            title={conflict
+                ? t("A draft of the assistant changes this file, which was changed here too since: it cannot be merged as it is")
+                : t("A draft of the assistant changes this file")}
+            actionLinks={(
+                <>
+                    <AlertActionLink onClick={onReview}>{t("Review")}</AlertActionLink>
+                    <AlertActionLink onClick={() => cockpit.location.go(draftPath(draft))}>{t("Edit the draft")}</AlertActionLink>
+                </>
+            )}>
+            <Content component="small">{draft.author} · {formatTime(draft.time, i18n.language)}</Content>
+            {!conflict && <Content component="p">{t("Merge it before changing the file here: once both did, it can no longer be merged as it is.")}</Content>}
+        </Alert>
     );
 }

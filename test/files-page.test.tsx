@@ -14,6 +14,8 @@ import { SessionContext } from "../src/lib/session.tsx";
 // What is saved: the files of an inventory written here, as anyone leaves them.
 let saved: Map<string, string>;
 let revision: number;
+// The files a draft that waits changes, and whether main did too.
+let drafted: { path: string; conflict: boolean }[];
 const change = (path: string, content: string | null) => {
     if (content === null) saved.delete(path);
     else saved.set(path, content);
@@ -24,6 +26,7 @@ let inventory = 0;
 beforeEach(() => {
     saved = new Map([["hosts.yaml", "one: 1\ntwo: 2\nthree: 3\n"]]);
     revision = 1;
+    drafted = [];
     inventory++;
 });
 afterEach(cleanup);
@@ -45,6 +48,18 @@ function backend(call: SpawnCall): string {
         case "file.read": return now === undefined ? refuse("not_found", "no such file")
             : answer({ path: params.path, content: now, sha256: `sha of ${now}`, binary: false, size: now.length });
         case "file.history": return answer({ commits: [{ revision: "r2", author: "anna", time: 1_700_000_000, subject: "Take 1 change from a draft" }] });
+        case "draft.list": return answer({ drafts: drafted.length ? [{
+            id: id(), name: "room", kind: "inventory", draft: "s1", revision: "d1", author: "anna", time: 1_700_000_000,
+            changes: drafted.length, conflicts: 0, files: drafted,
+        }] : [] });
+        case "draft.diff": return answer({
+            draft: "s1", revision: "d1", author: "anna", time: 1_700_000_000, text: "", cut: false, checks: [],
+            changes: drafted.map(change => ({ ...change, status: "changed", directory: false })),
+        });
+        case "draft.merge":
+            change("hosts.yaml", "from: draft\n");
+            drafted = [];
+            return answer({ revision: `r${revision}`, left: 0, discarded: true });
         case "file.write":
             if (params.expected !== (now === undefined ? "" : `sha of ${now}`)) return refuse("conflict", "hosts.yaml was changed by someone else: reload it");
             change(params.path, params.content);
@@ -56,7 +71,7 @@ function backend(call: SpawnCall): string {
 async function show() {
     setSpawnHandler(backend);
     await act(async () => {
-        render(<SessionContext.Provider value={{ user: "anna", role: "admin", rights: [], version: "0", commands: [], chat: false }}>
+        render(<SessionContext.Provider value={{ user: "anna", role: "admin", rights: [], version: "0", commands: ["draft.list"], chat: false }}>
             <FilesPage id={id()} />
         </SessionContext.Provider>);
     });
@@ -165,4 +180,55 @@ test("a file with Windows line ends opens with nothing to save", async () => {
     saved.set("hosts.yaml", "one: 1\r\ntwo: 2\r\n");
     await openHosts();
     assert.equal(saveOff(), true);
+});
+
+const DRAFT = "A draft of the assistant changes this file";
+const UNSAVED = "Files to merge are open with changes of yours that were not saved";
+
+test("an open file says that a draft changes it, until it is merged", async () => {
+    drafted = [{ path: "hosts.yaml", conflict: false }];
+    await openHosts();
+    assert.equal(says(DRAFT), true);
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Review" })[1]));
+    assert.equal(says(UNSAVED), false);
+    await press("Merge into main");
+    assert.equal(says(DRAFT), false);
+    assert.equal(text(), "from: draft\n");
+    assert.equal(says(CHANGED), true);
+});
+
+test("a draft of other files is not told on this one, a conflict is", async () => {
+    drafted = [{ path: "other.yaml", conflict: false }];
+    await openHosts();
+    assert.equal(says(DRAFT), false);
+    cleanup();
+    drafted = [{ path: "hosts.yaml", conflict: true }];
+    await show();
+    assert.equal(says(`${DRAFT}, which was changed here too since: it cannot be merged as it is`), true);
+});
+
+test("the review warns of a text not saved, which the merge leaves in the editor", async () => {
+    drafted = [{ path: "hosts.yaml", conflict: false }];
+    await openHosts();
+    await type("# mine\n");
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Review" })[1]));
+    assert.equal(says(UNSAVED), true);
+    await press("Merge into main");
+    assert.equal(text(), "# mine\none: 1\ntwo: 2\nthree: 3\n");
+    assert.equal(says(CONFLICT), true);
+});
+
+test("the review on a draft's own page warns of what was not saved in it", async () => {
+    drafted = [{ path: "hosts.yaml", conflict: false }];
+    setSpawnHandler(backend);
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role: "admin", rights: [], version: "0", commands: ["draft.list"], chat: false }}>
+            <FilesPage id={id()} draft="s1" />
+        </SessionContext.Provider>);
+    });
+    await act(async () => fireEvent.click(within(screen.getByRole("tree")).getByText("hosts.yaml")));
+    await type("# mine\n");
+    await press("Review and merge");
+    assert.equal(says("Files of the draft have changes of yours that were not saved"), true);
+    assert.equal(says(UNSAVED), false);
 });

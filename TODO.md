@@ -13,7 +13,7 @@ fixes, minor changes (refinements of what exists) and field use, toward
 `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (897
-backend, 312 frontend tests). Nothing decided is left: field use and
+backend, 316 frontend tests). Nothing decided is left: field use and
 fixes. Done last (29 November): a general review of the code (security,
 backend, assistant, frontend, packaging), its findings fixed, each with a
 test (`[Unreleased]`, `Fixed` and `Security`); the documents checked

@@ -1,7 +1,8 @@
 // A file open in the editor and changed elsewhere meanwhile, by a second
 // page of the browser (docs/architecture/files.md, "A file changed
 // elsewhere"): followed with nothing to save, compared and kept with a text
-// not saved, taken and undone.
+// not saved, taken and undone. Then one a draft of an agent changes: said on
+// the open file, and by the review of a merge over a text not saved.
 // Data: 'browser.sh setup files'.
 
 const tree = s => s.app.getByRole("treeitem", { name: /hosts\.yaml/ });
@@ -10,9 +11,9 @@ const button = (s, name) => s.app.getByRole("button", { name: s.t(name), exact: 
 const CHANGED = "This file was changed elsewhere: what is shown is the version saved now";
 const CONFLICT = "This file was changed elsewhere while you were editing it";
 
-async function openHosts(s) {
+async function openHosts(s, name = "room") {
     await s.section("Resources", "Inventories");
-    const line = s.app.getByRole("row").filter({ has: s.app.getByRole("gridcell", { name: "room", exact: true }) });
+    const line = s.app.getByRole("row").filter({ has: s.app.getByRole("gridcell", { name, exact: true }) });
     await s.click(line.getByRole("button", { name: s.t("Actions") }));
     await s.click(s.app.getByRole("menuitem", { name: s.t("Files"), exact: true }));
     await s.click(tree(s).getByText("hosts.yaml"));
@@ -101,6 +102,29 @@ export default {
                 await s.click(editor(s));
                 await s.page.keyboard.press("Control+z");
                 await s.see(editor(s).getByText("# mine 2"));
+            },
+        },
+        {
+            name: "an open file says that a draft of the assistant changes it",
+            run: async (s) => {
+                await openHosts(s, "bozza");
+                await s.see(s.app.getByText(s.t("A draft of the assistant changes this file"), { exact: true }));
+                await add(s, "# mine 3", false);
+                await s.page.screenshot({ path: "/out/draft.png" });
+            },
+        },
+        {
+            name: "merged over a text not saved, the review warns and the editor asks",
+            run: async (s) => {
+                await s.click(button(s, "Review").last());
+                await s.see(s.app.getByText(s.t("Files to merge are open with changes of yours that were not saved")));
+                await s.page.screenshot({ path: "/out/review.png" });
+                await s.click(button(s, "Merge into main"));
+                await s.see(s.app.getByText(s.t(CONFLICT)));
+                await s.see(editor(s).getByText("# mine 3"));
+                await s.app.getByText(s.t("A draft of the assistant changes this file"), { exact: true }).waitFor({ state: "hidden" });
+                await s.click(button(s, "Take the saved version"));
+                await s.see(editor(s).getByText("# assistant"));
             },
         },
     ],

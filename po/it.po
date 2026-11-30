@@ -5285,3 +5285,24 @@ msgstr "Le righe con − sono solo nella versione salvata, quelle con + solo nel
 
 msgid "Only how the lines end differs."
 msgstr "Differisce solo il modo in cui finiscono le righe."
+
+msgid "Files of the draft have changes of yours that were not saved"
+msgstr "File della bozza hanno modifiche tue non salvate"
+
+msgid "A merge leaves them out: save them first."
+msgstr "L'unione non le comprende: salvale prima."
+
+msgid "Files to merge are open with changes of yours that were not saved"
+msgstr "File da unire sono aperti con modifiche tue non salvate"
+
+msgid "Your text stays in the editor, where you then choose between it and the version merged."
+msgstr "Il tuo testo resta nell'editor, dove poi scegli tra quello e la versione unita."
+
+msgid "A draft of the assistant changes this file, which was changed here too since: it cannot be merged as it is"
+msgstr "Una bozza dell'assistente modifica questo file, che nel frattempo è stato cambiato anche qui: non si può unire così com'è"
+
+msgid "A draft of the assistant changes this file"
+msgstr "Una bozza dell'assistente modifica questo file"
+
+msgid "Merge it before changing the file here: once both did, it can no longer be merged as it is."
+msgstr "Uniscila prima di cambiare il file qui: una volta cambiato da entrambe le parti, non si può più unire così com'è."
