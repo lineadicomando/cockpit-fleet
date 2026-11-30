@@ -1835,5 +1835,12 @@
   "This file was changed elsewhere: what is shown is the version saved now": "Questo file è stato modificato altrove: quella mostrata è la versione salvata ora",
   "What differs in {{path}}": "Differenze in {{path}}",
   "Lines with − are only in the saved version, lines with + only in your text.": "Le righe con − sono solo nella versione salvata, quelle con + solo nel tuo testo.",
-  "Only how the lines end differs.": "Differisce solo il modo in cui finiscono le righe."
+  "Only how the lines end differs.": "Differisce solo il modo in cui finiscono le righe.",
+  "Files of the draft have changes of yours that were not saved": "File della bozza hanno modifiche tue non salvate",
+  "A merge leaves them out: save them first.": "L'unione non le comprende: salvale prima.",
+  "Files to merge are open with changes of yours that were not saved": "File da unire sono aperti con modifiche tue non salvate",
+  "Your text stays in the editor, where you then choose between it and the version merged.": "Il tuo testo resta nell'editor, dove poi scegli tra quello e la versione unita.",
+  "A draft of the assistant changes this file, which was changed here too since: it cannot be merged as it is": "Una bozza dell'assistente modifica questo file, che nel frattempo è stato cambiato anche qui: non si può unire così com'è",
+  "A draft of the assistant changes this file": "Una bozza dell'assistente modifica questo file",
+  "Merge it before changing the file here: once both did, it can no longer be merged as it is.": "Uniscila prima di cambiare il file qui: una volta cambiato da entrambe le parti, non si può più unire così com'è."
 }

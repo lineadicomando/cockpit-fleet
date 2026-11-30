@@ -32,8 +32,9 @@ import { unifiedDiff } from "../lib/diff.ts";
 import { FleetError, call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
+import { keepFiles, keptFiles } from "../lib/open-files.ts";
 import { useCan } from "../lib/session.tsx";
-import type { Chunk, Commit, FileContent, Inventory, Project, ProjectFiles, Run, Starter } from "../lib/types.ts";
+import type { Chunk, Commit, DraftInfo, FileContent, Inventory, Project, ProjectFiles, Run, Starter } from "../lib/types.ts";
 import { fileBase64, importArchive } from "../lib/upload.ts";
 import { CodeEditor } from "./CodeEditor.tsx";
 import { ConfirmDelete, FormModal, ListState, PageNav, SectionHeader, message, openRun } from "./common.tsx";
@@ -41,7 +42,7 @@ import { FileTree } from "./FileTree.tsx";
 import { ModuleHelpButton } from "./ModuleHelp.tsx";
 import { RelocateModal } from "./RelocateModal.tsx";
 import { StarterSelect } from "./StarterSelect.tsx";
-import { DraftReview, PendingDrafts } from "./Drafts.tsx";
+import { DraftOnFile, DraftReview, DraftsNotice } from "./Drafts.tsx";
 import { Diff, Output } from "./RunsPage.tsx";
 import { Alert, AlertActionCloseButton, Button, FileUpload, Modal, SearchInput, Spinner, TabPanel, Tabs } from "./pf.tsx";
 
@@ -58,10 +59,6 @@ interface ChangeResult {
     check_run_ids: string[];
     inventory_run_ids: string[];
 }
-
-// The open files of each project or inventory, kept while the page is left
-// for another tab of Fleet; gone when the browser's tab is reloaded.
-const kept = new Map<string, { tabs: OpenFile[]; current: string | null }>();
 
 // What file.download gives, saved by the browser.
 function saveDownload(name: string, data: string) {
@@ -376,14 +373,14 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
     const ofInventory = id.startsWith("i");
     // What every call about the files adds, to read and write the draft.
     const inDraft = useMemo((): Record<string, string> => (draft ? { draft } : {}), [draft]);
-    const keptKey = draft ? `${id}:${draft}` : id;
-    const [reviewing, setReviewing] = useState(false);
+    // The draft under review: the one shown, or one that waits.
+    const [reviewing, setReviewing] = useState<string | null>(null);
     // Whose files they are: a project, or an inventory with no kind of project.
     const owners = useLoad<{ id: string; name: string; kind: Project["kind"] | Inventory["kind"] }[]>(() => ofInventory
         ? call<{ inventories: Inventory[] }>("inventory.list").then(data => data.inventories)
         : call<{ projects: Project[] }>("project.list").then(data => data.projects));
     const list = useLoad(() => call<ProjectFiles>("file.list", { id, ...inDraft }));
-    const saved = kept.get(keptKey);
+    const saved = keptFiles(id, draft);
     const [tabs, setTabs] = useState<OpenFile[]>(saved?.tabs ?? []);
     const [current, setCurrent] = useState<string | null>(saved?.current ?? null);
     const [open, setOpen] = useState<Set<string> | null>(null);
@@ -411,14 +408,18 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
     const files = useMemo(() => (list.data?.files ?? []).map(entry => entry.path), [list.data]);
     const fileSet = useMemo(() => new Set(files), [files]);
     const directories = useMemo(() => [...(list.data?.directories ?? [])].sort(), [list.data]);
+    // The drafts that wait there, and what each changes.
+    const withDrafts = !draft && editable && can("draft.list");
+    const drafts = useLoad(() => (withDrafts ? call<{ drafts: DraftInfo[] }>("draft.list", { id }) : Promise.resolve({ drafts: [] })), [withDrafts]);
+    const waiting = drafts.data?.drafts ?? [];
     const tab = tabs.find(candidate => candidate.path === current) ?? null;
     const anyDirty = tabs.some(isDirty);
 
-    useEffect(() => { kept.set(keptKey, { tabs, current }); }, [keptKey, tabs, current]);
+    useEffect(() => { keepFiles(id, draft, tabs, current); }, [id, draft, tabs, current]);
 
     // Not under a dialog: what it asks about is the files as they were listed,
     // and a change quotes their revision.
-    usePolling(list.reload, POLL, !dialog && !reviewing);
+    usePolling(() => { list.reload(); if (withDrafts) drafts.reload(); }, POLL, !dialog && !reviewing);
 
     // Leaving the page with changes not saved asks first.
     useEffect(() => {
@@ -635,6 +636,7 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
             setNote("");
             setCheckId(done.check_run_id);
             list.reload();
+            if (withDrafts) drafts.reload();
         } catch (ex) {
             forget();
             // Changed by someone else since it was read: what is saved now is
@@ -716,7 +718,7 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                     : { label: t("All projects"), onClick: () => leave(["projects"]) },
             ]} />
             <SectionHeader title={project ? (draft ? t("{{name}}: a draft", { name: project.name }) : project.name) : t("Files")}>
-                {draft && <Button variant="primary" onClick={() => setReviewing(true)}>{t("Review and merge")}</Button>}
+                {draft && <Button variant="primary" onClick={() => setReviewing(draft)}>{t("Review and merge")}</Button>}
                 {editable && <Button variant={draft ? "secondary" : "primary"} onClick={() => setDialog({ kind: "new-file", in: currentDirectory })}>{t("New file")}</Button>}
                 {editable && <Button variant="secondary" onClick={() => setDialog({ kind: "new-folder", in: currentDirectory })}>{t("New folder")}</Button>}
                 {editable && <Button variant="secondary" onClick={() => pickFiles("")}>{t("Upload files")}</Button>}
@@ -741,7 +743,7 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                     {t("Changes saved here go to the draft, under your name. Syntax checks check the draft.")}
                 </Alert>
             )}
-            {!draft && editable && can("draft.list") && <PendingDrafts id={id} onChanged={list.reload} />}
+            <DraftsNotice drafts={waiting} onReview={chosen => setReviewing(chosen.draft)} />
             {problem && <Alert variant="danger" isInline title={problem} style={{ marginBottom: "1rem" }} />}
             {importId && <div style={{ marginBottom: "1rem" }}><ImportResult key={importId} id={importId} onDone={list.reload} /></div>}
             <ListState loaded={list} isEmpty={data => data.files.length === 0 && data.directories.length === 0 && !editable}
@@ -818,6 +820,10 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                                                     onTake={() => settle(tab.path, takeTheirs)} onKeep={() => settle(tab.path, keepMine)}
                                                     onSaveAgain={save} onClose={() => guardClose([tab.path])}
                                                     onDismiss={() => patchTab(tab.path, { updated: false })} />
+                                                {waiting.map(one => {
+                                                    const change = one.files?.find(entry => entry.path === tab.path);
+                                                    return change && <DraftOnFile key={one.draft} draft={one} conflict={change.conflict} onReview={() => setReviewing(one.draft)} />;
+                                                })}
                                                 {tab.error && <Alert variant="danger" isInline title={tab.error} />}
                                                 {tab.file?.binary && (
                                                     <Alert variant="info" isInline isPlain
@@ -910,8 +916,12 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                     onClose={() => setDialog(null)} />
             )}
             {reviewing && (
-                <DraftReview id={id} draft={draft} onClose={() => setReviewing(false)}
-                    onDone={() => leave([ofInventory ? "inventories" : "projects", id])} />
+                <DraftReview id={id} draft={reviewing} onClose={() => setReviewing(null)}
+                    onDone={() => {
+                        if (draft) return leave([ofInventory ? "inventories" : "projects", id]);
+                        list.reload();
+                        drafts.reload();
+                    }} />
             )}
             {dialog?.kind === "discard" && (
                 <FormModal title={t("Discard the changes?")} submitLabel={t("Discard")} isDanger variant={ModalVariant.small}

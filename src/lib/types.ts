@@ -83,6 +83,8 @@ export interface DraftInfo {
     time: number;
     changes: number;
     conflicts: number;
+    // Which ones, when the drafts of one project or inventory are asked for.
+    files?: { path: string; conflict: boolean }[];
 }
 
 export interface DraftChange {
