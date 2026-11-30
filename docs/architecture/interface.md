@@ -65,7 +65,8 @@ closing once typed into (`guardClose` of `FormModal`); any form's error is
 brought into sight. A credential's secret already set is never shown:
 left empty it is kept, "Remove it" deletes it on saving (`fleet-secret
 delete`), so a machine credential can go from a key to a password without
-being made again. A refresh that fails leaves what was loaded in sight
+being made again. Every field of a secret is `SecretInput` (`common.tsx`):
+its button with an eye shows only what is typed there. A refresh that fails leaves what was loaded in sight
 under a warning with "Try again" (`StaleAlert` in `common.tsx`, on lists
 through `ListState` and on the pages of a run, a host, a check and a
 workflow's progress); only what never loaded gives way to the error.

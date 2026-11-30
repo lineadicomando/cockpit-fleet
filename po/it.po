@@ -5246,3 +5246,9 @@ msgstr "Nessuna voce corrisponde a questi filtri"
 
 msgid "Objects"
 msgstr "Oggetti"
+
+msgid "Hide the value"
+msgstr "Nascondi il valore"
+
+msgid "Show the value"
+msgstr "Mostra il valore"

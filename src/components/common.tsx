@@ -12,6 +12,8 @@ import {
     FlexItem,
     Form,
     FormGroup,
+    InputGroup,
+    InputGroupItem,
     ModalBody,
     ModalFooter,
     ModalHeader,
@@ -19,8 +21,9 @@ import {
     TextInput,
     Title,
     Tooltip,
+    type TextInputProps,
 } from "@patternfly/react-core";
-import { AngleLeftIcon, ExternalLinkAltIcon } from "@patternfly/react-icons";
+import { AngleLeftIcon, ExternalLinkAltIcon, EyeIcon, EyeSlashIcon } from "@patternfly/react-icons";
 import type { Loaded } from "../lib/hooks.ts";
 import { formatRelative, formatTime } from "../lib/format.ts";
 import { detailLocation, runLocation } from "../lib/sections.ts";
@@ -279,6 +282,27 @@ export function ConfirmDelete({ what, name, onDelete, onClose, isDisabled }: {
         >
             <Content component="p">{what}</Content>
         </FormModal>
+    );
+}
+
+// The field of a secret, with a button that shows what is typed in it. Shown,
+// it is a text field: neither checked for spelling, which some browsers do on
+// a server, nor remembered among the values typed in a form.
+export function SecretInput({ isDisabled, ...props }: Omit<TextInputProps, "ref" | "type" | "autoComplete" | "spellCheck" | "autoCapitalize">) {
+    const { t } = useTranslation();
+    const [wanted, setWanted] = useState(false);
+    const shown = wanted && !isDisabled;
+    return (
+        <InputGroup>
+            <InputGroupItem isFill>
+                <TextInput {...props} isDisabled={isDisabled} type={shown ? "text" : "password"}
+                    autoComplete={shown ? "off" : "new-password"} spellCheck={false} autoCapitalize="off" />
+            </InputGroupItem>
+            <InputGroupItem>
+                <Button variant="control" aria-label={shown ? t("Hide the value") : t("Show the value")} aria-controls={props.id}
+                    isDisabled={isDisabled} icon={shown ? <EyeSlashIcon /> : <EyeIcon />} onClick={() => setWanted(!shown)} />
+            </InputGroupItem>
+        </InputGroup>
     );
 }
 

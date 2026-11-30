@@ -144,6 +144,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   confirmation or an approval are shown above the message box, with what
   they would run, and are approved or rejected there; the page says that
   writing in the chat confirms nothing.
+- Credentials, sets of variables, notification channels and the secret
+  questions of a launch: a button with an eye shows or hides what is
+  typed in the field of a password or another secret.
 
 ### Changed
 

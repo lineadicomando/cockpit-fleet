@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { TextInput } from "@patternfly/react-core";
-import { FormModal, ListState, StartedRuns, announceRun } from "../src/components/common.tsx";
+import { FormModal, ListState, SecretInput, StartedRuns, announceRun } from "../src/components/common.tsx";
 
 afterEach(() => cleanup());
 
@@ -69,4 +69,28 @@ test("a run that waits for an approval is not announced as started", () => {
     });
     assert.equal(screen.queryAllByText("Waiting for an approval: update").length, 1);
     assert.equal(screen.queryAllByText("Started: backup").length, 1);
+});
+
+test("a secret is shown and hidden again by its button, and hidden while disabled", () => {
+    let submitted = 0;
+    const field = (isDisabled: boolean) => (
+        <form onSubmit={event => { event.preventDefault(); submitted += 1; }}>
+            <SecretInput id="secret" aria-label="Password" value="typed" onChange={() => {}} isDisabled={isDisabled} />
+        </form>
+    );
+    const seen = () => {
+        const input = screen.getByLabelText("Password") as HTMLInputElement;
+        return [input.type, input.getAttribute("autocomplete"), input.getAttribute("spellcheck"), input.value];
+    };
+    const { rerender } = render(field(false));
+    assert.deepEqual(seen(), ["password", "new-password", "false", "typed"]);
+    fireEvent.click(screen.getByRole("button", { name: "Show the value" }));
+    assert.deepEqual(seen(), ["text", "off", "false", "typed"]);
+    rerender(field(true));
+    assert.equal(seen()[0], "password");
+    assert.equal((screen.getByRole("button", { name: "Show the value" }) as HTMLButtonElement).disabled, true);
+    rerender(field(false));
+    fireEvent.click(screen.getByRole("button", { name: "Hide the value" }));
+    assert.equal(seen()[0], "password");
+    assert.equal(submitted, 0);
 });
