@@ -278,6 +278,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Templates and workflows grouped by inventory: the filter by inventory
+  shows that inventory alone, no longer the others that the templates and
+  workflows found also allow; likewise the filter by project of workflows
+  grouped by project.
 - Lists of templates, workflows, checks, hosts, assets and host keys on a
   narrow screen: each value beside its label, no scroll bar inside a row,
   the buttons of a row no longer one over the other. A last run's date

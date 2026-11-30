@@ -126,7 +126,8 @@ export function sortTemplates(templates: Template[], column: TemplateSort, desce
 
 export type TemplateGroup = Group<Template>;
 
-export function groupTemplates(templates: Template[], by: TemplateGroupBy, names: TemplateNames): TemplateGroup[] {
+// With ONLY, by inventory the group of that one alone, the one the list is filtered on.
+export function groupTemplates(templates: Template[], by: TemplateGroupBy, names: TemplateNames, only = ""): TemplateGroup[] {
     if (by === "none") return [{ key: "", name: "", items: templates }];
     if (by === "project") return byGroupName(groupItems(templates, item => item.project_id, item => names.project(item.project_id)));
     if (by === "inventory") {
@@ -134,6 +135,7 @@ export function groupTemplates(templates: Template[], by: TemplateGroupBy, names
         const groups = new Map<string, TemplateGroup>();
         for (const template of templates) {
             for (const id of allowedInventories(template, names.inventories)) {
+                if (only && id !== only) continue;
                 const group = groups.get(id) ?? { key: id, name: names.inventory(id), items: [] };
                 group.items.push(template);
                 groups.set(id, group);
@@ -153,7 +155,7 @@ export function listTemplates(templates: Template[], view: TemplatesView, names:
         return { groups: groupTemplates(sortTemplates(shown, view.sort, view.descending, names), view.groupBy, names), shown: shown.length };
     }
     const kept = filterTemplates(templates, { ...view, outcome: "" }, names);
-    const groups = groupTemplates(kept, "inventory", names)
+    const groups = groupTemplates(kept, "inventory", names, view.inventory)
         .map(group => ({
             ...group,
             items: sortTemplates(group.items.filter(item => !view.outcome || outcomeOf(item, group.key) === view.outcome),

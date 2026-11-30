@@ -134,6 +134,22 @@ test("the workflows are listed under each inventory, by its last run there", () 
     assert.deepEqual(flat.groups[0].items.map(item => item.id), ["w1"]);
 });
 
+test("filtered on an inventory or a project, the workflows are under that one alone", () => {
+    const workflows = [
+        workflow("w1", "update", { last_run: run("r1", "failed", 5), last_runs: { i1: run("r1", "failed", 5) }, nodes: [
+            { id: "a", name: "", template_id: "t1", limit: "", answers: {}, approval: "none", needs_approval: false },
+            { id: "b", name: "", template_id: "t2", limit: "", answers: {}, approval: "none", needs_approval: false },
+        ] }),
+        workflow("w2", "fixed", { inventory_id: "i1" }),
+    ];
+    const shown = (change: Partial<WorkflowsView>) => listWorkflows(workflows, view(change), names).groups
+        .map(group => [group.key, group.items.map(item => item.id)]);
+    assert.deepEqual(shown({ inventory: "i2" }), [["i2", ["w1"]]]);
+    // Failed on the other inventory.
+    assert.deepEqual(shown({ inventory: "i2", outcome: "failed" }), []);
+    assert.deepEqual(shown({ groupBy: "project", project: "p2" }), [["p2", ["w1"]]]);
+});
+
 test("the workflows are filtered by text, project, feature and grouped by project", () => {
     const workflows = [
         workflow("w1", "update", { description: "monthly" }),

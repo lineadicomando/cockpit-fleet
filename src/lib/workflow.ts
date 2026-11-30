@@ -226,10 +226,12 @@ export function sortWorkflows(workflows: Workflow[], column: WorkflowSort, desce
 export type WorkflowGroup = Group<Workflow>;
 
 // Under each key a workflow has, by name; each step's own after the inventories.
-function groupUnder(workflows: Workflow[], keys: (workflow: Workflow) => string[], name: (key: string) => string): WorkflowGroup[] {
+// With ONLY, the group of that key alone, the one the list is filtered on.
+function groupUnder(workflows: Workflow[], keys: (workflow: Workflow) => string[], name: (key: string) => string, only = ""): WorkflowGroup[] {
     const groups = new Map<string, WorkflowGroup>();
     for (const workflow of workflows) {
         for (const key of keys(workflow)) {
+            if (only && key !== only) continue;
             const group = groups.get(key) ?? { key, name: name(key), items: [] };
             group.items.push(workflow);
             groups.set(key, group);
@@ -247,12 +249,12 @@ export function listWorkflows(workflows: Workflow[], view: WorkflowsView, names:
     if (view.groupBy === "none" || view.groupBy === "outcome" || view.groupBy === "project") {
         const shown = sortWorkflows(filterWorkflows(workflows, view, names), view.sort, view.descending);
         const groups = view.groupBy === "none" ? [{ key: "", name: "", items: shown }]
-            : view.groupBy === "project" ? groupUnder(shown, workflow => workflowProjects(workflow, names), names.project)
+            : view.groupBy === "project" ? groupUnder(shown, workflow => workflowProjects(workflow, names), names.project, view.project)
             : byGroupOrder(groupUnder(shown, workflow => [outcomeOfRun(workflow.last_run)], () => ""), OUTCOMES);
         return { groups, shown: shown.length };
     }
     const kept = filterWorkflows(workflows, { ...view, outcome: "" }, names);
-    const groups = groupUnder(kept, workflow => workflowInventories(workflow, names.inventories), names.inventory)
+    const groups = groupUnder(kept, workflow => workflowInventories(workflow, names.inventories), names.inventory, view.inventory)
         .map(group => ({
             ...group,
             items: sortWorkflows(group.items.filter(item => !view.outcome || outcomeOfRun(lastWorkflowRun(item, group.key)) === view.outcome),
