@@ -707,6 +707,11 @@ export function SessionRuns({ state, info }: { state: ChatState; info: ChatInfo 
             {error && <Alert variant="danger" isInline title={error} style={{ marginBlockEnd: "0.5rem" }} />}
             <ChatApprovals runIds={runs.not_ended.filter(run => run.status === "pending_approval").map(run => run.id)} />
             <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
+                {runs.not_ended.map(run => (
+                    <FlexItem key={run.id}>
+                        <Button variant="link" isInline onClick={() => openRun(run.id)}>{run.title || run.id}</Button>
+                    </FlexItem>
+                ))}
                 {autonomous && (
                     <FlexItem>
                         <Label color={spent ? "orange" : "grey"}>
@@ -724,11 +729,6 @@ export function SessionRuns({ state, info }: { state: ChatState; info: ChatInfo 
                         <Label color="blue" icon={<Spinner size="sm" aria-hidden />}>{t("chat_runs_not_ended", { count: open })}</Label>
                     </FlexItem>
                 )}
-                {runs.not_ended.map(run => (
-                    <FlexItem key={run.id}>
-                        <Button variant="link" isInline onClick={() => openRun(run.id)}>{run.title || run.id}</Button>
-                    </FlexItem>
-                ))}
                 {open > 0 && session.commands.includes("chat.cancel_runs") && (
                     <Button variant="danger" size="sm" onClick={() => setStopping(true)}>{t("Stop everything")}</Button>
                 )}

@@ -20,7 +20,7 @@ entries go under `[Unreleased]`, under the heading of their kind.
   wait (command `chat.unattended`, which agents cannot call).
 
 - Assistant: each run it launched that has not ended is a link to its page
-  under the chat, beside "Stop everything".
+  under the chat, at the start of the row of "Stop everything".
 - Assistant: when runs it launched end after its answer (one confirmed
   later, a long playbook), the page of the chat tells it in a message of
   its own, marked "Fleet", and the assistant reads how they went and says
