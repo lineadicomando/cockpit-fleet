@@ -12,8 +12,8 @@ fixes, minor changes (refinements of what exists) and field use, toward
 1.0.0. Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (897
-backend, 318 frontend tests). Nothing decided is left: field use and
+To resume: `git status`, `git log origin/main..`; `make check` (899
+backend, 319 frontend tests). Nothing decided is left: field use and
 fixes. Done last (29 November): a general review of the code (security,
 backend, assistant, frontend, packaging), its findings fixed, each with a
 test (`[Unreleased]`, `Fixed` and `Security`); the documents checked
@@ -38,8 +38,10 @@ alone (390 s). Earlier: `make ct-lifecycle` (from 0.3.0) on Debian; on the
 VMs `netscan` on the three (`win11` up), `windows` on `deb13`; at
 `0.4.0+82` `sandbox` with run D, `runs`, `workflows`, `schedules` on
 `alma10`, the last three on `fed44` (SELinux enforcing, no denial); at
-`0.4.0+96` `sandbox` with run D on `deb13`. Not yet on the VMs: the fixes
-of the review (`sandbox`, `runs`, `store` on `alma10` would cover them).
+`0.4.0+96` `sandbox` with run D on `deb13`. 30 November,
+after the fixes of the database's lock: `store`, `runs`, `schedules` in
+containers on the three (`store` of AlmaLinux on the VM `alma10`). Not yet
+on the VMs: the fixes of the review (`sandbox`, `runs` on `alma10`).
 
 ## Future
 

@@ -52,7 +52,12 @@ argv; `store.sftp` speaks SFTP on its input and output.
 - **Database.** SQLite in WAL mode at `/var/lib/cockpit-fleet/fleet.db`, mode
   0600. Migrations (`db.MIGRATIONS`, append-only) are applied under a lock on
   connect, with foreign keys off so that a table others refer to can be
-  rebuilt; a database from a newer version is refused. The kinds of
+  rebuilt; a database from a newer version is refused. The lock is taken
+  only when there is something to migrate, so that a read does not wait for
+  a writer. A lock is waited for 30 s (`BUSY_TIMEOUT`; 5 s were too few for
+  a run that wrote an 8 GiB image on the same disk): the checkpoint of the
+  last connection that closes keeps out who opens, for as long as its fsync
+  takes. The kinds of
   projects and of runs are checked by the commands, not the schema.
 - **Configuration.** `/etc/cockpit-fleet/config.toml`, root-owned. A missing
   file means defaults; an unknown key is an error, so a typo cannot leave a

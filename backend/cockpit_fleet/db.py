@@ -5,6 +5,10 @@ from pathlib import Path
 
 from .errors import Unavailable
 
+# Seconds a connection waits for another's lock. Long, because on a disk kept
+# busy (a run that builds an image) a checkpoint's fsync alone takes many.
+BUSY_TIMEOUT = 30
+
 # One entry per schema version, each a list of statements. Append only:
 # a released entry is never edited.
 MIGRATIONS: list[list[str]] = [
@@ -1059,8 +1063,12 @@ def schema_version(conn: sqlite3.Connection) -> int:
 
 
 def migrate(conn: sqlite3.Connection) -> None:
-    if schema_version(conn) > len(MIGRATIONS):
+    version = schema_version(conn)
+    if version > len(MIGRATIONS):
         raise Unavailable("the database was created by a newer version of cockpit-fleet")
+    # Without the lock, or a command that only reads would wait for who writes.
+    if version == len(MIGRATIONS):
+        return
     # A migration may rebuild a table that others refer to: with foreign keys
     # on, dropping the old one would apply ON DELETE to their rows. This has
     # no effect inside a transaction, so it is set here; connect() turns the
@@ -1086,7 +1094,7 @@ def migrate(conn: sqlite3.Connection) -> None:
 def connect(path: Path) -> sqlite3.Connection:
     try:
         # Autocommit: transactions are opened explicitly where they are needed.
-        conn = sqlite3.connect(path, timeout=5, isolation_level=None)
+        conn = sqlite3.connect(path, timeout=BUSY_TIMEOUT, isolation_level=None)
     except sqlite3.Error as error:
         raise Unavailable(f"cannot open the database: {error}") from error
     try:
@@ -1097,7 +1105,6 @@ def connect(path: Path) -> sqlite3.Connection:
             conn.execute("PRAGMA auto_vacuum = INCREMENTAL")
         conn.execute("PRAGMA journal_mode = WAL")
         conn.execute("PRAGMA synchronous = NORMAL")
-        conn.execute("PRAGMA busy_timeout = 5000")
         migrate(conn)
         conn.execute("PRAGMA foreign_keys = ON")
     except BaseException as error:
