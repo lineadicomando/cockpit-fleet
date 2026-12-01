@@ -1314,8 +1314,8 @@ msgstr "Strumento"
 msgid "Waiting"
 msgstr "In attesa"
 
-msgid "What you write, and what Fleet answers to the assistant (inventories, job templates, the outcome of runs and, when asked, their output), is sent to the provider of the model."
-msgstr "Ciò che scrivi, e ciò che Fleet risponde all'assistente (inventari, template, l'esito delle run e, se richiesto, il loro output), viene inviato al fornitore del modello."
+msgid "What you write or attach, and what Fleet answers to the assistant (inventories, job templates, the outcome of runs and, when asked, their output), is sent to the provider of the model."
+msgstr "Ciò che scrivi o alleghi, e ciò che Fleet risponde all'assistente (inventari, template, l'esito delle run e, se richiesto, il loro output), viene inviato al fornitore del modello."
 
 msgid "Write a message; Enter sends it, Shift+Enter goes to a new line"
 msgstr "Scrivi un messaggio; Invio per inviare, Maiusc+Invio per andare a capo"
@@ -3104,8 +3104,8 @@ msgstr "Un assistente che lavora su questo controller attraverso Fleet: legge ci
 msgid "What is said in the chat leaves this machine"
 msgstr "Il contenuto della chat esce da questa macchina"
 
-msgid "What users write, and what Fleet answers to the assistant (inventories, job templates, the outcome of runs and, when asked, their output), is sent to the provider of the model. Set it up only where that is acceptable."
-msgstr "Ciò che scrivono gli utenti, e ciò che Fleet risponde all'assistente (inventari, template, l'esito delle run e, se richiesto, il loro output), viene inviato al fornitore del modello. Configuralo solo dove è accettabile."
+msgid "What users write or attach, and what Fleet answers to the assistant (inventories, job templates, the outcome of runs and, when asked, their output), is sent to the provider of the model. Set it up only where that is acceptable."
+msgstr "Ciò che gli utenti scrivono o allegano, e ciò che Fleet risponde all'assistente (inventari, template, l'esito delle run e, se richiesto, il loro output), viene inviato al fornitore del modello. Configuralo solo dove è accettabile."
 
 msgid "Install Claude's agent and turn the chat on: paste this line in a terminal, as a user who may use sudo on this machine. It downloads about 510 MB."
 msgstr "Installa l'agente di Claude e attiva la chat: incolla questa riga in un terminale, con un utente che può usare sudo su questa macchina. Scarica circa 510 MB."
@@ -5333,3 +5333,51 @@ msgstr "Può usare il web: cerca senza chiedere, quindi una ricerca può portare
 
 msgid "From Fleet, for the web"
 msgstr "Da Fleet, per il web"
+
+msgid "{{name}}: a PDF cannot be attached; attach a screenshot of the page that matters."
+msgstr "{{name}}: un PDF non si può allegare; allega uno screenshot della pagina che interessa."
+
+msgid "{{name}} is empty."
+msgstr "{{name}} è vuoto."
+
+msgid "{{name}} could not be read."
+msgstr "Impossibile leggere {{name}}."
+
+msgid "{{name}}: an image may be {{size}} at most."
+msgstr "{{name}}: un'immagine può essere al massimo di {{size}}."
+
+msgid "{{name}}: a message takes {{number}} images at most."
+msgstr "{{name}}: un messaggio accetta al massimo {{number}} immagini."
+
+msgid "{{name}}: the texts of a message may be {{size}} in all at most."
+msgstr "{{name}}: i testi di un messaggio possono essere in tutto al massimo di {{size}}."
+
+msgid "{{name}}: this assistant takes no images."
+msgstr "{{name}}: questo assistente non accetta immagini."
+
+msgid "{{name}}: only images (PNG, JPEG, GIF, WebP) and texts (UTF-8, UTF-16) can be attached."
+msgstr "{{name}}: si possono allegare solo immagini (PNG, JPEG, GIF, WebP) e testi (UTF-8, UTF-16)."
+
+msgid "Show {{name}}"
+msgstr "Mostra {{name}}"
+
+msgid "Image"
+msgstr "Immagine"
+
+msgid "the last {{tail}} of {{size}}"
+msgstr "gli ultimi {{tail}} di {{size}}"
+
+msgid "Not attached"
+msgstr "Non allegati"
+
+msgid "Attachments"
+msgstr "Allegati"
+
+msgid "Attach"
+msgstr "Allega"
+
+msgid "This assistant takes no images: remove them to send the message."
+msgstr "Questo assistente non accetta immagini: rimuovile per inviare il messaggio."
+
+msgid "Attachments go to the provider of the model and stay in the conversation: check that they show no password."
+msgstr "Gli allegati vanno al fornitore del modello e restano nella conversazione: controlla che non mostrino password."

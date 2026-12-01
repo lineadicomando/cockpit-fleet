@@ -157,6 +157,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   without questions. What goes out is in the audit log (`chat.web`); the
   addresses of the controller and of its network are refused. On the chat
   page only.
+- Assistant: a message may carry images (a screenshot pasted, dropped or
+  chosen: PNG, JPEG, GIF, WebP) and texts (a log; of a long one, its end),
+  which go to the provider of the model with it. No PDF, not at a terminal.
 
 ### Changed
 
