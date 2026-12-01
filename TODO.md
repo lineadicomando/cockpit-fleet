@@ -13,7 +13,7 @@ fixes, minor changes (refinements of what exists) and field use, toward
 `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (914
-backend, 352 frontend tests). The attachments of the assistant are done and
+backend, 361 frontend tests). The attachments of the assistant are done and
 tried with a real agent (1 December, `docs/history/chat.md`). Under way:
 the web for the assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
 `negative` passed on the three on 30 November; tried from the page of a
@@ -42,16 +42,15 @@ of `win_edulab`, tried on the lab's Windows VM (1 December,
 
 ## To do
 
-- The output of the runs beside the chat (`decisions.md`): done, the output
-  of a run taken out of its page (`lib/run-output.ts`, `Output.tsx`). Next:
-  the panel (`ChatRunPanel.tsx`) with its tests; a scenario `chat-runs` in a
-  browser, at three widths, splitter and keyboard included; the documents.
+- The output of the runs beside the chat (`decisions.md`): done (1 December,
+  `chat-runs` passed on Debian). To see in the field: with a real agent, in
+  Firefox, in the dark theme.
 - `README.md` reviewed, the assistant given more room (last but one of the
   list today, in no screenshot), and the screenshots of `docs/screenshots/`
   (25 October, light theme) made again in the dark theme, with at least two
   different uses of the chat among them. Data of a test setup only
   (`setup/*.sh`): the repository is public. The chat needs a real agent: the
-  one of the tests has no model behind it. After the panel above.
+  one of the tests has no model behind it.
 
 ## Integration
 
