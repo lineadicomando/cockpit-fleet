@@ -39,6 +39,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -77,6 +78,26 @@ _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 _UNLISTED = ("chat.start", "mcp.tools", "run.reconcile", "scheduler.tick",
              "notification.deliver")
 
+
+# What the commands that move a file do at a terminal: their docstrings say how
+# a program calls fleetctl, with the bytes after the parameters.
+_STREAM_HELP = {
+    "store.put": "Put a file in the store. An upload that stops is kept: the same command with"
+                 " --resume goes on from what was received.",
+    "store.read": "Copy a file of the store here; in the audit trail, as a copy of the file.",
+    "store.archive": "Files and directories of the store as one tar, not compressed; in the"
+                     " audit trail, as a copy of them. Each is named in it from its own name"
+                     " down: a folder win/office is office/ there.",
+    "store.sftp": "The store over SFTP, for an SFTP client at the other end of an SSH login:"
+                  " the program it starts as its server (sftp -s, sshfs -o sftp_server=), not a"
+                  " command to type. Viewers read; operators and administrators also write,"
+                  " each change in the audit trail.",
+    "doc.put": "Put a file among the documents. A text (.md) goes into the history; any other"
+               " file is an attachment, out of it.",
+    "doc.get": "Copy a file of the documents here; in the audit trail, as a copy of the file.",
+}
+# Their parameters that fleet sets itself, or that only a program can use.
+_STREAM_SET = ("size", "offset", "progress")
 
 # What the id of an area names, for the areas whose things have a name: the
 # command that lists them and the key of the list.
@@ -481,20 +502,53 @@ def _kind(spec: Field) -> str:
             "objects": "JSON list", "object": "JSON"}[spec.kind]
 
 
+def _doc(command: Command) -> str:
+    """What a command does, said for a person at a terminal."""
+    text = _STREAM_HELP.get(command.name)
+    if text is not None:
+        return textwrap.fill(text, 76)
+    return "\n".join(line.strip()
+                     for line in (command.handler.__doc__ or "").strip().splitlines())
+
+
+def _options_of(command: Command) -> dict[str, Field]:
+    """The parameters of a command that are options at a terminal."""
+    return {name: spec for name, spec in command.params.items()
+            if not (command.stream and name in _STREAM_SET)}
+
+
+def _stream_options(command: Command) -> dict[str, str]:
+    """The options fleet adds to a command that moves a file, and their help."""
+    if command.stream == "in":
+        found = {"--file FILE": "The file to send, here; required"}
+        if "offset" in command.params:
+            found["--resume"] = "Go on with an upload of the same file that stopped"
+        return found
+    if command.stream == "out":
+        return {"--output FILE": "Where to write it, a file not there yet, or - for stdout; "
+                + ("by default its name, in this directory" if "path" in command.params
+                   else "required")}
+    return {}
+
+
 def describe(command: Command) -> str:
     """The help of one command: what it does, who may and what it takes."""
     words = command.name.replace(".", " ")
-    lines = [f"fleet {words} [--param value]...", ""]
-    lines += [line.strip() for line in (command.handler.__doc__ or "").strip().splitlines()]
+    usage = "" if command.stream == "session" else " [--param value]..."
+    lines = [f"fleet {words}{usage}", "", _doc(command)]
     lines += ["", f"Role: {command.role}" + (", recorded in the audit trail" if command.mutating
                                                else ", reads only")]
-    if command.params:
+    options = _options_of(command)
+    if options or _stream_options(command):
         lines += ["", "Parameters:"]
-        for name, spec in command.params.items():
+        lines += [f"  {option}  {text}" for option, text in _stream_options(command).items()]
+        for name, spec in options.items():
             kind = _kind(spec)
             option = f"--{name.replace('_', '-')}" + (f" {kind}" if kind else "")
             notes = [spec.doc] if spec.doc else []
-            if spec.required:
+            if command.stream == "in" and name == "path":
+                notes.append("default the name of the file")
+            elif spec.required:
                 notes.append("required")
             elif spec.default not in (None, "", False):
                 notes.append(f"default {spec.default}")
@@ -507,14 +561,15 @@ def describe(command: Command) -> str:
         if command.name == "project.upload":
             lines += ["--archive PATH reads the archive from a file (- for stdin) in place of"
                       " --data."]
-    lines += ["", "A text or JSON value may be read from a file: @path, or @- for stdin.",
-              "--json prints the answer as the backend gives it."]
+    if command.stream not in ("out", "session"):
+        lines += ["", "A text or JSON value may be read from a file: @path, or @- for stdin.",
+                  "--json prints the answer as the backend gives it."]
     return "\n".join(lines) + "\n"
 
 
 def summary(command: Command) -> str:
     """The first sentence of what a command does."""
-    text = " ".join((command.handler.__doc__ or "").split())
+    text = " ".join(_doc(command).split())
     end = text.find(". ")
     return text[:end + 1] if end >= 0 else text
 
@@ -660,10 +715,10 @@ def complete(commands: dict[str, Command], words: list[str],
                 candidates = values
             elif current.startswith("-") or "id" not in command.params or any(
                     not word.startswith("-") for word in given):
-                candidates = [f"--{name.replace('_', '-')}" for name in command.params]
+                candidates = [f"--{name.replace('_', '-')}" for name in _options_of(command)]
                 if command.name == "project.upload":
                     candidates.append("--archive")
-                candidates += _STREAM_OPTIONS.get(command.stream, [])
+                candidates += [option.split()[0] for option in _stream_options(command)]
             else:
                 candidates = _names(lookup, id_area(command, "id"))
     if before:
@@ -1228,10 +1283,6 @@ def run(term: Terminal, commands: dict[str, Command], words: list[str]) -> int:
     return OK
 
 
-# What fleet adds to the options of the commands that move a file.
-_STREAM_OPTIONS = {"in": ["--file", "--resume"], "out": ["--output"]}
-
-
 def _option(args: list[str], name: str) -> tuple[str | None, list[str]]:
     """The value of one option of fleet's own, and the arguments without it."""
     rest, value = [], None
@@ -1251,7 +1302,8 @@ def _option(args: list[str], name: str) -> tuple[str | None, list[str]]:
 def _stream_command(term: Terminal, command: Command, args: list[str]) -> int:
     """store.put from a file (--file), resumed with --resume from what the
     backend received of it; store.read into a file (--output, by default the
-    name of the file of the store here, - for stdout)."""
+    name of the file of the store here, - for stdout); store.archive the same,
+    with no name by default."""
     if command.stream == "in":
         local, args = _option(args, "--file")
         resume = "--resume" in args
@@ -1280,8 +1332,11 @@ def _stream_command(term: Terminal, command: Command, args: list[str]) -> int:
         return OK
     output, args = _option(args, "--output")
     params = parse_params(command, args, term.stdin)
-    if "path" not in params:
-        raise Usage(f"fleet {command.name.replace('.', ' ')} --path PATH [--output FILE]")
+    words = command.name.replace(".", " ")
+    if "path" not in command.params and (output is None or not params):
+        raise Usage(f"fleet {words} --paths PATH [--paths PATH]... --output FILE")
+    if "path" in command.params and "path" not in params:
+        raise Usage(f"fleet {words} --path PATH [--output FILE]")
     if output == "-":
         term(command.name, params, sink=sys.stdout.buffer)
         return OK

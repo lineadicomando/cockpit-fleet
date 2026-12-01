@@ -306,6 +306,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- `fleet help` of the commands that move a file (`store put`, `store read`,
+  `store archive`, `store sftp`, `doc put`, `doc get`) says their options at
+  a terminal (`--file`, `--resume`, `--output`), not how a program calls the
+  backend; `fleet store archive` works at a terminal, with `--output`.
 - Assistant: the conversation stopped following the answers, after a few
   long ones or in a new conversation begun while reading the last.
 - Assistant: a message sent before the login to the model is back in the

@@ -22,7 +22,10 @@ declared (`--limit 3`, a flag for a boolean and `--no-` before it, a
 repeated option for a list, JSON for an object, `@path` or `@-` for a text
 read from a file or stdin). Its help is its docstring and its parameters,
 the same that describe it to an agent: a command added to the backend is
-in `fleet` with no work. The registry is read from the installed package,
+in `fleet` with no work. Those that move a file are the exception: their
+docstrings tell a program how to send the bytes, so `_STREAM_HELP` says them
+for a person, with the options `fleet` adds and without those it sets
+(`_STREAM_SET`). The registry is read from the installed package,
 so `fleet help AREA VERB` needs no call; `fleet help` asks `whoami` which
 commands the role has. Where a command takes the id of something that has a
 name (a template, project, inventory, credential, check, host, schedule,
