@@ -309,6 +309,46 @@ class JobTest(ScanBase):
         parse = self.ok("inventory.parse", {"id": other["id"]})
         self.assertEqual(self.code("netscan.result", {"id": parse["run_id"]}), "bad_request")
 
+    def test_a_scan_is_deleted_with_what_it_found(self):
+        run_id, kept = self.scan(), self.scan()
+        for scan in (run_id, kept):
+            self.leave(scan, [{"address": "192.168.10.7", "seen": ["tcp"]}])
+        made = self.ok("netscan.inventory", {
+            "id": run_id, "name": "lab", "addresses": ["192.168.10.7"]})["inventory"]
+        with mock.patch.object(netscan.journal, "send") as send:
+            self.assertEqual(self.ok("netscan.delete", {"id": run_id}), {})
+        said = [call.args[0] for call in send.call_args_list]
+        self.assertTrue(any(run_id in text and "192.168.10.0/24" in text for text in said), said)
+        self.assertEqual(self.code("netscan.result", {"id": run_id}), "not_found")
+        self.assertEqual(self.code("netscan.delete", {"id": run_id}), "not_found")
+        self.assertFalse((paths.RUNS_DIR / run_id).exists())
+        left = self.ctx().conn.execute("SELECT DISTINCT run_id FROM netscan_hosts").fetchall()
+        self.assertEqual([row["run_id"] for row in left], [kept])
+        # The other scan, and the inventory made of this one, stay.
+        self.assertEqual(len(self.ok("netscan.result", {"id": kept})["hosts"]), 1)
+        self.assertTrue((paths.RUNS_DIR / kept).exists())
+        self.assertEqual(self.ok("inventory.get", {"id": made["id"]})["name"], "lab")
+        audit = self.ctx().conn.execute("SELECT params FROM audit WHERE outcome = 'ok'"
+                                        " AND command = 'netscan.delete'").fetchall()
+        self.assertEqual([json.loads(row["params"]) for row in audit], [{"id": run_id}])
+
+    def test_only_a_scan_that_has_ended_is_deleted(self):
+        run_id = self.scan()
+        self.assertEqual(self.code("netscan.delete", {"id": run_id}), "conflict")
+        self.ctx().conn.execute("UPDATE runs SET status = 'queued' WHERE id = ?", (run_id,))
+        with mock.patch.object(netscan.jobs, "reconcile"):  # which would start it
+            self.assertEqual(self.code("netscan.delete", {"id": run_id}), "conflict")
+        self.ctx().conn.execute("UPDATE runs SET status = 'running' WHERE id = ?", (run_id,))
+        self.ok("run.cancel", {"id": run_id})
+        self.leave(run_id, [], rc=1, complete=False)
+        self.assertEqual(self.code("netscan.delete", {"id": run_id}, role="operator"), "forbidden")
+        self.ok("netscan.delete", {"id": run_id})
+        other = self.ok("inventory.create", {"name": "x", "kind": "managed", "content": "x"})
+        parse = self.ok("inventory.parse", {"id": other["id"]})["run_id"]
+        self.finish(parse)
+        self.assertEqual(self.code("netscan.delete", {"id": parse}), "bad_request")
+        self.ok("run.get", {"id": parse})
+
     def test_an_agent_scans_in_diagnostic_and_administrator_only(self):
         def as_agent(profile):
             ctx = self.ctx()

@@ -104,6 +104,7 @@ overview.get viewer -         skill.list viewer -           skill.read viewer -
 skill.approve operator M     object.names viewer -
 netscan.subnets admin -       netscan.start admin M         netscan.result admin -
 netscan.inventory admin M     netscan.macs admin M          netscan.probe operator -
+netscan.delete admin M
 """
 EXPECTED = {}
 _words = ROLE_TABLE.split()

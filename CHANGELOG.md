@@ -103,6 +103,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   segment, its open ports and the hosts of inventories it may be. A scan
   is a run, of at most `[network] scan_max_addresses` addresses (1024).
   Commands `netscan.subnets`, `netscan.start` and `netscan.result`.
+- Nodes, Network: an administrator deletes a scan that has ended, from the
+  list or from its page: its run, its output and the hosts it found go for
+  good; the inventories made from it stay (`netscan.delete`).
 - Nodes, Network: the hosts a scan found, all or those chosen, make a new
   inventory written in Fleet, named by their NetBIOS or DNS names or by
   address, with `ansible_host` and `mac_address`

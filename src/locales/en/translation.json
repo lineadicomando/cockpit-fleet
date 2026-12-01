@@ -1518,6 +1518,7 @@
   "The run was started": "The run was started",
   "The runs of job templates that need approval wait here until someone approves them.": "The runs of job templates that need approval wait here until someone approves them.",
   "The same for Windows hosts over SSH: a playbook for the group windows, one to see that they answer, a role, and the collection ansible.windows.": "The same for Windows hosts over SSH: a playbook for the group windows, one to see that they answer, a role, and the collection ansible.windows.",
+  "The scan of {{time}} is deleted for good, with its run, its output and the hosts it found. The inventories made from it stay.": "The scan of {{time}} is deleted for good, with its run, its output and the hosts it found. The inventories made from it stay.",
   "The scan was stopped before the end: these are the hosts it had found.": "The scan was stopped before the end: these are the hosts it had found.",
   "The schedule is deleted. The runs it launched stay in the history.": "The schedule is deleted. The runs it launched stay in the history.",
   "The set of variables is deleted. This cannot be undone.": "The set of variables is deleted. This cannot be undone.",

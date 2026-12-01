@@ -102,6 +102,15 @@ written: the page shows what would be, host by host, before asking.
 Writing it again with the same address changes nothing. Only inventories
 written here: a project's is changed in the project.
 
+**Deleting a scan.** `netscan.delete` removes the row of an ended scan,
+its hosts with it (`ON DELETE CASCADE`), and its directory: the one run a
+person can delete, since a scan is a map kept to be used, not the record of
+a change to the nodes. It goes from Runs and from the counts of the
+overview too; inventories and MAC addresses made of it stay, being files.
+One under way is refused (its end is recorded in its row). The audit has
+the deletion by the run's identifier; the journal adds the subnet, which
+the audit of `netscan.start` has without the identifier.
+
 **Probing the hosts of an inventory.** `netscan.probe` tells why hosts of
 an inventory do not answer, which a scan of their subnet tells only in
 part: what is at an address, not whether it is the host meant to be
@@ -163,8 +172,8 @@ question, like `setup`. What it finds stays in the run's events, as any
 module's: it is not taken into `netscan_hosts`.
 
 **Who.** Administrators only, for scans (`netscan.start`, `result`,
-`inventory`, `macs`, `subnets`) and for the output of the run (`run.log`),
-which is a map of the network. For an agent `netscan.start` is of its own
+`inventory`, `macs`, `delete`, `subnets`) and for the output of the run
+(`run.log`), which is a map of the network. For an agent `netscan.start` is of its own
 class, `scan`, between `run` and `adhoc`: allowed in the profiles
 `diagnostic` and `administrator`, and asked about every time
 (`profiles.ALWAYS_ASKED`), never trusted for a conversation. It does not
@@ -173,10 +182,13 @@ on the hosts, and what it may reach is bounded by the subnets allowed. An
 agent of an operator cannot call it whatever its profile.
 `netscan.inventory` and `netscan.macs` are `config`, as `inventory.create`
 and `inventory.update`: the profile `administrator` only, every call
-asked, and what they write goes to a draft.
+asked, and what they write goes to a draft. `netscan.delete` is `code`, as
+every deletion: that profile only, asked every time even with the questions
+off.
 
 **The page.** Nodes, Network (`src/components/NetworkPage.tsx`), for
-those who may call `netscan.result`: the scans, newest first; a dialog with
+those who may call `netscan.result`: the scans, newest first, an ended one
+deleted there or from its own page, after a confirmation; a dialog with
 the subnets allowed, a field to narrow one, the most addresses and the
 ports tried; the hosts a scan found (names, MAC address and whether NetBIOS
 gave it, open ports, how seen, the hosts of inventories it may be),

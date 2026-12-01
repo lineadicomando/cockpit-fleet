@@ -41,7 +41,7 @@ logins over SSH.
 | `documents.sh` | repository, roles, writes as commits, attachments, rendering, `fleet doc`, hidden from runs | yes |
 | `galaxy.sh` | collections from a requirements file (IT_GALAXY_NET=yes for git) | yes |
 | `adhoc.sh` | ad-hoc commands, the allowlist of modules (IT_SSH_USER, IT_SSH_PASSWORD) | yes |
-| `netscan.sh` | a subnet scan on a dummy interface (IT_NETSCAN_SUBNET: a lab's subnet instead, without the inventories), inventories from it, a probe, `net_probe` | yes |
+| `netscan.sh` | a subnet scan on a dummy interface (IT_NETSCAN_SUBNET: a lab's subnet instead, without the inventories), a scan deleted, inventories from it, a probe, `net_probe` | yes |
 | `inventories.sh` | inventory plugins, directories of sources, scripts off and on, a tree written in the interface | yes |
 | `mcp.sh` | fleet-mcp: tools by role, ceiling, profiles, autonomy, an agent's ad-hoc confirmed, via in the audit, forced-command key | yes |
 | `chat.sh` | fleet-chat with `fake-agent.py`: start, limit on sessions, tools by role; `fleet assistant` with `fake-terminal.py` | yes |

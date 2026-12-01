@@ -4409,6 +4409,9 @@ msgstr "Una scansione trova gli host che rispondono su una subnet raggiungibile 
 msgid "All scans"
 msgstr "Tutte le scansioni"
 
+msgid "The scan of {{time}} is deleted for good, with its run, its output and the hosts it found. The inventories made from it stay."
+msgstr "La scansione del {{time}} viene eliminata definitivamente, con la sua run, il suo output e gli host trovati. Gli inventari creati da essa restano."
+
 msgid "An answer to an ICMP echo"
 msgstr "Una risposta a un echo ICMP"
 
