@@ -264,6 +264,8 @@ suggestion as for a run.
 
 **No login to the model.** The adapter says so (`_auth/status_update`, and
 error -32000 to a prompt): the page shows the login command of
-`config.toml`, to run once in a terminal, with the same button.
+`config.toml`, to run once in a terminal, with the same button. The message goes back to
+the message box with what was attached, unless the agent answered part of
+it or another is being written (`giveBack` in `chat.ts`).
 
 Trials and measurements: [docs/history/chat.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/history/chat.md).

@@ -303,6 +303,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Assistant: a message sent before the login to the model is back in the
+  message box, to be sent again after it, instead of being lost.
 - "cannot open the database: database is locked" while a run kept the disk
   busy: a command that only reads no longer waits for one that writes, and
   a lock is waited for 30 seconds, not 5.

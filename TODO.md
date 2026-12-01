@@ -13,7 +13,7 @@ fixes, minor changes (refinements of what exists) and field use, toward
 `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (905
-backend, 331 frontend tests). Under way: attachments for the assistant
+backend, 342 frontend tests). Under way: attachments for the assistant
 (below), and the web for the assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
 `negative` passed on the three on 30 November; tried from the page of a
 controller with a real agent the same day), and outside this repository: the
@@ -28,7 +28,7 @@ way from the chat of a controller.
 `docs/history/chat.md`. A commit per step.
 
 - [x] 1. `Connection.feed` searches only the new piece of a long line.
-- [ ] 2. The model (`acp.ts`, `chat.ts`: attachments in the person's item,
+- [x] 2. The model (`acp.ts`, `chat.ts`: attachments in the person's item,
   read back from a replay; `send` with them; images only if the agent
   declares `promptCapabilities.image`; not sent ones kept in `Chat`; text
   and attachments back in the box when the login is missing) and the checks
