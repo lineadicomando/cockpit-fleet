@@ -162,6 +162,31 @@
     border-radius: var(--pf-t--global--border--radius--small);
     background: var(--pf-t--global--background--color--secondary--default);
 }
+.fleet-chat-attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-t--global--spacer--sm);
+    margin: var(--pf-t--global--spacer--xs) 0;
+    padding: 0;
+    list-style: none;
+    white-space: normal;
+}
+.fleet-chat-attached { margin-block-end: var(--pf-t--global--spacer--sm); }
+/* Many, or a long name, must leave room for the conversation. */
+.fleet-chat-attached > .fleet-chat-attachments { max-block-size: 20vh; overflow-y: auto; }
+.fleet-chat-attachment {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-t--global--spacer--xs);
+    padding-inline-start: var(--pf-t--global--spacer--sm);
+    border: var(--pf-t--global--border--width--regular) solid var(--pf-t--global--border--color--default);
+    border-radius: var(--pf-t--global--border--radius--small);
+    word-break: break-word;
+}
+.fleet-chat-picture { padding: 0; border: 0; background: none; cursor: zoom-in; }
+.fleet-chat-picture > img { display: block; max-block-size: 6rem; max-inline-size: 12rem; border-radius: var(--pf-t--global--border--radius--small); }
+.fleet-chat-attachment > .fleet-chat-picture > img { max-block-size: 2.5rem; max-inline-size: 5rem; }
+.fleet-chat-picture-whole { display: block; max-inline-size: 100%; margin-inline: auto; }
 /* What the page told the agent in the person's place. */
 .fleet-chat-notice {
     padding: var(--pf-t--global--spacer--sm) var(--pf-t--global--spacer--md);

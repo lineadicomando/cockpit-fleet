@@ -12,8 +12,8 @@ fixes, minor changes (refinements of what exists) and field use, toward
 1.0.0. Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (905
-backend, 342 frontend tests). Under way: attachments for the assistant
+To resume: `git status`, `git log origin/main..`; `make check` (906
+backend, 347 frontend tests). Under way: attachments for the assistant
 (below), and the web for the assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
 `negative` passed on the three on 30 November; tried from the page of a
 controller with a real agent the same day), and outside this repository: the
@@ -35,13 +35,13 @@ way from the chat of a controller.
   (`attachments.ts`: images known by their first bytes, 5 MB each, 5 a
   message; texts UTF-8 or UTF-16 with BOM, 128 KB each, 256 KB a message,
   the tail of a longer one, said so; the rest refused with why).
-- [ ] 3. The page (paste, where text in the clipboard wins; drop; "Attach";
+- [x] 3. The page (paste, where text in the clipboard wins; drop; "Attach";
   thumbnails as `data:`, removable; the note on what leaves the controller;
   Italian) and the base instructions (attachments are data).
 - [ ] 4. Tests (`fake-agent.py`, `chat.sh`, a browser scenario with an image
   of 5 MB replayed after a reload, `ct-test TESTS=chat` on the three, a
   trial with a real agent on a VM) and documents (`architecture/chat.md`,
-  `chat.md`, `limits.md`, `CHANGELOG.md`).
+  `chat.md`, `limits.md`).
 
 ## Open
 

@@ -36,6 +36,7 @@ import { useCan, useSession } from "../lib/session.tsx";
 import type { ChatAgentInfo, ChatGuide, ChatInfo } from "../lib/types.ts";
 import { FormModal, SectionHeader, TerminalCommand as Command, openRun, useObjectKinds } from "./common.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
+import { AttachedList, MessageAttachments, dropToAttach, pasteToAttach, useAttaching, type Attaching } from "./Attachments.tsx";
 import { PendingDrafts } from "./Drafts.tsx";
 import { ChatApprovals } from "./ApprovalsPage.tsx";
 import { Alert, Button, Modal, Spinner } from "./pf.tsx";
@@ -306,6 +307,7 @@ function Conversation({ items, busy, children }: { items: Item[]; busy: boolean;
                     <div key={index} className={`fleet-chat-message fleet-chat-${item.kind}`}>
                         <div className="fleet-chat-who">{who[item.kind]}</div>
                         {item.kind === "notice" && item.text.startsWith(NOTICE_MARK) ? item.text.slice(NOTICE_MARK.length) : item.text}
+                        {item.attachments && <MessageAttachments attachments={item.attachments} />}
                     </div>
                 );
             })}
@@ -552,7 +554,7 @@ function Start({ info, state, onAccepted }: { info: ChatInfo; state: ChatState; 
             )}
             <Content component="p">{t("An assistant that works on this controller through Fleet, within what you may do and what its profile allows.")}</Content>
             <Content component="ul">
-                <Content component="li">{t("What you write, and what Fleet answers to the assistant (inventories, job templates, the outcome of runs and, when asked, their output), is sent to the provider of the model.")}</Content>
+                <Content component="li">{t("What you write or attach, and what Fleet answers to the assistant (inventories, job templates, the outcome of runs and, when asked, their output), is sent to the provider of the model.")}</Content>
                 <Content component="li">{t("It acts with your role, and never above the one set for agents on this controller: {{role}}.", { role: info.max_role })}</Content>
                 <Content component="li">{t("It runs while this page is open: closing or reloading the page ends it. The conversation is kept, and can be continued later.")}</Content>
             </Content>
@@ -632,12 +634,14 @@ function Instructions({ state }: { state: ChatState }) {
     );
 }
 
-function Composer({ state, info }: { state: ChatState; info?: ChatInfo }) {
+export function Composer({ state, info, attaching }: { state: ChatState; info?: ChatInfo; attaching: Attaching }) {
     const { t } = useTranslation();
     // What was being written comes back after a visit to another tab.
     const [text, setText] = useState(() => chat.typed);
     const box = useRef<HTMLTextAreaElement>(null);
+    const chooser = useRef<HTMLInputElement>(null);
     const idle = state.phase === "ready" && !state.busy && !state.loading && !state.changing;
+    const sendable = idle && (!!text.trim() || state.attached.length > 0) && !attaching.reading && !chat.blocked();
 
     function write(value: string) {
         chat.typed = value;
@@ -653,7 +657,7 @@ function Composer({ state, info }: { state: ChatState; info?: ChatInfo }) {
     }, [state.draft]);
 
     function send() {
-        if (!idle || !text.trim()) return;
+        if (!sendable) return;
         chat.send(text.trim());
         write("");
     }
@@ -663,10 +667,19 @@ function Composer({ state, info }: { state: ChatState; info?: ChatInfo }) {
     const unattended = state.unattended && state.phase === "ready";
     return (
         <div>
+        <AttachedList attached={state.attached} blocked={chat.blocked()} attaching={attaching} />
+        <input ref={chooser} type="file" multiple hidden aria-hidden tabIndex={-1}
+            onChange={event => {
+                const files = Array.from(event.target.files ?? []);
+                event.target.value = "";
+                void attaching.add(files);
+                box.current?.focus();
+            }} />
         <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsFlexEnd" }} flexWrap={{ default: "nowrap" }}>
             <FlexItem grow={{ default: "grow" }}>
                 <TextArea ref={box} value={text} className={unattended ? "fleet-chat-unattended" : undefined} onChange={(_event, value) => write(value)} rows={2} resizeOrientation="vertical"
                     aria-label={t("Message")} placeholder={t("Write a message; Enter sends it, Shift+Enter goes to a new line")}
+                    onPaste={pasteToAttach(attaching)}
                     onKeyDown={event => {
                         if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                             event.preventDefault();
@@ -674,9 +687,11 @@ function Composer({ state, info }: { state: ChatState; info?: ChatInfo }) {
                         }
                     }} />
             </FlexItem>
+            <Button variant="secondary" isLoading={attaching.reading} isDisabled={state.phase !== "ready"}
+                onClick={() => chooser.current?.click()}>{t("Attach")}</Button>
             {state.busy
                 ? <Button variant="secondary" onClick={() => chat.cancel()}>{t("Stop")}</Button>
-                : <Button variant="primary" onClick={send} isDisabled={!idle || !text.trim()}>{t("Send")}</Button>}
+                : <Button variant="primary" onClick={send} isDisabled={!sendable}>{t("Send")}</Button>}
         </Flex>
         {unattended && (
             <div className="fleet-chat-unattended-note">
@@ -806,7 +821,7 @@ function Setup({ guide, onCheck }: { guide: ChatGuide; onCheck: () => void }) {
             </SectionHeader>
             <Content component="p">{t("An assistant that works on this controller through Fleet: it reads what each user may read and launches what each user may launch, and asks before every action that changes something. It is not set up on this machine yet.")}</Content>
             <Alert variant="info" isInline title={t("What is said in the chat leaves this machine")} style={{ marginBlockEnd: "1rem" }}>
-                {t("What users write, and what Fleet answers to the assistant (inventories, job templates, the outcome of runs and, when asked, their output), is sent to the provider of the model. Set it up only where that is acceptable.")}
+                {t("What users write or attach, and what Fleet answers to the assistant (inventories, job templates, the outcome of runs and, when asked, their output), is sent to the provider of the model. Set it up only where that is acceptable.")}
             </Alert>
             <Content component="ol">
                 <Content component="li">
@@ -833,6 +848,7 @@ export function ChatPage() {
     const profiles = useProfiles();
     const state = useSyncExternalStore(chat.subscribe, chat.getState);
     const [changing, setChanging] = useState(false);
+    const attaching = useAttaching();
     // Asked again when the agent starts or ends: the sessions open change.
     const info = useLoad(() => call<ChatInfo>("chat.agents"));
     const reload = info.reload;
@@ -860,7 +876,7 @@ export function ChatPage() {
     const shown = running || !!state.changing;
     const idle = !state.busy && !state.loading && !state.changing;
     return (
-        <div className={shown ? "fleet-chat" : undefined}>
+        <div className={shown ? "fleet-chat" : undefined} {...(shown ? dropToAttach(attaching) : {})}>
             <SectionHeader title={shown && agent ? t("Assistant: {{agent}}", { agent: agent.label }) : t("Assistant")}>
                 {state.changing && (
                     <FlexItem>
@@ -909,7 +925,7 @@ export function ChatPage() {
             )}
             {running && state.needsLogin && <Login agent={agent} />}
             {running && <SessionRuns state={state} info={info.data} />}
-            {shown && <Composer state={state} info={info.data} />}
+            {shown && <Composer state={state} info={info.data} attaching={attaching} />}
             {(state.phase === "idle" || state.phase === "ended") && <Start info={info.data} state={state} onAccepted={reload} />}
             {state.ask && <AskModal ask={state.ask} profile={state.profile} />}
             {changing && running && <ChangeProfile info={info.data} state={state} onClose={() => setChanging(false)} onAccepted={reload} />}
