@@ -23,6 +23,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   once; files still go to a draft and templates that need approval still
   wait (command `chat.unattended`, which agents cannot call).
 
+- Assistant: "Output of the runs" opens beside the conversation the output
+  of the runs it launched, as they write it. Closed at first, then open or
+  closed and as wide as each user left it; on wide windows only.
 - Assistant: each run it launched that has not ended is a link to its page
   under the chat, at the start of the row of "Stop everything".
 - Assistant: when runs it launched end after its answer (one confirmed

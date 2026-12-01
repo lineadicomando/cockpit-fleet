@@ -1,0 +1,196 @@
+import "./dom.ts";
+import { afterEach, beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import React, { useState } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import cockpit, { calls, setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
+import { RunPanelToggle, WithRunPanel, useRunPanel } from "../src/components/ChatRunPanel.tsx";
+import type { ChatState } from "../src/lib/chat.ts";
+import { launchedLast } from "../src/lib/runs.ts";
+import { SessionContext } from "../src/lib/session.tsx";
+import type { ChatSessionRuns } from "../src/lib/types.ts";
+
+const last = (args: string[]) => args[args.length - 1] ?? "";
+const view = (width: number) => (window as unknown as { happyDOM: { setViewport(to: { width: number }): void } }).happyDOM.setViewport({ width });
+
+beforeEach(() => {
+    window.localStorage.clear();
+    view(1600);
+    setSpawnHandler((call: SpawnCall) => {
+        const { id } = JSON.parse(call.input ?? "{}") as { id: string };
+        const command = last(call.args);
+        if (command === "run.get") {
+            const kind = id === "flow" ? "workflow" : id === "scan" ? "netscan" : "playbook";
+            return JSON.stringify({ ok: true, data: {
+                id, kind, status: "successful", title: id, created_at: 1_700_000_000, started_at: 1_700_000_000, finished_at: 1_700_000_060,
+                created_by: "anna", options: {}, stats: {}, pruned_at: id === "old" ? 1_700_900_000 : null,
+            } });
+        }
+        if (command === "run.log") return JSON.stringify({ ok: true, data: { text: `output of ${id}`, offset: 9, more: false } });
+        return JSON.stringify({ ok: true, data: { run: { id, status: "successful" }, nodes: [], edges: [], resumed_from: null } });
+    });
+});
+afterEach(cleanup);
+
+const run = (id: string, status = "running") => ({ id, title: `Run ${id}`, status });
+const runs = (not_ended: string[], ended: string[] = []): ChatSessionRuns => ({
+    launched: 1, allowed: 5, granted: 0, not_ended: not_ended.map(id => run(id)), ended: ended.map(id => run(id, "successful")),
+});
+
+let mounts = 0;
+function Inside() {
+    useState(() => { mounts++; });
+    return <textarea aria-label="Message" />;
+}
+
+function Page({ sessionRuns }: { sessionRuns: ChatSessionRuns | null }) {
+    const panel = useRunPanel();
+    return (
+        <>
+            <RunPanelToggle panel={panel} />
+            <WithRunPanel panel={panel} state={{ fleetSession: "s1", sessionRuns } as unknown as ChatState}><Inside /></WithRunPanel>
+        </>
+    );
+}
+
+function page(sessionRuns: ChatSessionRuns | null, commands = ["run.get", "run.log"]) {
+    return (
+        <SessionContext.Provider value={{ user: "anna", role: "operator", rights: [], version: "0", commands, chat: true }}>
+            <Page sessionRuns={sessionRuns} />
+        </SessionContext.Provider>
+    );
+}
+
+const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 30)); });
+const toggle = () => screen.getByRole("button", { name: "Output of the runs" });
+const isOpen = () => screen.queryAllByRole("region", { name: "Output of the runs" }).length === 1;
+const output = () => document.querySelector(".fleet-log")?.textContent ?? "";
+
+async function open(sessionRuns: ChatSessionRuns | null, commands?: string[]) {
+    const shown = render(page(sessionRuns, commands));
+    await act(async () => fireEvent.click(toggle()));
+    await settle();
+    return shown;
+}
+
+test("the panel is closed at first, and asks for nothing", async () => {
+    render(page(runs(["r1"])));
+    await settle();
+    assert.equal(isOpen(), false);
+    assert.equal(toggle().getAttribute("aria-expanded"), "false");
+    assert.equal(calls.length, 0);
+});
+
+test("open, it shows the run's output; what is beside it is not mounted again, and closing gives the focus back", async () => {
+    mounts = 0;
+    await open(runs(["r1"]));
+    assert.equal(isOpen(), true);
+    assert.equal(output(), "output of r1");
+    assert.equal(calls.some(call => last(call.args) === "run.events"), false);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close the output of the runs" })));
+    assert.equal(isOpen(), false);
+    assert.equal(document.activeElement === toggle(), true);
+    assert.equal(mounts, 1);
+});
+
+test("it opens as its user left it, not as another did", async () => {
+    await open(runs(["r1"]));
+    cleanup();
+    render(page(runs(["r1"])));
+    await settle();
+    assert.equal(isOpen(), true);
+    cleanup();
+    window.localStorage.setItem("cockpit-fleet.chat-runs-open.bob", "true");
+    window.localStorage.removeItem("cockpit-fleet.chat-runs-open.anna");
+    render(page(runs(["r1"])));
+    await settle();
+    assert.equal(isOpen(), false);
+});
+
+test("the width kept is used, one not understood is not", async () => {
+    const basis = () => screen.getByRole("region", { name: "Output of the runs" }).style.getPropertyValue("--pf-v6-c-drawer__panel--md--FlexBasis");
+    window.localStorage.setItem("cockpit-fleet.chat-runs-width.anna", "712");
+    await open(null);
+    assert.equal(basis(), "712px");
+    cleanup();
+    window.localStorage.clear();
+    window.localStorage.setItem("cockpit-fleet.chat-runs-width.anna", "wide");
+    await open(null);
+    assert.equal(basis(), "45%");
+});
+
+test("a narrow frame, or who may not read the output, is not offered it", async () => {
+    window.localStorage.setItem("cockpit-fleet.chat-runs-open.anna", "true");
+    view(1100);
+    render(page(runs(["r1"])));
+    await settle();
+    assert.equal(screen.queryAllByRole("button").length, 0);
+    assert.equal(isOpen(), false);
+    cleanup();
+    view(1600);
+    render(page(runs(["r1"]), ["run.get"]));
+    await settle();
+    assert.equal(screen.queryAllByRole("button").length, 0);
+    assert.equal(calls.length, 0);
+});
+
+test("it follows the run launched last, until one is chosen", async () => {
+    const shown = await open(runs(["r1"]));
+    shown.rerender(page(runs(["r1", "r2"])));
+    await settle();
+    assert.equal(output(), "output of r2");
+    // It ends before the one launched earlier: it stays.
+    shown.rerender(page(runs(["r1"], ["r2"])));
+    await settle();
+    assert.equal(output(), "output of r2");
+    await act(async () => fireEvent.change(screen.getByRole("combobox", { name: "Run shown" }), { target: { value: "r1" } }));
+    await settle();
+    assert.equal(output(), "output of r1");
+    shown.rerender(page(runs(["r1", "r3"], ["r2"])));
+    await settle();
+    assert.equal(output(), "output of r1");
+    await act(async () => fireEvent.change(screen.getByRole("combobox", { name: "Run shown" }), { target: { value: "" } }));
+    await settle();
+    assert.equal(output(), "output of r3");
+});
+
+test("with no run, an output deleted or not for this role, and a workflow, it says so and reads none", async () => {
+    await open(runs([]));
+    assert.equal(screen.queryAllByText("No run yet").length, 1);
+    for (const [id, said] of [["old", /was deleted on/], ["scan", /is shown to operators/]] as const) {
+        cleanup();
+        window.localStorage.clear();
+        await open(runs([id]));
+        assert.equal(screen.queryAllByText(said).length, 1);
+    }
+    cleanup();
+    window.localStorage.clear();
+    await open(runs(["flow"]));
+    assert.equal(calls.some(call => last(call.args) === "workflow.progress"), true);
+    assert.equal(calls.some(call => last(call.args) === "run.log"), false);
+});
+
+test("the run opens on its page, which goes back to the chat", async () => {
+    const gone: unknown[][] = [];
+    const go = cockpit.location.go;
+    cockpit.location.path = ["chat"];
+    cockpit.location.go = (...args: unknown[]) => { gone.push(args); };
+    try {
+        await open(runs(["r1"]));
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open the run" })));
+        assert.deepEqual(gone, [[["runs", "r1"], { from: "chat" }]]);
+    } finally {
+        cockpit.location.go = go;
+        cockpit.location.path = [];
+    }
+});
+
+test("the run launched last is the newest of those not seen before", () => {
+    const none = { known: new Set<string>(), last: "" };
+    assert.equal(launchedLast(none, null).last, "");
+    const first = launchedLast(none, runs([], ["a", "b"]));
+    assert.equal(first.last, "b");
+    const second = launchedLast(first, runs(["c", "d"], ["a", "b"]));
+    assert.equal(second.last, "d");
+    assert.equal(launchedLast(second, runs(["c"], ["a", "b", "d"])).last, "d");
+});

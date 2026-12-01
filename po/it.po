@@ -5381,3 +5381,30 @@ msgstr "Questo assistente non accetta immagini: rimuovile per inviare il messagg
 
 msgid "Attachments go to the provider of the model and stay in the conversation: check that they show no password."
 msgstr "Gli allegati vanno al fornitore del modello e restano nella conversazione: controlla che non mostrino password."
+
+msgid "Output of the runs"
+msgstr "Output delle run"
+
+msgid "Close the output of the runs"
+msgstr "Chiudi l'output delle run"
+
+msgid "Width of the output"
+msgstr "Larghezza dell'output"
+
+msgid "Run shown"
+msgstr "Run mostrata"
+
+msgid "The last one launched: {{title}}"
+msgstr "L'ultima lanciata: {{title}}"
+
+msgid "No run yet"
+msgstr "Ancora nessuna run"
+
+msgid "The output of the runs the assistant launches in this conversation is shown here."
+msgstr "Qui si vede l'output delle run che l'assistente lancia in questa conversazione."
+
+msgid "No output yet."
+msgstr "Ancora nessun output."
+
+msgid "The run wrote no output."
+msgstr "La run non ha scritto output."

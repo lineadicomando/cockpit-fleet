@@ -1867,5 +1867,14 @@
   "Attachments": "Allegati",
   "Attach": "Allega",
   "This assistant takes no images: remove them to send the message.": "Questo assistente non accetta immagini: rimuovile per inviare il messaggio.",
-  "Attachments go to the provider of the model and stay in the conversation: check that they show no password.": "Gli allegati vanno al fornitore del modello e restano nella conversazione: controlla che non mostrino password."
+  "Attachments go to the provider of the model and stay in the conversation: check that they show no password.": "Gli allegati vanno al fornitore del modello e restano nella conversazione: controlla che non mostrino password.",
+  "Output of the runs": "Output delle run",
+  "Close the output of the runs": "Chiudi l'output delle run",
+  "Width of the output": "Larghezza dell'output",
+  "Run shown": "Run mostrata",
+  "The last one launched: {{title}}": "L'ultima lanciata: {{title}}",
+  "No run yet": "Ancora nessuna run",
+  "The output of the runs the assistant launches in this conversation is shown here.": "Qui si vede l'output delle run che l'assistente lancia in questa conversazione.",
+  "No output yet.": "Ancora nessun output.",
+  "The run wrote no output.": "La run non ha scritto output."
 }

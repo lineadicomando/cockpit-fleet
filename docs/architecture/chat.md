@@ -173,6 +173,25 @@ error in the conversation, rather than let the agent go on under another
 limit. The backend side: [Agents](agents.md), "The person beside an agent
 acting without asking".
 
+**The output beside the conversation** (`ChatRunPanel.tsx`). "Output of the
+runs", in the header, opens an inline drawer of PatternFly with the output
+of one run of `chat.session`: the one launched last, until another is
+chosen (`launchedLast` in `runs.ts`: the answer does not say the order
+across runs ended and not, so the newest is the last not seen before, and
+stays once it has ended). `useRunOutput` (`lib/run-output.ts`), shared with
+the page of a run, reads `run.log` alone every 1.5 s while the run goes on;
+closed, or in a hidden tab, nothing is asked. A workflow shows its steps.
+Open or closed (closed at first) and how wide are kept per user in
+`localStorage` (`cockpit-fleet.chat-runs-open.USER`, `-width`). Offered to
+who may read the output, where the frame is 75rem wide or more: narrower,
+the drawer would squeeze the conversation, or cover it with its message
+box. The panel leaves the conversation 34rem, whatever width was kept on a
+larger screen. The conversation stays mounted as it opens and closes; the
+focus stays where it is, and goes back to the button from its "Close".
+PatternFly keeps the first `onResize` it is given, so that must not depend
+on state, and calls it for the pointer but not for the arrows, whose width
+is read when the key is released.
+
 **Telling the agent that runs ended.** An agent works only within a turn:
 nothing wakes it once it has answered. The page is the observer, with no
 process of its own: `Chat` (outside the React tree, so it goes on in the
@@ -233,7 +252,8 @@ outside the React tree, so it goes on across the plugin's tabs; a reload
 closes the channel, and `fleet-chat`, the agent and `fleet-mcp` end with
 it. Answers are plain text. The conversation scrolls in the height left in
 the window (measured: what is above it changes), so the message box stays
-in sight. It follows what comes until who reads scrolls up, told by a
+in sight. It follows what comes (`useFollowEnd`, as the output of a run
+does) until who reads scrolls up, told by a
 scroll that goes up and not by the distance from the end, which what comes
 changes before the event of the last scroll arrives. What is typed and not
 sent is kept by `Chat` (`typed`, outside its state, so a keystroke does not

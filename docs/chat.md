@@ -233,6 +233,12 @@ in, open Fleet again from Cockpit's menu and send the message again.
   message box, in the runs waiting for approval, or `fleet approval
   approve`. The assistant cannot confirm it, an answer written in the chat
   confirms nothing, and it expires as approvals do.
+- On a wide window (1200 pixels for Fleet, the menu apart), "Output of the
+  runs" opens beside the conversation the output of the runs the assistant
+  launched in it, as they write it: the last one launched, or the one
+  chosen. It is closed at first, then as the user left it; the line between
+  the two moves. The output goes to the browser alone: opening it sends
+  nothing more to the model.
 - When runs the assistant launched end after it has answered (a command
   confirmed later, a long playbook), the page tells it in a message marked
   "Fleet", which it answers with how they went. The page does this while

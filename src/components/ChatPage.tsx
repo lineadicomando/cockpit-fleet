@@ -38,6 +38,7 @@ import { FormModal, SectionHeader, TerminalCommand as Command, openRun, useObjec
 import { StatusLabel } from "./StatusLabel.tsx";
 import { AttachedList, MessageAttachments, dropToAttach, pasteToAttach, useAttaching, type Attaching } from "./Attachments.tsx";
 import { PendingDrafts } from "./Drafts.tsx";
+import { RunPanelToggle, WithRunPanel, useRunPanel } from "./ChatRunPanel.tsx";
 import { ChatApprovals } from "./ApprovalsPage.tsx";
 import { Alert, Button, Modal, Spinner } from "./pf.tsx";
 
@@ -848,6 +849,7 @@ export function ChatPage() {
     const state = useSyncExternalStore(chat.subscribe, chat.getState);
     const [changing, setChanging] = useState(false);
     const attaching = useAttaching();
+    const panel = useRunPanel();
     // Asked again when the agent starts or ends: the sessions open change.
     const info = useLoad(() => call<ChatInfo>("chat.agents"));
     const reload = info.reload;
@@ -908,6 +910,7 @@ export function ChatPage() {
                                 </FormSelect>
                             </FlexItem>
                         )}
+                        <RunPanelToggle panel={panel} />
                         <Button variant="secondary" isDisabled={!idle || state.items.length === 0} onClick={() => chat.fresh()}>{t("New conversation")}</Button>
                         <Button variant="secondary" onClick={() => chat.stop()}>{t("End the session")}</Button>
                     </>
@@ -918,13 +921,15 @@ export function ChatPage() {
             {running && <Instructions state={state} />}
             {state.phase === "ended" && state.items.length > 0 && <Conversation items={state.items} busy={false} />}
             {shown && (
-                <Conversation items={state.items} busy={state.busy || state.loading || !!state.changing}>
-                    {!state.loading && <Content component="p">{t("The assistant is ready. It ends when this page is closed or reloaded; the conversation is kept.")}</Content>}
-                </Conversation>
+                <WithRunPanel panel={panel} state={state}>
+                    <Conversation items={state.items} busy={state.busy || state.loading || !!state.changing}>
+                        {!state.loading && <Content component="p">{t("The assistant is ready. It ends when this page is closed or reloaded; the conversation is kept.")}</Content>}
+                    </Conversation>
+                    {running && state.needsLogin && <Login agent={agent} />}
+                    {running && <SessionRuns state={state} info={info.data} />}
+                    <Composer state={state} info={info.data} attaching={attaching} />
+                </WithRunPanel>
             )}
-            {running && state.needsLogin && <Login agent={agent} />}
-            {running && <SessionRuns state={state} info={info.data} />}
-            {shown && <Composer state={state} info={info.data} attaching={attaching} />}
             {(state.phase === "idle" || state.phase === "ended") && <Start info={info.data} state={state} onAccepted={reload} />}
             {state.ask && <AskModal ask={state.ask} profile={state.profile} />}
             {changing && running && <ChangeProfile info={info.data} state={state} onClose={() => setChanging(false)} onAccepted={reload} />}

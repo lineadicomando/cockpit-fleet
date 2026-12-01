@@ -163,6 +163,7 @@ hidden (`visibilitychange`), and asks once as soon as it is shown again.
 | Hosts, a host, a check | 15 s (a check 3 s while a cycle holds it) |
 | Overview, System, Checks | 30 s (Checks 5 s while a cycle holds a check, so a cycle the tick queues shows at most 30 s late) |
 | Pending approvals above Runs | 5 s, always (in the Assistant, while its conversation has runs) |
+| The output of a run beside the chat | 1.5 s, only while the panel is open and the run not over |
 | Runs, a run, Templates, Workflows, Schedules, Notifications, Network, a syntax check in Files; Projects and Inventories after a change | 1–3 s, only while something shown is not over |
 | The files of a project or inventory | 10 s, not under a dialog (open files read again when the revision is another) |
 | Store | 10 s, not under a dialog, `store.list` with `since` (a short answer when nothing changed) |
