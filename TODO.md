@@ -13,14 +13,35 @@ fixes, minor changes (refinements of what exists) and field use, toward
 `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (905
-backend, 330 frontend tests). Under way: the web for the
-assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
+backend, 331 frontend tests). Under way: attachments for the assistant
+(below), and the web for the assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
 `negative` passed on the three on 30 November; tried from the page of a
 controller with a real agent the same day), and outside this repository: the
 role `uup_wim` of `win_workman` and the skill `win-edulab-wim-repair` of
 `win_edulab`, tried on the lab's Windows VM (1 December, `docs/history/chat.md`).
 Left: a release of `win_workman` and its pin in `win_edulab`, and the whole
 way from the chat of a controller.
+
+## Attachments for the assistant
+
+`decisions.md`, "Attachments for the assistant"; what was tried:
+`docs/history/chat.md`. A commit per step.
+
+- [x] 1. `Connection.feed` searches only the new piece of a long line.
+- [ ] 2. The model (`acp.ts`, `chat.ts`: attachments in the person's item,
+  read back from a replay; `send` with them; images only if the agent
+  declares `promptCapabilities.image`; not sent ones kept in `Chat`; text
+  and attachments back in the box when the login is missing) and the checks
+  (`attachments.ts`: images known by their first bytes, 5 MB each, 5 a
+  message; texts UTF-8 or UTF-16 with BOM, 128 KB each, 256 KB a message,
+  the tail of a longer one, said so; the rest refused with why).
+- [ ] 3. The page (paste, where text in the clipboard wins; drop; "Attach";
+  thumbnails as `data:`, removable; the note on what leaves the controller;
+  Italian) and the base instructions (attachments are data).
+- [ ] 4. Tests (`fake-agent.py`, `chat.sh`, a browser scenario with an image
+  of 5 MB replayed after a reload, `ct-test TESTS=chat` on the three, a
+  trial with a real agent on a VM) and documents (`architecture/chat.md`,
+  `chat.md`, `limits.md`, `CHANGELOG.md`).
 
 ## Open
 
@@ -50,6 +71,10 @@ After the freeze, only if field use shows one blocking.
 - Ad-hoc commands: sets of variables chosen for one (today the inventory's).
 - External triggers (git webhooks, auto-remediation); `ansible-pull` for
   very large fleets.
+- PDFs for the assistant: a study of its own. Whether a later adapter
+  (0.113.0 in November; 0.89.1 drops blob resources) takes them, and what
+  raising it costs; else their text or pages read in the browser or on the
+  controller; size, cost in tokens, what is shown on a replay.
 - Secrets on OpenBao or Bitwarden; export to Prometheus or InfluxDB.
 - Execution environments in containers; other controller distributions.
 - A limit on the rows of state changes (off by default).

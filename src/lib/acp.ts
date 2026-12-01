@@ -23,7 +23,8 @@ function isObject(value: unknown): value is Json {
 }
 
 export class Connection {
-    private buffer = "";
+    // The line under way, in the pieces it came in.
+    private partial: string[] = [];
     private nextId = 1;
     private readonly pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
     private readonly send: (line: string) => void;
@@ -41,13 +42,18 @@ export class Connection {
     }
 
     // Output arrives in pieces that end anywhere: a line is handled when whole.
+    // Only the new piece is searched: a line may be of megabytes (an image of a
+    // conversation replayed), and what came before holds no end of line.
     feed(chunk: string): void {
-        this.buffer += chunk;
-        const lines = this.buffer.split("\n");
-        this.buffer = lines.pop() ?? "";
+        const lines = chunk.split("\n");
+        const rest = lines.pop() ?? "";
         for (const line of lines) {
-            if (line.trim()) this.handle(line);
+            this.partial.push(line);
+            const whole = this.partial.join("");
+            this.partial = [];
+            if (whole.trim()) this.handle(whole);
         }
+        if (rest) this.partial.push(rest);
     }
 
     request<T>(method: string, params: object): Promise<T> {

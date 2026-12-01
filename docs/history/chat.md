@@ -91,3 +91,25 @@ it-IT). The trial behind the role for the assistant's case of `[chat] web`.
   `wim_repair_image` repaired the component. A run cut off during the fetch
   would have built again: found so, and corrected. The controller's copy must
   not go to a `/tmp` in memory: 7 GB there had the host kill a process.
+
+**Attachments, before building them** (1 December, the adapter 0.89.1
+driven by a script with no Fleet, synthetic images and texts):
+
+- It declares `promptCapabilities` `image` and `embeddedContext`. An image
+  with a question, an image alone, and a text attachment were read. A PDF
+  as a blob resource was dropped with no error (`promptToClaude`).
+- `session/load` in a new process replays each block of a prompt as a
+  `user_message_chunk` of its own, in order, images with their data, and
+  the model remembers them. A text resource comes back as its address and
+  a `<context ref="...">` of the adapter's.
+- Claude's CLI checks and reduces images by itself: a PNG of 9 MB (12 in
+  base64) was taken in 4 s and kept as a JPEG of 0.65 MB; one 9000 px wide
+  and one with a wrong MIME type were read; a corrupt one was told to the
+  model, the conversation went on, and the replay had no image.
+- The provider's limits: 10 MB in base64 (5 on Bedrock), 8000 px a side,
+  3000 with more than 20 images in a request; a screenshot of 1920×1080 is
+  2691 tokens, an image 4784 at most.
+- Cockpit's policy has `img-src 'self' data:`: previews cannot be `blob:`.
+- `Connection.feed` searched the whole line again at each piece (Node): 5
+  MB took 0.6 s in pieces of 16 KiB and 1.5 s in pieces of 4, 20 MB 5.5 and
+  26 s; searching only the new piece, 5 MB takes 6–12 ms, 20 MB 19–25.
