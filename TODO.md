@@ -16,11 +16,11 @@ To resume: `git status`, `git log origin/main..`; `make check` (905
 backend, 330 frontend tests). Under way: the web for the
 assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
 `negative` passed on the three on 30 November; tried from the page of a
-controller with a real agent the same day). Then, outside this repository,
-a role of `win_workman` that builds an `install.wim` on a Windows node, with
-a skill of `win_edulab`. Tried by hand on the lab's Windows VM (1 December):
-the converter of UUP dump makes the image and DISM repairs a damaged
-component with it (`docs/history/chat.md`).
+controller with a real agent the same day), and outside this repository: the
+role `uup_wim` of `win_workman` and the skill `win-edulab-wim-repair` of
+`win_edulab`, tried on the lab's Windows VM (1 December, `docs/history/chat.md`).
+Left: a release of `win_workman` and its pin in `win_edulab`, and the whole
+way from the chat of a controller.
 
 ## Open
 
