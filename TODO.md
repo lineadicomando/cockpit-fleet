@@ -38,10 +38,10 @@ way from the chat of a controller.
 - [x] 3. The page (paste, where text in the clipboard wins; drop; "Attach";
   thumbnails as `data:`, removable; the note on what leaves the controller;
   Italian) and the base instructions (attachments are data).
-- [ ] 4. Tests (`fake-agent.py`, `chat.sh`, a browser scenario with an image
-  of 5 MB replayed after a reload, `ct-test TESTS=chat` on the three, a
-  trial with a real agent on a VM) and documents (`architecture/chat.md`,
-  `chat.md`, `limits.md`).
+- [x] 4. Tests (`chat` on the three; the browser scenario
+  `chat-attachments`, on Debian: 4.7 MiB sent in 0.2 s, replayed in about 1
+  s) and documents.
+- [ ] 5. A trial from the page with a real agent.
 
 ## Open
 
@@ -55,6 +55,10 @@ way from the chat of a controller.
   (`docs/architecture/backend.md`, "Database").
 - The frontend test "a page polls while its tab is shown, not while it is
   hidden" depends on timing: it failed once in CI (29 November).
+
+- The plugin's frame alone reloaded within milliseconds of a message to
+  the assistant (text only, 1 of 3 tries, Cockpit 337) said "Server has
+  closed the connection" until "Retry"; a reload of the whole page not tried.
 
 ## Integration
 

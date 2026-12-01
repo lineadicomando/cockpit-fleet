@@ -16,6 +16,7 @@ BROWSER_LAB=deb13 test/browser/browser.sh setup|test NAME   # on a VM of the lab
 |---|---|---|---|
 | `checks-cycles` | `checks` | container | overview, checks, "Check now", a cycle's page, a check's page and back from a host, cycles among runs |
 | `files-elsewhere` | `files` | container | a file open in the editor and changed by a second page: followed, compared, kept, taken and undone; one a draft of an agent changes, merged over a text not saved |
+| `chat-attachments` | `chat` | container | a screenshot of almost 5 MB pasted, files chosen and dropped, a PDF refused, sent whole to the agent of the tests and shown again after a reload, under Cockpit's own policy (the others bypass it) |
 | `network-scan` | `network` | `deb13`, `win11` up | part of the lab's subnet scanned, MAC written into an inventory, its hosts probed |
 | `labs-launch` | `labs` | `deb13`, `win11` up | one template on two labs, Windows Update to its end, Wake-on-LAN, a schedule, the workflow |
 
@@ -66,5 +67,6 @@ environment. Labels are written in English and translated through
 their cells `gridcell`. Wait for what lasts: a cycle is over in seconds,
 so "Checking" may never be seen, while the notice of its start stays.
 `s.refresh()` reloads the plugin's frame, for what a page does not poll
-for; `BROWSER_STEPS=4-6` runs some steps only, each of which must then
+for (not while it is asking the backend: at times Cockpit then says
+"Server has closed the connection"); `BROWSER_STEPS=4-6` runs some steps only, each of which must then
 start from a page of its own.

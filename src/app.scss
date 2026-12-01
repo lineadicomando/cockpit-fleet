@@ -165,6 +165,7 @@
 .fleet-chat-attachments {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
     gap: var(--pf-t--global--spacer--sm);
     margin: var(--pf-t--global--spacer--xs) 0;
     padding: 0;

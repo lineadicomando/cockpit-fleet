@@ -14,9 +14,11 @@ conversation is sent there: what the user writes, and what the tools of
 Fleet answer, which means the names of projects, inventories, hosts,
 templates and credentials, the outcome of runs task by task with the error
 messages of the nodes and, when the user asks for it, the output of a run.
-Secrets are not among the tools: no value of a credential can be read, and
-those handed to a run are masked in its output, as a net and not as a
-guarantee. Do not turn the chat on where that is not acceptable.
+So is what the user attaches to a message, images and texts as they are:
+Fleet masks nothing in them, and a screenshot may show a password. Secrets
+are not among the tools: no value of a credential can be read, and those
+handed to a run are masked in its output, as a net and not as a guarantee.
+Do not turn the chat on where that is not acceptable.
 
 ## Turning it on
 
@@ -247,6 +249,12 @@ in, open Fleet again from Cockpit's menu and send the message again.
 - Every start of a session is in the audit log (`chat.start`), and so is
   everything the assistant changes, as the user's own action with `mcp:`
   and the name of the agent in the "via" column and the profile beside it.
+- A message may carry images (PNG, JPEG, GIF, WebP; 5 MB each, 5 a
+  message) and texts (UTF-8, or UTF-16 as Windows PowerShell writes it;
+  256 KB in all, and of one over 128 KB its end): a screenshot pasted in
+  the message box, files dropped on the page or chosen with "Attach". No
+  PDF: a screenshot of its page. They are kept by the agent with the
+  conversation, in the user's home, not by Fleet nor in its audit log.
 - The agent runs while the page is open and ends when it is closed or
   reloaded. Conversations are kept by the agent in the user's home and can
   be continued from the page.

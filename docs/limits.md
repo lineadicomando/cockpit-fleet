@@ -144,6 +144,12 @@ instructions.
   operator the tab appears only after a reload once the agent is named
   (an administrator's guide looks again every 5 s); Claude's own `/login`
   is listed among past conversations.
+- Attachments: no PDF nor other binary file; a text in another encoding
+  (Windows-1252 with accents) is refused; images are reduced by Claude's
+  CLI, not by the page, so another agent may refuse a large one; a text
+  that begins with `[Fleet attachment]` is shown as one when replayed; not
+  at a terminal. A conversation that goes on sends them again at each turn,
+  as the rest of it.
 - A change of profile restarts the agent (seconds, and the replay of the
   conversation), turns "Without questions" off, restarts the count of
   runs launched without asking (and what "Stop everything" reaches:

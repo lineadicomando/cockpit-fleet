@@ -76,6 +76,10 @@ test("files dropped are attached, those that cannot be are said, and the browser
     assert.equal(left, false);
     assert.deepEqual(names(), ["shot.png", "cbs.log"]);
     assert.equal(screen.queryByText(/a\.pdf: a PDF cannot be attached/) !== null, true);
+    // Said of the message being written, not of the next.
+    await act(async () => { fireEvent.click(screen.getByText("Send")); });
+    assert.equal(sent.length, 1);
+    assert.equal(screen.queryByText(/a\.pdf: a PDF cannot be attached/) !== null, false);
 });
 
 test("an agent that takes no images is said so, and one attached before holds the message", async () => {

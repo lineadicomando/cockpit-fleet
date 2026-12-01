@@ -10,10 +10,15 @@ What it does with a prompt is decided by its first word:
     env NAME           says the value of that variable of its environment
     anything else      is said back, in two pieces
 
+What is attached to a prompt is told first: an image by its type, size and
+digest, a text by its first line and size.
+
 Conversations are kept in ~/.fleet-fake-agent, so that they can be listed
 and loaded by a later process.
 """
 
+import base64
+import hashlib
 import json
 import os
 import subprocess
@@ -94,12 +99,28 @@ def ask(session_id: str, call_id: str, tool: str, arguments: dict) -> bool:
             return outcome.get("optionId") == "allow-once"
 
 
-def prompt(session_id: str, said: str) -> dict:
+def seen(block: dict) -> str:
+    """What is told of a block attached to a prompt."""
+    if block["type"] == "image":
+        data = base64.b64decode(block["data"], validate=True)
+        return f"{block['mimeType']} {len(data)} {hashlib.sha256(data).hexdigest()}"
+    first, _, rest = block["text"].partition("\n")
+    return f"{first} {len(rest.encode())}"
+
+
+def prompt(session_id: str, blocks: list[dict]) -> dict:
     session = sessions[session_id]
-    # Kept, not said: the client shows what the person wrote by itself.
-    session["updates"].append({"sessionUpdate": "user_message_chunk",
-                               "content": {"type": "text", "text": said}})
+    # Kept, not said: the client shows what the person wrote by itself. Each
+    # block is one of its own, as the adapter replays them.
+    for block in blocks:
+        session["updates"].append({"sessionUpdate": "user_message_chunk", "content": block})
+    written = [block["text"] for block in blocks if block["type"] == "text"
+               and not block["text"].startswith("[Fleet attachment] ")]
+    said = written[0] if written else ""
     session.setdefault("title", said[:60])
+    attached = [seen(block) for block in blocks if block.get("text") != said]
+    if attached:
+        text(session_id, "agent_message_chunk", "Attached: " + "; ".join(attached) + "\n")
     word, _, rest = said.partition(" ")
     if word == "login":
         return {"error": {"code": -32000, "message": "Authentication required"}}
@@ -135,7 +156,7 @@ def handle(message: dict) -> dict:
     method, params = message["method"], message.get("params", {})
     if method == "initialize":
         return {"result": {"protocolVersion": 1, "authMethods": [], "agentCapabilities": {
-            "loadSession": True, "sessionCapabilities": {"list": {}}}}}
+            "loadSession": True, "promptCapabilities": {"image": True}, "sessionCapabilities": {"list": {}}}}}
     if method == "session/new":
         # A test that sends all its lines at once names the session itself.
         session_id = (params.get("_meta") or {}).get("testSessionId") or str(uuid.uuid4())
@@ -158,7 +179,7 @@ def handle(message: dict) -> dict:
             update(session["sessionId"], body, keep=False)
         return {"result": {}}
     if method == "session/prompt":
-        return prompt(params["sessionId"], params["prompt"][0]["text"])
+        return prompt(params["sessionId"], params["prompt"])
     return {"error": {"code": -32601, "message": f"method not found: {method}"}}
 
 

@@ -97,6 +97,38 @@ expect_eq "the start is in the audit log" \
 expect_eq "the agent runs as the user" "$(said "$(talk itviewer 'env USER')")" "USER=itviewer"
 expect_eq "with the connectors of its account kept out" "$(said "$(talk itviewer 'env ENABLE_CLAUDEAI_MCP_SERVERS')")" "ENABLE_CLAUDEAI_MCP_SERVERS=false"
 
+# --- attachments: an image as large as the page lets in, and a text ----------------------
+# attached SIZE: the lines of a prompt with them, and the digest of the image in attached.sha
+attached() {
+    python3 - "$1" "$INIT" "$NEW" <<'PY'
+import base64, hashlib, json, os, sys
+data = b"\x89PNG\r\n\x1a\n" + os.urandom(int(sys.argv[1]) - 8)
+open("/tmp/fleet-it-attached.sha", "w").write(hashlib.sha256(data).hexdigest())
+print(sys.argv[2])
+print(sys.argv[3])
+print(json.dumps({"jsonrpc": "2.0", "id": 3, "method": "session/prompt", "params": {"sessionId": "it", "prompt": [
+    {"type": "text", "text": "what is this?"},
+    {"type": "image", "data": base64.b64encode(data).decode(), "mimeType": "image/png"},
+    {"type": "text", "text": "[Fleet attachment] cbs.log\n0x800f0954\n"}]}}))
+PY
+}
+out=$(attached 5242880 | sudo -u itoperator "$CHAT" fake 2>&1)
+expect_eq "an image of 5 MB and a text reach the agent whole" "$(said "$out" | head -n 1)" \
+    "Attached: image/png 5242880 $(cat /tmp/fleet-it-attached.sha); [Fleet attachment] cbs.log 11"
+out=$(chat itoperator fake "$INIT" '{"jsonrpc":"2.0","id":2,"method":"session/load","params":{"sessionId":"it","cwd":"/tmp","mcpServers":[{"name":"cockpit-fleet","command":"/usr/libexec/cockpit-fleet/fleet-mcp","args":[],"env":[]}]}}')
+expect_eq "and come back when the conversation is opened again" "$(printf '%s\n' "$out" | python3 -c "
+import base64, hashlib, json, sys
+for text in sys.stdin:
+    try:
+        u = json.loads(text).get('params', {}).get('update', {})
+    except ValueError:
+        continue
+    if u.get('sessionUpdate') == 'user_message_chunk':
+        c = u['content']
+        print(c['type'], hashlib.sha256(base64.b64decode(c['data'])).hexdigest() if c['type'] == 'image' else c['text'].split('\\n')[0], end=' ')
+")" "text what is this? image $(cat /tmp/fleet-it-attached.sha) text [Fleet attachment] cbs.log "
+rm -f /tmp/fleet-it-attached.sha
+
 # --- through fleet-mcp, under the ceiling ---------------------------------------------
 out=$(talk itadmin 'call whoami' "$YES")
 expect_eq "the agent uses a tool when allowed" "$(said "$out")" "whoami answered."

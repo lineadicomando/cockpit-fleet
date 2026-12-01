@@ -118,7 +118,8 @@ async function main() {
         viewport: { width: WIDTH, height: HEIGHT },
         locale: LANG === "it" ? "it-IT" : "en-US",
         timezoneId: "Europe/Rome",
-        bypassCSP: true,
+        // A scenario that shows what Cockpit's policy lets in is held to it.
+        bypassCSP: !scenario.policy,
     });
     await context.addCookies([{ name: "CockpitLang", value: LANG === "it" ? "it-it" : "en-us", url: URL }]);
     const page = await context.newPage();

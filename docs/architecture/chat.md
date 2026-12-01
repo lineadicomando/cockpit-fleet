@@ -238,6 +238,26 @@ outlives a visit to another tab and a new conversation or session, not a
 reload, and is never in the browser's storage, shared by the users of a
 controller.
 
+**Attachments** (`attachments.ts`, `Attachments.tsx`). A message may carry
+images and texts, pasted in the message box, dropped anywhere on the page
+(elsewhere the browser would open the file and end the session) or chosen;
+a clipboard that holds a text too is pasted as a text. They go from the
+page to the agent in `session/prompt` after the text, and nowhere else: no
+command, no copy on the controller, no audit, as for what is written. An
+image is known by its first bytes (PNG, JPEG, GIF, WebP), 5 MB at most, 5
+a message, only where the agent declares `promptCapabilities.image`;
+Claude's CLI reduces it by itself. A text is UTF-8, or UTF-16 with its
+mark, 256 KB a message; of one over 128 KB the end is sent, and the page
+and the block say so. It goes as a `text` block that begins with
+`[Fleet attachment] NAME`, not as an ACP resource, which the adapter
+replays in a form of its own. A replay gives each block back
+(`attachmentOf`), an image without its name, as reduced; of an image only
+those types are drawn (never SVG, nor one by address), as `data:`, which
+Cockpit's policy lets in. What is attached and not sent is kept by `Chat`
+as what is typed. The instructions of the page say that attachments are
+data. `Connection.feed` searches only the new piece of a line, which an
+image makes megabytes long.
+
 **Help with a run.** The page of a run that has ended (not rejected or
 expired) has "Assistance" when an agent is named and the caller may read
 its output (`run.log`; a reading of an inventory only for administrators).
