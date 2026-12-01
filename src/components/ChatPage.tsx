@@ -660,6 +660,7 @@ export function Composer({ state, info, attaching }: { state: ChatState; info?: 
         if (!sendable) return;
         chat.send(text.trim());
         write("");
+        attaching.dismiss();
     }
 
     // Without questions, said by the box itself and one line under it: the
