@@ -4,24 +4,33 @@ What is left. How each closed phase was shown:
 `docs/architecture/acceptance.md`; a developer's workstation and lab VMs:
 `CLAUDE.local.md` (not tracked).
 
-## Status (30 November 2026)
+## Status (1 December 2026)
 
-Phases 0–24 closed, and the assistant without questions. 21–24 were the
-last to add features (`decisions.md`, "Freeze of features"): since then
-fixes, minor changes (refinements of what exists) and field use, toward
-1.0.0. Last release 0.4.0 (18 November); since then `[Unreleased]` of
+Phases 0–24 closed. 21–24 were the last to add features (`decisions.md`,
+"Freeze of features"): since then fixes, refinements of what exists and
+field use, toward 1.0.0; the assistant is where field use asks for most.
+Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (914
-backend, 361 frontend tests). The attachments of the assistant are done and
-tried with a real agent (1 December, `docs/history/chat.md`). Under way:
-the web for the assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
-`negative` passed on the three on 30 November; tried from the page of a
-controller with a real agent the same day), and outside this repository:
-the role `uup_wim` of `win_workman` and the skill `win-edulab-wim-repair`
-of `win_edulab`, tried on the lab's Windows VM (1 December,
-`docs/history/chat.md`). Left: a release of `win_workman` and its pin in
-`win_edulab`, and the whole way from the chat of a controller.
+backend, 361 frontend tests; passed on 1 December, CI too).
+
+## Next
+
+- `README.md` reviewed, the assistant given more room (last but one of the
+  list today, in no screenshot), and the screenshots of `docs/screenshots/`
+  (25 October, light theme) made again in the dark theme, with at least two
+  different uses of the chat among them, its panel of the runs' output in
+  one. Data of a test setup only (`test/browser/setup/`): the repository is
+  public. The chat needs a real agent (the one of the tests has no model):
+  a VM of the lab with one logged in.
+- The output of the runs beside the chat (`architecture/chat-page.md`): to
+  see in the field with a real agent, in Firefox, in the dark theme, with
+  the steps of a workflow.
+- The web for the assistant: a release of `win_workman` (role `uup_wim`)
+  and its pin in `win_edulab` (skill `win-edulab-wim-repair`), then the
+  whole way from the chat of a controller (so far by parts,
+  `docs/history/chat.md`).
 
 ## Open
 
@@ -35,30 +44,18 @@ of `win_edulab`, tried on the lab's Windows VM (1 December,
   (`docs/architecture/backend.md`, "Database").
 - The frontend test "a page polls while its tab is shown, not while it is
   hidden" depends on timing: it failed once in CI (29 November).
-
 - The plugin's frame alone reloaded within milliseconds of a message to
   the assistant (text only, 1 of 3 tries, Cockpit 337) said "Server has
   closed the connection" until "Retry"; a reload of the whole page not tried.
 
-## To do
-
-- The output of the runs beside the chat (`decisions.md`): done (1 December,
-  `chat-runs` passed on Debian). To see in the field: with a real agent, in
-  Firefox, in the dark theme.
-- `README.md` reviewed, the assistant given more room (last but one of the
-  list today, in no screenshot), and the screenshots of `docs/screenshots/`
-  (25 October, light theme) made again in the dark theme, with at least two
-  different uses of the chat among them. Data of a test setup only
-  (`setup/*.sh`): the repository is public. The chat needs a real agent: the
-  one of the tests has no model behind it.
-
 ## Integration
 
-The 22 scripts of `make ct-test` passed on the three on 29 November (`checks`
-on Fedora only when run alone); on 30 November, after the fixes of the database's lock, `store`, `runs` and
-`schedules` (`store` of AlmaLinux on the VM). Not yet on the VMs: the fixes
-of the review of 29 November (`sandbox`, `runs` on `alma10`). Known
-failures: `docs/architecture/tests.md`; earlier runs: `docs/history/tests.md`.
+The 22 scripts of `make ct-test` passed on the three on 29 November
+(`checks` on Fedora only when run alone); on 30 November, after the fixes
+of the database's lock, `store`, `runs` and `schedules` (`store` of
+AlmaLinux on the VM). Not yet on the VMs: the fixes of the review of 29
+November (`sandbox`, `runs` on `alma10`). Known failures:
+`docs/architecture/tests.md`; earlier runs: `docs/history/tests.md`.
 
 ## Future
 
