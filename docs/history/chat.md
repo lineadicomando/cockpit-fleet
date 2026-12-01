@@ -59,3 +59,29 @@ chat: ansible-lint ran its own syntax check, with no inventory, in the
 environment that makes an unread inventory fail, and reported an
 `internal-error` on every playbook with ansible-core 2.19; it now gets
 that environment without it (`runner.lint_env`).
+
+**An image for DISM from UUP dump, by hand** (30 November to 1 December, the
+lab's Windows VM, 2 vCPU, 4 GB, an extra thin disk; build 26200.10075, Pro,
+it-IT). The trial behind the role for the assistant's case of `[chat] web`.
+
+- The list of `api.uupdump.net` gives a sha256 per file; addresses are plain
+  http at Microsoft's and expire about 12 minutes after the list, which 8.2 GB
+  (98 files) outlast: list again, resume, skip files of the right digest.
+- The converter (v128m, `AutoStart=3`, `AddUpdates=1`, `AutoExit=1`), as
+  SYSTEM: 2 h 11 min, an `install.wim` of 7.2 GB; about 43 GB allocated
+  on the host for the extra disk.
+- The cumulative update on the VM itself, by `DISM /Add-Package` of the
+  folder with both `.msu`: exit 552 for the checkpoint KB5043080 (why,
+  not looked into), yet the update was `InstallPending`. The exit code
+  alone is no verdict: read the package's state.
+- The build number changes before the last restart: one more came 30
+  seconds after it, and ended the work started in between. Wait for the
+  uptime to settle.
+- The repair, VM and image at the same build: `notepad.exe` of the
+  component store overwritten; `/ScanHealth` "repairable"; `/RestoreHealth`
+  with no usable source and `/LimitAccess` failed with `0x800f0915` (not
+  `0x800f081f`); with `/Source:wim:…:1 /LimitAccess` it succeeded in
+  3 minutes, the file back to its digest, the last scan clean.
+- The VM is Enterprise Evaluation, the image Pro: one component, common to
+  both editions. Not tried: a component of one edition only, an image of
+  another build, a network path as source.

@@ -18,8 +18,9 @@ assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
 `negative` passed on the three on 30 November; tried from the page of a
 controller with a real agent the same day). Then, outside this repository,
 a role of `win_workman` that builds an `install.wim` on a Windows node, with
-a skill of `win_edulab`; to try there: the Windows converter of UUP dump
-(wim only, rights, disk), and a repair with its image.
+a skill of `win_edulab`. Tried by hand on the lab's Windows VM (1 December):
+the converter of UUP dump makes the image and DISM repairs a damaged
+component with it (`docs/history/chat.md`).
 
 ## Open
 
