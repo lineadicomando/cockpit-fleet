@@ -151,6 +151,7 @@
 .fleet-chat-drawer.pf-m-expanded .fleet-chat-column { padding-inline-end: var(--pf-t--global--spacer--md); }
 // Beside it, as high: the output of a run scrolls in its own box.
 .fleet-chat-run-panel { overflow: hidden; }
+.fleet-chat-run-panel .pf-v6-c-drawer__actions { align-self: center; margin-block: 0; }
 .fleet-chat-run-body {
     display: flex;
     flex: 1 1 0;

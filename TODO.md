@@ -25,8 +25,7 @@ backend, 361 frontend tests; passed on 1 December, CI too).
   public. The chat needs a real agent (the one of the tests has no model):
   a VM of the lab with one logged in.
 - The output of the runs beside the chat (`architecture/chat-page.md`): to
-  see in the field with a real agent, in Firefox, in the dark theme, with
-  the steps of a workflow.
+  see in the field in Firefox and with the steps of a workflow.
 - The web for the assistant: a release of `win_workman` (role `uup_wim`)
   and its pin in `win_edulab` (skill `win-edulab-wim-repair`), then the
   whole way from the chat of a controller (so far by parts,

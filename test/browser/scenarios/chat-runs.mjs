@@ -43,6 +43,23 @@ async function launch(s, template) {
     await s.see(s.app.getByText(`${tool} answered.`));
 }
 
+// The button of the open panel is filled, and its text can be read (4.5:1).
+async function filled(s) {
+    const [text, back] = await toggle(s).evaluate(one => {
+        const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        const rgb = color => { context.clearRect(0, 0, 1, 1); context.fillStyle = color; context.fillRect(0, 0, 1, 1); return [...context.getImageData(0, 0, 1, 1).data]; };
+        const label = one.querySelector(".pf-v6-c-button__text") ?? one;
+        return [rgb(getComputedStyle(label).color), rgb(getComputedStyle(one).backgroundColor)];
+    });
+    if (back[3] !== 255) fail("the button is not filled");
+    const light = ([r, g, b]) => [r, g, b].map(c => c / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, c, n) => sum + c * [0.2126, 0.7152, 0.0722][n], 0);
+    const [low, high] = [light(text), light(back)].sort((a, b) => a - b);
+    const contrast = (high + 0.05) / (low + 0.05);
+    console.log(`  button: text ${text.slice(0, 3)}, on ${back.slice(0, 3)}, ${contrast.toFixed(1)}:1`);
+    if (contrast < 4.5) fail("its text cannot be read");
+}
+
 // The page does not scroll, the message box and the panel are in the window.
 async function fits(s) {
     const found = await frameOf(s).evaluate(() => {
@@ -109,6 +126,15 @@ export default {
                 await s.see(end, 90_000);
                 await s.see(panel(s).getByText(s.t("Successful"), { exact: true }));
                 await s.page.screenshot({ path: "/out/chosen.png" });
+                // Cockpit's theme follows the browser's, unless told otherwise.
+                await s.page.emulateMedia({ colorScheme: "dark" });
+                await s.page.waitForTimeout(1_000);
+                if (!await frameOf(s).evaluate(() => document.documentElement.classList.contains("pf-v6-theme-dark"))) fail("the theme is not dark");
+                await filled(s);
+                await s.page.screenshot({ path: "/out/dark.png" });
+                await s.page.emulateMedia({ colorScheme: "light" });
+                await s.page.waitForTimeout(1_000);
+                await filled(s);
             },
         },
         {
