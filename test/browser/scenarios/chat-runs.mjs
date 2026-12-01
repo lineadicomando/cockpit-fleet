@@ -1,0 +1,190 @@
+// The output of the runs the assistant launched, beside the conversation:
+// closed at first, opened and resized by mouse and by keyboard, the run
+// launched last followed until another is chosen, as it was left after a
+// reload, and not offered on a narrow frame. The agent is that of the tests,
+// which launches what it is told. Data: 'browser.sh setup chat-runs'.
+
+const button = (s, name) => s.app.getByRole("button", { name: s.t(name), exact: true });
+const box = s => s.app.getByRole("textbox", { name: s.t("Message"), exact: true });
+const panel = s => s.app.getByRole("region", { name: s.t("Output of the runs"), exact: true });
+const toggle = s => button(s, "Output of the runs");
+const output = s => panel(s).locator(".fleet-log");
+const splitter = s => panel(s).getByRole("separator");
+const choice = s => panel(s).getByRole("combobox", { name: s.t("Run shown") });
+const frameOf = s => s.page.frame({ name: "cockpit1:localhost/fleet" });
+const fail = text => { throw new Error(text); };
+const widthOf = async locator => Math.round((await locator.boundingBox()).width);
+
+async function start(s) {
+    await s.click(button(s, "Start the assistant"));
+    await s.see(box(s));
+}
+
+// The frame of the plugin this wide: Cockpit's menu takes the rest.
+async function frameWidth(s, width) {
+    const now = await frameOf(s).evaluate(() => window.innerWidth);
+    const size = s.page.viewportSize();
+    await s.page.setViewportSize({ width: size.width + width - now, height: size.height });
+    await s.page.waitForTimeout(500);
+    const got = await frameOf(s).evaluate(() => window.innerWidth);
+    if (Math.abs(got - width) > 2) fail(`a frame ${got} pixels wide, not ${width}`);
+}
+
+// What the agent is told to launch, by the name of the tool that does.
+async function launch(s, template) {
+    const tool = await frameOf(s).evaluate(async name => {
+        const answer = await window.cockpit.spawn(["sudo", "-n", "-u", "cockpit-fleet", "/usr/libexec/cockpit-fleet/fleetctl", "mcp.tools"], { err: "message" }).input("{}");
+        return JSON.parse(answer).data.tools.map(one => one.name).find(one => one.startsWith(`launch_${name}_`));
+    }, template);
+    await box(s).fill(`call ${tool} {}`);
+    await s.page.keyboard.press("Enter");
+    await s.page.waitForTimeout(1_000);  // the buttons of a question wait a little
+    await s.click(button(s, "Allow once"));
+    await s.see(s.app.getByText(`${tool} answered.`));
+}
+
+// The page does not scroll, the message box and the panel are in the window.
+async function fits(s) {
+    const found = await frameOf(s).evaluate(() => {
+        const main = document.querySelector(".pf-v6-c-page__main");
+        const bottom = one => Math.round(document.querySelector(one)?.getBoundingClientRect().bottom ?? 0);
+        const right = one => Math.round(document.querySelector(one)?.getBoundingClientRect().right ?? 0);
+        return {
+            over: main.scrollHeight - main.clientHeight, height: window.innerHeight, width: window.innerWidth,
+            chat: bottom(".fleet-chat textarea"), panel: bottom(".fleet-chat-run-panel .fleet-log"), right: right(".fleet-chat-run-panel"),
+        };
+    });
+    if (found.over > 1 || found.chat > found.height || found.panel > found.height || found.right > found.width) fail(`it does not fit: ${JSON.stringify(found)}`);
+}
+
+async function outputAtEnd(s) {
+    const left = await output(s).evaluate(log => log.scrollHeight - log.scrollTop - log.clientHeight);
+    if (left > 40) fail(`the output is ${left} pixels from its end`);
+}
+
+export default {
+    title: "The output of the runs beside the chat",
+    start: "#/chat",
+    steps: [
+        {
+            name: "closed at first; open with no run, it says so",
+            run: async (s) => {
+                await start(s);
+                await frameWidth(s, 1600);
+                await s.see(toggle(s));
+                if (await panel(s).count()) fail("the panel is open");
+                await s.type(box(s), "being written");
+                await s.click(toggle(s));
+                await s.see(panel(s).getByText(s.t("No run yet")));
+                if (await box(s).inputValue() !== "being written") fail("what was being written is lost");
+                await s.page.screenshot({ path: "/out/empty.png" });
+            },
+        },
+        {
+            name: "a run launched is followed as it writes, unless scrolled up",
+            run: async (s) => {
+                await launch(s, "lenta");
+                await s.see(output(s).getByText(/lenta passo 12 di 40/), 60_000);
+                await outputAtEnd(s);
+                await fits(s);
+                await s.page.screenshot({ path: "/out/running.png" });
+                const high = await output(s).evaluate(log => log.scrollHeight > log.clientHeight);
+                if (high) {
+                    await output(s).hover();
+                    await s.page.mouse.wheel(0, -2000);
+                    await s.page.waitForTimeout(4_000);
+                    if (await output(s).evaluate(log => log.scrollTop) > 2) fail("scrolled up, it moved");
+                } else console.log("  the output is not higher than its box yet");
+            },
+        },
+        {
+            name: "another launched takes its place and stays once ended; the first can be chosen",
+            run: async (s) => {
+                await launch(s, "breve");
+                await s.see(output(s).getByText(/breve finita/).first(), 60_000);
+                await s.page.waitForTimeout(6_000);  // the runs of the conversation are asked for again
+                await s.see(output(s).getByText(/breve finita/).first());
+                await s.choose(choice(s), "lenta");
+                const end = output(s).getByText(/lenta finita/);
+                await s.see(end, 90_000);
+                await s.see(panel(s).getByText(s.t("Successful"), { exact: true }));
+                await s.page.screenshot({ path: "/out/chosen.png" });
+            },
+        },
+        {
+            name: "the splitter is dragged, and moved by the arrows",
+            run: async (s) => {
+                const before = await widthOf(panel(s));
+                const at = await splitter(s).boundingBox();
+                await s.page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+                await s.page.mouse.down();
+                await s.page.mouse.move(at.x - 120, at.y + at.height / 2, { steps: 8 });
+                await s.page.mouse.up();
+                const dragged = await widthOf(panel(s));
+                if (dragged < before + 80) fail(`dragged, it went from ${before} to ${dragged}`);
+                await splitter(s).focus();
+                for (let n = 0; n < 4; n++) await s.page.keyboard.press("ArrowRight");
+                const moved = await widthOf(panel(s));
+                if (Math.abs(dragged - 20 - moved) > 4) fail(`by the arrows it went from ${dragged} to ${moved}`);
+                await fits(s);
+                console.log(`  ${before}, dragged ${dragged}, by the arrows ${moved} pixels`);
+            },
+        },
+        {
+            name: "after a reload it is open and as wide as it was left",
+            run: async (s) => {
+                const before = await widthOf(panel(s));
+                await s.page.waitForTimeout(2_000);
+                await s.refresh();
+                await start(s);
+                await s.see(panel(s));
+                const after = await widthOf(panel(s));
+                if (Math.abs(after - before) > 2) fail(`it was ${before} pixels wide, it is ${after}`);
+            },
+        },
+        {
+            name: "at 1200 pixels it fits, narrower it is not offered, wider it comes back",
+            run: async (s) => {
+                await launch(s, "breve");
+                await s.see(output(s).getByText(/breve finita/).first(), 60_000);
+                // As wide as it goes, on a frame that has the room.
+                await frameWidth(s, 2200);
+                const at = await splitter(s).boundingBox();
+                await s.page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+                await s.page.mouse.down();
+                await s.page.mouse.move(at.x - 1200, at.y + at.height / 2, { steps: 8 });
+                await s.page.mouse.up();
+                for (const width of [2200, 1200]) {
+                    await frameWidth(s, width);
+                    await s.see(panel(s));
+                    await fits(s);
+                    const chat = await widthOf(s.app.locator(".fleet-chat-log"));
+                    const beside = await widthOf(panel(s));
+                    console.log(`  ${width}: conversation ${chat}, panel ${beside}`);
+                    if (chat < 500 || beside < 380) fail("too narrow");
+                    await s.page.screenshot({ path: `/out/${width}.png` });
+                }
+                await frameWidth(s, 1190);
+                await panel(s).waitFor({ state: "detached" });
+                if (await toggle(s).count()) fail("it is offered on a narrow frame");
+                await fits(s);
+                await frameWidth(s, 1600);
+                await s.see(panel(s));
+            },
+        },
+        {
+            name: "closed by the keyboard, the focus goes back to its button and it stays closed",
+            run: async (s) => {
+                await button(s, "Close the output of the runs").focus();
+                await s.page.keyboard.press("Enter");
+                await panel(s).waitFor({ state: "detached" });
+                if (!await toggle(s).evaluate(one => one === document.activeElement)) fail("the focus is elsewhere");
+                if (await toggle(s).getAttribute("aria-expanded") !== "false") fail("the button says it is open");
+                await s.page.waitForTimeout(2_000);
+                await s.refresh();
+                await start(s);
+                if (await panel(s).count()) fail("it opened again");
+            },
+        },
+    ],
+};
