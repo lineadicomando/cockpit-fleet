@@ -137,3 +137,36 @@ export function useWidth(): [RefObject<HTMLDivElement>, number] {
     }, []);
     return [ref, width];
 }
+
+// A box that scrolls and follows what comes while it is at its end; scrolled
+// up to read, it stays there. follow() goes to the end if it is being
+// followed, restart() follows again.
+export function useFollowEnd<T extends HTMLElement>() {
+    const box = useRef<T>(null);
+    const atEnd = useRef(true);
+    const top = useRef(0);
+    const follow = useCallback(() => {
+        if (box.current && atEnd.current) box.current.scrollTop = box.current.scrollHeight;
+    }, []);
+    const restart = useCallback(() => {
+        atEnd.current = true;
+        top.current = 0;
+    }, []);
+    // Only who scrolls up leaves the end: what comes meanwhile moves it away
+    // too, before the event of the scroll that followed what came earlier.
+    const scrolled = useCallback(() => {
+        const element = box.current;
+        if (!element) return;
+        if (element.scrollHeight - element.scrollTop - element.clientHeight < 40) atEnd.current = true;
+        else if (element.scrollTop < top.current) atEnd.current = false;
+        top.current = element.scrollTop;
+    }, []);
+    // What is around the box changes its height.
+    useEffect(() => {
+        if (!box.current || typeof ResizeObserver === "undefined") return;
+        const observer = new ResizeObserver(follow);
+        observer.observe(box.current);
+        return () => observer.disconnect();
+    }, [follow]);
+    return { box, follow, scrolled, restart };
+}

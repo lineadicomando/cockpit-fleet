@@ -30,7 +30,7 @@ import type { Ask, ChatState } from "../lib/chat.ts";
 import { documentLocation, writtenDocument } from "../lib/documents.ts";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
-import { useLoad, usePolling, useSettled } from "../lib/hooks.ts";
+import { useFollowEnd, useLoad, usePolling, useSettled } from "../lib/hooks.ts";
 import { OBJECT_ID, namesObjects, objectIds, type ObjectName } from "../lib/objects.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import type { ChatAgentInfo, ChatGuide, ChatInfo } from "../lib/types.ts";
@@ -283,40 +283,17 @@ export function ChatDrafts({ state }: { state: ChatState }) {
 
 function Conversation({ items, busy, children }: { items: Item[]; busy: boolean; children?: React.ReactNode }) {
     const { t } = useTranslation();
-    const log = useRef<HTMLDivElement>(null);
     // The box scrolls, not the page: the message box below must stay in sight.
-    // It follows what comes while it is at its end; scrolled up to read, it stays there.
-    const atEnd = useRef(true);
-    const top = useRef(0);
-    const follow = () => { if (log.current && atEnd.current) log.current.scrollTop = log.current.scrollHeight; };
+    const { box, follow, scrolled, restart } = useFollowEnd<HTMLDivElement>();
     useLayoutEffect(() => {
         // Another conversation begins at its end, wherever the last was left.
-        if (items.length === 0) {
-            atEnd.current = true;
-            top.current = 0;
-        }
+        if (items.length === 0) restart();
         follow();
     }, [items, busy]);
-    // What is around the box (attachments, runs) changes its height.
-    useEffect(() => {
-        if (!log.current || typeof ResizeObserver === "undefined") return;
-        const observer = new ResizeObserver(follow);
-        observer.observe(log.current);
-        return () => observer.disconnect();
-    }, []);
-    // Only who scrolls up leaves the end: what comes meanwhile moves it away
-    // too, before the event of the scroll that followed what came earlier.
-    const scrolled = () => {
-        const box = log.current;
-        if (!box) return;
-        if (box.scrollHeight - box.scrollTop - box.clientHeight < 40) atEnd.current = true;
-        else if (box.scrollTop < top.current) atEnd.current = false;
-        top.current = box.scrollTop;
-    };
     const profiles = useProfiles();
     const who: Record<string, string> = { user: t("You"), notice: "Fleet", agent: t("Assistant"), thought: t("Assistant, thinking") };
     return (
-        <div ref={log} className="fleet-chat-log" role="log" aria-label={t("Conversation")} onScroll={scrolled} onLoadCapture={follow}>
+        <div ref={box} className="fleet-chat-log" role="log" aria-label={t("Conversation")} onScroll={scrolled} onLoadCapture={follow}>
             {items.length === 0 && children}
             {items.map((item, index) => {
                 if (item.kind === "tool") return <ToolCall key={`tool-${item.id}`} item={item} />;
