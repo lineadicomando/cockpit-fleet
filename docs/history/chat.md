@@ -85,3 +85,9 @@ it-IT). The trial behind the role for the assistant's case of `[chat] web`.
 - The VM is Enterprise Evaluation, the image Pro: one component, common to
   both editions. Not tried: a component of one edition only, an image of
   another build, a network path as source.
+- The role `uup_wim` then did the same (1 December): a missing, a truncated and
+  a foreign file put right, a run cut off and followed by another, 1 h 34 min to
+  convert, the image fetched with its digest; `maint_wim_repair.yaml` with
+  `wim_repair_image` repaired the component. A run cut off during the fetch
+  would have built again: found so, and corrected. The controller's copy must
+  not go to a `/tmp` in memory: 7 GB there had the host kill a process.
