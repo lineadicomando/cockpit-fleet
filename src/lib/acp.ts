@@ -3,6 +3,8 @@
 // here knows about Cockpit: bytes come in through feed() and go out through
 // the function given to the connection.
 
+import { attachmentOf, type Attachment } from "./attachments.ts";
+
 export class AcpError extends Error {
     readonly code: number;
 
@@ -135,6 +137,8 @@ export interface ToolItem {
 export interface TextItem {
     kind: "user" | "notice" | "agent" | "thought" | "error";
     text: string;
+    // What the person attached to the message, which comes after its text.
+    attachments?: Attachment[];
 }
 
 export const NOTICE_MARK = "[Fleet] ";
@@ -201,8 +205,15 @@ const STATUSES: ToolStatus[] = ["pending", "in_progress", "completed", "failed"]
 function append(items: Item[], kind: TextItem["kind"], text: string): Item[] {
     if (!text) return items;
     const last = items[items.length - 1];
-    if (last && last.kind === kind) return [...items.slice(0, -1), { kind, text: last.text + text }];
+    if (last && last.kind === kind && !last.attachments) return [...items.slice(0, -1), { kind, text: last.text + text }];
     return [...items, { kind, text }];
+}
+
+// An attachment replayed goes with the message it follows, or is one of its own.
+function attach(items: Item[], attachment: Attachment): Item[] {
+    const last = items[items.length - 1];
+    if (last && last.kind === "user") return [...items.slice(0, -1), { ...last, attachments: [...(last.attachments ?? []), attachment] }];
+    return [...items, { kind: "user", text: "", attachments: [attachment] }];
 }
 
 // One "session/update" applied to the conversation; what it does not show
@@ -211,6 +222,8 @@ export function applyUpdate(items: Item[], update: unknown): Item[] {
     if (!isObject(update)) return items;
     switch (update.sessionUpdate) {
     case "user_message_chunk": {
+        const attachment = attachmentOf(update.content);
+        if (attachment) return attach(items, attachment);
         const text = textOf(update.content);
         const notice = text.startsWith(NOTICE_MARK) || items[items.length - 1]?.kind === "notice";
         return append(items, notice ? "notice" : "user", text);

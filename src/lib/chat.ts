@@ -3,7 +3,8 @@
 // goes on while another tab of the plugin is shown; it ends with the page.
 
 import type { ChatSessionRun, ChatSessionRuns } from "./types.ts";
-import { AUTH_REQUIRED, AcpError, Connection, MCP_SERVER, NOTICE_MARK, applyUpdate, agentTool, fleetTool, namedByAgent, permissionOutcome, type Item } from "./acp.ts";
+import { AUTH_REQUIRED, AcpError, Connection, MCP_SERVER, NOTICE_MARK, applyUpdate, agentTool, fleetTool, namedByAgent, permissionOutcome, type Item, type TextItem } from "./acp.ts";
+import { promptBlocks, refused, type Attachment, type Refusal } from "./attachments.ts";
 
 // A tool of fleet-mcp, as mcp.tools describes it.
 export interface ToolInfo {
@@ -114,6 +115,10 @@ export interface ChatState {
     // session not started yet.
     draft: string;
     suggested: string;
+    // What is attached to the message being written, kept as it is; and
+    // whether the agent takes images.
+    attached: Attachment[];
+    images: boolean;
     // The profile the session is being restarted in, keeping its conversation.
     changing: string;
     // The session of fleet-mcp of the conversation: drawn here and given to
@@ -176,7 +181,7 @@ export interface Watch {
 export const WATCH_MS = 5000;
 
 const IDLE: ChatState = {
-    phase: "idle", agent: "", profile: "", layers: [], error: "", needsLogin: false, sessionId: "", items: [], busy: false, loading: false, ask: null, sessions: [], draft: "", suggested: "", changing: "", fleetSession: "", runs: 0, unattended: false, sessionRuns: null, runsError: "",
+    phase: "idle", agent: "", profile: "", layers: [], error: "", needsLogin: false, sessionId: "", items: [], busy: false, loading: false, ask: null, sessions: [], draft: "", suggested: "", attached: [], images: false, changing: "", fleetSession: "", runs: 0, unattended: false, sessionRuns: null, runsError: "",
 };
 
 // What fleet-mcp takes as the identifier of a session: 16 hexadecimal digits.
@@ -263,8 +268,9 @@ export class Chat {
 
     start(agent: string, profile: string): void {
         if (this.state.phase === "starting" || this.state.phase === "ready") return;
-        // A draft waits for the session it was prepared for.
-        this.state = { ...IDLE, draft: this.state.draft };
+        // A draft waits for the session it was prepared for; what was attached
+        // and not sent is kept as what was typed.
+        this.state = { ...IDLE, draft: this.state.draft, attached: this.state.attached };
         this.change = null;
         this.unwatch();
         this.launch(agent, profile);
@@ -305,6 +311,23 @@ export class Chat {
         const text = this.state.draft;
         if (text) this.set({ draft: "" });
         return text;
+    }
+
+    // Attaches to the message being written; why not, when it may not be.
+    attach(attachment: Attachment): Refusal | null {
+        const problem = attachment.kind === "image" && !this.state.images ? "no-images" : refused(this.state.attached, attachment);
+        if (!problem) this.set({ attached: [...this.state.attached, attachment] });
+        return problem;
+    }
+
+    detach(attachment: Attachment): void {
+        this.set({ attached: this.state.attached.filter(one => one !== attachment) });
+    }
+
+    // Whether what is attached cannot be sent: images, to an agent that takes
+    // none (another one was started since they were attached).
+    blocked(): boolean {
+        return !this.state.images && this.state.attached.some(one => one.kind === "image");
     }
 
     // Goes on with the conversation in another profile: the agent is ended,
@@ -411,7 +434,8 @@ export class Chat {
         });
         const capabilities = isObject(answer?.agentCapabilities) ? answer.agentCapabilities : {};
         this.canList = isObject(capabilities.sessionCapabilities) && "list" in capabilities.sessionCapabilities;
-        this.set({ phase: "ready" });
+        const prompts = isObject(capabilities.promptCapabilities) ? capabilities.promptCapabilities : {};
+        this.set({ phase: "ready", images: prompts.image === true });
         await this.list();
     }
 
@@ -520,15 +544,19 @@ export class Chat {
         void this.refreshRuns();
     }
 
+    // Sends what was written with what is attached: either may be alone.
     async send(text: string): Promise<void> {
-        if (!text.trim()) return;
+        if ((!text.trim() && !this.state.attached.length) || this.blocked()) return;
         await this.prompt(text, "user");
     }
 
     private async prompt(text: string, kind: "user" | "notice"): Promise<void> {
         const connection = this.connection;
         if (!connection || this.state.phase !== "ready" || this.state.busy || this.state.loading) return;
-        this.set({ busy: true, needsLogin: false, items: [...this.state.items, { kind, text }] });
+        // A message of the page leaves what the person is attaching where it is.
+        const attachments = kind === "user" ? this.state.attached : [];
+        const item: TextItem = { kind, text, ...(attachments.length ? { attachments } : {}) };
+        this.set({ busy: true, needsLogin: false, items: [...this.state.items, item], ...(attachments.length ? { attached: [] } : {}) });
         try {
             if (!this.state.sessionId) {
                 this.set({ fleetSession: drawSession() });
@@ -537,13 +565,23 @@ export class Chat {
                 this.set({ sessionId: session.sessionId });
             }
             void this.refreshRuns();
-            await connection.request("session/prompt", { sessionId: this.state.sessionId, prompt: [{ type: "text", text }] });
+            await connection.request("session/prompt", { sessionId: this.state.sessionId, prompt: promptBlocks(text, attachments) });
         } catch (ex) {
             this.fail(ex);
+            if (kind === "user" && this.state.needsLogin) this.giveBack(item);
         }
         this.set({ busy: false });
         this.list();
         void this.refreshRuns();
+    }
+
+    // A message the agent had no login for goes back to the composer, to be
+    // sent again after it, unless it was answered in part or another is being
+    // written there.
+    private giveBack(item: TextItem): void {
+        if (this.state.items[this.state.items.length - 1] !== item) return;
+        if (this.typed.trim() || this.state.draft || this.state.attached.length) return;
+        this.set({ items: this.state.items.filter(one => one !== item), draft: item.text, attached: item.attachments ?? [] });
     }
 
     // Asks what the agent launched in the conversation; runs it was idle

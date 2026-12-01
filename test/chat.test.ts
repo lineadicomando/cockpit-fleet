@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AcpError, Connection, NOTICE_MARK, applyUpdate, fleetTool, namedByAgent, permissionOutcome, type Item } from "../src/lib/acp.ts";
+import type { ImageAttachment, TextAttachment } from "../src/lib/attachments.ts";
 import { Chat, listed, question, webCall, type ToolInfo, type Transport } from "../src/lib/chat.ts";
 import type { ChatSessionRun, ChatSessionRuns } from "../src/lib/types.ts";
 
@@ -503,10 +504,118 @@ test("an agent with no login to its model is said so, not shown as an error", as
     await agent.chat.send("hello");
     const state = agent.chat.getState();
     assert.equal(state.needsLogin, true);
-    assert.deepEqual(state.items, [{ kind: "user", text: "hello" }]);
+    // The message is back in the composer, to be sent again after the login.
+    assert.deepEqual(state.items, []);
+    assert.equal(agent.chat.takeDraft(), "hello");
     agent.answers["session/prompt"] = { error: { code: -32603, message: "boom" } };
     await agent.chat.send("again");
     assert.deepEqual(agent.chat.getState().items.slice(-1)[0], { kind: "error", text: "boom" });
+});
+
+const PICTURE: ImageAttachment = { kind: "image", name: "shot.png", mimeType: "image/png", data: "iVBORw0K", size: 6 };
+const LOG: TextAttachment = { kind: "text", name: "cbs.log", text: "0x800f0954\n", size: 11, tail: 0 };
+
+async function withImages(): Promise<Agent> {
+    const agent = new Agent();
+    agent.answers.initialize = { protocolVersion: 1, agentCapabilities: { promptCapabilities: { image: true } } };
+    agent.answers["session/prompt"] = { stopReason: "end_turn" };
+    await agent.ready();
+    return agent;
+}
+
+test("what is attached goes with the message, after its text, and leaves the composer", async () => {
+    const agent = await withImages();
+    assert.equal(agent.chat.attach(PICTURE), null);
+    assert.equal(agent.chat.attach(LOG), null);
+    await agent.chat.send("what is this?");
+    assert.deepEqual(agent.last("session/prompt").params.prompt, [
+        { type: "text", text: "what is this?" },
+        { type: "image", data: "iVBORw0K", mimeType: "image/png" },
+        { type: "text", text: "[Fleet attachment] cbs.log\n0x800f0954\n" },
+    ]);
+    const state = agent.chat.getState();
+    assert.deepEqual(state.items, [{ kind: "user", text: "what is this?", attachments: [PICTURE, LOG] }]);
+    assert.deepEqual(state.attached, []);
+    // Nothing to send: neither text nor attachments.
+    await agent.chat.send(" ");
+    assert.equal(agent.methods().filter(method => method === "session/prompt").length, 1);
+    // An image alone is a message.
+    agent.chat.attach(PICTURE);
+    await agent.chat.send("");
+    assert.deepEqual(agent.last("session/prompt").params.prompt, [{ type: "image", data: "iVBORw0K", mimeType: "image/png" }]);
+});
+
+test("an agent that takes no images gets none; a text it does", async () => {
+    const agent = new Agent();
+    agent.answers["session/prompt"] = { stopReason: "end_turn" };
+    await agent.ready();
+    assert.equal(agent.chat.attach(PICTURE), "no-images");
+    assert.equal(agent.chat.attach(LOG), null);
+    assert.equal(agent.chat.blocked(), false);
+    await agent.chat.send("");
+    assert.equal(agent.last("session/prompt").params.prompt.length, 1);
+    // Attached with an agent that takes them, and another started since.
+    const other = await withImages();
+    other.chat.attach(PICTURE);
+    other.chat.stop();
+    other.answers.initialize = { protocolVersion: 1, agentCapabilities: {} };
+    await other.ready();
+    assert.deepEqual(other.chat.getState().attached, [PICTURE]);
+    assert.equal(other.chat.blocked(), true);
+    await other.chat.send("look");
+    assert.equal(other.methods().includes("session/prompt"), false);
+    other.chat.detach(PICTURE);
+    assert.equal(other.chat.blocked(), false);
+});
+
+test("a message of the page leaves what is being attached where it is", async () => {
+    const agent = new Agent(true);
+    agent.answers.initialize = { protocolVersion: 1, agentCapabilities: { promptCapabilities: { image: true } } };
+    agent.answers["session/prompt"] = { stopReason: "end_turn" };
+    await agent.ready();
+    await agent.chat.send("launch it");
+    agent.chat.attach(PICTURE);
+    await agent.runs([["r1", "running"]], []);
+    await agent.runs([], [["r1", "successful"]]);
+    assert.deepEqual(agent.last("session/prompt").params.prompt, [{ type: "text", text: `${NOTICE_MARK}ended: r1 successful` }]);
+    assert.deepEqual(agent.chat.getState().attached, [PICTURE]);
+});
+
+test("with no login to the model the message goes back with what was attached, unless another is being written", async () => {
+    const agent = await withImages();
+    agent.answers["session/prompt"] = { error: { code: -32000, message: "Authentication required" } };
+    agent.chat.attach(PICTURE);
+    await agent.chat.send("look");
+    assert.deepEqual(agent.chat.getState().items, []);
+    assert.deepEqual(agent.chat.getState().attached, [PICTURE]);
+    assert.equal(agent.chat.takeDraft(), "look");
+    const sent = agent.chat.send("again");
+    agent.chat.typed = "another";
+    await sent;
+    assert.deepEqual(agent.chat.getState().items, [{ kind: "user", text: "again", attachments: [PICTURE] }]);
+    assert.equal(agent.chat.getState().draft, "");
+});
+
+test("attachments replayed go with the message they follow", () => {
+    let items: Item[] = [];
+    const say = (content: object, sessionUpdate = "user_message_chunk") => { items = applyUpdate(items, { sessionUpdate, content }); };
+    say({ type: "text", text: "what is this?" });
+    say({ type: "image", data: "iVBORw0K", mimeType: "image/png" });
+    say({ type: "text", text: "[Fleet attachment] cbs.log\n0x800f0954\n" });
+    say({ type: "text", text: "It is CBS." }, "agent_message_chunk");
+    // An image alone, then a message that is not its continuation.
+    say({ type: "image", data: "iVBORw0K", mimeType: "image/png" });
+    say({ type: "text", text: "and this?" });
+    // What could be a document, or is elsewhere, is not shown.
+    say({ type: "image", data: "PHN2Zz4=", mimeType: "image/svg+xml" });
+    say({ type: "image", data: "", mimeType: "", uri: "https://example.com/a.png" });
+    const replayed = { ...PICTURE, name: "" };
+    assert.deepEqual(items, [
+        { kind: "user", text: "what is this?", attachments: [replayed, LOG] },
+        { kind: "agent", text: "It is CBS." },
+        { kind: "user", text: "", attachments: [replayed] },
+        { kind: "user", text: "and this?" },
+    ]);
 });
 
 test("each conversation has a session of fleet-mcp of its own", async () => {
