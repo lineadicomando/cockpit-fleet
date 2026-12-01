@@ -226,17 +226,19 @@ was waiting. Why no profile of its own and no cap:
 [decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md),
 "Assistant without questions".
 
-**Conversations** are the agent's: the page lists them (`session/list`)
-and has the agent replay one (`session/load`) after a reload. The session
-lives outside the React tree, so it goes on across the plugin's tabs; a
-reload closes the channel, and `fleet-chat`, the agent and `fleet-mcp` end
-with it. Answers are plain text. The conversation scrolls in the height
-left in the window (measured: what is above it changes), so the message
-box stays in sight. What is typed and not sent is kept by `Chat` (`typed`,
-outside its state, so a keystroke does not redraw the conversation): it
-outlives a visit to another tab and a new conversation or session, not a
-reload, and is never in the browser's storage, shared by the users of a
-controller.
+**Conversations** are the agent's: the page lists them (`session/list`) and
+has the agent replay one (`session/load`) after a reload. The session lives
+outside the React tree, so it goes on across the plugin's tabs; a reload
+closes the channel, and `fleet-chat`, the agent and `fleet-mcp` end with
+it. Answers are plain text. The conversation scrolls in the height left in
+the window (measured: what is above it changes), so the message box stays
+in sight. It follows what comes until who reads scrolls up, told by a
+scroll that goes up and not by the distance from the end, which what comes
+changes before the event of the last scroll arrives. What is typed and not
+sent is kept by `Chat` (`typed`, outside its state, so a keystroke does not
+redraw the conversation): it outlives a visit to another tab and a new
+conversation or session, not a reload, and is never in the browser's
+storage, shared by the users of a controller.
 
 **Attachments** (`attachments.ts`, `Attachments.tsx`). A message may carry
 images and texts, pasted in the message box, dropped anywhere on the page

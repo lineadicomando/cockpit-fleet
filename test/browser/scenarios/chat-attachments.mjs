@@ -23,6 +23,13 @@ async function drawn(s, image, width) {
     if (found !== width) fail(`an image ${found} pixels wide, not ${width}`);
 }
 
+// The conversation follows what comes, images included, whose size is known late.
+async function atEnd(s) {
+    await s.page.waitForTimeout(700);
+    const left = await s.app.locator(".fleet-chat-log").evaluate(log => log.scrollHeight - log.scrollTop - log.clientHeight);
+    if (left > 40) fail(`the conversation is ${left} pixels from its end`);
+}
+
 const digest = async image => createHash("sha256")
     .update(Buffer.from((await image.first().getAttribute("src")).split(",")[1], "base64")).digest("hex");
 
@@ -131,6 +138,39 @@ export default {
                 await s.click(s.app.locator(".fleet-chat-message .fleet-chat-picture").first());
                 await drawn(s, s.app.getByRole("dialog").locator("img"), 1300);
                 await s.page.screenshot({ path: "/out/whole.png" });
+            },
+        },
+        {
+            name: "the conversation follows what comes, unless scrolled up to be read",
+            run: async (s) => {
+                await s.page.keyboard.press("Escape");
+                await s.app.getByRole("dialog").waitFor({ state: "detached" });
+                await s.click(button(s, "New conversation"));
+                const say = async (n, image) => {
+                    if (image) await s.app.locator(".fleet-chat input[type=file]").setInputFiles({ name: `${n}.png`, mimeType: "image/png", buffer: image });
+                    if (image) await drawn(s, attached(s).locator("img"), 64);
+                    await box(s).fill(`${n}: ${"one line\n".repeat(12)}`);
+                    await s.page.keyboard.press("Enter");
+                    await s.app.locator(".fleet-chat-agent").nth(n).waitFor();
+                };
+                const image = await s.page.evaluate(async () => {
+                    const canvas = document.createElement("canvas");
+                    [canvas.width, canvas.height] = [64, 480];
+                    canvas.getContext("2d").fillRect(0, 0, 64, 480);
+                    return canvas.toDataURL("image/png").split(",")[1];
+                });
+                for (let n = 0; n < 6; n++) {
+                    await say(n, n % 2 ? Buffer.from(image, "base64") : null);
+                    await atEnd(s);
+                }
+                const top = () => s.app.locator(".fleet-chat-log").evaluate(log => log.scrollTop);
+                await s.app.locator(".fleet-chat-log").hover();
+                await s.page.mouse.wheel(0, -300);
+                await s.page.waitForTimeout(500);
+                const read = await top();
+                await say(6, null);
+                await s.page.waitForTimeout(700);
+                if (Math.abs(await top() - read) > 2) fail("scrolled up, it moved");
             },
         },
     ],
