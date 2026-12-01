@@ -148,9 +148,18 @@
     > * { flex: none; }
     > .fleet-chat-log { flex: 1 1 0; min-block-size: 6rem; max-block-size: none; }
 }
-.fleet-chat-drawer.pf-m-expanded .fleet-chat-column { padding-inline-end: var(--pf-t--global--spacer--md); }
+.fleet-chat-drawer.pf-m-expanded .fleet-chat-column { padding-inline-end: var(--pf-t--global--spacer--xs); }
 // Beside it, as high: the output of a run scrolls in its own box.
-.fleet-chat-run-panel { overflow: hidden; }
+.fleet-chat-run-panel {
+    overflow: hidden;
+
+    // A box as the conversation's; between the two, the splitter's handle alone.
+    > .pf-v6-c-drawer__panel-main {
+        border: var(--pf-t--global--border--width--regular) solid var(--pf-t--global--border--color--default);
+        border-radius: var(--pf-t--global--border--radius--small);
+    }
+    > .pf-v6-c-drawer__splitter::after { border-width: 0; }
+}
 .fleet-chat-run-panel .pf-v6-c-drawer__actions { align-self: center; margin-block: 0; }
 .fleet-chat-run-body {
     display: flex;
