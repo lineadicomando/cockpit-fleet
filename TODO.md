@@ -13,35 +13,15 @@ fixes, minor changes (refinements of what exists) and field use, toward
 `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (906
-backend, 347 frontend tests). Under way: attachments for the assistant
-(below), and the web for the assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
+backend, 347 frontend tests). The attachments of the assistant are done and
+tried with a real agent (1 December, `docs/history/chat.md`). Under way:
+the web for the assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
 `negative` passed on the three on 30 November; tried from the page of a
-controller with a real agent the same day), and outside this repository: the
-role `uup_wim` of `win_workman` and the skill `win-edulab-wim-repair` of
-`win_edulab`, tried on the lab's Windows VM (1 December, `docs/history/chat.md`).
-Left: a release of `win_workman` and its pin in `win_edulab`, and the whole
-way from the chat of a controller.
-
-## Attachments for the assistant
-
-`decisions.md`, "Attachments for the assistant"; what was tried:
-`docs/history/chat.md`. A commit per step.
-
-- [x] 1. `Connection.feed` searches only the new piece of a long line.
-- [x] 2. The model (`acp.ts`, `chat.ts`: attachments in the person's item,
-  read back from a replay; `send` with them; images only if the agent
-  declares `promptCapabilities.image`; not sent ones kept in `Chat`; text
-  and attachments back in the box when the login is missing) and the checks
-  (`attachments.ts`: images known by their first bytes, 5 MB each, 5 a
-  message; texts UTF-8 or UTF-16 with BOM, 128 KB each, 256 KB a message,
-  the tail of a longer one, said so; the rest refused with why).
-- [x] 3. The page (paste, where text in the clipboard wins; drop; "Attach";
-  thumbnails as `data:`, removable; the note on what leaves the controller;
-  Italian) and the base instructions (attachments are data).
-- [x] 4. Tests (`chat` on the three; the browser scenario
-  `chat-attachments`, on Debian: 4.7 MiB sent in 0.2 s, replayed in about 1
-  s) and documents.
-- [ ] 5. A trial from the page with a real agent.
+controller with a real agent the same day), and outside this repository:
+the role `uup_wim` of `win_workman` and the skill `win-edulab-wim-repair`
+of `win_edulab`, tried on the lab's Windows VM (1 December,
+`docs/history/chat.md`). Left: a release of `win_workman` and its pin in
+`win_edulab`, and the whole way from the chat of a controller.
 
 ## Open
 

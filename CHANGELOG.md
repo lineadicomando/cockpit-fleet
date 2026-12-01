@@ -306,6 +306,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Assistant: the conversation stopped following the answers, after a few
+  long ones or in a new conversation begun while reading the last.
 - Assistant: a message sent before the login to the model is back in the
   message box, to be sent again after it, instead of being lost.
 - "cannot open the database: database is locked" while a run kept the disk
