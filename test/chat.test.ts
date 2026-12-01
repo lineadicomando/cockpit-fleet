@@ -15,6 +15,25 @@ test("a message is handled when its line is whole, wherever the pieces end", () 
     assert.deepEqual(seen, ["a", "b"]);
 });
 
+test("a line of megabytes is searched once, not again at every piece", () => {
+    const seen: number[] = [];
+    const connection = new Connection(() => undefined, (_method, params) => seen.push(String(params.data).length), async () => null);
+    const line = JSON.stringify({ jsonrpc: "2.0", method: "a", params: { data: "A".repeat(1_000_000) } }) + "\n";
+    const split = String.prototype.split;
+    let searched = 0;
+    String.prototype.split = function (this: string, ...args: Parameters<typeof split>) {
+        searched += this.length;
+        return split.apply(this, args);
+    } as typeof split;
+    try {
+        for (let at = 0; at < line.length; at += 4096) connection.feed(line.slice(at, at + 4096));
+    } finally {
+        String.prototype.split = split;
+    }
+    assert.deepEqual(seen, [1_000_000]);
+    assert.ok(searched <= 2 * line.length, `${searched} characters searched`);
+});
+
 test("requests are answered by id, errors with their code, and none once closed", async () => {
     const sent: { id: number; method: string }[] = [];
     const connection = new Connection(line => sent.push(JSON.parse(line)), () => undefined, async () => null);
