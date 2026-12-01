@@ -100,6 +100,19 @@ export function usePolling(tick: () => Promise<unknown> | void, ms: number, acti
     }, [ms, active, visible]);
 }
 
+// Whether a media query holds, followed as the frame is resized.
+export function useMedia(query: string): boolean {
+    const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+    useEffect(() => {
+        const media = window.matchMedia(query);
+        const look = () => setMatches(media.matches);
+        look();
+        media.addEventListener("change", look);
+        return () => media.removeEventListener("change", look);
+    }, [query]);
+    return matches;
+}
+
 // State kept in the browser's localStorage under `key`, so that it outlives
 // a change of tab or a reload. read() turns what is stored, or null, into a
 // value; a browser that refuses storage keeps it for the page only.

@@ -137,7 +137,30 @@
     min-block-size: 20rem;
 
     > * { flex: none; }
+    > .fleet-chat-drawer { flex: 1 1 0; min-block-size: 0; }
+}
+.fleet-chat-column {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    overflow: hidden;
+
+    > * { flex: none; }
     > .fleet-chat-log { flex: 1 1 0; min-block-size: 6rem; max-block-size: none; }
+}
+.fleet-chat-drawer.pf-m-expanded .fleet-chat-column { padding-inline-end: var(--pf-t--global--spacer--md); }
+// Beside it, as high: the output of a run scrolls in its own box.
+.fleet-chat-run-panel { overflow: hidden; }
+.fleet-chat-run-body {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--pf-t--global--spacer--sm);
+    min-block-size: 0;
+
+    > * { flex: none; }
+    > .fleet-log { flex: 1 1 0; min-block-size: 6rem; max-block-size: none; }
+    > .fleet-chat-run-steps { flex: 1 1 0; min-block-size: 0; overflow: auto; }
 }
 .fleet-chat-log {
     max-block-size: 60vh;
