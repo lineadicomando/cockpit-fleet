@@ -12,7 +12,7 @@ fixes, minor changes (refinements of what exists) and field use, toward
 1.0.0. Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (906
+To resume: `git status`, `git log origin/main..`; `make check` (914
 backend, 347 frontend tests). The attachments of the assistant are done and
 tried with a real agent (1 December, `docs/history/chat.md`). Under way:
 the web for the assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,

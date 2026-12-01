@@ -120,6 +120,38 @@ class FormsTest(Base):
         self.assertEqual(self.code("hostkey.scan", {}), "bad_request")
 
 
+class TerminalHelpTest(Base):
+    def test_it_lists_what_fleet_does_then_says_the_options_of_one(self):
+        text = self.ok("terminal.help", role="viewer")["text"]
+        for said in ("  launch: ", "\n  project: ", " clone ", "\n  whoami\n", "draft: diff",
+                     "approval: approve"):
+            self.assertIn(said, text)
+        for unlisted in ("reconcile", "deliver", "terminal:"):
+            self.assertNotIn(unlisted, text)
+        # Read whole by an agent, with every question about fleet.
+        self.assertLess(len(text), 6000)
+        for topic in ("launch", "fleet launch"):
+            answer = self.ok("terminal.help", {"topic": topic}, role="viewer")
+            self.assertEqual(answer["topic"], "launch")
+            self.assertIn("--answer NAME=VALUE", answer["text"])
+            self.assertNotIn("\x1b", answer["text"])
+        for topic in ("store put", "store.put"):
+            self.assertIn("--file FILE",
+                          self.ok("terminal.help", {"topic": topic}, role="viewer")["text"])
+        self.assertEqual(self.code("terminal.help", {"topic": "run fly"}), "not_found")
+
+    def test_every_profile_has_it_unasked(self):
+        self.config = replace(self.config, mcp_enabled=True)
+        for profile in profiles.PROFILES:
+            self.assertTrue(profiles.allows(profile, cli.COMMANDS["terminal.help"].agent))
+            self.assertEqual(profiles.question(profile, "read", True, "terminal.help", ""), "none")
+
+    def test_an_agent_reads_of_commands_above_its_ceiling(self):
+        self.config = replace(self.config, mcp_enabled=True, mcp_max_role="viewer")
+        answer = self.ok("terminal.help", {"topic": "draft merge", "via": "mcp:x"})
+        self.assertIn("Role: admin", answer["text"])
+
+
 class CeilingTest(Base):
     def setUp(self):
         super().setUp()

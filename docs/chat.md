@@ -259,6 +259,14 @@ in, open Fleet again from Cockpit's menu and send the message again.
   reloaded. Conversations are kept by the agent in the user's home and can
   be continued from the page.
 
+## Help with the command `fleet`
+
+Asked how to do something at a terminal, or for what it has no tool for (an
+upload to the Store, a launch that needs a secret, the merge of a draft), the
+assistant reads the help of `fleet` as installed and writes the line to
+paste. It cannot run it: whoever pastes it does, with their own role and not
+the ceiling or the profile of the assistant, so read it first.
+
 ## What the assistant is told
 
 Before the first message, the agent is given instructions in layers: a base

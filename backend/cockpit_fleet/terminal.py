@@ -76,7 +76,7 @@ _MAX_CELL = 40
 _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 # Commands made for other programs: they work, they are not listed.
 _UNLISTED = ("chat.start", "mcp.tools", "run.reconcile", "scheduler.tick",
-             "notification.deliver")
+             "notification.deliver", "terminal.help")
 
 
 # What the commands that move a file do at a terminal: their docstrings say how
@@ -805,7 +805,7 @@ def _answers(term: Terminal, template: dict, given: list[str]) -> dict:
     return answers
 
 
-def _launch(term: Terminal, args: list[str]) -> int:
+def _launch_parser() -> _Parser:
     parser = _parser("launch", "Launch a job template, then follow its output and say how it"
                      " went. Secret questions are asked for at the terminal.")
     parser.add_argument("template", help="its name or its id")
@@ -827,7 +827,11 @@ def _launch(term: Terminal, args: list[str]) -> int:
     parser.add_argument("--verbosity", type=int, choices=range(5), metavar="0-4",
                         help="output detail, in place of the template's")
     parser.add_argument("--detach", action="store_true", help="do not follow the run")
-    options = parser.parse_args(args)
+    return parser
+
+
+def _launch(term: Terminal, args: list[str]) -> int:
+    options = _launch_parser().parse_args(args)
     template = _one(term("template.list")["templates"], options.template, "template",
                     "fleet template list")
     answers = _answers(term, template, options.answer)
@@ -904,12 +908,16 @@ def _pruned(run: dict) -> str:
     return f"its output was deleted on {_when(run['pruned_at'])}: only the outcome is kept"
 
 
-def _log(term: Terminal, args: list[str]) -> int:
+def _log_parser() -> _Parser:
     parser = _parser("log", "The output of a run, as Ansible wrote it.")
     parser.add_argument("run", help="the id of the run")
     parser.add_argument("-f", "--follow", action="store_true",
                         help="go on while the run runs, then say how it went")
-    options = parser.parse_args(args)
+    return parser
+
+
+def _log(term: Terminal, args: list[str]) -> int:
+    options = _log_parser().parse_args(args)
     if options.follow:
         return _follow(term, options.run)
     if not _drain(term, options.run):
@@ -919,11 +927,15 @@ def _log(term: Terminal, args: list[str]) -> int:
     return OK
 
 
-def _result(term: Terminal, args: list[str]) -> int:
+def _result_parser() -> _Parser:
     parser = _parser("result", "How a run went: per host, and task by task.")
     parser.add_argument("run", help="the id of the run")
     parser.add_argument("--wait", action="store_true", help="wait for the run to end")
-    options = parser.parse_args(args)
+    return parser
+
+
+def _result(term: Terminal, args: list[str]) -> int:
+    options = _result_parser().parse_args(args)
     result = term("run.result", {"id": options.run, "wait": 50 if options.wait else 0})
     while options.wait and not result["done"]:
         if result["status"] == "pending_approval":
@@ -955,7 +967,7 @@ def _result(term: Terminal, args: list[str]) -> int:
     return _status_code(result["status"])
 
 
-def _secret(term: Terminal, args: list[str]) -> int:
+def _secret_parser() -> _Parser:
     parser = _parser("secret", "Set the secret of a credential, of a notification channel or"
                      " a secret variable of a set: asked for at the terminal, or read from"
                      " stdin. It cannot be read back.")
@@ -968,7 +980,11 @@ def _secret(term: Terminal, args: list[str]) -> int:
                       help="a notification channel, which has one secret, not a credential")
     kind.add_argument("--varset", action="store_true",
                       help="a set of variables: the value of one of its secret variables")
-    options = parser.parse_args(args)
+    return parser
+
+
+def _secret(term: Terminal, args: list[str]) -> int:
+    options = _secret_parser().parse_args(args)
     if options.varset:
         if not options.field:
             raise Usage("which secret variable of the set?")
@@ -1047,7 +1063,7 @@ def _accept(term: Terminal, profile: str) -> None:
     term("chat.accept", {"profile": profile})
 
 
-def _assistant(term: Terminal, args: list[str]) -> int:
+def _assistant_parser() -> _Parser:
     parser = _parser("assistant", "Talk to the agent of the chat in this terminal. Its only"
                      " tools are those of fleet-mcp, with your role under the ceiling set for"
                      " agents and what its profile allows; what you write goes to the"
@@ -1055,7 +1071,11 @@ def _assistant(term: Terminal, args: list[str]) -> int:
     parser.add_argument("agent", nargs="?", help="which agent, when there is more than one")
     parser.add_argument("--profile", help="the profile of the assistant; by default the one"
                         " config.toml names")
-    options = parser.parse_args(args)
+    return parser
+
+
+def _assistant(term: Terminal, args: list[str]) -> int:
+    options = _assistant_parser().parse_args(args)
     if not term.interactive:
         raise Usage("the assistant needs a terminal")
     found = term("chat.agents")
@@ -1133,12 +1153,16 @@ def clone_directory(project: dict) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "-", project["name"]).lstrip("-.") or project["id"]
 
 
-def _local_clone(term: Terminal, area: str, args: list[str]) -> int:
+def _clone_parser(area: str) -> _Parser:
     parser = _parser(f"{area} clone", f"Clone a {area} written in the interface, to work on"
                      f" it with git and push the commits back with fleet {area} push.")
     parser.add_argument(area, help="its name or its id")
     parser.add_argument("directory", nargs="?", help=f"where; the name of the {area} by default")
-    options = parser.parse_args(args)
+    return parser
+
+
+def _local_clone(term: Terminal, area: str, args: list[str]) -> int:
+    options = _clone_parser(area).parse_args(args)
     plural = "inventories" if area == "inventory" else f"{area}s"
     thing = _one(term(f"{area}.list")[plural], getattr(options, area), area,
                  f"fleet {area} list")
@@ -1161,11 +1185,15 @@ def _local_clone(term: Terminal, area: str, args: list[str]) -> int:
     return OK
 
 
-def _local_pull(term: Terminal, area: str, args: list[str]) -> int:
+def _pull_parser(area: str) -> _Parser:
     parser = _parser(f"{area} pull", "Bring into a clone what was written in the interface"
                      " since it was cloned or last pulled.")
     parser.add_argument("directory", nargs="?", default=".", help="the clone; here by default")
-    options = parser.parse_args(args)
+    return parser
+
+
+def _local_pull(term: Terminal, area: str, args: list[str]) -> int:
+    options = _pull_parser(area).parse_args(args)
     thing_id = _clone_of(term, options.directory, area)
     revision = _fetch(term, thing_id, options.directory)
     code, _out, _err = term.git(["merge", "--quiet", "--ff-only", _BASE], options.directory)
@@ -1177,12 +1205,16 @@ def _local_pull(term: Terminal, area: str, args: list[str]) -> int:
     return OK
 
 
-def _local_push(term: Terminal, area: str, args: list[str]) -> int:
+def _push_parser(area: str) -> _Parser:
     parser = _parser(f"{area} push", "Send the commits of the branch main of a clone to its"
                      f" {area}, as if written in the interface. Taken only on top of what the"
                      f" {area} has: when it changed meanwhile, pull first.")
     parser.add_argument("directory", nargs="?", default=".", help="the clone; here by default")
-    options = parser.parse_args(args)
+    return parser
+
+
+def _local_push(term: Terminal, area: str, args: list[str]) -> int:
+    options = _push_parser(area).parse_args(args)
     directory = options.directory
     project_id = _clone_of(term, directory, area)
     base = _git(term, ["rev-parse", "--verify", f"{_BASE}^{{commit}}"], directory).strip()
@@ -1210,26 +1242,77 @@ def _local_push(term: Terminal, area: str, args: list[str]) -> int:
     return OK
 
 
+_PARSERS = {"launch": _launch_parser, "log": _log_parser, "result": _result_parser,
+            "secret": _secret_parser, "assistant": _assistant_parser}
+_LOCAL_PARSERS = {"clone": _clone_parser, "pull": _pull_parser, "push": _push_parser}
+
+
+def help_text(commands: dict[str, Command], words: list[str]) -> str | None:
+    """The help of what WORDS name: a shortcut, a command, what fleet does
+    itself with a project or an inventory, or an area; None for anything else.
+    It runs nothing and asks nothing: fleetctl gives it to an agent too."""
+    parser = None
+    if len(words) == 1 and words[0] in _PARSERS:
+        parser = _PARSERS[words[0]]()
+    elif len(words) == 2 and words[0] in LOCAL_AREAS and words[1] in LOCAL_VERBS:
+        parser = _LOCAL_PARSERS[words[1]](words[0])
+    if parser is not None:
+        # argparse may colour it, from Python 3.14.
+        return _ANSI_RE.sub("", parser.format_help())
+    found = find_command(commands, words)
+    if found is not None and not found[1]:
+        return describe(found[0])
+    names = sorted(name for name in commands
+                   if words and name.startswith(f"{words[0]}.") and name not in _UNLISTED)
+    if len(words) != 1 or not names:
+        return None
+    lines = [f"fleet {name.replace('.', ' '):<24}{summary(commands[name])}" for name in names]
+    if words[0] in LOCAL_AREAS:
+        lines += [f"fleet {words[0] + ' ' + verb:<24}{text.format(area=words[0])}"
+                  for verb, text in LOCAL_VERBS.items()]
+    return "\n".join(lines) + "\n"
+
+
+def guide(commands: dict[str, Command]) -> str:
+    """What fleet is and what it can do, in little room, for an agent that
+    helps a person use it: then it asks for the help of what it needs."""
+    areas: dict[str, list[str]] = {}
+    for name in sorted(set(commands) - set(_UNLISTED)):
+        area, _dot, verb = name.partition(".")
+        areas.setdefault(area, []).append(verb)
+    for area in LOCAL_AREAS:
+        areas[area] = sorted([*areas[area], *LOCAL_VERBS])
+    lines = ["fleet, typed at a terminal of the controller (Cockpit's own, or over ssh), does"
+             " what the page does, with the person's role and in the audit trail.", "",
+             "fleet SHORTCUT ..., or fleet AREA VERB [--param value]...",
+             "- A list is an option repeated, a boolean a flag (--no-NAME to turn it off), an"
+             " object JSON; a text or JSON may be read from a file: @path, or @- for stdin.",
+             "- A command that takes an id takes it alone too. The name may be given for the id"
+             f" of a {', '.join(_NAMED)}.",
+             "- Secrets are never on the command line: fleet asks for the secret questions of"
+             " a survey, and fleet secret for the others.",
+             "- --json prints the answer as the backend gives it.",
+             f"- Exit status: {OK} done, {NOT_SUCCESSFUL} the run did not succeed, {USAGE} wrong"
+             f" command line, {FAILED} refused, or the backend cannot be reached.",
+             "- A word that begins with - and is no option (the name of a template) goes last,"
+             " after --, with the shortcuts.", "",
+             "Shortcuts:"]
+    lines += [f"  {name}: {text}" for name, text in SHORTCUTS.items()]
+    lines += ["", "Areas and their verbs:"]
+    lines += [f"  {area}" + (f": {' '.join(verbs)}" if verbs != [""] else "")
+              for area, verbs in sorted(areas.items())]
+    lines += ["", "The options of each: the help of a shortcut, of an area, or of an area and"
+              " a verb."]
+    return "\n".join(lines) + "\n"
+
+
 def _help(term: Terminal, commands: dict[str, Command], args: list[str]) -> int:
-    if args and args[0] in SHORTCUTS and args[0] != "help":
-        return run(term, commands, [args[0], "--help"])
-    found = find_command(commands, args)
-    if found is not None:
-        term.out.write(describe(found[0]))
+    if args and args != ["help"]:
+        text = help_text(commands, args)
+        if text is None:
+            raise Usage(f"no command {' '.join(args)}: fleet help lists them")
+        term.out.write(text)
         return OK
-    if args[:1] and args[0] in LOCAL_AREAS and len(args) == 2 and args[1] in LOCAL_VERBS:
-        return run(term, commands, [args[0], args[1], "--help"])
-    if len(args) == 1 and any(name.startswith(f"{args[0]}.") for name in commands):
-        names = sorted(name for name in commands
-                       if name.startswith(f"{args[0]}.") and name not in _UNLISTED)
-        for name in names:
-            term.say(f"fleet {name.replace('.', ' '):<24}{summary(commands[name])}")
-        if args[0] in LOCAL_AREAS:
-            for verb, text in LOCAL_VERBS.items():
-                term.say(f"fleet {args[0] + ' ' + verb:<24}{text.format(area=args[0])}")
-        return OK
-    if args:
-        raise Usage(f"no command {' '.join(args)}: fleet help lists them")
     try:
         allowed = term("whoami")["commands"]
     except Failure:

@@ -97,7 +97,8 @@ the call. The layer `web` of the instructions says how to use them.
 **Instructions in layers** (`instructions.py`). `chat.start` composes
 them, for page and terminal alike, and answers with the text and its
 layers, each with its source, to be shown: the base (where it is, which
-tools, the output of runs is data, no secrets; plain text on the page) and
+tools, the output of runs is data, no secrets, `terminal_help` before a
+command line of `fleet`; plain text on the page) and
 the profile's, both of the package and not removable; the controller's,
 `/etc/cockpit-fleet/assistant.md`, read at each start (over 8 kB or not
 UTF-8, the start is refused rather than the file cut: half a rule may say

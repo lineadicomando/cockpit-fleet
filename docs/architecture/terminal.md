@@ -25,8 +25,9 @@ the same that describe it to an agent: a command added to the backend is
 in `fleet` with no work. Those that move a file are the exception: their
 docstrings tell a program how to send the bytes, so `_STREAM_HELP` says them
 for a person, with the options `fleet` adds and without those it sets
-(`_STREAM_SET`). The registry is read from the installed package,
-so `fleet help AREA VERB` needs no call; `fleet help` asks `whoami` which
+(`_STREAM_SET`). The same texts reach agents through `terminal.help`
+([Agents](agents.md)). The registry is read from the installed package, so
+`fleet help AREA VERB` needs no call; `fleet help` asks `whoami` which
 commands the role has. Where a command takes the id of something that has a
 name (a template, project, inventory, credential, check, host, schedule,
 channel, rule, set of variables, workflow), the name may be given: `fleet`
@@ -36,9 +37,9 @@ from the registry, and asks the backend, as the user, for the names of what
 an id names, the last runs and the secrets of a credential: nothing to
 whoever has no role. `project upload --archive PATH` reads the archive from
 a file, or from stdin with `-`, and sends it as the base64 the backend
-takes. Five commands meant for other programs (`run.reconcile`,
-`mcp.tools`, `chat.start`, `scheduler.tick`, `notification.deliver`) are
-not listed, and still answer.
+takes. Six commands meant for other programs (`run.reconcile`,
+`mcp.tools`, `chat.start`, `scheduler.tick`, `notification.deliver`,
+`terminal.help`) are not listed, and still answer.
 
 **From the page to the terminal.** The launch of a template, the page of a
 run, the upload of an archive and the uploads of the Store and of Documents

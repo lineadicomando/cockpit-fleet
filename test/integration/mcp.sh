@@ -243,6 +243,14 @@ expect_eq "its write is the person's in the history, through an agent in the aud
     "itoperator mcp:it-client"
 expect_eq "and the history says the agent made it, beside the person" \
     "$(get "$(ctl itoperator doc.history)" 'a["data"]["commits"][0]["agent"]')" "mcp:it-client (assisted)"
+# The help of fleet, for an agent to tell a person, runs nothing.
+out=$(mcp itoperator "$LIST" "$(call 2 terminal_help '{}')" "$(call 3 terminal_help '{"topic": "launch"}')" "$(call 4 terminal_help '{"topic": "draft merge"}')")
+expect_eq "the help of fleet is a tool that only reads" \
+    "$(answer "$out" 1 '[t["annotations"]["readOnlyHint"] for t in a["result"]["tools"] if t["name"] == "terminal_help"]')" "[True]"
+expect_eq "it says what fleet has" "$(answer "$out" 2 '"  store: " in a["result"]["structuredContent"]["text"]')" True
+expect_eq "the options of a shortcut, as a person reads them" \
+    "$(answer "$out" 3 'a["result"]["structuredContent"]["text"]')" "$(sudo -u itoperator fleet help launch)"
+expect_eq "and what another role does" "$(answer "$out" 4 '"Role: admin" in a["result"]["structuredContent"]["text"]')" True
 # A skill the agent writes in the documents waits for a person.
 out=$(mcp itoperator "$LIST" "$(call 2 doc_write '{"path": "skills/it-skill/SKILL.md", "content": "---\nname: it-skill\ndescription: When a test asks for it.\n---\n\nDo it.\n"}')" \
     "$(call 3 skill_list '{}')" "$(call 4 skill_read '{"source": "documents", "name": "it-skill"}')")

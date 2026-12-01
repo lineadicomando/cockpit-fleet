@@ -100,6 +100,7 @@ doc.get viewer M              doc.render viewer -
 starter.list admin -
 project.duplicate admin M     inventory.duplicate admin M
 project.starter admin M       inventory.starter admin M
+terminal.help viewer -
 overview.get viewer -         skill.list viewer -           skill.read viewer -
 skill.approve operator M     object.names viewer -
 netscan.subnets admin -       netscan.start admin M         netscan.result admin -
