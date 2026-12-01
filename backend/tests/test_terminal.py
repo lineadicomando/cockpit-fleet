@@ -405,6 +405,30 @@ class ErrorsTest(unittest.TestCase):
         terminal.run(t, COMMANDS, ["run", "start", "--help"])
         self.assertIn("--template-id id  required", t.out.getvalue())
 
+    def test_everything_fleet_does_has_a_help(self):
+        topics = [[name] for name in terminal.SHORTCUTS if name != "help"]
+        topics += [name.split(".") for name in COMMANDS]
+        topics += [[name.split(".")[0]] for name in COMMANDS if name not in terminal._UNLISTED]
+        topics += [[area, verb] for area in terminal.LOCAL_AREAS for verb in terminal.LOCAL_VERBS]
+        for words in topics:
+            with self.subTest(words=words):
+                self.assertTrue(terminal.help_text(COMMANDS, words).strip())
+        for words in ([], ["nothing"], ["run", "fly"], ["run", "list", "more"], ["terminal"],
+                      ["launch", "more"], ["project", "clone", "more"]):
+            with self.subTest(words=words):
+                self.assertIsNone(terminal.help_text(COMMANDS, words))
+        self.assertEqual(set(terminal._PARSERS), set(terminal.SHORTCUTS) - {"help"})
+        self.assertEqual(set(terminal._LOCAL_PARSERS), set(terminal.LOCAL_VERBS))
+
+    def test_help_of_a_shortcut_and_of_an_area(self):
+        for words, said in ((["launch"], "--answer NAME=VALUE"), (["project", "push"], "commits"),
+                            (["project"], "fleet project clone"), (["run"], "fleet run list")):
+            t = term(Fake({}))
+            self.assertEqual(terminal.run(t, COMMANDS, ["help", *words]), terminal.OK)
+            self.assertIn(said, t.out.getvalue())
+        with self.assertRaises(Usage):
+            terminal.run(term(Fake({})), COMMANDS, ["help", "run", "fly"])
+
     def test_the_help_of_what_moves_a_file_is_of_the_terminal(self):
         streams = {name for name, spec in COMMANDS.items() if spec.stream}
         self.assertEqual(streams, set(terminal._STREAM_HELP))

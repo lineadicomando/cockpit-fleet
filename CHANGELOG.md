@@ -10,6 +10,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Assistant: it helps with the command `fleet`, and writes the line to paste
+  at a terminal, from the help of the installed version (command
+  `terminal.help`, a tool for agents too; it runs nothing).
+
 - Assistant: "Without questions" in the profile administrator, as the mode
   of Claude Code that bypasses permissions: a switch in the header of the
   session turns every question off for its conversations, but those

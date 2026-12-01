@@ -14,7 +14,7 @@ import time
 from . import approvals, autonomy, jobs, profiles, store
 from .auth import role_at_least
 from .cli import COMMANDS, Context, Id, Int, Str, Values, command
-from .errors import BadRequest
+from .errors import BadRequest, NotFound
 from .runs import run_row
 
 _MAX_TASKS = 300
@@ -194,6 +194,30 @@ def tools(ctx: Context, role: str | None, profile: str, mode: str = "") -> list[
         tool["question"] = profiles.question(profile, tool["class"], tool["readOnly"],
                                              tool["command"], mode)
     return found
+
+
+@command("terminal.help", role="viewer",
+         params={"topic": Str("What to give the help of, as typed after fleet: a shortcut"
+                              " (launch), an area (run) or an area and a verb (run list);"
+                              " empty for how fleet is used and the list of all of them",
+                              default="", max_length=100)})
+def terminal_help(ctx: Context, params: Values) -> dict:
+    """How a person does things at a terminal with the command fleet: its
+    shortcuts, its commands and their options, as installed here. Read it
+    before telling anyone a command line; it runs nothing. It lists what any
+    role may do, what is not a tool included, and says the role each needs."""
+    # Here, so that the other commands do not pay for it.
+    from . import terminal
+
+    words = params["topic"].replace(".", " ").split()
+    if words[:1] == ["fleet"]:
+        words = words[1:]
+    if not words or words == ["help"]:
+        return {"topic": "", "text": terminal.guide(COMMANDS)}
+    text = terminal.help_text(COMMANDS, words)
+    if text is None:
+        raise NotFound(f"fleet has no {' '.join(words)}: without a topic, what it has")
+    return {"topic": " ".join(words), "text": text}
 
 
 def summarize(lines) -> list[dict]:

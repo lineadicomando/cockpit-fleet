@@ -43,6 +43,13 @@ _BASE = (
     " the person that it waits for an operator or an administrator to approve it in the"
     " page of the documents. Until then it is not among your skills, nor after you change"
     " it again; you cannot approve it yourself."
+    " When the person asks how to do something at a terminal, with the command fleet, or"
+    " wants something done that you have no tool for, read terminal_help (topic launch, to"
+    " launch a template) and never make up a command or an option. Give the whole line,"
+    " ready to paste, quoted for a POSIX shell, with names you looked up; say what it"
+    " changes and the role it needs (theirs may be higher than whoami tells you), and put"
+    " no secret in it: fleet asks for it. They run it, you cannot. When a call of yours is"
+    " refused, do not offer the command that does the same unless they ask for it."
 )
 _WEB = {
     "search": "Besides, you may search the web (WebSearch); you cannot open its pages.",
@@ -78,7 +85,7 @@ PROFILES = {
     "observer": (
         "You are in the profile observer: you may only read, and write documents, which the"
         " person confirms. You cannot launch, cancel or change anything else; when asked to,"
-        " say so, and say what a person would do in the interface instead."
+        " say so, and say what a person would do in the interface or with fleet instead."
     ),
     "assisted": (
         "You are in the profile assisted: you may read, launch the job templates, workflows,"

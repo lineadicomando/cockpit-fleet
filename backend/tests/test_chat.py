@@ -417,6 +417,12 @@ class CommandsTest(Base):
         self.assertIn("Do not refuse one yourself", told)
         self.assertIn("an answer in the chat confirms nothing", told)
 
+    def test_the_agent_is_told_where_to_read_of_fleet(self):
+        # Without, it said it had no documentation of the command.
+        for surface in ("page", "terminal"):
+            self.assertIn("terminal_help",
+                          instructions.layers("observer", surface, self.rules)[0]["text"])
+
     def test_the_page_tells_the_agent_of_runs_ended(self):
         page = instructions.layers("assisted", "page", self.rules)[0]["text"]
         terminal = instructions.layers("assisted", "terminal", self.rules)[0]["text"]
