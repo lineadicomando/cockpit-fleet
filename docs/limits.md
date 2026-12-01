@@ -111,7 +111,7 @@ it).
 ## Agents
 
 `tools/list` while disabled audits a denial; `run.result` holds a process up
-to 50 s; 219 of 510 parameters have no description (205 of 426 of the
+to 50 s; 219 of 515 parameters have no description (205 of 428 of the
 tools); in the profile diagnostic, `setup` with `fact_path` runs that
 directory's `*.fact` programs on the node; a draft is taken file by file (a
 file changed in main too is a conflict, settled by hand), is not brought up

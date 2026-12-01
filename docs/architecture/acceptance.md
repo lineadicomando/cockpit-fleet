@@ -88,3 +88,7 @@ accounts (what each check found and fixed):
   freeze): one consent per ad-hoc command, "Without questions" in
   `administrator` (`[chat] unattended`); `ct-test` (`mcp chat adhoc
   negative`) on the three; with Claude on a Windows node, on and off.
+- **Admitted under the freeze since** (30 November, 1 December): the web
+  for the assistant (`chat`, `mcp`, `negative` on the three, a real agent
+  on the page), attachments (`chat-attachments`, a real agent), the output
+  of the runs beside the chat (`chat-runs` on Debian; no real agent yet).

@@ -130,3 +130,12 @@ page driven by Playwright, Claude, profile assisted, invented material):
   980 pixels from its end after the third to the fifth message; 0 since):
   the event of the scroll that followed a piece of the answer came when the
   next was already there, and was taken for a person scrolling up.
+
+**The output beside the conversation** (1 December, Chromium, PatternFly
+6.6.1). A prototype with `app.scss` and a drawer at 45%, before building
+it: the conversation kept 541 px of a frame of 1080, 809 of 1567, 1196 of
+2270, and was covered, message box included, at 700, hence 75rem; the page
+did not scroll, nothing was mounted again. Found in the scenario's
+screenshots: a width kept in pixels on a large frame left the conversation
+331 px of one of 1200, hence the 34rem left to it (528 px measured for its
+box), and it touched the splitter.
