@@ -43,7 +43,8 @@ import { ModuleHelpButton } from "./ModuleHelp.tsx";
 import { RelocateModal } from "./RelocateModal.tsx";
 import { StarterSelect } from "./StarterSelect.tsx";
 import { DraftOnFile, DraftReview, DraftsNotice } from "./Drafts.tsx";
-import { Diff, Output } from "./RunsPage.tsx";
+import { Output } from "./Output.tsx";
+import { Diff } from "./RunsPage.tsx";
 import { Alert, AlertActionCloseButton, Button, FileUpload, Modal, SearchInput, Spinner, TabPanel, Tabs } from "./pf.tsx";
 
 // Up to this many files the tree starts open: there is nothing to look for.

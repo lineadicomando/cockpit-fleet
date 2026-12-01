@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
     Card,
@@ -20,36 +20,27 @@ import {
 } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
-import { parseAnsi } from "../lib/ansi.ts";
-import { addEvents, changesByHost, countOutcomes, diffLines, lastPlay, type HostChanges, type TaskView } from "../lib/events.ts";
+import { changesByHost, countOutcomes, diffLines, type HostChanges, type TaskView } from "../lib/events.ts";
 import { call } from "../lib/fleet.ts";
 import { recapSummary } from "../lib/runs.ts";
+import { useRunOutput } from "../lib/run-output.ts";
 import { formatTime, runDuration } from "../lib/format.ts";
 import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
 import { originPath } from "../lib/sections.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import { chat } from "../lib/chat-agent.ts";
-import type { Chunk, HostStats, Overrides, Run, RunStatus } from "../lib/types.ts";
-import { AtTerminal, FormModal, ListState, PageNav, RunStatusLabel, SectionHeader, StaleAlert, isActiveRun, message, openRun, When } from "./common.tsx";
+import type { HostStats, Overrides, Run, RunStatus } from "../lib/types.ts";
+import { AtTerminal, FormModal, ListState, PageNav, RunStatusLabel, SectionHeader, StaleAlert, isActiveRun, openRun, When } from "./common.tsx";
 import { runCommand } from "../lib/terminal.ts";
 import { AdhocModal } from "./AdhocModal.tsx";
 import { DecideButtons, PendingApprovals } from "./ApprovalsPage.tsx";
 import { WorkflowSteps } from "./WorkflowsPage.tsx";
 import { CycleOutcomeTable } from "./ChecksPage.tsx";
+import { Output } from "./Output.tsx";
 import { Answered } from "./SurveyEditor.tsx";
 import { Alert, Button, TabPanel, Tabs } from "./pf.tsx";
 
 const isActive = isActiveRun;
-// Past this, only the end of the output is drawn; the whole log stays on the server.
-const MAX_SHOWN = 400_000;
-// What the page keeps of it: the end, and a margin so that the cut is not
-// made again at each chunk. A run of hundreds of MB would fill the tab.
-const MAX_KEPT = 2 * MAX_SHOWN;
-
-function keepEnd(text: string): string {
-    return text.length > MAX_KEPT ? text.slice(text.length - MAX_SHOWN - 1) : text;
-}
-
 function useKinds() {
     const { t } = useTranslation();
     return { playbook: t("Playbook"), adhoc: t("Ad-hoc command"), inventory: t("Inventory reading"), sync: t("Project update"), syntax: t("Syntax check"), unpack: t("Archive upload"), galaxy: t("Collection installation"), check: t("Check cycle"), workflow: t("Workflow"), download: t("Download into the store"), copy: t("Copy within the store"), netscan: t("Network scan") } as Record<Run["kind"], string>;
@@ -124,40 +115,6 @@ export function RunsPage() {
                 )}
             </ListState>
             {commanding && <AdhocModal onClose={() => setCommanding(false)} />}
-        </>
-    );
-}
-
-export function Output({ text }: { text: string }) {
-    const { t } = useTranslation();
-    const box = useRef<HTMLPreElement>(null);
-    const follow = useRef(true);
-    const shown = text.length > MAX_SHOWN ? text.slice(text.indexOf("\n", text.length - MAX_SHOWN) + 1) : text;
-    const spans = useMemo(() => parseAnsi(shown), [shown]);
-
-    // Stay at the bottom while output arrives, unless the reader scrolled up.
-    useEffect(() => {
-        const element = box.current;
-        if (element && follow.current) element.scrollTop = element.scrollHeight;
-    }, [spans]);
-
-    return (
-        <>
-            {shown.length < text.length && <Content component="small">{t("Only the last part of the output is shown.")}</Content>}
-            <pre
-                ref={box}
-                className="fleet-log"
-                onScroll={event => {
-                    const element = event.currentTarget;
-                    follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
-                }}
-            >
-                {spans.map((span, index) => (
-                    <span key={index} className={`${span.color ? `fleet-ansi-${span.color}` : ""}${span.bold ? " fleet-ansi-bold" : ""}`}>
-                        {span.text}
-                    </span>
-                ))}
-            </pre>
         </>
     );
 }
@@ -345,65 +302,16 @@ export function RunDetailPage({ id }: { id: string }) {
         const byId = (items: { id: string; name: string }[]) => new Map(items.map(item => [item.id, item.name]));
         return { inventory: byId(inventories), template: byId(templates) };
     });
-    const [log, setLog] = useState("");
-    const [tasks, setTasks] = useState<TaskView[]>([]);
     const [tab, setTab] = useState("output");
-    const [error, setError] = useState<string | null>(null);
     const [confirmCancel, setConfirmCancel] = useState(false);
-    const position = useRef({ log: 0, events: 0, play: "", busy: false, again: false, done: false });
     // A run that cannot be loaded (deleted, say) is not asked for again and again.
     const active = run.data ? isActive(run.data.status) : !run.error;
     // The output of a scan is a map of the network, for administrators.
     const mayRead = can("run.log") && (run.data?.kind !== "netscan" || can("netscan.result"));
+    const { log, tasks, error } = useRunOutput(id, { mayRead, active, ended: !!run.data && !active, events: true });
+    usePolling(run.reload, 1500, active);
     const session = useSession();
     const origin = originPath(useCockpitLocation().options.from);
-
-    // Fetches what was written since the last call. Also called once after the
-    // run has ended, to pick up its last lines.
-    async function fetchOutput() {
-        const state = position.current;
-        if (!mayRead) return;
-        if (state.busy) {
-            // Asked while a fetch is under way, after the run ended say: what
-            // was written after that fetch read the log is fetched once it ends.
-            state.again = true;
-            return;
-        }
-        state.busy = true;
-        state.again = false;
-        try {
-            for (let more = true; more;) {
-                const chunk = await call<Chunk>("run.log", { id, offset: state.log });
-                state.log = chunk.offset;
-                if (chunk.text) setLog(current => keepEnd(current + chunk.text));
-                more = chunk.more;
-            }
-            for (let more = true; more;) {
-                const chunk = await call<Chunk>("run.events", { id, offset: state.events });
-                state.events = chunk.offset;
-                if (chunk.text) {
-                    const play = state.play;
-                    state.play = lastPlay(chunk.text, play);
-                    setTasks(current => addEvents(current, chunk.text, play).tasks);
-                }
-                more = chunk.more;
-            }
-            setError(null);  // one fetch that failed is behind once the next reads
-        } catch (ex) {
-            setError(message(ex));
-        } finally {
-            state.busy = false;
-        }
-        if (state.again) await fetchOutput();
-    }
-
-    usePolling(async () => { run.reload(); await fetchOutput(); }, 1500, active);
-    useEffect(() => {
-        if (run.data && !active && !position.current.done) {
-            position.current.done = true;
-            fetchOutput();
-        }
-    }, [run.data, active]);
 
     // FormModal shows the error and stays open when this throws.
     async function cancel() {

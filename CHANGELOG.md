@@ -310,6 +310,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Runs: the output of a run goes on following what comes when much of it is
+  written at once, until who reads scrolls up.
 - `fleet help` of the commands that move a file (`store put`, `store read`,
   `store archive`, `store sftp`, `doc put`, `doc get`) says their options at
   a terminal (`--file`, `--resume`, `--output`), not how a program calls the
