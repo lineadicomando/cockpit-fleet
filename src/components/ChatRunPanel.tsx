@@ -18,7 +18,6 @@ import {
     FlexItem,
     FormSelect,
     FormSelectOption,
-    Title,
 } from "@patternfly/react-core";
 import type { ChatState } from "../lib/chat.ts";
 import { call } from "../lib/fleet.ts";
@@ -59,11 +58,13 @@ export function useRunPanel() {
 
 export type RunPanel = ReturnType<typeof useRunPanel>;
 
+// The panel has no title: this names it, and says whether it is open, filled
+// as PatternFly's toggles are when selected.
 export function RunPanelToggle({ panel }: { panel: RunPanel }) {
     const { t } = useTranslation();
     if (!panel.offered) return null;
     return (
-        <Button variant="secondary" innerRef={panel.toggle} isClicked={panel.open} aria-expanded={panel.open} aria-controls={panel.open ? PANEL : undefined}
+        <Button variant={panel.open ? "primary" : "secondary"} innerRef={panel.toggle} aria-expanded={panel.open} aria-controls={panel.open ? PANEL : undefined}
             onClick={() => panel.setOpen(!panel.open)}>{t("Output of the runs")}</Button>
     );
 }
@@ -108,8 +109,8 @@ function RunOutput({ id, listed }: { id: string; listed: string }) {
 }
 
 // The run shown: the one launched last, also as others are launched, until
-// another is chosen.
-export function RunPanelBody({ runs }: { runs: ChatSessionRuns | null }) {
+// another is chosen. Beside the choice, what closes the panel.
+export function RunPanelBody({ runs, onClose }: { runs: ChatSessionRuns | null; onClose: () => void }) {
     const { t } = useTranslation();
     const [chosen, setChosen] = useState("");
     const seen = useRef({ known: new Set<string>(), last: "" });
@@ -118,21 +119,28 @@ export function RunPanelBody({ runs }: { runs: ChatSessionRuns | null }) {
     const picked = all.some(run => run.id === chosen) ? chosen : "";
     const shown = all.find(run => run.id === (picked || seen.current.last));
 
-    if (!shown) {
-        return (
-            <EmptyState titleText={t("No run yet")} headingLevel="h4" variant="sm">
-                <EmptyStateBody>{t("The output of the runs the assistant launches in this conversation is shown here.")}</EmptyStateBody>
-            </EmptyState>
-        );
-    }
     const name = (run: ChatSessionRun) => run.title || run.id;
+    const choice = shown && (
+        <FormSelect value={picked} onChange={(_event, value) => setChosen(value)} aria-label={t("Run shown")}>
+            <FormSelectOption value="" label={t("The last one launched: {{title}}", { title: name(all.find(run => run.id === seen.current.last) ?? shown) })} />
+            {all.map(run => <FormSelectOption key={run.id} value={run.id} label={name(run)} />)}
+        </FormSelect>
+    );
     return (
         <>
-            <FormSelect value={picked} onChange={(_event, value) => setChosen(value)} aria-label={t("Run shown")}>
-                <FormSelectOption value="" label={t("The last one launched: {{title}}", { title: name(all.find(run => run.id === seen.current.last) ?? shown) })} />
-                {all.map(run => <FormSelectOption key={run.id} value={run.id} label={name(run)} />)}
-            </FormSelect>
-            <RunOutput key={shown.id} id={shown.id} listed={shown.status} />
+            <DrawerHead>
+                {choice}
+                <DrawerActions><DrawerCloseButton onClick={onClose} aria-label={t("Close the output of the runs")} /></DrawerActions>
+            </DrawerHead>
+            <DrawerPanelBody className="fleet-chat-run-body">
+                {shown
+                    ? <RunOutput key={shown.id} id={shown.id} listed={shown.status} />
+                    : (
+                        <EmptyState titleText={t("No run yet")} headingLevel="h3" variant="sm">
+                            <EmptyStateBody>{t("The output of the runs the assistant launches in this conversation is shown here.")}</EmptyStateBody>
+                        </EmptyState>
+                    )}
+            </DrawerPanelBody>
         </>
     );
 }
@@ -156,14 +164,8 @@ export function WithRunPanel({ panel, state, children }: { panel: RunPanel; stat
             onKeyUp={(event: React.KeyboardEvent<HTMLDivElement>) => {
                 if ((event.target as HTMLElement).getAttribute("role") === "separator" && event.key.startsWith("Arrow")) panel.setWidth(event.currentTarget.offsetWidth);
             }}>
-            <DrawerHead>
-                <Title headingLevel="h3" size="md">{t("Output of the runs")}</Title>
-                <DrawerActions><DrawerCloseButton onClick={close} aria-label={t("Close the output of the runs")} /></DrawerActions>
-            </DrawerHead>
-            <DrawerPanelBody className="fleet-chat-run-body">
-                {/* Another conversation has other runs. */}
-                <RunPanelBody key={state.fleetSession} runs={state.sessionRuns} />
-            </DrawerPanelBody>
+            {/* Another conversation has other runs. */}
+            <RunPanelBody key={state.fleetSession} runs={state.sessionRuns} onClose={close} />
         </DrawerPanelContent>
     );
     return (

@@ -78,6 +78,7 @@ test("the panel is closed at first, and asks for nothing", async () => {
     await settle();
     assert.equal(isOpen(), false);
     assert.equal(toggle().getAttribute("aria-expanded"), "false");
+    assert.equal(toggle().classList.contains("pf-m-primary"), false);
     assert.equal(calls.length, 0);
 });
 
@@ -86,9 +87,14 @@ test("open, it shows the run's output; what is beside it is not mounted again, a
     await open(runs(["r1"]));
     assert.equal(isOpen(), true);
     assert.equal(output(), "output of r1");
+    // The button alone names the panel and says that it is open.
+    assert.equal(toggle().getAttribute("aria-expanded"), "true");
+    assert.equal(toggle().classList.contains("pf-m-primary"), true);
+    assert.equal(screen.queryAllByRole("heading").length, 0);
     assert.equal(calls.some(call => last(call.args) === "run.events"), false);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close the output of the runs" })));
     assert.equal(isOpen(), false);
+    assert.equal(toggle().classList.contains("pf-m-primary"), false);
     assert.equal(document.activeElement === toggle(), true);
     assert.equal(mounts, 1);
 });

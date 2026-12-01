@@ -31,7 +31,8 @@ chosen (`launchedLast` in `runs.ts`: the answer does not say the order
 across runs ended and not, so the newest is the last not seen before, and
 stays once it has ended). `useRunOutput` (`lib/run-output.ts`), shared with
 the page of a run, reads `run.log` alone every 1.5 s while the run goes on;
-closed, or in a hidden tab, nothing is asked. A workflow shows its steps.
+closed, or in a hidden tab, nothing is asked. The panel has no title: the
+button, filled while it is open, names it and says its state. A workflow shows its steps.
 Open or closed (closed at first) and how wide are kept per user in
 `localStorage` (`cockpit-fleet.chat-runs-open.USER`, `-width`). Offered to
 who may read the output, where the frame is 75rem wide or more: narrower,
