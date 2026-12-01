@@ -405,6 +405,27 @@ class ErrorsTest(unittest.TestCase):
         terminal.run(t, COMMANDS, ["run", "start", "--help"])
         self.assertIn("--template-id id  required", t.out.getvalue())
 
+    def test_the_help_of_what_moves_a_file_is_of_the_terminal(self):
+        streams = {name for name, spec in COMMANDS.items() if spec.stream}
+        self.assertEqual(streams, set(terminal._STREAM_HELP))
+        for name in sorted(streams):
+            text = terminal.describe(COMMANDS[name])
+            for word in ("first line", "input,", "--size", "--offset", "--progress"):
+                self.assertNotIn(word, text, name)
+        put = terminal.describe(COMMANDS["store.put"])
+        self.assertIn("--file FILE", put)
+        self.assertIn("--resume", put)
+        self.assertIn("default the name of the file", put)
+        self.assertNotIn("--resume", terminal.describe(COMMANDS["doc.put"]))
+        self.assertIn("by default its name", terminal.describe(COMMANDS["doc.get"]))
+        sftp = terminal.describe(COMMANDS["store.sftp"])
+        self.assertNotIn("--", sftp)
+        self.assertEqual(terminal.summary(COMMANDS["doc.put"]),
+                         "Put a file among the documents.")
+        for name, left_out in (("store put", "--size"), ("doc put", "--resume")):
+            self.assertNotIn(left_out, terminal.complete(COMMANDS, [*name.split(), "--"]))
+        self.assertIn("--resume", terminal.complete(COMMANDS, ["store", "put", "--"]))
+
 
 class AssistantTest(unittest.TestCase):
     AGENTS = {"agents": [{"name": "claude", "label": "Claude", "login": "claude /login",
@@ -607,6 +628,22 @@ class BackendTest(Base):
                 terminal.run(t, COMMANDS, ["store", "read", "--path", "none",
                                            "--output", f"{here}/none"])
             self.assertFalse(os.path.exists(f"{here}/none"))
+
+    def test_an_archive_of_the_store_goes_into_the_file_named(self):
+        sent = []
+        t = self.terminal("viewer")
+        t.stream = lambda name, params, source, sink: (
+            sent.append((name, params)), sink.write(b"tar"), {"ok": True, "data": {}})[-1]
+        with tempfile.TemporaryDirectory() as here:
+            args = ["store", "archive", "--paths", "a", "--paths", "b"]
+            terminal.run(t, COMMANDS, [*args, "--output", f"{here}/x.tar"])
+            with open(f"{here}/x.tar", "rb") as copy:
+                self.assertEqual(copy.read(), b"tar")
+            for wrong in (args, ["store", "archive", "--output", f"{here}/y.tar"]):
+                with self.assertRaises(Usage):
+                    terminal.run(t, COMMANDS, wrong)
+            self.assertEqual(os.listdir(here), ["x.tar"])
+        self.assertEqual(sent, [("store.archive", {"paths": ["a", "b"], "via": "cli"})])
 
     def test_an_archive_is_read_from_a_file(self):
         with tempfile.NamedTemporaryFile(suffix=".tar.gz") as archive:

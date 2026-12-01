@@ -184,6 +184,8 @@ token=$(get "$(ctl itviewer store.list)" 'a["data"]["token"]')
 expect_eq "a listing answers unchanged to its token" "$(get "$(ctl itviewer store.list "{\"since\": \"$token\"}")" 'a["data"].get("unchanged")')" True
 sudo -u itviewer sudo -n -u cockpit-fleet "$FLEETCTL" store.archive many/c2 many/setup.msi > "$WORK/out/a.tar"
 expect_eq "a viewer downloads a folder and a file as one tar, the paths in argv" "$(python3 -c 'import sys, tarfile; print(" ".join(sorted(m.name for m in tarfile.open(sys.argv[1]))))' "$WORK/out/a.tar")" "c2 c2/one.txt setup.msi"
+sudo -u itviewer fleet store archive --paths many/c2 --paths many/setup.msi --output - > "$WORK/out/b.tar"
+expect_eq "  the same at a terminal" "$(python3 -c 'import sys, tarfile; print(" ".join(sorted(m.name for m in tarfile.open(sys.argv[1]))))' "$WORK/out/b.tar")" "c2 c2/one.txt setup.msi"
 if sudo -u itviewer sudo -n -u cockpit-fleet "$FLEETCTL" store.archive many/c2 nothing > "$WORK/out/none.tar" 2>/dev/null; then
     fail "an archive of something missing is an error"
 else
