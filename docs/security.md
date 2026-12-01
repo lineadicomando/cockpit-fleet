@@ -222,7 +222,8 @@ recorded in the audit log. Only subnets the controller is attached to
 scan_subnets` may be scanned, of at most `[network] scan_max_addresses`
 addresses; turn `scan_connected` off and leave the list empty to allow
 none. What a scan finds (addresses, names, MAC addresses, open ports) is
-shown to administrators only; it reaches the provider of the model when
+shown to administrators only, and kept until one of them deletes the scan;
+it reaches the provider of the model when
 the assistant reads it. An intrusion detection system may take a scan for
 an attack: tell whoever watches it.
 

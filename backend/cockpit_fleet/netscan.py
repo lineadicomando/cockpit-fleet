@@ -293,6 +293,31 @@ def netscan_result(ctx: Context, params: Values) -> dict:
             "on_link": run["options"].get("on_link") is True}
 
 
+@command("netscan.delete", role="admin", mutating=True, agent="code",
+         params={
+             "id": Id("The run of the scan."),
+         })
+def netscan_delete(ctx: Context, params: Values) -> dict:
+    """Delete a scan that has ended, for good: its run, with its output, and
+    the hosts it found. What was made of it (an inventory, MAC addresses
+    written into one) stays."""
+    run_id = params["id"]
+    jobs.reconcile(ctx)
+    row = store.fetch(ctx.conn, "runs", run_id, "run")
+    if row["kind"] != "netscan":
+        raise BadRequest(f"{run_id} is not the run of a scan")
+    if row["status"] in (*jobs.ACTIVE, jobs.WAITING):
+        raise Conflict("the scan has not ended yet: cancel it first")
+    # A scan that has ended never starts again. Its hosts go with the row; a
+    # directory left behind goes with maintenance.sweep.
+    ctx.conn.execute("DELETE FROM runs WHERE id = ?", (run_id,))
+    shutil.rmtree(jobs.run_dir(run_id), ignore_errors=True)
+    # The audit of its start has the subnet, that of its end only the run.
+    journal.send(f"scan {run_id} of {row['title']} deleted by {ctx.caller.user}",
+                 FLEET_RUN=run_id)
+    return {}
+
+
 VARIABLE = "mac_address"
 MAC_FILE = "fleet_mac.yaml"
 _GROUP_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")

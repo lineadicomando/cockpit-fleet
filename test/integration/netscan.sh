@@ -118,10 +118,18 @@ until grep -q '^scanning ' "/var/lib/cockpit-fleet/runs/$id/stdout.log" 2>/dev/n
     sleep 0.5; n=$((n + 1))
 done
 sleep 1
+expect_eq "a scan under way is not deleted" "$(get "$(admin netscan.delete "{\"id\": \"$id\"}")" "a['error']['code']")" conflict
 admin run.cancel "{\"id\": \"$id\"}" >/dev/null
 expect_run "a scan canceled" "$id" 60 canceled
 result=$(admin netscan.result "{\"id\": \"$id\"}")
 expect_eq "says it did not end" "$(get "$result" "a['data']['run']['options'].get('complete')")" False
+
+# That scan deleted, with its output and its hosts; never by an operator.
+expect_eq "an operator deletes no scan" "$(get "$(ctl itoperator netscan.delete "{\"id\": \"$id\"}")" "a['error']['code']")" forbidden
+expect_eq "an administrator does" "$(get "$(admin netscan.delete "{\"id\": \"$id\"}")" "a['ok']")" True
+expect_eq "the run, its hosts and its directory are gone" "$(db "SELECT (SELECT count(*) FROM runs WHERE id = '$id') + (SELECT count(*) FROM netscan_hosts WHERE run_id = '$id')") $(test -e "/var/lib/cockpit-fleet/runs/$id" && echo kept || echo gone)" "0 gone"
+expect_eq "the other scan keeps its own" "$(get "$(admin netscan.result "{\"id\": \"$scan\"}")" "len(a['data']['hosts']) > 0")" True
+expect_eq "the deletion is in the audit trail" "$(db "SELECT count(*) FROM audit WHERE command = 'netscan.delete' AND outcome = 'ok'")" 1
 
 if [ -n "${IT_NETSCAN_SUBNET:-}" ]; then
     finish

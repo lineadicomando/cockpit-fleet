@@ -11,8 +11,8 @@ import { useLoad, usePolling } from "../lib/hooks.ts";
 import { filterScanHosts, inventoriesFound, inventoryHosts, subnetSize } from "../lib/netscan.ts";
 import { useCan } from "../lib/session.tsx";
 import type { Inventory, MacOutcome, MacsAnswer, ProbeAnswer, ProbedHost, ProbeFinding, Run, ScanHost, ScanResult, ScanSubnets } from "../lib/types.ts";
-import { FormModal, ListState, PageNav, RunStatusLabel, SectionHeader, isActiveRun, openRun } from "./common.tsx";
-import { Alert, Button, Modal, SearchInput, Spinner } from "./pf.tsx";
+import { ConfirmDelete, FormModal, ListState, PageNav, RunStatusLabel, SectionHeader, isActiveRun, openRun } from "./common.tsx";
+import { ActionsColumn, Alert, Button, Modal, SearchInput, Spinner } from "./pf.tsx";
 
 function openScan(id: string) {
     cockpit.location.go(["network", id]);
@@ -78,11 +78,29 @@ function ScanModal({ onClose }: { onClose: () => void }) {
     );
 }
 
+function DeleteScan({ scan, onDeleted, onClose }: { scan: Run; onDeleted: () => void; onClose: () => void }) {
+    const { t, i18n } = useTranslation();
+
+    // FormModal shows the error and stays open when this throws.
+    async function remove() {
+        await call("netscan.delete", { id: scan.id });
+        onClose();
+        onDeleted();
+    }
+
+    return (
+        <ConfirmDelete name={scan.options.subnet ?? scan.title} onDelete={remove} onClose={onClose}
+            what={t("The scan of {{time}} is deleted for good, with its run, its output and the hosts it found. The inventories made from it stay.",
+                { time: formatTime(scan.started_at ?? scan.created_at, i18n.language) })} />
+    );
+}
+
 function ScanList() {
     const { t, i18n } = useTranslation();
     const can = useCan();
     const scans = useLoad(() => call<{ runs: Run[] }>("run.list", { kind: "netscan", limit: 100 }));
     const [scanning, setScanning] = useState(false);
+    const [deleting, setDeleting] = useState<Run | null>(null);
     const active = (scans.data?.runs ?? []).some(run => isActiveRun(run.status));
     usePolling(() => scans.reload(), 2000, active);
 
@@ -92,6 +110,7 @@ function ScanList() {
                 {can("netscan.start") && <Button variant="primary" onClick={() => setScanning(true)}>{t("Scan a subnet")}</Button>}
             </SectionHeader>
             {scanning && <ScanModal onClose={() => { setScanning(false); scans.reload(); }} />}
+            {deleting && <DeleteScan scan={deleting} onDeleted={() => scans.reload()} onClose={() => setDeleting(null)} />}
             <ListState loaded={scans} isEmpty={data => data.runs.length === 0}
                 emptyTitle={t("No scans yet")}
                 emptyBody={t("A scan finds the hosts that answer on a subnet the controller may reach, with their names, open ports and MAC addresses.")}>
@@ -104,6 +123,7 @@ function ScanList() {
                                 <Th>{t("Hosts found")}</Th>
                                 <Th>{t("Launched by")}</Th>
                                 <Th>{t("Started")}</Th>
+                                {can("netscan.delete") && <Th screenReaderText={t("Actions")} />}
                             </Tr>
                         </Thead>
                         <Tbody>
@@ -116,6 +136,13 @@ function ScanList() {
                                     <Td dataLabel={t("Hosts found")}>{run.options.hosts ?? "—"}</Td>
                                     <Td dataLabel={t("Launched by")}>{run.created_by}</Td>
                                     <Td dataLabel={t("Started")}>{formatTime(run.started_at ?? run.created_at, i18n.language)}</Td>
+                                    {can("netscan.delete") && (
+                                        <Td isActionCell>
+                                            <ActionsColumn items={[
+                                                { title: t("Delete"), onClick: () => setDeleting(run), isDisabled: isActiveRun(run.status) },
+                                            ]} />
+                                        </Td>
+                                    )}
                                 </Tr>
                             ))}
                         </Tbody>
@@ -310,7 +337,7 @@ function ScanResults({ id }: { id: string }) {
     const result = useLoad(() => call<ScanResult>("netscan.result", { id }));
     const [search, setSearch] = useState("");
     const [selected, setSelected] = useState<Set<string>>(new Set());
-    const [dialog, setDialog] = useState<"" | "inventory" | "macs">("");
+    const [dialog, setDialog] = useState<"" | "inventory" | "macs" | "delete">("");
     const [done, setDone] = useState("");
     usePolling(() => result.reload(), 2000, result.data ? !result.data.done : !result.error);
     const seen: Record<string, string> = { tcp: t("TCP"), icmp: t("ICMP"), arp: t("ARP") };
@@ -351,6 +378,9 @@ function ScanResults({ id }: { id: string }) {
             {nav}
             <SectionHeader title={t("Scan of {{subnet}}", { subnet: data.subnet })}>
                 <RunStatusLabel status={data.run.status} />
+                {data.done && can("netscan.delete") && (
+                    <Button variant="secondary" isDanger onClick={() => setDialog("delete")}>{t("Delete")}</Button>
+                )}
             </SectionHeader>
             <Content component="p">
                 {t("Launched by {{user}}, {{time}}.", { user: data.run.created_by, time: formatTime(data.run.started_at ?? data.run.created_at, i18n.language) })}
@@ -370,6 +400,7 @@ function ScanResults({ id }: { id: string }) {
             {done && <Alert variant="success" isInline title={done} style={{ marginBottom: "1rem" }} />}
             {dialog === "inventory" && <InventoryModal id={id} hosts={forInventory} onClose={() => setDialog("")} />}
             {dialog === "macs" && <MacsModal id={id} hosts={taken} onClose={() => setDialog("")} onDone={setDone} />}
+            {dialog === "delete" && <DeleteScan scan={data.run} onDeleted={() => cockpit.location.go(["network"])} onClose={() => setDialog("")} />}
             {data.done && data.hosts.length > 0 && (
                 <>
                     <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBottom: "0.5rem" }}>

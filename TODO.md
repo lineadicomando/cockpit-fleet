@@ -12,8 +12,8 @@ fixes, minor changes (refinements of what exists) and field use, toward
 1.0.0. Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (903
-backend, 326 frontend tests). Under way: the web for the
+To resume: `git status`, `git log origin/main..`; `make check` (905
+backend, 330 frontend tests). Under way: the web for the
 assistant (`decisions.md`): done in Fleet (`chat`, `mcp`,
 `negative` passed on the three on 30 November; tried from the page of a
 controller with a real agent the same day). Then, outside this repository,

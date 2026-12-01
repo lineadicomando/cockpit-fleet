@@ -17,7 +17,7 @@ the others.
 | What a download that ended short brought | 7 days | deleted (`storage.refresh_due`) |
 | CMDB changes | 365 days | deleted |
 | Metrics | `[metrics]` (14, 90, 730 days) | deleted, see [Time series](time-series.md) |
-| Runs, state changes, audit | always | |
+| Runs, state changes, audit | always | a network scan until an administrator deletes it (`netscan.delete`, [The network](network.md)) |
 
 A run whose output was deleted says so in its page, in `fleet log` and in
 `fleet result`: its status, rc and outcome per host stay in its row.

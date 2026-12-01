@@ -1517,6 +1517,7 @@
   "A port open, or a connection refused": "Una porta aperta, o una connessione rifiutata",
   "A scan finds the hosts that answer on a subnet the controller may reach, with their names, open ports and MAC addresses.": "Una scansione trova gli host che rispondono su una subnet raggiungibile dal controller, con i loro nomi, le porte aperte e gli indirizzi MAC.",
   "All scans": "Tutte le scansioni",
+  "The scan of {{time}} is deleted for good, with its run, its output and the hosts it found. The inventories made from it stay.": "La scansione del {{time}} viene eliminata definitivamente, con la sua run, il suo output e gli host trovati. Gli inventari creati da essa restano.",
   "An answer to an ICMP echo": "Una risposta a un echo ICMP",
   "ARP": "ARP",
   "Choose a subnet": "Scegli una subnet",

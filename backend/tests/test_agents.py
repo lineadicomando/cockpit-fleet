@@ -28,7 +28,7 @@ CLASS_TABLE = {
         workflow.create workflow.update""",
     "code": """channel.delete check.delete config.import credential.create credential.delete
         credential.update file.change file.delete file.move file.restore file.write hostkey.add
-        hostkey.remove inventory.delete inventory.duplicate project.collections project.create
+        hostkey.remove inventory.delete inventory.duplicate netscan.delete project.collections project.create
         project.delete project.duplicate project.starter inventory.starter
         project.sync project.update rule.delete schedule.delete template.delete varset.delete
         workflow.delete""",
@@ -391,7 +391,7 @@ class ProfileTest(Base):
         every = {name for name, question in asked(session=session).items() if question != "none"}
         self.assertEqual(every, {
             "channel.delete", "check.delete", "credential.delete", "doc.delete", "file.delete",
-            "hostkey.remove", "inventory.delete", "maintenance.delete", "project.delete",
+            "hostkey.remove", "inventory.delete", "maintenance.delete", "netscan.delete", "project.delete",
             "rule.delete", "schedule.delete", "template.delete", "varset.delete",
             "workflow.delete"})
         self.assertEqual({asked(session=session)[name] for name in every}, {"every"})
