@@ -193,7 +193,7 @@ def _details(words: dict, event: dict) -> list[str]:
             lines.append(f"{words['since']}: {since}")
         return lines
     lines = [f"{words['run']}: {event['run_id']}"] if event.get("run_id") else []
-    for key in ("template", "project", "schedule"):
+    for key in ("template", "project", "inventory", "schedule"):
         if event.get(key):
             lines.append(f"{words[key]}: {event[key]}")
     if event.get("created_by"):
@@ -281,6 +281,7 @@ def _payload(ctx: Context, run, event: str) -> dict:
         "event": event, "run_id": run["id"], "kind": run["kind"], "status": run["status"],
         "title": run["title"], "template": name("templates", run["template_id"]),
         "project": name("projects", run["project_id"]),
+        "inventory": name("inventories", run["inventory_id"]),
         "schedule": name("schedules", run["schedule_id"]),
         "created_by": run["created_by"], "check": bool(options.get("check")),
         "hosts": _hosts(store.loads(run["stats"], {})), "error": run["error"][:500],

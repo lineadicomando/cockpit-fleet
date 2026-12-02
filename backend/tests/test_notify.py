@@ -171,6 +171,7 @@ class OutboxTest(NotifyBase):
         self.assertIn("Hosts: 1 ok, 0 changed, 1 failed, 0 unreachable", message.text)
         self.assertIn("Failed: a", message.text)
         self.assertIn(f"Run: {run['id']}", message.text)
+        self.assertIn("Inventory: inv", message.text)
         self.assertIn("Duration: ", message.text)
         self.assertEqual(message.link, "")
         self.assertEqual({n["state"] for n in self.notifications()}, {"sent"})
@@ -309,7 +310,8 @@ class OutboxTest(NotifyBase):
 
 class ComposeTest(unittest.TestCase):
     EVENT = {"event": "failed", "run_id": "r1", "title": "deploy", "template": "deploy",
-             "project": "site", "schedule": "nightly", "created_by": "schedule:nightly",
+             "project": "site", "inventory": "office", "schedule": "nightly",
+             "created_by": "schedule:nightly",
              "check": True, "hosts": {"counts": {"ok": 1, "changed": 0, "failed": 1,
                                                  "unreachable": 1},
                                       "failed": ["b", "c"]}, "error": ""}
@@ -318,6 +320,7 @@ class ComposeTest(unittest.TestCase):
         message = notify.compose("it", [self.EVENT], "https://fleet.example.org:9090")
         self.assertEqual(message.title, "Fleet: Run fallita: deploy (dry run)")
         self.assertIn("Pianificazione: nightly", message.text)
+        self.assertIn("Progetto: site\nInventario: office\nPianificazione", message.text)
         self.assertIn("Host: 1 ok, 0 modificati, 1 falliti, 1 irraggiungibili", message.text)
         self.assertTrue(message.text.endswith("https://fleet.example.org:9090/fleet#/runs/r1"))
 
