@@ -263,7 +263,8 @@ in, open Fleet again from Cockpit's menu and send the message again.
   conversation, in the user's home, not by Fleet nor in its audit log.
 - The agent runs while the page is open and ends when it is closed or
   reloaded. Conversations are kept by the agent in the user's home and can
-  be continued from the page.
+  be continued from the page, with the runs the assistant launched in them
+  (Fleet keeps which session of its own each conversation had).
 
 ## Help with the command `fleet`
 

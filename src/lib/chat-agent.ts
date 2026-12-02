@@ -55,4 +55,5 @@ export const chat = new Chat(
     async (session, command, input) => { await call("chat.consent", { session, command, input }); },
     async (session, on, profile) => { await call("chat.unattended", { session, on, profile }); },
     async (session, kind, value) => { await call("chat.web", { session, kind, value }); },
+    async (conversation, session) => (await call<{ session: string }>("chat.conversation", { conversation, session })).session,
 );

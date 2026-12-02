@@ -144,7 +144,12 @@ class Agent {
     listed: string[] = [];
     // What chat.unattended was asked, and the sessions it holds for.
     unattendedCalls: [string, boolean, string][] = [];
-    unattendedSessions = new Set<string>();
+    unattendedSessions: Set<string>;
+    // The sessions of fleet-mcp of the conversations (chat.conversation), as the
+    // backend keeps them over a reload; the calls, with the methods sent by then.
+    conversations: Map<string, string>;
+    bound: { conversation: string; session: string; before: number }[] = [];
+    bindFails = "";
     // The runs set for sessions of fleet-mcp, with the methods the agent had been sent by then.
     limits: { session: string; runs: number; before: number }[] = [];
     // Why setting them fails, when it does.
@@ -170,7 +175,10 @@ class Agent {
         "session/load": {},
     };
 
-    constructor(watch = false) {
+    // A backend shared with another page (a reload) when given.
+    constructor(watch = false, backend?: { conversations: Map<string, string>; unattendedSessions: Set<string> }) {
+        this.conversations = backend?.conversations ?? new Map();
+        this.unattendedSessions = backend?.unattendedSessions ?? new Set();
         this.chat = new Chat((agent, profile, onData, onExit): Transport => {
             this.spawned.push([agent, profile]);
             this.onData = onData;
@@ -207,6 +215,16 @@ class Agent {
         }, async (session, kind, value) => {
             if (this.webFails) throw new Error(this.webFails);
             this.webbed.push([session, kind, value]);
+        }, async (conversation, session) => {
+            this.bound.push({ conversation, session, before: this.received.length });
+            if (this.bindFails) throw new Error(this.bindFails);
+            const found = this.conversations.get(conversation);
+            if (found) {
+                this.unattendedSessions.delete(found);
+                return found;
+            }
+            this.conversations.set(conversation, session);
+            return session;
         });
     }
 
@@ -634,6 +652,38 @@ test("each conversation has a session of fleet-mcp of its own", async () => {
     assert.match(second, /^[0-9a-f]{16}$/);
     assert.notEqual(second, first);
     assert.equal(agent.last("session/new").params.mcpServers[0].args.at(-1), second);
+});
+
+test("a conversation opened again, after a reload too, goes on in its session of fleet-mcp, not acting without asking", async () => {
+    const agent = new Agent();
+    await agent.ready("administrator");
+    await agent.chat.unattend(true);
+    agent.answers["session/prompt"] = { stopReason: "end_turn" };
+    await agent.chat.send("hello");
+    const first = agent.chat.getState().fleetSession;
+    assert.deepEqual(agent.bound.map(one => [one.conversation, one.session]), [["s1", first]]);
+    assert.equal(agent.unattendedSessions.has(first), true);
+    // Another page, as after a reload: the questions are on again there.
+    const again = new Agent(false, agent);
+    await again.ready("administrator");
+    await again.chat.open("s1");
+    assert.equal(again.chat.getState().fleetSession, first);
+    assert.equal(again.unattendedSessions.has(first), false);
+    assert.equal(again.bound[0].before <= again.received.indexOf(again.last("session/load")), true);
+    assert.deepEqual(again.last("session/load").params.mcpServers[0].args.slice(-2), ["--session", first]);
+    // Turned off there and on here: on again in the same session, before the agent is told.
+    await again.chat.fresh();
+    await again.chat.unattend(true);
+    await again.chat.open("s1");
+    assert.equal(again.chat.getState().fleetSession, first);
+    assert.equal(again.unattendedSessions.has(first), true);
+    // A conversation the backend cannot tell has a session of its own.
+    const third = new Agent(false, agent);
+    third.bindFails = "unavailable";
+    await third.ready("administrator");
+    await third.chat.open("s1");
+    assert.match(third.chat.getState().fleetSession, /^[0-9a-f]{16}$/);
+    assert.notEqual(third.chat.getState().fleetSession, first);
 });
 
 test("the runs chosen when the questions are turned off are set for each conversation before the agent is told", async () => {

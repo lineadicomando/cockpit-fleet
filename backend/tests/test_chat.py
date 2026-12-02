@@ -322,6 +322,28 @@ class CommandsTest(Base):
             self.assertEqual(self.code("chat.accept", {"profile": profile}), "bad_request")
         self.assertEqual(self.code("chat.accept", {"profile": "administrator"}), "conflict")
 
+    def test_a_conversation_opened_again_goes_on_in_its_session_not_acting_without_asking(self):
+        first, other = "0123456789abcdef", "fedcba9876543210"
+        self.config = replace(self.config, mcp_max_role="admin",
+                              chat_profiles=tuple(profiles.PROFILES), chat_unattended=True)
+        conversation = {"conversation": "3f2a6c1e-0b7d-4e5a-9c8b-1d2e3f4a5b6c", "session": first}
+        self.assertEqual(self.ok("chat.conversation", conversation),
+                         {"session": first, "found": False})
+        # Left acting without asking, then the page reloaded: the session is
+        # found again, and no longer acts without asking.
+        self.ok("chat.accept", {"profile": "unattended"})
+        self.ok("chat.unattended", {"session": first, "on": True})
+        self.assertTrue(self.ok("chat.session", {"session": first})["unattended"])
+        again = {**conversation, "session": other}
+        self.assertEqual(self.ok("chat.conversation", again), {"session": first, "found": True})
+        self.assertFalse(self.ok("chat.session", {"session": first})["unattended"])
+        # Another user's conversation of the same name is theirs.
+        answer = cli.dispatch("chat.conversation", json.dumps(again).encode(),
+                              self.ctx("admin", "bruno"))
+        self.assertEqual(answer["data"], {"session": other, "found": False})
+        for bad in ({**conversation, "conversation": "../x"}, {**conversation, "session": "x"}):
+            self.assertEqual(self.code("chat.conversation", bad), "bad_request")
+
     def test_acting_without_asking_is_allowed_by_config_toml_accepted_and_set_by_a_person(self):
         session = "0123456789abcdef"
         self.config = replace(self.config, mcp_max_role="admin",
