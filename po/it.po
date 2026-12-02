@@ -3258,7 +3258,7 @@ msgid "Always allow {{kind}} in this conversation"
 msgstr "Consenti sempre {{kind}} in questa conversazione"
 
 msgid "An assistant that works on this controller through Fleet, within what you may do and what its profile allows."
-msgstr "Un assistente che lavora su questo controller attraverso Fleet, entro ciò che puoi fare tu e ciò che il suo profilo consente."
+msgstr "L'assistente agisce su questo controller tramite Fleet, con i tuoi permessi e nei limiti del suo profilo."
 
 msgid "ansible-lint has remarks"
 msgstr "ansible-lint ha delle osservazioni"

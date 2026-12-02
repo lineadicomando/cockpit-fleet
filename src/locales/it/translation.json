@@ -1097,7 +1097,7 @@
   "ad-hoc commands that only read": "comandi ad-hoc di sola lettura",
   "Added": "Aggiunto",
   "Always allow {{kind}} in this conversation": "Consenti sempre {{kind}} in questa conversazione",
-  "An assistant that works on this controller through Fleet, within what you may do and what its profile allows.": "Un assistente che lavora su questo controller attraverso Fleet, entro ciò che puoi fare tu e ciò che il suo profilo consente.",
+  "An assistant that works on this controller through Fleet, within what you may do and what its profile allows.": "L'assistente agisce su questo controller tramite Fleet, con i tuoi permessi e nei limiti del suo profilo.",
   "ansible-lint has remarks": "ansible-lint ha delle osservazioni",
   "As assisted, and it runs ad-hoc commands of modules that only read, without become, without asking you. It asks you before launches, and before each scan of a subnet, which only administrators may ask for.": "Come Assistito; in più esegue senza conferma comandi ad-hoc con moduli di sola lettura, senza become. Chiede conferma prima di ogni lancio e di ogni scansione di subnet (solo amministratori).",
   "Assisted": "Assistito",
