@@ -35,7 +35,7 @@ async function page(images = true) {
 const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
 const box = () => screen.getByLabelText("Message");
 const names = () => chat.getState().attached.map(one => one.name);
-const sendDisabled = () => (screen.getByText("Send").closest("button") as HTMLButtonElement).disabled;
+const sendDisabled = () => screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled") === "true";
 
 // Whether the page took the paste for itself.
 async function paste(files: File[], types: string[]): Promise<boolean> {
@@ -77,7 +77,7 @@ test("files dropped are attached, those that cannot be are said, and the browser
     assert.deepEqual(names(), ["shot.png", "cbs.log"]);
     assert.equal(screen.queryByText(/a\.pdf: a PDF cannot be attached/) !== null, true);
     // Said of the message being written, not of the next.
-    await act(async () => { fireEvent.click(screen.getByText("Send")); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Send" })); });
     assert.equal(sent.length, 1);
     assert.equal(screen.queryByText(/a\.pdf: a PDF cannot be attached/) !== null, false);
 });

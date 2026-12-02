@@ -18,11 +18,17 @@ import {
     ModalBody,
     ModalFooter,
     ModalHeader,
+    MenuToggle,
     ModalVariant,
+    Select,
+    SelectList,
+    SelectOption,
     Switch,
     TextArea,
     TextInput,
+    Tooltip,
 } from "@patternfly/react-core";
+import { PaperPlaneIcon, PaperclipIcon, StopIcon } from "@patternfly/react-icons";
 import cockpit from "cockpit";
 import { NOTICE_MARK, type Item, type ToolItem, type ToolStatus } from "../lib/acp.ts";
 import { chat } from "../lib/chat-agent.ts";
@@ -40,7 +46,7 @@ import { AttachedList, MessageAttachments, dropToAttach, pasteToAttach, useAttac
 import { PendingDrafts } from "./Drafts.tsx";
 import { RunPanelToggle, WithRunPanel, useRunPanel } from "./ChatRunPanel.tsx";
 import { ChatApprovals } from "./ApprovalsPage.tsx";
-import { Alert, Button, Modal, Spinner } from "./pf.tsx";
+import { Alert, Button, KebabMenu, Modal, Spinner } from "./pf.tsx";
 
 // The profiles beyond assisted, whose risks are told (profiles.RISKY).
 const RISKY = ["diagnostic", "administrator"];
@@ -159,7 +165,7 @@ function UnattendedModal({ info, mode, onClose, onAccepted }: { info: ChatInfo; 
     );
 }
 
-// The questions turned off or on again, in the header of the session.
+// The questions turned off or on again, in the message box beside the profile.
 function UnattendedSwitch({ state, info, onAccepted }: { state: ChatState; info: ChatInfo; onAccepted: () => void }) {
     const { t } = useTranslation();
     const session = useSession();
@@ -455,11 +461,11 @@ function Risks({ profile, accepted, onAccepted }: { profile: string; accepted: b
 }
 
 // Another profile for the session, the conversation going on in it.
-function ChangeProfile({ info, state, onClose, onAccepted }: { info: ChatInfo; state: ChatState; onClose: () => void; onAccepted: () => void }) {
+function ChangeProfile({ info, state, chosen, onClose, onAccepted }: { info: ChatInfo; state: ChatState; chosen: string; onClose: () => void; onAccepted: () => void }) {
     const { t } = useTranslation();
     const profiles = useProfiles();
     const others = info.profiles.filter(one => one !== state.profile);
-    const [profile, setProfile] = useState(others[0] ?? "");
+    const [profile, setProfile] = useState(others.includes(chosen) ? chosen : others[0] ?? "");
     const [accepted, setAccepted] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
     const [changing, setChanging] = useState(false);
@@ -604,11 +610,10 @@ function Start({ info, state, onAccepted }: { info: ChatInfo; state: ChatState; 
     );
 }
 
-// What the agent was told before the first message, layer by layer.
-function Instructions({ state }: { state: ChatState }) {
+// What the agent was told before the first message, layer by layer, from
+// the menu of the header: it would take the conversation's room.
+function Instructions({ state, onClose }: { state: ChatState; onClose: () => void }) {
     const { t } = useTranslation();
-    const [open, setOpen] = useState(false);
-    if (state.layers.length === 0) return null;
     const from = (layer: { layer: string; source: string }) => {
         if (layer.layer === "base") return t("From Fleet");
         if (layer.layer === "profile") return t("From Fleet, for the profile");
@@ -618,22 +623,62 @@ function Instructions({ state }: { state: ChatState }) {
         return layer.source;
     };
     return (
-        <ExpandableSection toggleText={t("Instructions the assistant was given")} isExpanded={open}
-            onToggle={(_event, expanded) => setOpen(expanded)} style={{ marginBlockEnd: "0.5rem" }}>
-            <Content component="small">{t("They guide it; they do not hold it: what it may do is decided by Fleet, by your role and the profile.")}</Content>
-            <DescriptionList isCompact className="fleet-chat-layers">
-                {state.layers.map(layer => (
-                    <DescriptionListGroup key={layer.layer}>
-                        <DescriptionListTerm>{from(layer)}</DescriptionListTerm>
-                        <DescriptionListDescription><pre className="fleet-chat-instructions">{layer.text}</pre></DescriptionListDescription>
-                    </DescriptionListGroup>
-                ))}
-            </DescriptionList>
-        </ExpandableSection>
+        <Modal variant={ModalVariant.large} isOpen onClose={onClose}>
+            <ModalHeader title={t("Instructions the assistant was given")}
+                description={t("They guide it; they do not hold it: what it may do is decided by Fleet, by your role and the profile.")} />
+            <ModalBody>
+                <DescriptionList isCompact>
+                    {state.layers.map(layer => (
+                        <DescriptionListGroup key={layer.layer}>
+                            <DescriptionListTerm>{from(layer)}</DescriptionListTerm>
+                            <DescriptionListDescription><pre className="fleet-chat-instructions">{layer.text}</pre></DescriptionListDescription>
+                        </DescriptionListGroup>
+                    ))}
+                </DescriptionList>
+            </ModalBody>
+            <ModalFooter>
+                <Button variant="primary" onClick={onClose}>{t("Close")}</Button>
+            </ModalFooter>
+        </Modal>
     );
 }
 
-export function Composer({ state, info, attaching }: { state: ChatState; info?: ChatInfo; attaching: Attaching }) {
+// The profile of the session, in the message box as an agent's mode is:
+// choosing another asks, as before, in ChangeProfile.
+function ProfileMenu({ state, info, disabled, onChoose }: { state: ChatState; info: ChatInfo; disabled: boolean; onChoose: (profile: string) => void }) {
+    const { t } = useTranslation();
+    const profiles = useProfiles();
+    const [open, setOpen] = useState(false);
+    const label = (
+        <Label isCompact color={state.unattended || state.profile === "administrator" ? "orange" : "blue"}>
+            {t("Profile {{profile}}", { profile: profiles.name(state.profile) })}
+        </Label>
+    );
+    if (info.profiles.length < 2) return <FlexItem>{label}</FlexItem>;
+    return (
+        <FlexItem>
+            <Select isOpen={open} onOpenChange={setOpen} selected={state.profile} popperProps={{ direction: "up", maxWidth: "min(36rem, 90vw)" }}
+                onSelect={(_event, value) => {
+                    setOpen(false);
+                    if (typeof value === "string" && value !== state.profile) onChoose(value);
+                }}
+                toggle={toggleRef => (
+                    <MenuToggle ref={toggleRef} variant="plainText" size="sm" isDisabled={disabled} isExpanded={open}
+                        onClick={() => setOpen(!open)}>{label}</MenuToggle>
+                )}>
+                <SelectList aria-label={t("Profile")}>
+                    {info.profiles.map(one => (
+                        <SelectOption key={one} value={one} isSelected={one === state.profile} description={profiles.what(one)}>
+                            {profiles.name(one)}
+                        </SelectOption>
+                    ))}
+                </SelectList>
+            </Select>
+        </FlexItem>
+    );
+}
+
+export function Composer({ state, info, attaching, controls }: { state: ChatState; info?: ChatInfo; attaching: Attaching; controls?: React.ReactNode }) {
     const { t } = useTranslation();
     // What was being written comes back after a visit to another tab.
     const [text, setText] = useState(() => chat.typed);
@@ -675,24 +720,39 @@ export function Composer({ state, info, attaching }: { state: ChatState; info?: 
                 void attaching.add(files);
                 box.current?.focus();
             }} />
-        <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsFlexEnd" }} flexWrap={{ default: "nowrap" }}>
-            <FlexItem grow={{ default: "grow" }}>
-                <TextArea ref={box} value={text} className={unattended ? "fleet-chat-unattended" : undefined} onChange={(_event, value) => write(value)} rows={2} resizeOrientation="vertical"
-                    aria-label={t("Message")} placeholder={t("Write a message; Enter sends it, Shift+Enter goes to a new line")}
-                    onPaste={pasteToAttach(attaching)}
-                    onKeyDown={event => {
-                        if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                            event.preventDefault();
-                            send();
-                        }
-                    }} />
-            </FlexItem>
-            <Button variant="secondary" isLoading={attaching.reading} isDisabled={state.phase !== "ready"}
-                onClick={() => chooser.current?.click()}>{t("Attach")}</Button>
-            {state.busy
-                ? <Button variant="secondary" onClick={() => chat.cancel()}>{t("Stop")}</Button>
-                : <Button variant="primary" onClick={send} isDisabled={!sendable}>{t("Send")}</Button>}
-        </Flex>
+        <div className={unattended ? "fleet-chat-composer fleet-chat-unattended" : "fleet-chat-composer"}>
+            <TextArea ref={box} value={text} onChange={(_event, value) => write(value)} rows={2} resizeOrientation="vertical"
+                aria-label={t("Message")} placeholder={t("Write a message; Enter sends it, Shift+Enter goes to a new line")}
+                onPaste={pasteToAttach(attaching)}
+                onKeyDown={event => {
+                    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                        send();
+                    }
+                }} />
+            <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }} className="fleet-chat-composer-bar">
+                <FlexItem>
+                    <Tooltip content={t("Attach")}>
+                        <Button variant="plain" aria-label={t("Attach")} icon={<PaperclipIcon />} isLoading={attaching.reading}
+                            isDisabled={state.phase !== "ready"} onClick={() => chooser.current?.click()} />
+                    </Tooltip>
+                </FlexItem>
+                {controls}
+                <FlexItem align={{ default: "alignRight" }}>
+                    {state.busy
+                        ? (
+                            <Tooltip content={t("Stop")}>
+                                <Button variant="secondary" aria-label={t("Stop")} icon={<StopIcon />} onClick={() => chat.cancel()} />
+                            </Tooltip>
+                        )
+                        : (
+                            <Tooltip content={t("Send")}>
+                                <Button variant="primary" aria-label={t("Send")} icon={<PaperPlaneIcon />} onClick={send} isAriaDisabled={!sendable} />
+                            </Tooltip>
+                        )}
+                </FlexItem>
+            </Flex>
+        </div>
         {unattended && (
             <div className="fleet-chat-unattended-note">
                 {info?.modes[state.profile] === "autonomous"
@@ -847,7 +907,9 @@ export function ChatPage() {
     const session = useSession();
     const profiles = useProfiles();
     const state = useSyncExternalStore(chat.subscribe, chat.getState);
-    const [changing, setChanging] = useState(false);
+    // The profile chosen in the message box, until the change is confirmed.
+    const [changing, setChanging] = useState("");
+    const [reading, setReading] = useState(false);
     const attaching = useAttaching();
     const panel = useRunPanel();
     // Asked again when the agent starts or ends: the sessions open change.
@@ -879,24 +941,8 @@ export function ChatPage() {
     return (
         <div className={shown ? "fleet-chat" : undefined} {...(shown ? dropToAttach(attaching) : {})}>
             <SectionHeader title={shown && agent ? t("Assistant: {{agent}}", { agent: agent.label }) : t("Assistant")}>
-                {state.changing && (
-                    <FlexItem>
-                        <Label color="grey" icon={<Spinner size="sm" aria-hidden />}>
-                            {t("Changing to the profile {{profile}}…", { profile: profiles.name(state.changing) })}
-                        </Label>
-                    </FlexItem>
-                )}
-                {running && !state.changing && (
+                {running && (
                     <>
-                        <FlexItem>
-                            <Label color={state.unattended || state.profile === "administrator" ? "orange" : "blue"}>
-                                {t("Profile {{profile}}", { profile: profiles.name(state.profile) })}
-                            </Label>
-                        </FlexItem>
-                        <UnattendedSwitch state={state} info={info.data} onAccepted={reload} />
-                        {info.data.profiles.length > 1 && (
-                            <Button variant="secondary" isDisabled={!idle || !!state.ask} onClick={() => setChanging(true)}>{t("Change the profile")}</Button>
-                        )}
                         {state.sessions.length > 0 && (
                             <FlexItem style={{ inlineSize: "20rem", maxInlineSize: "100%" }}>
                                 <FormSelect value={state.sessions.some(one => one.sessionId === state.sessionId) ? state.sessionId : ""}
@@ -910,15 +956,17 @@ export function ChatPage() {
                                 </FormSelect>
                             </FlexItem>
                         )}
-                        <RunPanelToggle panel={panel} />
                         <Button variant="secondary" isDisabled={!idle || state.items.length === 0} onClick={() => chat.fresh()}>{t("New conversation")}</Button>
-                        <Button variant="secondary" onClick={() => chat.stop()}>{t("End the session")}</Button>
+                        <RunPanelToggle panel={panel} />
+                        <KebabMenu items={[
+                            ...(state.layers.length > 0 ? [{ label: t("Instructions the assistant was given"), onClick: () => setReading(true) }] : []),
+                            { label: t("End the session"), onClick: () => chat.stop() },
+                        ]} />
                     </>
                 )}
             </SectionHeader>
             {state.phase === "starting" && !state.changing && <Spinner aria-label={t("Starting the assistant")} />}
             {session.commands.includes("draft.list") && <ChatDrafts state={state} />}
-            {running && <Instructions state={state} />}
             {state.phase === "ended" && state.items.length > 0 && <Conversation items={state.items} busy={false} />}
             {shown && (
                 <WithRunPanel panel={panel} state={state}>
@@ -927,12 +975,28 @@ export function ChatPage() {
                     </Conversation>
                     {running && state.needsLogin && <Login agent={agent} />}
                     {running && <SessionRuns state={state} info={info.data} />}
-                    <Composer state={state} info={info.data} attaching={attaching} />
+                    <Composer state={state} info={info.data} attaching={attaching} controls={
+                        state.changing
+                            ? (
+                                <FlexItem>
+                                    <Label isCompact color="grey" icon={<Spinner size="sm" aria-hidden />}>
+                                        {t("Changing to the profile {{profile}}…", { profile: profiles.name(state.changing) })}
+                                    </Label>
+                                </FlexItem>
+                            )
+                            : running && (
+                                <>
+                                    <ProfileMenu state={state} info={info.data} disabled={!idle || !!state.ask} onChoose={setChanging} />
+                                    <UnattendedSwitch state={state} info={info.data} onAccepted={reload} />
+                                </>
+                            )
+                    } />
                 </WithRunPanel>
             )}
             {(state.phase === "idle" || state.phase === "ended") && <Start info={info.data} state={state} onAccepted={reload} />}
             {state.ask && <AskModal ask={state.ask} profile={state.profile} />}
-            {changing && running && <ChangeProfile info={info.data} state={state} onClose={() => setChanging(false)} onAccepted={reload} />}
+            {changing && running && <ChangeProfile info={info.data} state={state} chosen={changing} onClose={() => setChanging("")} onAccepted={reload} />}
+            {reading && running && <Instructions state={state} onClose={() => setReading(false)} />}
         </div>
     );
 }

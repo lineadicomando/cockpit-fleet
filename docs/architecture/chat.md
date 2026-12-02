@@ -137,12 +137,13 @@ once a box is ticked: `chat.accept` records user and profile in
 --profile` is spawned. `chat.start` refuses such a profile not accepted
 (`not_accepted`), so the terminal asks too (`yes`). Consent, not a
 control, held in the backend because the record of who accepted what is
-the point. The profile `_fleet/ready` names is shown in the header and in
+the point. The profile `_fleet/ready` names is shown in the message box and in
 each question, and the page asks `mcp.tools` for its tools.
 
-**Changing the profile.** "Change the profile", in the header while the
-agent is idle, ends the agent and, once its `fleet-chat` has gone (so that
-it is not counted), starts another in the profile chosen, which reopens
+**Changing the profile.** The profile, a menu in the message box, opens
+"Change the profile" on the one chosen while the agent is idle. That ends
+the agent and, once its `fleet-chat` has gone (so that it is not
+counted), starts another in the profile chosen, which reopens
 the conversation (`session/load`) with that profile's `fleet-mcp` and
 instructions, and adds a line saying so. `chat.start` checks the profile
 and its acceptance and audits the start; nothing new reaches the backend.
@@ -174,7 +175,7 @@ about every time.
 **Without questions** (`consent.py`, `autonomy.py`). In a profile of
 `profiles.MODES` whose mode config.toml allows (`chat.agents` `modes`:
 `assisted` with `[chat] autonomous`, `administrator` with `[chat]
-unattended`), the header has a switch that turns the questions off. The
+unattended`), the message box has a switch that turns the questions off. The
 first time it tells the risks of the mode and records their acceptance
 (`chat.accept` with `autonomous` or `unattended`); then `Chat.unattend`
 calls `chat.unattended` with the profile, for the conversation's session
