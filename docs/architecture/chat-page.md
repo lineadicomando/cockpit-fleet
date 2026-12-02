@@ -19,8 +19,10 @@ ending the session. The conversation takes the rest of the height.
 each conversation (`drawSession` in `chat.ts`, when the first message
 opens it or an earlier one is reopened) and adds `--session` to the
 arguments `_fleet/ready` gave. Above the message box `SessionRuns` shows
-`chat.session`: each run not ended as a link to its page, those waiting
-for an approval to decide there (`ChatApprovals`); in the mode
+`chat.session`: the runs not ended, how many, which opens the output
+beside the conversation where that is offered (its runs link to their
+pages), and elsewhere each run as a link to its page; those waiting for
+an approval to decide there (`ChatApprovals`); in the mode
 `autonomous` the launches of those allowed and, once spent, "Allow N more"
 (`chat.grant_runs`, N = `autonomous_runs`); in any profile, while runs
 have not ended, "Stop everything", which asks first, then sends
