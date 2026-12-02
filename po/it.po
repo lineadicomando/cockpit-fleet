@@ -3447,8 +3447,8 @@ msgstr "Gli operatori e le run mettono qui i file."
 msgid "Files of the store"
 msgstr "File dello store"
 
-msgid "Files that playbooks copy to nodes. A run finds them in the directory named by the variable fleet_store, and what it writes there is kept here when it ends. Every run can read them: do not keep secrets here."
-msgstr "File che i playbook copiano sui nodi. Una run li trova nella directory indicata dalla variabile fleet_store, e ciò che vi scrive viene conservato qui quando termina. Ogni run può leggerli: non tenere segreti qui."
+msgid "Files that playbooks copy to nodes. A run finds them in the directory named by the variable fleet_store, and what it writes there is kept here when the run ends."
+msgstr "File che i playbook copiano sui nodi. Una run li trova nella directory indicata dalla variabile fleet_store; ciò che vi scrive resta qui quando la run termina."
 
 msgid "Folders"
 msgstr "Cartelle"
@@ -4768,8 +4768,8 @@ msgstr "Anteprima"
 msgid "Print or save as PDF"
 msgstr "Stampa o salva in PDF"
 
-msgid "Reports of interventions, studies and analyses, written here or by the assistant, with the images and files they show. Every change to a text is kept with its author, and an earlier version can be restored. Runs never see them; do not write secrets here."
-msgstr "Rapporti di interventi, studi e analisi, scritti qui o dall'assistente, con le immagini e i file che mostrano. Ogni modifica a un testo è conservata con il suo autore, e una versione precedente può essere ripristinata. Le run non li vedono mai; non scriverci segreti."
+msgid "Reports of interventions, studies and analyses, written here or by the assistant, with their images and attached files. Every change to a text is kept with the name of who made it, and an earlier version can be restored. Runs never see them."
+msgstr "Rapporti di intervento, studi e analisi, scritti qui o dall'assistente, con le immagini e i file allegati. Ogni modifica a un testo resta registrata con il nome di chi l'ha fatta e si può tornare a una versione precedente. Le run non li vedono."
 
 msgid "Search all the documents"
 msgstr "Cerca in tutti i documenti"
@@ -5417,3 +5417,6 @@ msgstr "Interrotta"
 
 msgid "Here the assistant was interrupted: the page closed or reloaded, its answer stopped, or a question refused."
 msgstr "Qui l'assistente è stato interrotto: pagina chiusa o ricaricata, risposta fermata o domanda rifiutata."
+
+msgid "About this page"
+msgstr "Informazioni su questa pagina"

@@ -23,7 +23,7 @@ import {
     Tooltip,
     type TextInputProps,
 } from "@patternfly/react-core";
-import { AngleLeftIcon, ExternalLinkAltIcon, EyeIcon, EyeSlashIcon } from "@patternfly/react-icons";
+import { AngleLeftIcon, ExternalLinkAltIcon, EyeIcon, EyeSlashIcon, HelpIcon } from "@patternfly/react-icons";
 import type { Loaded } from "../lib/hooks.ts";
 import { formatRelative, formatTime } from "../lib/format.ts";
 import { detailLocation, runLocation } from "../lib/sections.ts";
@@ -31,7 +31,7 @@ import { shellPage } from "../lib/shell.ts";
 import type { RunStatus } from "../lib/types.ts";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { Label } from "@patternfly/react-core";
-import { Alert, AlertActionCloseButton, Button, ClipboardCopy, Modal, Spinner } from "./pf.tsx";
+import { Alert, AlertActionCloseButton, Button, ClipboardCopy, Modal, Popover, Spinner } from "./pf.tsx";
 
 export function message(ex: unknown): string {
     return ex instanceof Error ? ex.message : String(ex);
@@ -133,12 +133,20 @@ export function StartedRuns() {
     );
 }
 
-export function SectionHeader({ title, children }: { title: string; children?: React.ReactNode }) {
+// help: what the section is, behind an icon beside the title; read once, it
+// need not take the page's room every time.
+export function SectionHeader({ title, help, children }: { title: string; help?: React.ReactNode; children?: React.ReactNode }) {
+    const { t } = useTranslation();
     return (
         <Flex justifyContent={{ default: "justifyContentSpaceBetween" }} style={{ marginBlockEnd: "1rem" }}>
-            <FlexItem>
+            <Flex gap={{ default: "gapXs" }} alignItems={{ default: "alignItemsCenter" }}>
                 <Title headingLevel="h2" size="lg">{title}</Title>
-            </FlexItem>
+                {help && (
+                    <Popover headerContent={title} bodyContent={help}>
+                        <Button variant="plain" aria-label={t("About this page")} icon={<HelpIcon />} />
+                    </Popover>
+                )}
+            </Flex>
             <Flex gap={{ default: "gapSm" }}>{children}</Flex>
         </Flex>
     );

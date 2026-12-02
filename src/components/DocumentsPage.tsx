@@ -87,14 +87,12 @@ function DocumentsFolder({ directory }: { directory: string }) {
 
     return (
         <>
-            <SectionHeader title={t("Documents")}>
+            <SectionHeader title={t("Documents")}
+                help={t("Reports of interventions, studies and analyses, written here or by the assistant, with their images and attached files. Every change to a text is kept with the name of who made it, and an earlier version can be restored. Runs never see them.")}>
                 {canUpload && <Button variant="secondary" onClick={() => tools.current?.newFolder()}>{t("New folder")}</Button>}
                 {canUpload && <Button variant="secondary" onClick={() => tools.current?.pick(directory, false)}>{t("Upload files")}</Button>}
                 {canWrite && <Button variant="primary" onClick={() => setCreating(true)}>{t("New document")}</Button>}
             </SectionHeader>
-            <Content component="p">
-                {t("Reports of interventions, studies and analyses, written here or by the assistant, with the images and files they show. Every change to a text is kept with its author, and an earlier version can be restored. Runs never see them; do not write secrets here.")}
-            </Content>
             {list.data && (
                 <Content component="p">
                     {t("{{used}} used of {{limit}}.", { used: formatBytes(list.data.used), limit: formatBytes(list.data.limit) })}

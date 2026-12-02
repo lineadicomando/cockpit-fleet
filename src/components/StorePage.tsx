@@ -224,15 +224,13 @@ export function StorePage({ directory }: { directory: string }) {
 
     return (
         <>
-            <SectionHeader title={t("Store")}>
+            <SectionHeader title={t("Store")}
+                help={t("Files that playbooks copy to nodes. A run finds them in the directory named by the variable fleet_store, and what it writes there is kept here when the run ends.")}>
                 {canUpload && <Button variant="secondary" onClick={() => tools.current?.newFolder()}>{t("New folder")}</Button>}
                 {can("store.fetch") && <Button variant="secondary" onClick={() => setDialog({ kind: "fetch", again: null })}>{t("Download from a URL")}</Button>}
                 {canUpload && <Button variant="secondary" onClick={() => tools.current?.pick(directory, true)}>{t("Upload a folder")}</Button>}
                 {canUpload && <Button variant="primary" onClick={() => tools.current?.pick(directory, false)}>{t("Upload files")}</Button>}
             </SectionHeader>
-            <Content component="p">
-                {t("Files that playbooks copy to nodes. A run finds them in the directory named by the variable fleet_store, and what it writes there is kept here when it ends. Every run can read them: do not keep secrets here.")}
-            </Content>
             {list.data && (
                 <Content component="p">
                     {list.data.limit

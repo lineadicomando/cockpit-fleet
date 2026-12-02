@@ -18,6 +18,7 @@ import {
     Modal as PfModal,
     NumberInput as PfNumberInput,
     Pagination as PfPagination,
+    Popover as PfPopover,
     SearchInput as PfSearchInput,
     Spinner as PfSpinner,
     Tabs as PfTabs,
@@ -31,6 +32,7 @@ import type {
     ModalProps,
     NumberInputProps,
     PaginationProps,
+    PopoverProps,
     SearchInputProps,
     SpinnerProps,
     TabProps,
@@ -125,6 +127,11 @@ export function Pagination(props: PaginationProps) {
             toNextPageAriaLabel: t("Go to the next page"), toLastPageAriaLabel: t("Go to the last page"),
         }} {...props} />
     );
+}
+
+export function Popover(props: PopoverProps) {
+    const { t } = useTranslation();
+    return <PfPopover closeBtnAriaLabel={t("Close")} {...props} />;
 }
 
 export function SearchInput(props: SearchInputProps) {
