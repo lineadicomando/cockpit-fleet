@@ -44,7 +44,7 @@ import { FormModal, SectionHeader, TerminalCommand as Command, openRun, useObjec
 import { StatusLabel } from "./StatusLabel.tsx";
 import { AttachedList, MessageAttachments, dropToAttach, pasteToAttach, useAttaching, type Attaching } from "./Attachments.tsx";
 import { PendingDrafts } from "./Drafts.tsx";
-import { RunPanelToggle, WithRunPanel, useRunPanel } from "./ChatRunPanel.tsx";
+import { RunPanelToggle, WithRunPanel, useRunPanel, type RunPanel } from "./ChatRunPanel.tsx";
 import { ChatApprovals } from "./ApprovalsPage.tsx";
 import { Alert, Button, KebabMenu, Modal, Spinner } from "./pf.tsx";
 
@@ -768,7 +768,9 @@ export function Composer({ state, info, attaching, controls }: { state: ChatStat
 // assisted, how many runs of those it may, and more allowed when they are
 // spent; in any profile its runs not ended, to be canceled with the answer
 // under way. Asked for again as the conversation goes on, and while runs are.
-export function SessionRuns({ state, info }: { state: ChatState; info: ChatInfo }) {
+// Where the output beside the conversation is offered, the runs not ended
+// open it, which links each run to its page; elsewhere each is a link.
+export function SessionRuns({ state, info, panel }: { state: ChatState; info: ChatInfo; panel?: RunPanel }) {
     const { t } = useTranslation();
     const session = useSession();
     const [failed, setFailed] = useState("");
@@ -809,7 +811,7 @@ export function SessionRuns({ state, info }: { state: ChatState; info: ChatInfo 
             {error && <Alert variant="danger" isInline title={error} style={{ marginBlockEnd: "0.5rem" }} />}
             <ChatApprovals runIds={runs.not_ended.filter(run => run.status === "pending_approval").map(run => run.id)} />
             <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
-                {runs.not_ended.map(run => (
+                {!panel?.offered && runs.not_ended.map(run => (
                     <FlexItem key={run.id}>
                         <Button variant="link" isInline onClick={() => openRun(run.id)}>{run.title || run.id}</Button>
                     </FlexItem>
@@ -828,7 +830,8 @@ export function SessionRuns({ state, info }: { state: ChatState; info: ChatInfo 
                 )}
                 {open > 0 && (
                     <FlexItem>
-                        <Label color="blue" icon={<Spinner size="sm" aria-hidden />}>{t("chat_runs_not_ended", { count: open })}</Label>
+                        <Label color="blue" icon={<Spinner size="sm" aria-hidden />}
+                            onClick={panel?.offered ? () => panel.setOpen(true) : undefined}>{t("chat_runs_not_ended", { count: open })}</Label>
                     </FlexItem>
                 )}
                 {open > 0 && session.commands.includes("chat.cancel_runs") && (
@@ -974,7 +977,7 @@ export function ChatPage() {
                         {!state.loading && <Content component="p">{t("The assistant is ready. It ends when this page is closed or reloaded; the conversation is kept.")}</Content>}
                     </Conversation>
                     {running && state.needsLogin && <Login agent={agent} />}
-                    {running && <SessionRuns state={state} info={info.data} />}
+                    {running && <SessionRuns state={state} info={info.data} panel={panel} />}
                     <Composer state={state} info={info.data} attaching={attaching} controls={
                         state.changing
                             ? (

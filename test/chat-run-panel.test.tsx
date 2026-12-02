@@ -5,10 +5,11 @@ import React, { useState } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import cockpit, { calls, setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
 import { RunPanelToggle, WithRunPanel, useRunPanel } from "../src/components/ChatRunPanel.tsx";
+import { SessionRuns } from "../src/components/ChatPage.tsx";
 import type { ChatState } from "../src/lib/chat.ts";
 import { launchedLast } from "../src/lib/runs.ts";
 import { SessionContext } from "../src/lib/session.tsx";
-import type { ChatSessionRuns } from "../src/lib/types.ts";
+import type { ChatInfo, ChatSessionRuns } from "../src/lib/types.ts";
 
 const last = (args: string[]) => args[args.length - 1] ?? "";
 const view = (width: number) => (window as unknown as { happyDOM: { setViewport(to: { width: number }): void } }).happyDOM.setViewport({ width });
@@ -138,6 +139,37 @@ test("a narrow frame, or who may not read the output, is not offered it", async 
     await settle();
     assert.equal(screen.queryAllByRole("button").length, 0);
     assert.equal(calls.length, 0);
+});
+
+// The runs not ended, above the message box, open the output where it is
+// offered; elsewhere each run is a link to its page.
+function Runs({ sessionRuns }: { sessionRuns: ChatSessionRuns }) {
+    const panel = useRunPanel();
+    const state = { fleetSession: "s1", profile: "assisted", sessionRuns, runsError: "" } as unknown as ChatState;
+    return <WithRunPanel panel={panel} state={state}><SessionRuns state={state} info={{ modes: {} } as unknown as ChatInfo} panel={panel} /></WithRunPanel>;
+}
+function WithRuns({ sessionRuns }: { sessionRuns: ChatSessionRuns }) {
+    return (
+        <SessionContext.Provider value={{ user: "anna", role: "operator", rights: [], version: "0", commands: ["run.get", "run.log"], chat: true }}>
+            <Runs sessionRuns={sessionRuns} />
+        </SessionContext.Provider>
+    );
+}
+
+test("the runs not ended open the output beside the conversation, or link each run where it is not offered", async () => {
+    render(<WithRuns sessionRuns={runs(["r1"])} />);
+    await settle();
+    assert.equal(screen.queryAllByRole("button", { name: "Run r1" }).length, 0);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "1 run it launched has not ended" })));
+    await settle();
+    assert.equal(isOpen(), true);
+    cleanup();
+    window.localStorage.clear();
+    view(1100);
+    render(<WithRuns sessionRuns={runs(["r1"])} />);
+    await settle();
+    assert.equal(screen.queryAllByRole("button", { name: "Run r1" }).length, 1);
+    assert.equal(screen.queryAllByRole("button", { name: "1 run it launched has not ended" }).length, 0);
 });
 
 test("it follows the run launched last, until one is chosen", async () => {

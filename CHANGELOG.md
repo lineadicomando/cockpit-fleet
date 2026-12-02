@@ -174,7 +174,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 - Assistant: the profile, "Without questions", attach and send are in the
   message box, as in other assistants' chats; the instructions given to the
-  assistant and "End the session" in the menu of the header.
+  assistant and "End the session" in the menu of the header; the runs it
+  launched that have not ended open the output of the runs.
 - Notifications: a run is named by its id, with its inventory, start, end
   and duration; a message has a link only when `[notifications] url` is set in
   `config.toml` (before, a link to this machine's name always): set it to
