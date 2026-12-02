@@ -71,4 +71,9 @@ After the freeze, only if field use shows one blocking.
 - Execution environments in containers; other controller distributions.
 - A limit on the rows of state changes (off by default).
 - Store: credentials for downloads, parts kept for some projects.
+- Store: "Extract" on an ISO or an archive, into the store (drivers in a
+  zip, `sources/install.wim` from a Windows ISO). zip and tar from the
+  standard library; a Windows ISO is UDF only, so `7z` on the controller
+  or a reader of our own. A person's action: the store's writes are no
+  tools for agents, whose way stays a playbook (2 December).
 - Overview: a filter by inventory.
