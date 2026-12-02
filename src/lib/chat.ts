@@ -165,6 +165,10 @@ export type Consent = (session: string, command: string, input: unknown) => Prom
 // which refuses what it may not (chat.web).
 export type RecordWeb = (session: string, kind: "search" | "page", value: string) => Promise<void>;
 
+// The session of fleet-mcp a conversation goes on in (chat.conversation):
+// the one it was first given, or SESSION, recorded for it.
+export type BindConversation = (conversation: string, session: string) => Promise<string>;
+
 // The commands whose call by an agent waits for its person in the backend,
 // unless the person allowed it here first.
 export const CONSENTED = ["run.adhoc"];
@@ -233,6 +237,7 @@ export class Chat {
     private readonly consent: Consent | null;
     private readonly setUnattended: SetUnattended | null;
     private readonly recordWeb: RecordWeb | null;
+    private readonly bind: BindConversation | null;
     // The runs of the conversation seen not ended once the agent was idle: the
     // agent is told when they end, unless the person stopped them; those
     // ended and not told yet, while the agent is answering.
@@ -244,7 +249,8 @@ export class Chat {
     private watchAgain = false;
 
     constructor(spawn: Spawn, loadTools: LoadTools, limitRuns: LimitRuns = async () => undefined, watch: Watch | null = null,
-                consent: Consent | null = null, setUnattended: SetUnattended | null = null, recordWeb: RecordWeb | null = null) {
+                consent: Consent | null = null, setUnattended: SetUnattended | null = null, recordWeb: RecordWeb | null = null,
+                bind: BindConversation | null = null) {
         this.spawn = spawn;
         this.loadTools = loadTools;
         this.limitRuns = limitRuns;
@@ -252,6 +258,7 @@ export class Chat {
         this.consent = consent;
         this.setUnattended = setUnattended;
         this.recordWeb = recordWeb;
+        this.bind = bind;
     }
 
     subscribe = (listener: () => void): (() => void) => {
@@ -528,13 +535,18 @@ export class Chat {
         this.set({ sessionId: "", items: [], fleetSession: "", sessionRuns: null, runsError: "" });
     }
 
-    // Goes on with an earlier conversation, which the agent replays.
+    // Goes on with an earlier conversation, which the agent replays, in the
+    // session of fleet-mcp it was given: its runs, its count of launches
+    // and its draft go on with it, over a reload or a change of profile.
+    // One from before sessions were kept for conversations, or one the
+    // backend cannot tell, has a new one.
     async open(sessionId: string): Promise<void> {
         if (!this.connection || this.state.busy || this.state.loading) return;
         this.always.clear();
         this.unwatch();
-        this.set({ sessionId, items: [], loading: true, fleetSession: drawSession(), sessionRuns: null, runsError: "" });
+        this.set({ sessionId, items: [], loading: true, fleetSession: "", sessionRuns: null, runsError: "" });
         try {
+            this.set({ fleetSession: await this.sessionOf(sessionId, drawSession()) });
             await this.limit();
             await this.connection.request("session/load", { ...this.sessionParams(), sessionId });
         } catch (ex) {
@@ -542,6 +554,19 @@ export class Chat {
         }
         this.set({ loading: false });
         void this.refreshRuns();
+    }
+
+    // The session of fleet-mcp of a conversation, SESSION recorded for it when
+    // it has none. The backend turns off acting without asking in one found,
+    // which limit() turns on again when the person has it on. Not recorded,
+    // the conversation still works; opened again it starts another.
+    private async sessionOf(conversation: string, session: string): Promise<string> {
+        if (!this.bind) return session;
+        try {
+            return await this.bind(conversation, session);
+        } catch {
+            return session;
+        }
     }
 
     // Sends what was written with what is attached: either may be alone.
@@ -563,6 +588,7 @@ export class Chat {
                 await this.limit();
                 const session = await connection.request<{ sessionId: string }>("session/new", this.sessionParams());
                 this.set({ sessionId: session.sessionId });
+                await this.sessionOf(session.sessionId, this.state.fleetSession);
             }
             void this.refreshRuns();
             await connection.request("session/prompt", { sessionId: this.state.sessionId, prompt: promptBlocks(text, attachments) });

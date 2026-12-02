@@ -151,19 +151,18 @@ instructions.
   at a terminal. A conversation that goes on sends them again at each turn,
   as the rest of it.
 - A change of profile restarts the agent (seconds, and the replay of the
-  conversation), turns "Without questions" off, restarts the count of
-  runs launched without asking (and what "Stop everything" reaches:
-  earlier runs are canceled from the Runs page), starts another draft
-  for an administrator's files, and is not offered by `fleet assistant`
-  (`--profile` and the agent's own resume).
+  conversation), turns "Without questions" off, and is not offered by
+  `fleet assistant` (`--profile` and the agent's own resume).
+- A conversation begun before schema 43 has no session of Fleet
+  recorded: opened again, its earlier runs are not shown beside it nor
+  stopped from it (from the Runs page instead). One open in two pages
+  shares its count of launches.
 - "Without questions": in `assisted`, the launches confirmed before it
   was turned on count against its runs; it is lost on a reload; the agent
   learns of it only from its instructions and from what the backend
   refuses; no cap of calls, so nothing but a person watching ("Stop
   everything") stops an agent steered by a node.
-- The output of the runs beside the chat: none for runs from before a
-  conversation was opened again or the profile changed; the last 20 ended
-  alone; a check cycle that a launch made due is not among them; after a
+- The output of the runs beside the chat: the last 20 ended alone; a check cycle that a launch made due is not among them; after a
   visit to another tab it shows first a run not ended, if any, rather than
   the one launched last; not on a frame narrower than 75rem.
 - The web: the page holds it, not the backend (the agent runs as the user);

@@ -10,6 +10,7 @@ more runs, or cancel those not ended.
 """
 
 import os
+import re
 from pathlib import Path
 
 from . import agents, autonomy, consent, instructions, jobs, profiles, skills, store, web
@@ -320,6 +321,33 @@ def chat_session(ctx: Context, params: Values) -> dict:
             "granted": autonomy.granted(ctx.conn, session, user),
             "not_ended": [dict(row) for row in _not_ended(ctx, session)],
             "ended": [dict(row) for row in _ended(ctx, session)]}
+
+
+_CONVERSATION = re.compile(r"[0-9A-Za-z][0-9A-Za-z._:-]{0,127}")
+
+
+@command("chat.conversation", role="viewer", mutating=True, tool=False,
+         params={"conversation": Str("The conversation, as the agent names it", required=True,
+                                     max_length=128),
+                 "session": _SESSION})
+def chat_conversation(ctx: Context, params: Values) -> dict:
+    """The session of fleet-mcp a conversation of the caller's agent goes on
+    in: the one it was first given, or SESSION, recorded for it, when it has
+    none. A session found is not left acting without asking: the page turns
+    that on again, in the same session, only when the person has it on."""
+    session = _session(params)
+    conversation = params["conversation"]
+    if not _CONVERSATION.fullmatch(conversation):
+        raise BadRequest("conversation must be the identifier the agent gave it")
+    user = ctx.caller.user
+    row = ctx.conn.execute("SELECT session FROM chat_conversations WHERE user = ?"
+                           " AND conversation = ?", (user, conversation)).fetchone()
+    if row:
+        consent.set_unattended(ctx.conn, row["session"], user, False, "")
+        return {"session": row["session"], "found": True}
+    ctx.conn.execute("INSERT INTO chat_conversations (user, conversation, session, created_at)"
+                     " VALUES (?, ?, ?, ?)", (user, conversation, session, store.now()))
+    return {"session": session, "found": False}
 
 
 @command("chat.limit_runs", role="operator", mutating=True, tool=False,

@@ -16,9 +16,18 @@ used seldom: the instructions the agent was given, in a dialog, and
 ending the session. The conversation takes the rest of the height.
 
 **What the agent launched.** The page draws the session of `fleet-mcp` for
-each conversation (`drawSession` in `chat.ts`, when the first message
-opens it or an earlier one is reopened) and adds `--session` to the
-arguments `_fleet/ready` gave. Above the message box `SessionRuns` shows
+each conversation (`drawSession` in `chat.ts`) when its first message
+opens it, adds `--session` to the arguments `_fleet/ready` gave, and once
+the agent has named the conversation records the pair with
+`chat.conversation` (viewer, audited; table `chat_conversations`, schema
+43, by user). Reopened, after a reload or a change of profile too, the
+conversation goes on in the session recorded, asked before `session/load`:
+its runs, the launches counted and allowed, its draft of an administrator's
+files and what "Stop everything" reaches go on with it. The command turns
+off acting without asking in a session it finds, which a reload had shown
+off while the backend still held it on; `limit()` turns it on again after
+it when the person has it on. A conversation from before, or one the call
+fails for, has a session drawn, as before. Above the message box `SessionRuns` shows
 `chat.session`: the runs not ended, how many, which opens the output
 beside the conversation where that is offered (its runs link to their
 pages), and elsewhere each run as a link to its page; those waiting for

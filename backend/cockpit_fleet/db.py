@@ -1055,6 +1055,19 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE unattended_sessions ADD COLUMN profile TEXT NOT NULL"
         " DEFAULT 'administrator'",
     ],
+    [
+        # The session of fleet-mcp of each conversation of a person's agent
+        # (chat.conversation): opened again, it goes on in the same one.
+        """
+        CREATE TABLE chat_conversations (
+            user          TEXT NOT NULL,
+            conversation  TEXT NOT NULL,
+            session       TEXT NOT NULL,
+            created_at    REAL NOT NULL,
+            PRIMARY KEY (user, conversation)
+        )
+        """,
+    ],
 ]
 
 

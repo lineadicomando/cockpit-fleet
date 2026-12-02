@@ -45,7 +45,7 @@ channel.list viewer -         channel.test admin M          channel.update admin
 chat.accept viewer M          chat.agents viewer -          chat.start viewer M
 chat.cancel_runs operator M   chat.grant_runs operator M    chat.limit_runs operator M
 chat.session viewer -         chat.consent admin M          chat.unattended operator M
-chat.web viewer M
+chat.web viewer M             chat.conversation viewer M
 check.catalog viewer -
 check.create admin M          check.delete admin M          check.list viewer -        check.cycle viewer -
 check.get viewer -
@@ -426,6 +426,7 @@ class Fixture(CheckBase):
         "chat.start": lambda fx: {"agent": "claude"},
         "chat.accept": lambda fx: {"profile": "diagnostic"},
         "chat.session": lambda fx: {"session": "0123456789abcdef"},
+        "chat.conversation": lambda fx: {"conversation": "c1", "session": "0123456789abcdef"},
         "chat.grant_runs": lambda fx: {"session": "0123456789abcdef", "runs": 1},
         "chat.cancel_runs": lambda fx: {"session": "0123456789abcdef"},
         "chat.limit_runs": lambda fx: {"session": "0123456789abcdef", "runs": 5},
