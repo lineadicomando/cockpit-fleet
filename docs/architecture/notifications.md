@@ -67,7 +67,7 @@ notifications wait until one more may go, then leave as one. A test
 (`channel.test`) goes at once and alone.
 
 **Messages.** English or Italian per channel, written in the backend
-(`notify._WORDS`): outcome, the run's id, template, project, schedule, who
+(`notify._WORDS`): outcome, the run's id, template, project, inventory, schedule, who
 launched, start, end (its time alone on the same day) and duration in the
 controller's time zone, hosts by outcome and which failed; a link
 `<[notifications] url>/fleet#/runs/ID` only when `url` is set (a controller
