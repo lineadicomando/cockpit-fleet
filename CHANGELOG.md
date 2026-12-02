@@ -327,6 +327,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   profile too, shows the runs the assistant launched in it, which "Stop
   everything" reaches and the assistant is told the end of; its count of
   launches without asking and an administrator's draft go on with it.
+- Assistant: where it was interrupted (the page reloaded, its answer
+  stopped), a conversation opened again says so, rather than show a message
+  the person did not write and the call under way as failed.
 - Editor: the search and replace panel is readable in the dark theme (its
   fields, buttons and matches follow the page's colours).
 - Italian interface: about a hundred strings that read as translated from

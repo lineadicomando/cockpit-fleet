@@ -5411,3 +5411,9 @@ msgstr "Ancora nessun output."
 
 msgid "The run wrote no output."
 msgstr "La run non ha scritto output."
+
+msgid "Interrupted"
+msgstr "Interrotta"
+
+msgid "Here the assistant was interrupted: the page closed or reloaded, its answer stopped, or a question refused."
+msgstr "Qui l'assistente è stato interrotto: pagina chiusa o ricaricata, risposta fermata o domanda rifiutata."

@@ -981,6 +981,24 @@ test("a message of the page is told apart when the conversation is replayed", ()
     assert.equal((items[0] as { text: string }).text, `${NOTICE_MARK}A run has ended:\n- r1: successful`);
 });
 
+test("where Claude's program stopped the agent, the call under way and its message are told as interrupted", () => {
+    let items: Item[] = [];
+    const tool = (status: string, text: string) => {
+        items = applyUpdate(items, { sessionUpdate: "tool_call_update", toolCallId: "c1", title: "mcp__cockpit-fleet__run_result", status,
+            content: [{ type: "content", content: { type: "text", text } }] });
+    };
+    tool("failed", "The user doesn't want to proceed with this tool use. The tool use was rejected.");
+    items = applyUpdate(items, { sessionUpdate: "user_message_chunk", content: { type: "text", text: "[Request interrupted by user for tool use]" } });
+    items = applyUpdate(items, { sessionUpdate: "user_message_chunk", content: { type: "text", text: "go on" } });
+    assert.deepEqual(items.map(item => item.kind), ["tool", "interrupted", "user"]);
+    assert.equal((items[0] as { status: string }).status, "interrupted");
+    assert.equal((items[2] as { text: string }).text, "go on");
+    // A call that failed for another reason is failed.
+    items = [];
+    tool("failed", "run not found");
+    assert.equal((items[0] as { status: string }).status, "failed");
+});
+
 // --- the web ----------------------------------------------------------------------------
 
 const ALLOWED = { outcome: { outcome: "selected", optionId: "allow-once" } };
