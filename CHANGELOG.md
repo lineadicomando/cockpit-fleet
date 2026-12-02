@@ -317,6 +317,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Editor: the search and replace panel is readable in the dark theme (its
+  fields, buttons and matches follow the page's colours).
 - Italian interface: about a hundred strings that read as translated from
   English, were ambiguous or said something else than the English are
   reworded, most of them shorter; "attivo" replaces "abilitato", and the

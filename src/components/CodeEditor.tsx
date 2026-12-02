@@ -89,6 +89,31 @@ const look = EditorView.theme({
         backgroundColor: color("background--color--secondary--default"),
     },
     ".cm-panels input, .cm-panels button": { fontSize: "inherit" },
+    // CodeMirror draws its fields and buttons for a light page (white, a pale
+    // gradient) while the text inherits the theme's: unreadable in the dark one.
+    ".cm-textfield": {
+        color: color("text--color--regular"),
+        backgroundColor: color("background--color--control--default"),
+        border: `${color("border--width--control--default")} solid ${color("border--color--control--default")}`,
+        borderRadius: color("border--radius--small"),
+    },
+    ".cm-button": {
+        color: color("text--color--regular"),
+        backgroundImage: "none",
+        backgroundColor: color("background--color--primary--default"),
+        border: `${color("border--width--regular")} solid ${color("border--color--default")}`,
+        borderRadius: color("border--radius--small"),
+        cursor: "pointer",
+        "&:hover": { backgroundColor: color("background--color--primary--hover") },
+        "&:active": { backgroundImage: "none", backgroundColor: color("background--color--primary--clicked") },
+    },
+    ".cm-panel input[type=checkbox]": { accentColor: color("color--brand--default") },
+    ".cm-panel.cm-search [name=close]": { color: color("text--color--subtle") },
+    ".cm-searchMatch": {
+        backgroundColor: `color-mix(in srgb, ${color("color--status--warning--default")} 35%, transparent)`,
+        outline: `1px solid ${color("border--color--status--warning--default")}`,
+    },
+    ".cm-searchMatch-selected": { backgroundColor: `color-mix(in srgb, ${color("color--brand--default")} 45%, transparent)` },
     ".cm-foldPlaceholder": { color: color("text--color--subtle"), backgroundColor: "transparent", border: "none" },
 });
 
