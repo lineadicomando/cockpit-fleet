@@ -67,9 +67,12 @@ notifications wait until one more may go, then leave as one. A test
 (`channel.test`) goes at once and alone.
 
 **Messages.** English or Italian per channel, written in the backend
-(`notify._WORDS`): outcome, template, project, schedule, who launched, hosts
-by outcome and which failed, and a link `<[notifications] url>/fleet#/runs/ID`
-(default `https://<fqdn>:9090`). A webhook body is a JSON template whose
+(`notify._WORDS`): outcome, the run's id, template, project, schedule, who
+launched, start, end (its time alone on the same day) and duration in the
+controller's time zone, hosts by outcome and which failed; a link
+`<[notifications] url>/fleet#/runs/ID` only when `url` is set (a controller
+is mostly reached on the local network, by a name a phone cannot open; 2
+December), otherwise `$link` is empty. A webhook body is a JSON template whose
 strings have `$title`, `$text`, `$link`, `$count` replaced, and a string
 that is only `"$events"` becomes the list of events. Substitution is inside
 the parsed strings, so a message cannot change the shape of the JSON.

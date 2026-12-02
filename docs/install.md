@@ -118,8 +118,9 @@ needs restarting. The parts most often changed:
 
   then `systemctl daemon-reload`. A run works on a copy, made outside the
   sandbox, so it still gets its own project.
-- `[network] proxy`, and `[notifications] url`, where people reach Cockpit,
-  for the links in the messages.
+- `[network] proxy`, and `[notifications] url`, where people reach Cockpit:
+  set, each message has a link to its run, host or page; unset (as
+  installed), none, and a run is named by its id.
 - `[network] scan_connected`, `scan_subnets`, `scan_ports`,
   `scan_max_addresses`: which subnets administrators may scan (Nodes,
   Network), on which ports, how large; as installed, those the controller

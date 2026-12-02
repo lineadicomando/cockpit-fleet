@@ -117,7 +117,7 @@ at every phase.
   `site-packages` of the Python Ansible runs on (`moduledocs.py`).
 - AlmaLinux's `nsswitch.conf` asks DNS before `myhostname`: if the
   controller's name is not in DNS, `socket.getfqdn()` takes seconds, so the
-  name for the link of a notification is looked up once per process (once
+  name in a channel's test message is looked up once per process (once
   per delivery); `[notifications] url` avoids the lookup.
 - The test nodes of `nodes.sh` need the key file relabelled (`:z`) where
   SELinux is enforcing, and `CAP_AUDIT_WRITE`, which EL's podman does not

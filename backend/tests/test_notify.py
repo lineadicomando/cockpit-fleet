@@ -4,6 +4,7 @@ sending replaced by a fake, and a real HTTP server for the requests."""
 import json
 import socket
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
@@ -169,7 +170,9 @@ class OutboxTest(NotifyBase):
         self.assertEqual(message.title, "Fleet: Run failed: deploy")
         self.assertIn("Hosts: 1 ok, 0 changed, 1 failed, 0 unreachable", message.text)
         self.assertIn("Failed: a", message.text)
-        self.assertIn(f"/fleet#/runs/{run['id']}", message.link)
+        self.assertIn(f"Run: {run['id']}", message.text)
+        self.assertIn("Duration: ", message.text)
+        self.assertEqual(message.link, "")
         self.assertEqual({n["state"] for n in self.notifications()}, {"sent"})
         self.assertEqual(self.deliver(), [])
 
@@ -317,6 +320,26 @@ class ComposeTest(unittest.TestCase):
         self.assertIn("Pianificazione: nightly", message.text)
         self.assertIn("Host: 1 ok, 0 modificati, 1 falliti, 1 irraggiungibili", message.text)
         self.assertTrue(message.text.endswith("https://fleet.example.org:9090/fleet#/runs/r1"))
+
+    def test_the_run_its_times_and_no_link_without_a_url(self):
+        start = time.mktime((2026, 12, 2, 8, 49, 12, 0, 0, -1))
+        event = {**self.EVENT, "started_at": start, "finished_at": start + 3723}
+        message = notify.compose("it", [event], "")
+        lines = message.text.split("\n")
+        self.assertEqual(lines[0], "Run: r1")
+        self.assertIn(f"Inizio: {time.strftime('%Y-%m-%d', time.localtime(start))} 08:49:12",
+                      message.text)
+        self.assertTrue(any(line.startswith("Fine: 09:51:15") for line in lines), lines)
+        self.assertIn("Durata: 1h 02m 03s", lines)
+        self.assertNotIn("fleet#", message.text)
+        self.assertEqual(message.link, "")
+        several = notify.compose("en", [event, {**event, "run_id": "r2"}], "")
+        self.assertIn("- Run failed: deploy (dry run) (r2)", several.text)
+        self.assertNotIn("http", several.text)
+
+    def test_a_duration_is_short(self):
+        self.assertEqual([notify._duration(n) for n in (0, 51, 192, 3600)],
+                         ["0s", "51s", "3m 12s", "1h 00m 00s"])
 
     def test_many_events_are_listed_up_to_a_point(self):
         events = [{**self.EVENT, "run_id": f"r{index}"} for index in range(25)]

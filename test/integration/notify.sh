@@ -94,7 +94,8 @@ expect_eq "four notifications sent" "$(db "SELECT count(*) FROM notifications WH
 expect_eq "the one that cannot be reached waits" \
     "$(db "SELECT state || ' ' || attempts FROM notifications WHERE channel_id = '$late'")" "pending 1"
 expect_eq "and says why" "$(db "SELECT substr(error, 1, 14) FROM notifications WHERE channel_id = '$late'")" "cannot connect"
-expect_eq "the link points at the run" "$(count http.jsonl "/fleet#/runs/$rid")" 3
+expect_eq "the run is named in the text" "$(count http.jsonl "Run: $rid")" 2
+expect_eq "and no link without [notifications] url" "$(count http.jsonl "/fleet#/")" 0
 
 for token in TELEGRAMTOKEN WEBHOOKPATHSECRET MATRIXTOKEN; do
     expect_denied "$token is not in the database" grep -qa "$token" "$DB" "$DB-wal"
