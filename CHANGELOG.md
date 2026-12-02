@@ -172,6 +172,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Documents and Store: what the page is for is behind an icon beside its
+  title, no longer a paragraph above the list.
 - Assistant: the profile, "Without questions", attach and send are in the
   message box, as in other assistants' chats; the instructions given to the
   assistant and "End the session" in the menu of the header; the runs it

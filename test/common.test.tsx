@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { TextInput } from "@patternfly/react-core";
-import { FormModal, ListState, SecretInput, StartedRuns, announceRun } from "../src/components/common.tsx";
+import { FormModal, ListState, SecretInput, SectionHeader, StartedRuns, announceRun } from "../src/components/common.tsx";
 
 afterEach(() => cleanup());
 
@@ -93,4 +93,15 @@ test("a secret is shown and hidden again by its button, and hidden while disable
     fireEvent.click(screen.getByRole("button", { name: "Hide the value" }));
     assert.equal(seen()[0], "password");
     assert.equal(submitted, 0);
+});
+
+// What a section is stays out of the page until asked for.
+test("a section's help shows only once its icon is pressed", async () => {
+    render(<SectionHeader title="Documents" help="Reports and studies." />);
+    assert.equal(screen.queryAllByText("Reports and studies.").length, 0);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "About this page" })); });
+    assert.equal(screen.queryAllByText("Reports and studies.").length, 1);
+    cleanup();
+    render(<SectionHeader title="Runs" />);
+    assert.equal(screen.queryAllByRole("button", { name: "About this page" }).length, 0);
 });
