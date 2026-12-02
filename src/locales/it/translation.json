@@ -1236,6 +1236,7 @@
   "Selected": "Selezionati",
   "Show the folders": "Mostra le cartelle",
   "Skip them": "Saltali",
+  "The browser did not let the page copy. Download the text instead.": "Il browser non ha permesso alla pagina di copiare. Scarica il testo.",
   "The browser did not let the page copy. The path is in the details of the file.": "Il browser non ha permesso alla pagina di copiare. Il percorso è nei dettagli del file.",
   "The files there now are gone. A folder is never replaced.": "I file già presenti vengono sovrascritti. Una cartella non viene mai sostituita.",
   "There is a file with this name in the folder already.": "Nella cartella c'è già un file con questo nome.",

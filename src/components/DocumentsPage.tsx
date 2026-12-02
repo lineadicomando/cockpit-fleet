@@ -276,6 +276,7 @@ function DocumentView({ path }: { path: string }) {
     const skill = (waiting.data ?? []).find(one => one.name === skillOf(path));
     const [dialog, setDialog] = useState<"history" | "delete" | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [copied, setCopied] = useState(false);
     const folder = dirname(path);
 
     const edit = (on: boolean) => cockpit.location.go(documentLocation(path), on ? { mode: "edit" } : {});
@@ -293,6 +294,32 @@ function DocumentView({ path }: { path: string }) {
         saveBlob(new Blob([documentPage(data.html, data.title || basename(path), true)], { type: "text/html" }), exportName(path, ".html"));
     }
 
+    // The text as written, and as shown for where a paste keeps formatting.
+    // The clipboard is written at once, with the text still on its way: a
+    // browser lets a page write it only right after a click.
+    async function copy() {
+        setError(null);
+        let unread: unknown = null;
+        const text = call<DocText>("doc.read", { path }).then(doc => doc.content, ex => { unread = ex; throw ex; });
+        const html = rendered.data?.html;
+        try {
+            if (html && typeof ClipboardItem !== "undefined") {
+                await navigator.clipboard.write([new ClipboardItem({
+                    "text/plain": text.then(content => new Blob([content], { type: "text/plain" })),
+                    "text/html": new Blob([html], { type: "text/html" }),
+                })]);
+            } else {
+                await navigator.clipboard.writeText(await text);
+            }
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch (ex) {
+            setError(unread || !(ex instanceof DOMException)
+                ? message(unread ?? ex)
+                : t("The browser did not let the page copy. Download the text instead."));
+        }
+    }
+
     return (
         <>
             <DocumentCrumbs path={path} />
@@ -303,6 +330,7 @@ function DocumentView({ path }: { path: string }) {
                         <ToolbarItem><Button variant="secondary" onClick={() => setDialog("history")}>{t("History")}</Button></ToolbarItem>
                     </ToolbarGroup>
                     <ToolbarGroup>
+                        <ToolbarItem><Button variant="secondary" onClick={copy}>{copied ? t("Copied") : t("Copy")}</Button></ToolbarItem>
                         <ToolbarItem><Button variant="secondary" isDisabled={!rendered.data} onClick={() => frame.current?.contentWindow?.print()}>{t("Print or save as PDF")}</Button></ToolbarItem>
                         <ToolbarItem><Button variant="secondary" onClick={() => getDocument(path)}>{t("Download the text")}</Button></ToolbarItem>
                         <ToolbarItem><Button variant="secondary" isDisabled={!rendered.data} onClick={saveHtml}>{t("Download as a web page")}</Button></ToolbarItem>
