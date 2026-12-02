@@ -119,7 +119,9 @@ export class Connection {
 
 // --- the conversation ---------------------------------------------------------------
 
-export type ToolStatus = "pending" | "in_progress" | "completed" | "failed";
+// "interrupted" is the page's: a call Claude's program ended as refused
+// because the agent was stopped in it (CLAUDE_REJECTED).
+export type ToolStatus = "pending" | "in_progress" | "completed" | "failed" | "interrupted";
 
 export interface ToolItem {
     kind: "tool";
@@ -135,13 +137,20 @@ export interface ToolItem {
 // A notice is a message the page sent the agent in the person's place (that
 // runs have ended), marked so that it is told apart when replayed.
 export interface TextItem {
-    kind: "user" | "notice" | "agent" | "thought" | "error";
+    kind: "user" | "notice" | "agent" | "thought" | "error" | "interrupted";
     text: string;
     // What the person attached to the message, which comes after its text.
     attachments?: Attachment[];
 }
 
 export const NOTICE_MARK = "[Fleet] ";
+
+// What Claude's program writes in a conversation when the agent is stopped
+// within a turn (the page closed or reloaded, "Stop", a question refused): a
+// message in the person's name, and the call under way ended as refused.
+// Known by its words, which a new version of the program may change.
+export const CLAUDE_INTERRUPTED = "[Request interrupted by user";
+export const CLAUDE_REJECTED = "The user doesn't want to proceed with this tool use.";
 
 // Said by the page, not by the agent: the session went on in another profile.
 export interface ProfileItem {
@@ -225,6 +234,7 @@ export function applyUpdate(items: Item[], update: unknown): Item[] {
         const attachment = attachmentOf(update.content);
         if (attachment) return attach(items, attachment);
         const text = textOf(update.content);
+        if (text.startsWith(CLAUDE_INTERRUPTED)) return [...items, { kind: "interrupted", text: "" }];
         const notice = text.startsWith(NOTICE_MARK) || items[items.length - 1]?.kind === "notice";
         return append(items, notice ? "notice" : "user", text);
     }
@@ -246,6 +256,7 @@ export function applyUpdate(items: Item[], update: unknown): Item[] {
             input: update.rawInput ?? known?.input ?? null,
             output: outputOf(update) ?? known?.output ?? "",
         };
+        if (tool.status === "failed" && tool.output.startsWith(CLAUDE_REJECTED)) tool.status = "interrupted";
         return known ? items.map(item => (item === known ? tool : item)) : [...items, tool];
     }
     default:

@@ -162,6 +162,9 @@ instructions.
   learns of it only from its instructions and from what the backend
   refuses; no cap of calls, so nothing but a person watching ("Stop
   everything") stops an agent steered by a node.
+- Where Claude's program stopped the agent, the page knows it by the words
+  it writes, in English: another version, or another agent, may be shown
+  again as a message of the person and a call failed.
 - The output of the runs beside the chat: the last 20 ended alone; a check cycle that a launch made due is not among them; after a
   visit to another tab it shows first a run not ended, if any, rather than
   the one launched last; not on a frame narrower than 75rem.

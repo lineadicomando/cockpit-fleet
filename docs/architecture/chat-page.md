@@ -79,7 +79,13 @@ cancels. The base instructions on the page say what the message is and not
 to ask the person to report an end.
 
 **Conversations** are the agent's: the page lists them (`session/list`) and
-has the agent replay one (`session/load`) after a reload. The session lives
+has the agent replay one (`session/load`) after a reload. Where the agent
+was stopped within a turn (the page closed or reloaded, "Stop", a question
+refused), Claude's program writes a message in the person's name
+(`[Request interrupted by user…]`) and ends the call under way as refused;
+`applyUpdate` (`acp.ts`) shows the first as the page's line that it was
+interrupted, the second as "Interrupted" rather than "Failed", known by
+their words (`CLAUDE_INTERRUPTED`, `CLAUDE_REJECTED`). The session lives
 outside the React tree, so it goes on across the plugin's tabs; a reload
 closes the channel, and `fleet-chat`, the agent and `fleet-mcp` end with
 it. Answers are plain text. The conversation scrolls in the height left in

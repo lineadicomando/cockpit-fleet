@@ -1877,5 +1877,7 @@
   "No run yet": "Ancora nessuna run",
   "The output of the runs the assistant launches in this conversation is shown here.": "Qui si vede l'output delle run che l'assistente lancia in questa conversazione.",
   "No output yet.": "Ancora nessun output.",
-  "The run wrote no output.": "La run non ha scritto output."
+  "The run wrote no output.": "La run non ha scritto output.",
+  "Interrupted": "Interrotta",
+  "Here the assistant was interrupted: the page closed or reloaded, its answer stopped, or a question refused.": "Qui l'assistente è stato interrotto: pagina chiusa o ricaricata, risposta fermata o domanda rifiutata."
 }

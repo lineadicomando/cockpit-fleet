@@ -258,6 +258,7 @@ function ToolCall({ item }: { item: ToolItem }) {
         in_progress: <Label isCompact color="blue" icon={<Spinner size="sm" aria-hidden />}>{t("Running")}</Label>,
         completed: <StatusLabel tone="good">{t("Done")}</StatusLabel>,
         failed: <StatusLabel tone="bad">{t("Failed")}</StatusLabel>,
+        interrupted: <Label isCompact color="grey">{t("Interrupted")}</Label>,
     };
     return (
         <div className="fleet-chat-tool">
@@ -305,6 +306,13 @@ function Conversation({ items, busy, children }: { items: Item[]; busy: boolean;
             {items.map((item, index) => {
                 if (item.kind === "tool") return <ToolCall key={`tool-${item.id}`} item={item} />;
                 if (item.kind === "error") return <Alert key={index} variant="danger" isInline isPlain title={item.text} />;
+                if (item.kind === "interrupted") {
+                    return (
+                        <div key={index} className="fleet-chat-message fleet-chat-notice">
+                            {t("Here the assistant was interrupted: the page closed or reloaded, its answer stopped, or a question refused.")}
+                        </div>
+                    );
+                }
                 if (item.kind === "profile") {
                     return <Alert key={index} variant="info" isInline isPlain title={t("The conversation goes on in the profile {{profile}}.", { profile: profiles.name(item.profile) })} />;
                 }
