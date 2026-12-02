@@ -17,10 +17,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "A new inventory written here begins with the files of this one, as they are now, without the record of their changes, and with its credentials and sets of variables. Templates and checks of this one are not copied."
-msgstr "Un nuovo inventario interno parte dai file di questo, come sono ora, senza la cronologia delle modifiche, e con le sue credenziali e i suoi insiemi di variabili. I template e i check di questo non vengono copiati."
+msgstr "Il nuovo inventario interno riceve una copia dei file attuali di questo, senza la cronologia delle modifiche, con le stesse credenziali e gli stessi insiemi di variabili. I template e i check che lo usano non si copiano."
 
 msgid "A new project written here begins with the files of this one, as they are now, without the record of their changes. Templates of this one are not copied."
-msgstr "Un nuovo progetto interno parte dai file di questo, come sono ora, senza la cronologia delle modifiche. I template di questo non vengono copiati."
+msgstr "Il nuovo progetto interno riceve una copia dei file attuali di questo, senza la cronologia delle modifiche. I template che lo usano non si copiano."
 
 msgid "Access is granted through three groups of this server: cockpit-fleet-viewer, cockpit-fleet-operator and cockpit-fleet-admin. Ask an administrator to add your account to one of them, then log in again."
 msgstr "L'accesso si ottiene tramite tre gruppi di questo server: cockpit-fleet-viewer, cockpit-fleet-operator e cockpit-fleet-admin. Chiedi a un amministratore di aggiungere il tuo account a uno di questi, poi accedi di nuovo."
@@ -122,13 +122,13 @@ msgid "Done"
 msgstr "Eseguita"
 
 msgid "Every change saved here is recorded with its author."
-msgstr "Ogni modifica salvata qui viene registrata con il suo autore."
+msgstr "Ogni modifica salvata qui è registrata con il suo autore."
 
 msgid "Everything a viewer can do, plus launching the existing job templates and acknowledging alerts."
-msgstr "Tutto ciò che può fare un osservatore, più il lancio dei template esistenti e la presa in carico dei problemi."
+msgstr "Quello che può fare un osservatore e in più lanciare i template esistenti e prendere in carico i problemi."
 
 msgid "Everything an operator can do, plus configuring projects, inventories, credentials, schedules and notifications."
-msgstr "Tutto ciò che può fare un operatore, più la configurazione di progetti, inventari, credenziali, pianificazioni e notifiche."
+msgstr "Quello che può fare un operatore e in più configurare progetti, inventari, credenziali, pianificazioni e notifiche."
 
 msgid "Failed"
 msgstr "Fallita"
@@ -244,7 +244,7 @@ msgstr "Il controllo non è stato eseguito"
 
 
 msgid "The files are written in this interface. Every change is recorded with its author, and can be looked up later."
-msgstr "I file si scrivono in questa interfaccia. Ogni modifica viene registrata con il suo autore e si può consultare in seguito."
+msgstr "I file si scrivono in questa interfaccia. Ogni modifica è registrata con il suo autore e si può consultare in seguito."
 
 msgid "The project, its files and the record of their changes are deleted."
 msgstr "Vengono eliminati il progetto, i suoi file e la cronologia delle loro modifiche."
@@ -370,7 +370,7 @@ msgid "The download has not started yet: it will not start."
 msgstr "Il download non è ancora partito: non partirà."
 
 msgid "The copy stops, and nothing of it reaches the store."
-msgstr "La copia si ferma, e niente di essa arriva nello store."
+msgstr "La copia si ferma e nello store non arriva niente."
 
 msgid "The download stops. What has arrived is kept for a week, and \"Resume\" goes on from there when the server allows it."
 msgstr "Il download si ferma. Ciò che è arrivato resta per una settimana, e «Riprendi» continua da lì quando il server lo consente."
@@ -382,7 +382,7 @@ msgid "Page navigation"
 msgstr "Navigazione della pagina"
 
 msgid "Ansible is stopped where it is: a task under way on a host may be left half done, and what the run has already changed stays changed."
-msgstr "Ansible viene fermato dove si trova: un task in corso su un host può restare a metà, e ciò che la run ha già modificato resta modificato."
+msgstr "Ansible si ferma al punto in cui è: un task in corso su un host può restare a metà e ciò che la run ha già modificato resta modificato."
 
 msgid "The run has not started yet: it will not start."
 msgstr "La run non è ancora partita: non partirà."
@@ -400,7 +400,7 @@ msgid "Choose an inventory"
 msgstr "Scegli un inventario"
 
 msgid "Compare these fingerprints with the ones shown on the host itself (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). Trust them only if they match."
-msgstr "Confronta queste impronte con quelle mostrate sull'host stesso (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). Considerale attendibili solo se coincidono."
+msgstr "Confronta queste impronte con quelle mostrate sull'host stesso (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). Accettale solo se coincidono."
 
 msgid "Create"
 msgstr "Crea"
@@ -790,7 +790,7 @@ msgid "This is only the beginning of the differences: the output has all of them
 msgstr "È mostrata solo la parte iniziale delle differenze: l'output le contiene tutte."
 
 msgid "This run was not asked to show differences. Launch it as a dry run to see them."
-msgstr "Per questa run non è stata richiesta la visualizzazione delle differenze. Lanciala in dry run per vederle."
+msgstr "Questa run non mostra le differenze: per vederle, lanciala in dry run."
 
 msgid "No differences so far."
 msgstr "Nessuna differenza finora."
@@ -856,7 +856,7 @@ msgid "This happens when a host is reinstalled, and also when something is imper
 msgstr "Succede quando un host viene reinstallato, ma anche quando qualcuno si sta spacciando per l'host. Sostituisci la chiave attendibile solo se sai perché è cambiata."
 
 msgid "Trust hosts"
-msgstr "Aggiungi host attendibili"
+msgstr "Accetta le chiavi"
 
 msgid "Vault credentials"
 msgstr "Credenziali vault"
@@ -1027,7 +1027,7 @@ msgstr[0] "Accetta {{count}} chiave"
 msgstr[1] "Accetta {{count}} chiavi"
 
 msgid "A project is where playbooks, roles and inventory files come from: a git repository, a directory of this server, files written here or an uploaded archive."
-msgstr "Un progetto è il luogo da cui provengono playbook, ruoli e file di inventario: un repository git, una directory di questo server, file interni o un archivio caricato."
+msgstr "Un progetto è la fonte di playbook, ruoli e file di inventario: un repository git, una directory di questo server, file interni o un archivio caricato."
 
 msgid "A tar archive, compressed or not, or a zip, of at most {{size}} MB."
 msgstr "Un archivio tar, compresso o no, oppure uno zip, di {{size}} MB al massimo."
@@ -1126,7 +1126,7 @@ msgid "The command line for a command or shell module, key=value pairs for the o
 msgstr "La riga di comando per un modulo command o shell, coppie chiave=valore per gli altri. Non inserire segreti: verrebbero salvati in chiaro."
 
 msgid "Ad-hoc commands are disabled: the configuration file allows no module."
-msgstr "I comandi ad-hoc sono disabilitati: il file di configurazione non ammette alcun modulo."
+msgstr "I comandi ad-hoc sono disattivati: il file di configurazione non ammette alcun modulo."
 
 msgid "Aliases: {{list}}"
 msgstr "Alias: {{list}}"
@@ -1225,7 +1225,7 @@ msgid "Done by an agent, through {{via}}"
 msgstr "Eseguito da un agente, tramite {{via}}"
 
 msgid "Made without questions"
-msgstr "Fatta senza conferme"
+msgstr "Fatto senza conferme"
 
 msgid "Profile of the assistant"
 msgstr "Profilo dell'assistente"
@@ -1261,7 +1261,7 @@ msgid "It acts with your role, and never above the one set for agents on this co
 msgstr "Agisce con il tuo ruolo, e mai oltre quello fissato per gli agenti su questo controller: {{role}}."
 
 msgid "It runs while this page is open: closing or reloading the page ends it. The conversation is kept, and can be continued later."
-msgstr "Resta in esecuzione finché questa pagina è aperta: chiuderla o ricaricarla lo termina. La conversazione viene conservata e si può riprendere in seguito."
+msgstr "Resta attivo finché questa pagina è aperta: se la chiudi o la ricarichi, si ferma. La conversazione resta salvata e si può riprendere in seguito."
 
 msgid "Log in once, as your user, from a terminal on this machine, then send the message again. The login is kept for the next times."
 msgstr "Accedi una volta, con il tuo utente, da un terminale su questa macchina, poi invia di nuovo il messaggio. L'accesso resta valido per le volte successive."
@@ -1300,13 +1300,13 @@ msgid "The assistant is not logged in to its model"
 msgstr "L'assistente non ha effettuato l'accesso al suo modello"
 
 msgid "The assistant is ready. It ends when this page is closed or reloaded; the conversation is kept."
-msgstr "L'assistente è pronto. Termina quando questa pagina viene chiusa o ricaricata; la conversazione viene conservata."
+msgstr "L'assistente è pronto. Si ferma se chiudi o ricarichi questa pagina; la conversazione resta salvata."
 
 msgid "The assistant cannot be used yet"
 msgstr "L'assistente non è ancora utilizzabile"
 
 msgid "The assistant works through the agents of Fleet, which an administrator of this machine enables in /etc/cockpit-fleet/config.toml ([mcp] enabled = true), together with the agent to start ([chat])."
-msgstr "L'assistente funziona attraverso gli agenti di Fleet, che un amministratore di questa macchina abilita in /etc/cockpit-fleet/config.toml ([mcp] enabled = true), insieme all'agente da avviare ([chat])."
+msgstr "L'assistente funziona attraverso gli agenti di Fleet, che un amministratore di questa macchina attiva in /etc/cockpit-fleet/config.toml ([mcp] enabled = true), insieme all'agente da avviare ([chat])."
 
 msgid "Tool"
 msgstr "Strumento"
@@ -1360,10 +1360,10 @@ msgid "The step {{step}} of this workflow waits for an approval, so it cannot be
 msgstr "Il passo {{step}} di questo workflow attende un'approvazione, quindi non può essere pianificato: non ci sarebbe nessuno a darla."
 
 msgid "A scheduled workflow runs its steps as they are: no limit, answers or values of its own. A step whose job template comes to need an approval fails instead of waiting."
-msgstr "Un workflow pianificato esegue i suoi passi così come sono: nessun limite, risposta o valore proprio. Un passo il cui template arriva a richiedere un'approvazione fallisce invece di attendere."
+msgstr "Un workflow pianificato esegue i passi così come sono, senza limite, risposte o valori suoi. Se poi il template di un passo richiede un'approvazione, il passo fallisce invece di attendere."
 
 msgid "An OnCalendar expression of systemd, such as \"Mon..Fri *-*-* 06:00\" or \"*:0/15\". The builder above writes it; it can also be typed."
-msgstr "Un'espressione OnCalendar di systemd, come \"Mon..Fri *-*-* 06:00\" o \"*:0/15\". Viene composta dai campi qui sopra, ma si può anche digitare."
+msgstr "Un'espressione OnCalendar di systemd, come \"Mon..Fri *-*-* 06:00\" o \"*:0/15\". La compongono i campi qui sopra, ma si può anche digitare."
 
 msgid "At"
 msgstr "Alle"
@@ -1530,7 +1530,7 @@ msgid "A channel is where notifications go: a Telegram chat, a webhook, a mail a
 msgstr "Un canale è la destinazione delle notifiche: una chat Telegram, un webhook, un indirizzo di posta, una stanza Matrix. Il token o la password vengono cifrati e non sono più visibili."
 
 msgid "A run with changes is also successful: choose both and it is told once, as with changes."
-msgstr "Una run con modifiche è anche una run riuscita: scegliendo entrambe, viene notificata una sola volta, come run con modifiche."
+msgstr "Anche una run con modifiche conta come riuscita: se scegli entrambe, viene notificata una volta sola, come run con modifiche."
 
 msgid "A test message is on its way to {{name}}: see how it went below."
 msgstr "Un messaggio di prova è in partenza verso {{name}}: l'esito compare qui sotto."
@@ -1596,7 +1596,7 @@ msgid "Homeserver"
 msgstr "Homeserver"
 
 msgid "JSON. In its strings, $title, $text, $link and $count are replaced; a string that is just \"$events\" becomes the list of events."
-msgstr "JSON. Nelle sue stringhe vengono sostituiti $title, $text, $link e $count; una stringa che è solo \"$events\" diventa l'elenco degli eventi."
+msgstr "JSON. Nelle stringhe si sostituiscono $title, $text, $link e $count; una stringa composta solo da \"$events\" diventa l'elenco degli eventi."
 
 msgid "Language of the messages"
 msgstr "Lingua dei messaggi"
@@ -1614,7 +1614,7 @@ msgid "Matrix"
 msgstr "Matrix"
 
 msgid "Messages an hour at most"
-msgstr "Massimo messaggi all'ora"
+msgstr "Max messaggi all'ora"
 
 msgid "Method"
 msgstr "Metodo"
@@ -1695,7 +1695,7 @@ msgid "Test"
 msgstr "Prova"
 
 msgid "The address of the homeserver's client API, like https://matrix.example.org."
-msgstr "L'indirizzo della API client dell'homeserver, come https://matrix.example.org."
+msgstr "L'indirizzo dell'API client dell'homeserver, come https://matrix.example.org."
 
 msgid "The channel, its secret, its rules and its notifications are deleted. This cannot be undone."
 msgstr "Vengono eliminati il canale, il suo segreto, le sue regole e le sue notifiche. L'operazione non è reversibile."
@@ -1745,7 +1745,7 @@ msgstr[0] "{{count}} abbandonata"
 msgstr[1] "{{count}} abbandonate"
 
 msgid "{{name}} is being checked on its hosts: the results appear in Hosts."
-msgstr "{{name}}: controllo in corso sui suoi host; i risultati compaiono in Host."
+msgstr "{{name}} è in esecuzione sui suoi host: i risultati compaiono in Host."
 
 msgid "A check looks at the hosts of a group of an inventory at regular intervals: disk space, memory, services, certificates. Ansible does it over the connection the inventory gives, with nothing to install on the hosts."
 msgstr "Un check verifica a intervalli regolari gli host di un gruppo di un inventario: spazio su disco, memoria, servizi, certificati. Lo esegue Ansible, attraverso la connessione definita dall'inventario, senza installare nulla sugli host."
@@ -1757,7 +1757,7 @@ msgid "A problem"
 msgstr "Un problema"
 
 msgid "A problem is confirmed, and told about, once it has been seen that many times in a row; until then it is checked again more often. Checks run on the minute, so shorter times are rounded up to it."
-msgstr "Un problema viene confermato, e notificato, dopo essere stato rilevato per questo numero di volte consecutive; nel frattempo viene ricontrollato più spesso. I check partono allo scoccare del minuto, quindi gli intervalli più brevi vengono arrotondati al minuto."
+msgstr "Un problema è confermato, e notificato, dopo essere stato rilevato di fila il numero di volte indicato; fino ad allora viene ricontrollato più spesso. I check partono a minuto intero, quindi un intervallo più breve viene portato a un minuto."
 
 msgid "A problem is told once it is confirmed, after the attempts its check asks for. A reminder comes while nobody has acknowledged it."
 msgstr "Un problema viene notificato quando è confermato, dopo i tentativi previsti dal suo check. Finché nessuno lo prende in carico viene inviato un promemoria."
@@ -1862,7 +1862,7 @@ msgid "During a maintenance window nothing is told about its hosts: for a planne
 msgstr "Durante una finestra di manutenzione non viene inviata alcuna notifica sui suoi host: utile per un riavvio programmato o un intervento su un disco."
 
 msgid "Edit check"
-msgstr "Modifica il check"
+msgstr "Modifica check"
 
 msgid "Empty means no threshold. When the critical one is below the warning, lower is worse, as for the days before a certificate expires."
 msgstr "Se vuoto, nessuna soglia. Quando la soglia critica è inferiore a quella di avviso, i valori più bassi sono i peggiori, come per i giorni alla scadenza di un certificato."
@@ -2081,7 +2081,7 @@ msgid "The host cannot be reached: only its reachability is told about."
 msgstr "L'host non è raggiungibile: viene notificata solo la sua raggiungibilità."
 
 msgid "The hosts of an inventory are listed here once it has been read. Configure what to check on them in Checks."
-msgstr "Gli host di un inventario compaiono qui dopo la sua lettura. Che cosa controllare su di loro si configura in Check."
+msgstr "Gli host compaiono qui dopo la lettura dell'inventario. I loro check si configurano in Check."
 
 msgid "This host is in maintenance: nothing about it is told until the window ends."
 msgstr "Questo host è in manutenzione: non viene inviata alcuna notifica che lo riguarda fino alla fine della finestra."
@@ -2327,7 +2327,7 @@ msgid "Tasks that would change"
 msgstr "Task che cambierebbero"
 
 msgid "The hosts of an inventory are listed here once it has been read. What they are made of comes from a check of the kind Hardware and software, their updates from one of the kind Updates."
-msgstr "Gli host di un inventario compaiono qui una volta letto. Hardware e software provengono da un check di tipo Hardware e software, gli aggiornamenti da uno di tipo Aggiornamenti."
+msgstr "Gli host compaiono qui dopo la lettura dell'inventario. La composizione viene da un check di tipo Hardware e software, gli aggiornamenti da uno di tipo Aggiornamenti."
 
 msgid "Up to date"
 msgstr "Aggiornato"
@@ -2345,7 +2345,7 @@ msgid "Updates ({{n}})"
 msgstr "Aggiornamenti ({{n}})"
 
 msgid "Updates available, security ones apart: apt, dnf and zypper, or Windows Update, searched without installing anything."
-msgstr "Aggiornamenti disponibili, quelli di sicurezza a parte: apt, dnf e zypper, o Windows Update, cercati senza installare nulla."
+msgstr "Aggiornamenti disponibili, con quelli di sicurezza a parte: cercati con apt, dnf, zypper o Windows Update, senza installare nulla."
 
 msgid "Vendor and model"
 msgstr "Produttore e modello"
@@ -2415,7 +2415,7 @@ msgid "{{forks}} forks, up to {{hosts}} hosts"
 msgstr "{{forks}} fork, fino a {{hosts}} host"
 
 msgid "{{mb}} MB of the configuration shared by {{cycles}} cycles at once"
-msgstr "{{mb}} MB della configurazione divisi fra {{cycles}} cicli alla volta"
+msgstr "{{mb}} MB (configurazione) divisi fra {{cycles}} cicli contemporanei"
 
 msgid "{{running}} of {{limit}}"
 msgstr "{{running}} su {{limit}}"
@@ -2439,7 +2439,7 @@ msgid "Check cycles"
 msgstr "Cicli dei check"
 
 msgid "Check cycles of the last day. A cycle should end within half the shortest interval of what it checks: one still running when its checks are due again makes them skip, and a group that skips {{times}} times in a row is falling behind, which the rules of notifications can tell about."
-msgstr "Cicli dei check dell'ultimo giorno. Un ciclo dovrebbe finire entro metà dell'intervallo più breve di ciò che controlla: uno ancora in corso quando i suoi check tornano in scadenza li fa saltare, e un gruppo che salta {{times}} volte di fila è in ritardo, cosa che le regole delle notifiche possono segnalare."
+msgstr "Cicli dei check delle ultime 24 ore. Un ciclo dovrebbe finire entro metà dell'intervallo più breve dei suoi check: se è ancora in corso quando tornano in scadenza, il giro salta; dopo {{times}} salti di fila il gruppo è in ritardo, e lo si può notificare con una regola."
 
 msgid "Cycles"
 msgstr "Cicli"
@@ -2457,7 +2457,7 @@ msgid "Falling behind"
 msgstr "In ritardo"
 
 msgid "Falling behind: cycles still running when their checks are due again, as many times in a row as the configuration says. Back on time: a cycle ends with nothing skipped. Cannot start: a cycle could not be prepared (a project the scheduler cannot see, say), which leaves its checks unknown. Start again: one could. For everything or for one inventory."
-msgstr "In ritardo: cicli ancora in corso quando i loro check tornano in scadenza, tante volte di fila quante dice la configurazione. Di nuovo in orario: un ciclo finisce senza aver saltato nulla. Bloccati: un ciclo non è stato preparato (per esempio un progetto che lo scheduler non vede), e i suoi check restano sconosciuti. Ripartiti: un ciclo è stato preparato di nuovo. Per tutto o per un inventario."
+msgstr "In ritardo: cicli ancora in corso quando i loro check tornano in scadenza, tante volte di fila quante ne prevede la configurazione. Di nuovo in orario: un ciclo finisce senza aver saltato nulla. Bloccati: non si è potuto preparare un ciclo (per esempio, un progetto che lo scheduler non vede), e i suoi check restano sconosciuti. Ripartiti: un ciclo è stato preparato di nuovo. Per tutti gli inventari o per uno solo."
 
 msgid "Cannot start"
 msgstr "Bloccati"
@@ -2472,7 +2472,7 @@ msgid "free space is not given back to the file system"
 msgstr "lo spazio libero non viene restituito al file system"
 
 msgid "half the memory of the controller shared by {{cycles}} cycles at once"
-msgstr "metà della memoria del controller divisa fra {{cycles}} cicli alla volta"
+msgstr "metà della memoria del controller, divisa fra {{cycles}} cicli contemporanei"
 
 msgid "Health"
 msgstr "Salute"
@@ -2643,7 +2643,7 @@ msgid "It runs as soon as the workflow is launched."
 msgstr "Parte appena il workflow viene lanciato."
 
 msgid "It runs once all these steps have ended, if one of them ended as said."
-msgstr "Parte quando tutti questi passi sono terminati, se uno di questi è terminato come indicato."
+msgstr "Parte quando tutti questi passi sono finiti e almeno uno ha avuto l'esito indicato."
 
 msgid "Its past runs stay."
 msgstr "Le sue run passate restano nella cronologia."
@@ -2763,7 +2763,7 @@ msgstr "Nessun file di questo progetto da suggerire"
 msgid "paths_more_count"
 msgid_plural "paths_more_count_plural"
 msgstr[0] "Ancora {{count}}: continua a scrivere per restringere"
-msgstr[1] "Altri {{count}}: continua a scrivere per restringere"
+msgstr[1] "Ancora {{count}}: continua a scrivere per restringere"
 
 msgid "The inventory was saved, but it could not be read: {{reason}}"
 msgstr "L'inventario è stato salvato, ma non è stato possibile leggerlo: {{reason}}"
@@ -2950,7 +2950,7 @@ msgid "All of them"
 msgstr "Tutti"
 
 msgid "Empty to read every file, as Ansible reads a directory of sources: group_vars and host_vars are used. Its files are changed with “Files”."
-msgstr "Vuoto per leggere tutti i file, come Ansible legge una directory di sorgenti: group_vars e host_vars vengono usati. I suoi file si modificano con «File»."
+msgstr "Vuoto: legge tutti i file, come Ansible con una directory di inventario; usa anche group_vars e host_vars. I file si modificano da «File»."
 
 msgid "Written here: {{path}}"
 msgstr "Interno: {{path}}"
@@ -2974,7 +2974,7 @@ msgid "The archive could not be imported"
 msgstr "Non è stato possibile importare l'archivio"
 
 msgid "Put it back as it was after this change"
-msgstr "Ripristina la versione di questa modifica"
+msgstr "Ripristina questa versione"
 
 msgid "Copy {{what}}"
 msgstr "Copia {{what}}"
@@ -2995,7 +2995,7 @@ msgid "A folder cannot go into itself."
 msgstr "Una cartella non può essere spostata dentro se stessa."
 
 msgid "Empty for the top. A folder that does not exist is created."
-msgstr "Lascia vuoto per la radice. Una cartella che non esiste viene creata."
+msgstr "Lascia vuoto per la radice. Se la cartella non esiste, viene creata."
 
 msgid "Import an archive into {{path}}"
 msgstr "Importa un archivio in {{path}}"
@@ -3007,10 +3007,10 @@ msgid "Import"
 msgstr "Importa"
 
 msgid "Its files are added, as one change; a file of the same path is replaced. A folder that holds everything, like project-1.0/, is left out."
-msgstr "I suoi file vengono aggiunti, in un'unica modifica; un file con lo stesso percorso viene sostituito. Una cartella che contiene tutto il resto, come progetto-1.0/, viene omessa."
+msgstr "I file dell'archivio si aggiungono in un'unica modifica e sostituiscono quelli con lo stesso percorso. Se tutto è in una cartella, come progetto-1.0/, viene estratto solo il suo contenuto."
 
 msgid "A tar archive, compressed or not, or a zip. Links in it are refused, and files larger than 1 MB."
-msgstr "Un archivio tar, compresso o no, o uno zip. I link al suo interno vengono rifiutati, così come i file più grandi di 1 MB."
+msgstr "Un archivio tar, compresso o no, o uno zip. Non sono ammessi link né file più grandi di 1 MB."
 
 msgid "{{name}} is larger than 1 MB."
 msgstr "{{name}} è più grande di 1 MB."
@@ -3099,7 +3099,7 @@ msgid "Set up the assistant"
 msgstr "Configura l'assistente"
 
 msgid "An assistant that works on this controller through Fleet: it reads what each user may read and launches what each user may launch, and asks before every action that changes something. It is not set up on this machine yet."
-msgstr "Un assistente che lavora su questo controller attraverso Fleet: legge ciò che ogni utente può leggere e lancia ciò che ogni utente può lanciare, e chiede conferma prima di ogni azione che modifica qualcosa. Su questa macchina non è ancora configurato."
+msgstr "Un assistente che lavora su questo controller attraverso Fleet: legge ciò che ogni utente può leggere, lancia ciò che può lanciare e chiede conferma prima di ogni azione che modifica qualcosa. Su questa macchina non è ancora configurato."
 
 msgid "What is said in the chat leaves this machine"
 msgstr "Il contenuto della chat esce da questa macchina"
@@ -3117,7 +3117,7 @@ msgid "Agent named in config.toml"
 msgstr "Agente indicato in config.toml"
 
 msgid "Agents enabled ([mcp])"
-msgstr "Agenti abilitati ([mcp])"
+msgstr "Agenti attivi ([mcp])"
 
 msgid "Log in to the model, once, as your own user and without sudo. Every user who opens the assistant does this once."
 msgstr "Accedi al modello, una volta sola, con il tuo utente e senza sudo. Ogni utente che apre l'assistente lo fa una volta."
@@ -3189,7 +3189,7 @@ msgid "instead of {{sets}}"
 msgstr "al posto di {{sets}}"
 
 msgid "A survey's answer, and what earlier steps of a workflow pass on, win over these."
-msgstr "Le risposte alle domande al lancio, e ciò che passano i passi precedenti di un workflow, prevalgono su queste."
+msgstr "Le risposte alle domande al lancio, e ciò che trasmettono i passi precedenti di un workflow, prevalgono su queste."
 
 msgid "Start after the runs already launched on this inventory"
 msgstr "Avvia dopo le run già lanciate su questo inventario"
@@ -3264,7 +3264,7 @@ msgid "ansible-lint has remarks"
 msgstr "ansible-lint ha delle osservazioni"
 
 msgid "As assisted, and it runs ad-hoc commands of modules that only read, without become, without asking you. It asks you before launches, and before each scan of a subnet, which only administrators may ask for."
-msgstr "Come Assistito; in più esegue, senza chiedere conferma, comandi ad-hoc di moduli di sola lettura, senza become. Chiede conferma prima di ogni lancio e prima di ogni scansione di una subnet, che possono chiedere solo gli amministratori."
+msgstr "Come Assistito; in più esegue senza conferma comandi ad-hoc con moduli di sola lettura, senza become. Chiede conferma prima di ogni lancio e di ogni scansione di subnet (solo amministratori)."
 
 msgid "Assisted"
 msgstr "Assistito"
@@ -3273,13 +3273,13 @@ msgid "Back to main"
 msgstr "Torna a main"
 
 msgid "Before the first session as {{profile}}"
-msgstr "Prima della prima sessione come {{profile}}"
+msgstr "Prima di iniziare con {{profile}}"
 
 msgid "Changed in main too"
 msgstr "Cambiato anche in main"
 
 msgid "Changes saved here go to the draft, under your name. Syntax checks check the draft."
-msgstr "Le modifiche salvate qui vanno nella bozza, a tuo nome. I controlli di sintassi vengono eseguiti sulla bozza."
+msgstr "Le modifiche salvate qui vanno nella bozza, a tuo nome. I controlli di sintassi verificano la bozza."
 
 msgid "Changes to merge"
 msgstr "Modifiche da unire"
@@ -3337,7 +3337,7 @@ msgid "It may change templates, inventories, schedules and the rest, and run any
 msgstr "Può cambiare template, inventari, pianificazioni e il resto, ed eseguire qualunque comando ad-hoc il tuo ruolo consenta, dopo la tua conferma. Una modifica che confermi è fatta a tuo nome: leggi ogni domanda."
 
 msgid "It launches what is defined and changes the documents without asking you. Fleet holds it instead: at most the runs you choose for each conversation ({{runs}} unless you change them) and those you allow later, nothing on an inventory in maintenance, no schedule turned on, and it never silences a problem."
-msgstr "Lancia ciò che è definito e modifica i documenti senza chiederti conferma. A limitarlo è Fleet: al massimo le run che scegli per ogni conversazione ({{runs}} se non cambi il numero) e quelle che concedi in seguito, nulla su un inventario in manutenzione, nessuna pianificazione attivata, e non mette mai a tacere un problema."
+msgstr "Lancia ciò che è definito e modifica i documenti senza chiederti conferma. A limitarlo è Fleet: al massimo le run che scegli per ogni conversazione ({{runs}} se non cambi il numero) e quelle che concedi in seguito, nulla su un inventario in manutenzione, nessuna pianificazione attivata, nessun problema messo a tacere."
 
 msgid "It reads what you may read, and launches and changes nothing: it asks you nothing."
 msgstr "Legge ciò che puoi leggere tu, non lancia né modifica nulla e quindi non chiede conferme."
@@ -3361,7 +3361,7 @@ msgid "Merge the chosen files"
 msgstr "Unisci i file scelti"
 
 msgid "Nobody confirms its launches: a playbook it launches runs on the nodes as soon as it asks for it."
-msgstr "Nessuno conferma i suoi lanci: un playbook che lancia viene eseguito sui nodi non appena lo richiede."
+msgstr "I suoi lanci non chiedono conferma: un playbook lanciato dall'assistente parte subito sui nodi."
 
 msgid "Observer"
 msgstr "Sola lettura"
@@ -3418,7 +3418,7 @@ msgid "What the draft holds and main does not is lost."
 msgstr "Ciò che la bozza contiene e main no va perso."
 
 msgid "Whatever your role allows: ad-hoc commands, changes to templates, inventories and the rest, files. It asks you before every change; files it writes go to a draft that you review before any run uses them."
-msgstr "Tutto ciò che il tuo ruolo consente: comandi ad-hoc, modifiche a template, inventari e il resto, file. Chiede conferma prima di ogni modifica; i file che scrive vanno in una bozza che rivedi prima che una run li usi."
+msgstr "Tutto ciò che il tuo ruolo consente: comandi ad-hoc, modifiche a file, template, inventari e altro. Chiede conferma prima di ogni modifica; i file che scrive vanno in una bozza che rivedi prima che una run li usi."
 
 msgid "Written by {{author}}, last on {{time}}. No run uses it until it is merged."
 msgstr "Scritta da {{author}}, l'ultima volta il {{time}}. Nessuna run la usa finché non viene unita."
@@ -3442,7 +3442,7 @@ msgid "Downloaded"
 msgstr "Scaricato"
 
 msgid "Files are put here by operators, and by runs."
-msgstr "I file vengono messi qui dagli operatori e dalle run."
+msgstr "Gli operatori e le run mettono qui i file."
 
 msgid "Files of the store"
 msgstr "File dello store"
@@ -3726,7 +3726,7 @@ msgid "Copy failed"
 msgstr "Copia non riuscita"
 
 msgid "Copy undone."
-msgstr "Copia annullata."
+msgstr "Copia rimossa."
 
 msgid "Copy within the store"
 msgstr "Copia nello store"
@@ -3735,7 +3735,7 @@ msgid "Downloads and copies into the store"
 msgstr "Download e copie nello store"
 
 msgid "Drop files or folders from your computer here or onto a folder; drag entries onto a folder, or onto the path above, to move them, holding Ctrl to copy them. Keys: Ctrl+A, Ctrl+X or Ctrl+C and Ctrl+V, Delete, F2, / to search; the menu key or Shift+F10 for an entry's menu."
-msgstr "Rilascia qui o su una cartella file e cartelle dal tuo computer; trascina gli elementi su una cartella, o sul percorso in alto, per spostarli, tenendo premuto Ctrl per copiarli. Tasti: Ctrl+A, Ctrl+X o Ctrl+C e Ctrl+V, Canc, F2, / per cercare; il tasto Menu o Maiusc+F10 per il menu di un elemento."
+msgstr "Rilascia qui, o su una cartella, file e cartelle dal tuo computer; trascina gli elementi su una cartella, o sul percorso in alto, per spostarli (con Ctrl premuto per copiarli). Tasti: Ctrl+A, Ctrl+X o Ctrl+C e Ctrl+V, Canc, F2, / per cercare; il tasto Menu o Maiusc+F10 per il menu di un elemento."
 
 msgid "Into the store"
 msgstr "Nello store"
@@ -3747,10 +3747,10 @@ msgid "Too many entries for one archive: download the folder they are in."
 msgstr "Troppi elementi per un solo archivio: scarica la cartella che li contiene."
 
 msgid "{{size}} arrived before: the download goes on from there, if the file did not change meanwhile."
-msgstr "{{size}} erano già arrivati: il download riprende da lì, se nel frattempo il file non è cambiato."
+msgstr "Già ricevuti {{size}}: il download riprende da lì, se nel frattempo il file non è cambiato."
 
 msgid "A download of it is already under way."
-msgstr "Un suo download è già in corso."
+msgstr "Download già in corso."
 
 msgid "changed {{time}}"
 msgstr "modificato {{time}}"
@@ -3762,13 +3762,13 @@ msgid "Check the source for a newer version"
 msgstr "Verifica se la sorgente ha una versione più recente"
 
 msgid "Check the sources"
-msgstr "Controlla le sorgenti"
+msgstr "Verifica le sorgenti"
 
 msgid "Checked {{time}}"
-msgstr "Controllato {{time}}"
+msgstr "Verificato {{time}}"
 
 msgid "Checked: {{every}}"
-msgstr "Controllo: {{every}}"
+msgstr "Verifica: {{every}}"
 
 msgid "Checking against the URL: the downloads above say how it goes."
 msgstr "Verifica in corso sull'URL: l'avanzamento è tra i download qui sopra."
@@ -3777,7 +3777,7 @@ msgid "Not changed at the URL"
 msgstr "Invariato all'origine"
 
 msgid "The last check failed"
-msgstr "L'ultimo controllo non è riuscito"
+msgstr "L'ultima verifica non è riuscita"
 
 msgid "The URL is asked whether the file changed, and it is downloaded again only when it did."
 msgstr "Si chiede al server se il file è cambiato e lo si riscarica solo in tal caso."
@@ -3792,13 +3792,13 @@ msgid "A JSON object. Not for secrets: they would be stored in clear; they go am
 msgstr "Un oggetto JSON. Non inserire segreti: verrebbero salvati in chiaro; vanno tra le variabili segrete di un insieme."
 
 msgid "A set of variables holds extra variables, secret ones too, that job templates and inventories take, so that a value common to many of them is written once. A run takes its inventory's sets, then its template's, in order, then the template's own variables; a later one wins. Variables that depend on the hosts belong in the group_vars of an inventory instead."
-msgstr "Un insieme di variabili contiene variabili extra, anche segrete, che template e inventari prendono, così un valore comune a molti si scrive una volta sola. Una run prende gli insiemi del suo inventario, poi quelli del suo template, in ordine, poi le variabili del template stesso; prevale l'ultimo. Le variabili che dipendono dagli host vanno invece nei group_vars di un inventario."
+msgstr "Un insieme di variabili contiene variabili extra, anche segrete, da assegnare a template e inventari, così un valore comune a molti si scrive una volta sola. Una run usa gli insiemi del suo inventario, poi quelli del suo template, in ordine, poi le variabili del template stesso; prevale l'ultimo. Le variabili che dipendono dagli host vanno invece nei group_vars di un inventario."
 
 msgid "Add a secret variable"
 msgstr "Aggiungi una variabile segreta"
 
 msgid "Every job on the inventory takes them, in this order, a later one winning: runs before their template's sets, ad-hoc commands and checks. Its files use them by name, a secret variable too: {{example}}."
-msgstr "Ogni job sull'inventario li prende, in quest'ordine, e prevale l'ultimo: le run prima degli insiemi del loro template, i comandi ad-hoc e i check. I suoi file li usano per nome, anche una variabile segreta: {{example}}."
+msgstr "Le run sull'inventario (prima degli insiemi del template), i comandi ad-hoc e i check li usano nell'ordine dell'elenco; prevale l'ultimo. Nei file dell'inventario le variabili si richiamano per nome, segrete comprese: {{example}}."
 
 msgid "Give each secret variable a name."
 msgstr "Dai un nome a ogni variabile segreta."
@@ -4005,13 +4005,13 @@ msgid "It is offered when a project is created, and its files are edited as befo
 msgstr "Viene proposto quando si crea un progetto e i suoi file si modificano come prima, ma nessun template, check o comando può usarlo. L'operazione non è possibile finché è in uso."
 
 msgid "It is offered when an inventory is created, and its files are edited as before, but no template, check or command can use it, and its hosts leave the list of hosts, with what was gathered of them. It cannot be done while something uses it."
-msgstr "Viene proposto quando si crea un inventario e i suoi file si modificano come prima, ma nessun template, check o comando può usarlo, e i suoi host escono dall'elenco degli host, con quanto raccolto su di loro. L'operazione non è possibile finché è in uso."
+msgstr "Viene ancora proposto quando si crea un inventario e i suoi file restano modificabili, ma nessun template, check o comando può usarlo; i suoi host escono dall'elenco degli host, insieme ai dati raccolti su di loro. Non si può fare finché è in uso."
 
 msgid "Templates and checks can use it again, and it is no longer offered when a project is created."
 msgstr "Template e check possono usarlo di nuovo, e non viene più proposto quando si crea un progetto."
 
 msgid "Templates, checks and commands can use it again, and it is no longer offered when an inventory is created. Its hosts come back in the list of hosts once it is read."
-msgstr "Template, check e comandi possono usarlo di nuovo, e non viene più proposto quando si crea un inventario. I suoi host tornano nell'elenco degli host una volta letto."
+msgstr "Template, check e comandi possono usarlo di nuovo, e non viene più proposto quando si crea un inventario. Alla prossima lettura i suoi host tornano nell'elenco degli host."
 
 msgid "Back"
 msgstr "Indietro"
@@ -4175,7 +4175,7 @@ msgid "Usual duration"
 msgstr "Durata abituale"
 
 msgid "What the hosts are"
-msgstr "Composizione dei nodi"
+msgstr "Composizione degli host"
 
 msgid "Your access and the installation"
 msgstr "Il tuo accesso e l'installazione"
@@ -4199,7 +4199,7 @@ msgid "The assistant has launched as many runs as it may in this conversation wi
 msgstr "L'assistente ha lanciato tutte le run che può lanciare in questa conversazione senza chiederti conferma. Se deve continuare, concedine altre e diglielo."
 
 msgid "The assistant stops answering, and the runs it launched in this conversation that have not ended are canceled: queued, running or waiting for an approval. A run stopped halfway may leave the nodes halfway too."
-msgstr "L'assistente smette di rispondere e le run che ha lanciato in questa conversazione e non sono finite vengono annullate: in coda, in esecuzione o in attesa di approvazione. Una run fermata a metà può lasciare a metà anche i nodi."
+msgstr "L'assistente smette di rispondere e le run che ha lanciato in questa conversazione e che non sono finite vengono annullate: in coda, in esecuzione o in attesa di approvazione. Una run fermata a metà può lasciare a metà anche i nodi."
 
 msgid "chat_runs_not_ended"
 msgid_plural "chat_runs_not_ended_plural"
@@ -4335,7 +4335,7 @@ msgid "Successes"
 msgstr "Riuscite"
 
 msgid "The set was deleted, but the values of {{names}} could not be: they stay in /etc/cockpit-fleet/secrets until removed with fleet-secret delete."
-msgstr "Il set è stato eliminato, ma i valori di {{names}} no: restano in /etc/cockpit-fleet/secrets finché non vengono rimossi con fleet-secret delete."
+msgstr "L'insieme è stato eliminato, ma i valori di {{names}} no: restano in /etc/cockpit-fleet/secrets finché non li rimuovi con fleet-secret delete."
 
 msgid "Assistance"
 msgstr "Assistenza"
@@ -4344,10 +4344,10 @@ msgid "A message is ready for the assistant"
 msgstr "Un messaggio è pronto per l'assistente"
 
 msgid "It will be in the message box once the assistant has started, for you to edit and send."
-msgstr "Sarà nella casella del messaggio una volta avviato l'assistente, da modificare e inviare."
+msgstr "Dopo l'avvio dell'assistente lo trovi nella casella del messaggio, da modificare e inviare."
 
 msgid "The profile {{profile}} is suggested for it; you may choose another."
-msgstr "Per questo è suggerito il profilo {{profile}}; puoi sceglierne un altro."
+msgstr "Il profilo consigliato è {{profile}}; puoi sceglierne un altro."
 
 msgid "Examine the run {{id}} ({{title}}): read how it went with run_result, then search its output with run_log and match (a host, fatal, FAILED, WARNING) where it helps. Find any anomalies (failed or unreachable hosts, unexpected changes, warnings, tasks that took long), investigate their causes, and propose solutions."
 msgstr "Esamina la run {{id}} ({{title}}): leggi com'è andata con run_result, poi cerca nel suo output con run_log e match (un host, fatal, FAILED, WARNING) dove serve. Individua eventuali anomalie (host falliti o irraggiungibili, cambiamenti inattesi, avvisi, task lenti), indagane le cause e proponi soluzioni."
@@ -4359,19 +4359,19 @@ msgid "Changing to the profile {{profile}}…"
 msgstr "Passaggio al profilo {{profile}}…"
 
 msgid "Now {{profile}}. The assistant is started again in the profile you choose, and the conversation goes on."
-msgstr "Ora {{profile}}. L'assistente viene riavviato nel profilo che scegli e la conversazione prosegue."
+msgstr "In uso: {{profile}}. L'assistente si riavvia con il profilo che scegli e la conversazione prosegue."
 
 msgid "The conversation goes on in the profile {{profile}}."
 msgstr "La conversazione prosegue nel profilo {{profile}}."
 
 msgid "What has been said so far goes on with it: the output of runs and commands read in this conversation, written by the nodes, included."
-msgstr "Quanto detto finora prosegue con il nuovo profilo, compreso l'output di run e comandi letto in questa conversazione, scritto dai nodi."
+msgstr "Il nuovo profilo riceve quanto detto finora, compreso l'output delle run e dei comandi letti in questa conversazione, che viene dai nodi."
 
 msgid "What you allowed always in this conversation is asked again."
-msgstr "Ciò che hai consentito sempre in questa conversazione verrà chiesto di nuovo."
+msgstr "Quanto avevi consentito per tutta la conversazione verrà chiesto di nuovo."
 
 msgid "Investigate the state {{state}} of the check {{check}} ({{check_id}}) on the host {{host}} ({{host_id}}), which found: {{summary}}"
-msgstr "Indaga sullo stato {{state}} del check {{check}} ({{check_id}}) sull'host {{host}} ({{host_id}}), che ha trovato: {{summary}}"
+msgstr "Indaga sullo stato {{state}} del check {{check}} ({{check_id}}) sull'host {{host}} ({{host_id}}); il check ha trovato: {{summary}}"
 
 msgid "Read the check, its state on every host and the host's recent changes with check_get and host_get."
 msgstr "Leggi il check, il suo stato su ogni host e i cambiamenti recenti dell'host con check_get e host_get."
@@ -4380,7 +4380,7 @@ msgid "Look at the latest check cycles with run_list of kind check, and search t
 msgstr "Guarda gli ultimi cicli dei check con run_list di tipo check e cerca nel loro output questo host con run_log e match."
 
 msgid "Where your profile allows it, look at the node itself with ad-hoc commands that only read (system logs, services, configuration)."
-msgstr "Dove il tuo profilo lo consente, guarda il nodo stesso con comandi ad-hoc che si limitano a leggere (log di sistema, servizi, configurazione)."
+msgstr "Se il tuo profilo lo consente, guarda il nodo stesso con comandi ad-hoc che si limitano a leggere (log di sistema, servizi, configurazione)."
 
 msgid "Say whether it is a real problem or an expected change, find its cause, and propose solutions."
 msgstr "Di' se è un problema reale o un cambiamento atteso, trovane la causa e proponi soluzioni."
@@ -4410,7 +4410,7 @@ msgid "All scans"
 msgstr "Tutte le scansioni"
 
 msgid "The scan of {{time}} is deleted for good, with its run, its output and the hosts it found. The inventories made from it stay."
-msgstr "La scansione del {{time}} viene eliminata definitivamente, con la sua run, il suo output e gli host trovati. Gli inventari creati da essa restano."
+msgstr "La scansione del {{time}} viene eliminata definitivamente, con la sua run, il suo output e gli host trovati. Gli inventari creati restano."
 
 msgid "An answer to an ICMP echo"
 msgstr "Una risposta a un echo ICMP"
@@ -4437,7 +4437,7 @@ msgid "ICMP"
 msgstr "ICMP"
 
 msgid "ICMP echo was not allowed to the runs (net.ipv4.ping_group_range): hosts were found by TCP and the neighbour table only."
-msgstr "L'echo ICMP non è consentito alle esecuzioni (net.ipv4.ping_group_range): gli host sono stati trovati solo con TCP e la tabella dei vicini."
+msgstr "L'echo ICMP non era consentito alle run (net.ipv4.ping_group_range): gli host sono stati trovati solo con TCP e la tabella dei vicini."
 
 msgid "In inventories"
 msgstr "Negli inventari"
@@ -4446,7 +4446,7 @@ msgid "In the controller's neighbour table"
 msgstr "Nella tabella dei vicini del controller"
 
 msgid "Launched by {{user}}, {{time}}."
-msgstr "Avviata da {{user}}, {{time}}."
+msgstr "Lanciata da {{user}}, {{time}}."
 
 msgid "Names"
 msgstr "Nomi"
@@ -4503,7 +4503,7 @@ msgid "TCP"
 msgstr "TCP"
 
 msgid "The controller is attached to none, or config.toml turns them off: list the subnets that may be scanned in [network] scan_subnets."
-msgstr "Il controller non è collegato a nessuna, oppure config.toml le esclude: elenca le subnet da poter scansionare in [network] scan_subnets."
+msgstr "Il controller non è collegato a nessuna subnet, oppure config.toml le esclude: elenca in [network] scan_subnets le subnet da scansionare."
 
 msgid "The scan was stopped before the end: these are the hosts it had found."
 msgstr "La scansione è stata fermata prima della fine: questi sono gli host trovati fino a quel momento."
@@ -4512,7 +4512,7 @@ msgid "This controller"
 msgstr "Questo controller"
 
 msgid "This subnet is beyond a router: MAC addresses come only from NetBIOS, from the hosts that give it."
-msgstr "Questa subnet è oltre un router: gli indirizzi MAC arrivano solo da NetBIOS, dagli host che lo forniscono."
+msgstr "Questa subnet è oltre un router: gli indirizzi MAC arrivano solo da NetBIOS, dagli host che li forniscono."
 
 msgid "With your confirmation it scans the subnets Fleet allows: what it finds (addresses, names, MAC addresses, open ports) goes to the provider of the model."
 msgstr "Con la tua conferma scansiona le subnet consentite da Fleet: quello che trova (indirizzi, nomi, indirizzi MAC, porte aperte) va al fornitore del modello."
@@ -4547,13 +4547,13 @@ msgid "Names of the hosts"
 msgstr "Nomi degli host"
 
 msgid "No host chosen: an inventory takes those in none yet, the MAC addresses all of them."
-msgstr "Nessun host scelto: un inventario prende quelli che non sono ancora in nessuno, gli indirizzi MAC tutti."
+msgstr "Nessun host scelto: il nuovo inventario prende quelli senza inventario; «Scrivi gli indirizzi MAC in un inventario» li prende tutti."
 
 msgid "No host of this inventory was found with a MAC address."
 msgstr "Nessun host di questo inventario è stato trovato con un indirizzo MAC."
 
 msgid "None of these hosts is in an inventory written in Fleet."
-msgstr "Nessuno di questi host è in un inventario scritto in Fleet."
+msgstr "Nessuno di questi host è in un inventario interno."
 
 msgid "Optional: a group to put every host in."
 msgstr "Facoltativo: un gruppo in cui mettere tutti gli host."
@@ -4597,8 +4597,8 @@ msgstr[1] "Indirizzi MAC scritti per {{count}} host di {{inventory}}."
 
 msgid "new_inventory_hosts_count"
 msgid_plural "new_inventory_hosts_count_plural"
-msgstr[0] "Un inventario scritto in Fleet, con {{count}} host: il suo indirizzo come ansible_host e il suo indirizzo MAC come mac_address, quando la scansione l'ha visto. Viene letto appena creato."
-msgstr[1] "Un inventario scritto in Fleet, con {{count}} host: i loro indirizzi come ansible_host e i loro indirizzi MAC come mac_address, quando la scansione li ha visti. Viene letto appena creato."
+msgstr[0] "Un inventario interno, con {{count}} host: l'indirizzo in ansible_host e, se la scansione l'ha rilevato, il MAC in mac_address. Viene letto appena creato."
+msgstr[1] "Un inventario interno, con {{count}} host: gli indirizzi in ansible_host e, dove la scansione li ha rilevati, i MAC in mac_address. Viene letto appena creato."
 
 msgid "inventory_found_count"
 msgid_plural "inventory_found_count_plural"
@@ -4618,7 +4618,7 @@ msgid "CMDB: {{macs}}"
 msgstr "CMDB: {{macs}}"
 
 msgid "From the controller: whether each name resolves, whether the host answers an ICMP echo or a TCP connection, on its connection's port too, and whether the MAC address seen is the one the CMDB knows. Nothing is changed on the hosts."
-msgstr "Dal controller: se ogni nome si risolve, se l'host risponde a un echo ICMP o a una connessione TCP, anche sulla porta della sua connessione, e se l'indirizzo MAC visto è quello che conosce il CMDB. Sugli host non viene cambiato nulla."
+msgstr "Dal controller: se ogni nome si risolve, se l'host risponde a un echo ICMP o a una connessione TCP, anche sulla porta con cui ci si collega, e se l'indirizzo MAC rilevato è quello noto al CMDB. Sugli host non viene cambiato nulla."
 
 msgid "Gives another name"
 msgstr "Dà un altro nome"
@@ -4677,7 +4677,7 @@ msgstr "Nessuna corrispondenza con quanto scritto"
 msgid "choices_more_count"
 msgid_plural "choices_more_count_plural"
 msgstr[0] "Ancora {{count}}: continua a scrivere per restringere"
-msgstr[1] "Altri {{count}}: continua a scrivere per restringere"
+msgstr[1] "Ancora {{count}}: continua a scrivere per restringere"
 
 msgid "Show the job templates"
 msgstr "Mostra i template"
@@ -4692,13 +4692,13 @@ msgid "No workflow matches what was typed"
 msgstr "Nessun workflow corrisponde a quanto scritto"
 
 msgid "{{used}} used of {{limit}}."
-msgstr "{{used}} usati di {{limit}}."
+msgstr "{{used}} usati su {{limit}}."
 
 msgid "# Title\n\nWrite in Markdown."
 msgstr "# Titolo\n\nScrivi in Markdown."
 
 msgid "A document shows only images among the documents, of at most 4 MB each and 16 MB in all; those from elsewhere are not fetched."
-msgstr "Un documento mostra solo immagini presenti tra i documenti, di al massimo 4 MB l'una e 16 MB in tutto; quelle da altrove non vengono scaricate."
+msgstr "Un documento mostra solo le immagini presenti tra i documenti, al massimo 4 MB ciascuna e 16 MB in tutto; quelle esterne non vengono scaricate."
 
 msgid "Attachment"
 msgstr "Allegato"
@@ -4733,13 +4733,13 @@ msgid "History"
 msgstr "Cronologia"
 
 msgid "In {{path}}. It ends in .md; a / makes folders within folders."
-msgstr "In {{path}}. Termina con .md; una / crea cartelle dentro cartelle."
+msgstr "In {{path}}. Deve finire in .md; con / si creano sottocartelle."
 
 msgid "In all the documents"
 msgstr "In tutti i documenti"
 
 msgid "It ends in .md; a / makes folders within folders."
-msgstr "Termina con .md; una / crea cartelle dentro cartelle."
+msgstr "Deve finire in .md; con / si creano sottocartelle."
 
 msgid "Names already among the documents"
 msgstr "Nomi già presenti tra i documenti"
@@ -4799,7 +4799,7 @@ msgid "What changed (optional, for the history)"
 msgstr "Cosa è cambiato (facoltativo, per la cronologia)"
 
 msgid "What is deleted can be restored from the history if it is a text; an attachment cannot."
-msgstr "Ciò che viene eliminato può essere ripristinato dalla cronologia se è un testo; un allegato no."
+msgstr "Un testo eliminato si può ripristinare dalla cronologia; un allegato no."
 
 msgid "What was written since the last save is lost."
 msgstr "Quanto scritto dall'ultimo salvataggio va perso."
@@ -4812,8 +4812,8 @@ msgstr "Scrivine uno, carica dei file o trascinali qui, oppure chiedi un rapport
 
 msgid "images_refused_count"
 msgid_plural "images_refused_count_plural"
-msgstr[0] "{{count}} immagine non è mostrata"
-msgstr[1] "{{count}} immagini non sono mostrate"
+msgstr[0] "{{count}} immagine non mostrata"
+msgstr[1] "{{count}} immagini non mostrate"
 
 msgid "{{name}} (default)"
 msgstr "{{name}} (predefinito)"
@@ -4853,7 +4853,7 @@ msgstr[0] "anche su {{count}} altro"
 msgstr[1] "anche su {{count}} altri"
 
 msgid "No inventory matches what was typed"
-msgstr "Nessun inventario corrisponde a quanto digitato"
+msgstr "Nessun inventario corrisponde a quanto scritto"
 
 msgid "Search inventories"
 msgstr "Cerca inventari"
@@ -4969,7 +4969,7 @@ msgid "Chosen at launch"
 msgstr "Scelto al lancio"
 
 msgid "Runs on the inventory chosen at launch: the job template has no default."
-msgstr "Gira sull'inventario scelto al lancio: il template non ne ha uno predefinito."
+msgstr "Usa l'inventario scelto al lancio: il template non ne ha uno predefinito."
 
 msgid "Nothing it does is asked about, but deleting: it runs ad-hoc commands on the nodes, become included, and changes templates, inventories, schedules and the rest, as soon as it decides to."
 msgstr "Non ti chiede nulla, tranne prima di eliminare: esegue comandi ad-hoc sui nodi, become compreso, e modifica template, inventari, pianificazioni e il resto, appena lo decide."
@@ -4998,7 +4998,7 @@ msgid "Without questions: the assistant launches what is defined and changes the
 msgstr "Senza conferme: l'assistente lancia ciò che è definito e modifica i documenti senza chiederti nulla, entro i limiti di Fleet."
 
 msgid "Without questions: the assistant runs commands and makes changes without asking you; it asks only before deleting."
-msgstr "Senza conferme: l'assistente esegue comandi e modifiche senza chiederti nulla; chiede solo prima di eliminare."
+msgstr "Senza conferme: l'assistente esegue comandi e fa modifiche senza chiederti nulla; chiede solo prima di eliminare."
 
 msgid "Never here"
 msgstr "Mai qui"
@@ -5208,7 +5208,7 @@ msgstr "Nascondi i check che non ha potuto eseguire"
 
 msgid "unreachable_checks_count"
 msgid_plural "unreachable_checks_count_plural"
-msgstr[0] "E {{count}} check che non ha potuto eseguire"
+msgstr[0] "E {{count}} altro check che non ha potuto eseguire"
 msgstr[1] "E altri {{count}} check che non ha potuto eseguire"
 
 msgid "Nothing in Fleet has this identifier"
@@ -5278,7 +5278,7 @@ msgid "Your text is still in the editor, not saved. Choose which of the two to g
 msgstr "Il tuo testo è ancora nell'editor, non salvato. Scegli con quale delle due versioni continuare: con la tua, Salva sostituisce l'altra, che resta tra le modifiche del file."
 
 msgid "This file was changed elsewhere: what is shown is the version saved now"
-msgstr "Questo file è stato modificato altrove: quella mostrata è la versione salvata ora"
+msgstr "Questo file è stato modificato altrove: ora vedi la versione salvata"
 
 msgid "What differs in {{path}}"
 msgstr "Differenze in {{path}}"
@@ -5287,16 +5287,16 @@ msgid "Lines with − are only in the saved version, lines with + only in your t
 msgstr "Le righe con − sono solo nella versione salvata, quelle con + solo nel tuo testo."
 
 msgid "Only how the lines end differs."
-msgstr "Differisce solo il modo in cui finiscono le righe."
+msgstr "Cambiano solo i caratteri di fine riga."
 
 msgid "Files of the draft have changes of yours that were not saved"
-msgstr "File della bozza hanno modifiche tue non salvate"
+msgstr "File della bozza con modifiche tue non salvate"
 
 msgid "A merge leaves them out: save them first."
 msgstr "L'unione non le comprende: salvale prima."
 
 msgid "Files to merge are open with changes of yours that were not saved"
-msgstr "File da unire sono aperti con modifiche tue non salvate"
+msgstr "File aperti da unire, con modifiche tue non salvate"
 
 msgid "Your text stays in the editor, where you then choose between it and the version merged."
 msgstr "Il tuo testo resta nell'editor, dove poi scegli tra quello e la versione unita."

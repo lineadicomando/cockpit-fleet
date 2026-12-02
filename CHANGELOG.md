@@ -313,6 +313,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Italian interface: about a hundred strings that read as translated from
+  English, were ambiguous or said something else than the English are
+  reworded, most of them shorter; "attivo" replaces "abilitato", and the
+  check of the store's sources is "Verifica" throughout.
 - Runs: the output of a run goes on following what comes when much of it is
   written at once, until who reads scrolls up.
 - `fleet help` of the commands that move a file (`store put`, `store read`,
