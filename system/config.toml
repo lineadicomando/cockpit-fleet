@@ -48,8 +48,8 @@
 #scan_max_addresses = 1024
 
 [notifications]
-# Where the web console is reached, for the links in the messages. Empty
-# means https://<the name of this machine>:9090.
+# Where the web console is reached, for a link to the run, host or page in
+# each message. Empty means no link: the messages name the run by its id.
 #url = "https://fleet.example.org:9090"
 
 [checks]

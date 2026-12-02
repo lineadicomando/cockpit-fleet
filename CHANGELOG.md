@@ -170,6 +170,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Notifications: a run is named by its id, with its start, end and
+  duration; a message has a link only when `[notifications] url` is set in
+  `config.toml` (before, a link to this machine's name always): set it to
+  keep the links.
 - Files of a project or an inventory: an open file says when a draft of
   the assistant changes it, with its review at hand; the review of a draft
   warns of open files with changes not saved (`draft.list` with an id says

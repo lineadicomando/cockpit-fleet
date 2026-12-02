@@ -73,7 +73,8 @@ _WORDS = {
         "failed_hosts": "Failed", "error": "Error", "more": "and {count} more",
         "problem": "Problem", "recovery": "Recovered", "reminder": "Still a problem",
         "ok": "OK", "warning": "WARNING", "critical": "CRITICAL", "unknown": "UNKNOWN",
-        "inventory": "Inventory", "since": "Since",
+        "inventory": "Inventory", "since": "Since", "run": "Run",
+        "started": "Started", "finished": "Finished", "duration": "Duration",
         "late": "Falling behind", "caught_up": "Back on time",
         "unprepared": "Checks cannot start", "prepared": "Checks start again",
     },
@@ -90,7 +91,8 @@ _WORDS = {
         "failed_hosts": "Falliti", "error": "Errore", "more": "e altre {count}",
         "problem": "Problema", "recovery": "Ripristinato", "reminder": "Problema ancora aperto",
         "ok": "OK", "warning": "AVVISO", "critical": "CRITICO", "unknown": "SCONOSCIUTO",
-        "inventory": "Inventario", "since": "Dal",
+        "inventory": "Inventario", "since": "Dal", "run": "Run",
+        "started": "Inizio", "finished": "Fine", "duration": "Durata",
         "late": "In ritardo", "caught_up": "Di nuovo in orario",
         "unprepared": "Check bloccati", "prepared": "Check ripartiti",
     },
@@ -105,11 +107,15 @@ def _fqdn() -> str:
 
 
 def base_url(ctx: Context) -> str:
-    """Where the web console is reached: config.toml, or Cockpit's own port here."""
-    return ctx.config.notify_url or f"https://{_fqdn()}:9090"
+    """Where the web console is reached, from config.toml; empty when not set,
+    and the messages then carry no link (a controller is mostly reached on the
+    local network, by a name a phone cannot resolve)."""
+    return ctx.config.notify_url
 
 
 def _link(base: str, event: dict | None) -> str:
+    if not base:
+        return ""
     if event and event.get("page") == "system":
         return f"{base}/fleet#/system"
     if event and event.get("host_id"):
@@ -138,6 +144,35 @@ def _hosts(stats: dict) -> dict:
     return {"counts": counts, "failed": failed[:10]}
 
 
+def _time(when: float, day: bool = True) -> str:
+    return time.strftime("%Y-%m-%d %H:%M:%S %Z" if day else "%H:%M:%S %Z",
+                         time.localtime(when))
+
+
+def _duration(seconds: float) -> str:
+    seconds = max(int(round(seconds)), 0)
+    hours, rest = divmod(seconds, 3600)
+    minutes, seconds = divmod(rest, 60)
+    if hours:
+        return f"{hours}h {minutes:02d}m {seconds:02d}s"
+    return f"{minutes}m {seconds:02d}s" if minutes else f"{seconds}s"
+
+
+def _times(words: dict, event: dict) -> list[str]:
+    """When a run started and ended, and how long it took; the end without
+    its day when it is the day of the start."""
+    started, finished = event.get("started_at"), event.get("finished_at")
+    lines = []
+    if started:
+        lines.append(f"{words['started']}: {_time(started)}")
+    if finished:
+        same_day = started and (time.localtime(started)[:3] == time.localtime(finished)[:3])
+        lines.append(f"{words['finished']}: {_time(finished, not same_day)}")
+    if started and finished:
+        lines.append(f"{words['duration']}: {_duration(finished - started)}")
+    return lines
+
+
 def _headline(words: dict, event: dict) -> str:
     if event["event"] in SYSTEM_EVENTS:
         return f"{words[event['event']]}: {event['title']}"
@@ -157,12 +192,13 @@ def _details(words: dict, event: dict) -> list[str]:
             since = time.strftime("%Y-%m-%d %H:%M %Z", time.localtime(event["since"]))
             lines.append(f"{words['since']}: {since}")
         return lines
-    lines = []
+    lines = [f"{words['run']}: {event['run_id']}"] if event.get("run_id") else []
     for key in ("template", "project", "schedule"):
         if event.get(key):
             lines.append(f"{words[key]}: {event[key]}")
     if event.get("created_by"):
         lines.append(f"{words['by']}: {event['created_by']}")
+    lines.extend(_times(words, event))
     hosts = event.get("hosts")
     if hosts and any(hosts["counts"].values()):
         lines.append(words["hosts"].format(**hosts["counts"]))
@@ -178,21 +214,28 @@ def compose(language: str, events: list[dict], base: str, channel: str = "") -> 
     words = _WORDS.get(language, _WORDS["en"])
     links = [{**event, "link": _link(base, event)} for event in events]
     if len(events) == 1 and events[0]["event"] == "test":
-        host = base.split("//", 1)[-1]
+        host = base.split("//", 1)[-1] if base else _fqdn()
         return channels.Message(f"Fleet: {words['test']}",
                                 words["test_text"].format(channel=channel, host=host),
                                 _link(base, None), links)
     if len(events) == 1:
         event = links[0]
         return channels.Message(f"Fleet: {_headline(words, event)}",
-                                "\n".join([*_details(words, event), event["link"]]),
+                                "\n".join(filter(None, [*_details(words, event), event["link"]])),
                                 event["link"], links)
-    lines = [f"- {_headline(words, event)}\n  {event['link']}" for event in links[:_LISTED]]
+    lines = [_listed(words, event) for event in links[:_LISTED]]
     if len(events) > _LISTED:
         lines.append(words["more"].format(count=len(events) - _LISTED))
     several = "several" if all(event["event"] in _ENDS for event in events) else "several_events"
     return channels.Message(f"Fleet: {words[several].format(count=len(events))}",
                             "\n".join(lines), _link(base, None), links)
+
+
+def _listed(words: dict, event: dict) -> str:
+    line = f"- {_headline(words, event)}"
+    if event.get("run_id"):
+        line += f" ({event['run_id']})"
+    return line + (f"\n  {event['link']}" if event["link"] else "")
 
 
 # --- the outbox -----------------------------------------------------------------
@@ -241,7 +284,7 @@ def _payload(ctx: Context, run, event: str) -> dict:
         "schedule": name("schedules", run["schedule_id"]),
         "created_by": run["created_by"], "check": bool(options.get("check")),
         "hosts": _hosts(store.loads(run["stats"], {})), "error": run["error"][:500],
-        "finished_at": run["finished_at"],
+        "started_at": run["started_at"], "finished_at": run["finished_at"],
     }
 
 
