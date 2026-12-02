@@ -5,6 +5,16 @@ launched, conversations, attachments, the help asked from other pages. The
 agent, its session, permissions and "Without questions":
 [The chat](chat.md).
 
+**Layout.** As agents' chats have it, what acts on the message is in its
+box, under the text: attach (an icon), the profile (a menu that opens
+"Change the profile"), "Without questions", and send, or stop while the
+agent answers (icons with a tooltip, `aria-label` their name; send stays
+focusable when it cannot be used, so that its tooltip is read). The
+header keeps what chooses the conversation (earlier ones, a new one), the
+toggle of the output beside it, on that side, and a menu (⋮) with what is
+used seldom: the instructions the agent was given, in a dialog, and
+ending the session. The conversation takes the rest of the height.
+
 **What the agent launched.** The page draws the session of `fleet-mcp` for
 each conversation (`drawSession` in `chat.ts`, when the first message
 opens it or an earlier one is reopened) and adds `--session` to the

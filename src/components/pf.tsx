@@ -3,13 +3,16 @@
 // close button, a spinner's value, a busy button's), tooltips, and the
 // buttons of an upload.
 // Pages import these instead of the originals, so nothing is left in English.
-import React, { Children, cloneElement, isValidElement } from "react";
+import React, { Children, cloneElement, isValidElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
     Alert as PfAlert,
     AlertActionCloseButton as PfAlertActionCloseButton,
     Button as PfButton,
     ClipboardCopy as PfClipboardCopy,
+    Dropdown,
+    DropdownItem,
+    DropdownList,
     FileUpload as PfFileUpload,
     MenuToggle,
     Modal as PfModal,
@@ -171,6 +174,26 @@ export function ActionsColumn(props: ActionsColumnProps) {
             )}
             {...props}
         />
+    );
+}
+
+// The menu of a page's actions used seldom, beside its buttons.
+export function KebabMenu({ items }: { items: { label: string; onClick: () => void; isDisabled?: boolean }[] }) {
+    const { t } = useTranslation();
+    const [open, setOpen] = useState(false);
+    return (
+        <Dropdown isOpen={open} onOpenChange={setOpen} popperProps={{ position: "right" }}
+            onSelect={() => setOpen(false)}
+            toggle={toggleRef => (
+                <MenuToggle ref={toggleRef} aria-label={t("Actions")} variant="plain" onClick={() => setOpen(!open)}
+                    isExpanded={open} icon={<EllipsisVIcon />} />
+            )}>
+            <DropdownList>
+                {items.map(item => (
+                    <DropdownItem key={item.label} isDisabled={item.isDisabled} onClick={item.onClick}>{item.label}</DropdownItem>
+                ))}
+            </DropdownList>
+        </Dropdown>
     );
 }
 

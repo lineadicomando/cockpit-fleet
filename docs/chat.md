@@ -181,7 +181,7 @@ in, open Fleet again from Cockpit's menu and send the message again.
   they write), and the user accepts them once (`chat.accept`, in the audit
   log); until then the backend refuses such a session. Enabling a profile
   is the administrator's decision; accepting its risks, each user's.
-- "Without questions", a switch in the header, turns the questions off for
+- "Without questions", a switch in the message box, turns the questions off for
   the conversations of that session until it is turned off, the profile
   changes or the page is reloaded. Not at a terminal. Each user accepts its
   risks once (`chat.accept`); each turning on or off is audited
@@ -285,7 +285,7 @@ conventions of the projects. Plain text or Markdown, up to 8 kB, in UTF-8;
 read at the start of each session, so a change applies to the next one. A
 file larger than that, or not UTF-8, stops every session from starting,
 with a message that says so. The layers are shown on the user's page,
-under "Instructions the assistant was given".
+under "Instructions the assistant was given", in the menu of its header.
 
 Instructions guide the assistant, they do not hold it: what it may do is
 decided by the role, the profile and `[chat]`. And they are sent to the
