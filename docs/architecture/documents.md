@@ -128,7 +128,10 @@ read, with an optional line for the history. With unsaved changes,
 Cancel, the folder links and a reload ask first. History, diff and
 restore are a dialog as for projects. Exports: "Print or save as PDF"
 prints the frame (print rules: margins, no breaks inside code and rows);
-"Download the text" is `doc.get`; "Download as a web page" saves the
+"Copy" writes `doc.read`'s Markdown as `text/plain` and the rendered
+HTML (images inline) as `text/html`, in one `ClipboardItem` written at
+the click with the text a promise (a write after an await loses the
+click's activation); without `ClipboardItem`, `writeText`. "Download the text" is `doc.get`; "Download as a web page" saves the
 rendered page with its stylesheet, policy and images (a `blob:` link
 clicked in the shell's document, `saveBlob`: Firefox refuses it from the
 page's frame). The frame's theme follows Cockpit's by a class on its

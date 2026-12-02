@@ -3674,6 +3674,9 @@ msgstr "Mostra le cartelle"
 msgid "Skip them"
 msgstr "Saltali"
 
+msgid "The browser did not let the page copy. Download the text instead."
+msgstr "Il browser non ha permesso alla pagina di copiare. Scarica il testo."
+
 msgid "The browser did not let the page copy. The path is in the details of the file."
 msgstr "Il browser non ha permesso alla pagina di copiare. Il percorso è nei dettagli del file."
 

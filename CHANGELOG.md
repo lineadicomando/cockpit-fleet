@@ -41,6 +41,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
   names and descriptions and reads one when its work is what it describes
   (`skill.list`, `skill.read`, `fleet skill`). They are read by every role
   and go to the provider of the model: no secret in them.
+- Documents: "Copy" puts a text on the clipboard, in Markdown and, for
+  where a paste keeps formatting, as shown.
 - Documents: the history says which changes the assistant made, beside
   the person it acted for.
 - Documents: skills in the folder `skills` of the documents
