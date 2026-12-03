@@ -525,7 +525,8 @@ class Session:
     def _place(self, key: str, path: PurePosixPath, replace: bool) -> None:
         """Put an upload in the store at PATH, as store.put does."""
         part = _part(key)
-        size = os.stat(part, follow_symlinks=False).st_size
+        status = os.stat(part, follow_symlinks=False)
+        size = status.st_size
         try:
             meta = json.loads(_meta(key).read_bytes())
         except (OSError, ValueError):
@@ -533,7 +534,8 @@ class Session:
         row = self.ctx.conn.execute("SELECT size FROM store_files WHERE path = ?",
                                     (str(path),)).fetchone()
         try:
-            storage._room(self.ctx, size, row["size"] if row is not None and replace else 0)
+            storage._room_for_held(self.ctx, status,
+                                   row["size"] if row is not None and replace else 0)
         except Conflict:
             storage._drop_upload(key)
             raise

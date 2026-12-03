@@ -301,6 +301,17 @@ class FarmTest(StoreBase):
         self.assertEqual((len(intake), intake[0]["outcome"]), (1, "error"))
         self.assertIn("a.txt", intake[0]["detail"])
 
+    def test_a_file_a_run_left_on_the_disk_of_the_store_is_not_counted_twice(self):
+        run_id, directory = self.launch()
+        (directory / "store" / "image.iso").write_bytes(b"0123456789")
+        self.finish(run_id)
+        # Already written: what is left free is all a rename needs.
+        Usage = namedtuple("Usage", "total used free")
+        with mock.patch.object(storage.shutil, "disk_usage",
+                               lambda path: Usage(10, 0, storage.MIN_FREE + 5)):
+            self.ok("run.reconcile")
+        self.assertEqual((paths.STORE_DIR / "image.iso").read_bytes(), b"0123456789")
+
     def test_a_file_replaced_in_the_store_during_the_run_is_not_taken_back(self):
         target = self.by_hand("a.msi", b"before")
         run_id, directory = self.launch()
