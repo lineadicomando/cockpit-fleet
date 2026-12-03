@@ -1979,5 +1979,7 @@
   "Failed on": "Fallite su",
   "Last 24 hours": "Ultime 24 ore",
   "Last 7 days": "Ultimi 7 giorni",
-  "Last 30 days": "Ultimi 30 giorni"
+  "Last 30 days": "Ultimi 30 giorni",
+  "Choose an inventory to see its grid": "Scegli un inventario per vederne la griglia",
+  "Each inventory has checks of its own: the grid shows the hosts of one, a column for each of its checks.": "Ogni inventario ha i suoi check: la griglia mostra gli host di uno, con una colonna per ciascuno dei suoi check."
 }

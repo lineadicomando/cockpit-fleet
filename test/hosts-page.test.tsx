@@ -27,14 +27,18 @@ const STATES = [
 
 let went: [string[], Record<string, string | string[]>][] = [];
 
-async function page(options: Record<string, string | string[]> = {}) {
+let asked: { command: string; input: string }[] = [];
+
+async function page(options: Record<string, string | string[]> = {}, inventories = [{ id: "i1", name: "lab" }]) {
     window.localStorage.clear();
     went = [];
+    asked = [];
     cockpit.location.options = options;
     cockpit.location.go = (...args: unknown[]) => { went.push([args[0] as string[], (args[1] ?? {}) as Record<string, string | string[]>]); };
     setSpawnHandler((call: SpawnCall) => {
         const data: Record<string, unknown> = {
-            "inventory.list": { inventories: [{ id: "i1", name: "lab" }] },
+            "inventory.list": { inventories },
+            "check.list": { checks: [{ id: "disk-id", inventory_id: "i1", enabled: true }, { id: "cpu-id", inventory_id: "i1", enabled: true }] },
             "state.list": { states: STATES, counts: { ok: 1, warning: 1, critical: 0, unknown: 0, pending: 0, unreachable: 3 } },
             "host.list": {
                 hosts: [["pc1", false], ["srv", true]].map(([id, reachable]) => ({
@@ -42,6 +46,7 @@ async function page(options: Record<string, string | string[]> = {}) {
                 })),
             },
         };
+        asked.push({ command: last(call.args), input: call.input ?? "" });
         return JSON.stringify({ ok: true, data: data[last(call.args)] ?? null });
     });
     await act(async () => {
@@ -91,4 +96,21 @@ test("a filter is chosen on the page, each choice saying how many it leaves", as
     assert.equal(JSON.stringify(went[went.length - 1]), JSON.stringify([["hosts"], { reach: "unreachable" }]));
     // A host that cannot be reached ran no check: grey, not unknown.
     assert.equal((document.body.textContent ?? "").includes("Not reachable"), true);
+});
+
+test("the grid is of one inventory: with several, one is chosen first", async () => {
+    await page({ show: "grid" }, [{ id: "i1", name: "lab" }, { id: "i2", name: "office" }]);
+    const text = document.body.textContent ?? "";
+    assert.equal(text.includes("Choose an inventory to see its grid"), true);
+    assert.equal(text.includes("lab (2 hosts · 2 checks)"), true);
+    // Not every state of the fleet: the problems alone, for the counters.
+    const states = asked.filter(call => call.command === "state.list").map(call => JSON.parse(call.input));
+    assert.equal(states.every(params => params.problems === true), true);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^lab/ })));
+    assert.equal(JSON.stringify(went[went.length - 1]), JSON.stringify([["hosts"], { inventory: "i1" }]));
+    cleanup();
+    // With one inventory alone, the grid at once.
+    await page({ show: "grid" });
+    assert.equal((document.body.textContent ?? "").includes("Choose an inventory"), false);
+    assert.equal(asked.some(call => call.command === "state.list" && JSON.parse(call.input).problems === false), true);
 });

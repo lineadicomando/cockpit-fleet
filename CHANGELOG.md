@@ -227,7 +227,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
   and what is chosen shown as labels; the filters are in the address, so
   the Overview's links are choices made there. Hosts by inventory,
   reachability, state, group, system, and the problems by how they are in
-  hand, confirmed or not, check; its counters count as the Overview (by
+  hand, confirmed or not, check; the grid is of one inventory, chosen
+  first when there are several; its counters count as the Overview (by
   hard state, the checks of hosts that cannot be reached apart, in grey),
   and one of problems lists them. Assets by system, updates (saying how
   many on how many hosts, the figure of the Overview), compliance, data

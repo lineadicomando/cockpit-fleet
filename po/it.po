@@ -5676,3 +5676,9 @@ msgstr "Ultimi 7 giorni"
 
 msgid "Last 30 days"
 msgstr "Ultimi 30 giorni"
+
+msgid "Choose an inventory to see its grid"
+msgstr "Scegli un inventario per vederne la griglia"
+
+msgid "Each inventory has checks of its own: the grid shows the hosts of one, a column for each of its checks."
+msgstr "Ogni inventario ha i suoi check: la griglia mostra gli host di uno, con una colonna per ciascuno dei suoi check."
