@@ -99,7 +99,7 @@ export function CheckDetailPage({ id }: { id: string }) {
             <SectionHeader title={data.name}>
                 {can("check.run") && data.enabled && <Button variant="secondary" onClick={runNow}>{t("Check now")}</Button>}
                 {can("check.disable") && (data.enabled
-                    ? <Button variant="secondary" onClick={() => setDisabling(true)}>{t("Turn off…")}</Button>
+                    ? <Button variant="secondary" onClick={() => setDisabling(true)}>{t("Turn off")}</Button>
                     : <Button variant="secondary" onClick={turnOn}>{t("Turn on")}</Button>)}
             </SectionHeader>
             {error && <Alert variant="danger" isInline title={error} style={{ marginBottom: "1rem" }} />}

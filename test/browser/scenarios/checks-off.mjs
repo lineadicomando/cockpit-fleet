@@ -16,7 +16,7 @@ export default {
             run: async (s) => {
                 await s.see(row(s, "disco"));
                 await s.click(s.app.getByRole("checkbox", { name: s.t("Select {{name}}", { name: "laboratorio" }) }));
-                await s.click(s.app.getByRole("button", { name: s.t("Turn off…"), exact: true }));
+                await s.click(s.app.getByRole("button", { name: s.t("Turn off"), exact: true }));
                 await s.see(dialog(s).getByRole("radio", { name: s.t("A time, then they turn on by themselves") }));
                 await s.type(dialog(s).getByRole("textbox", { name: s.t("Why") }), s.t("Office closed"));
                 await s.page.screenshot({ path: "/out/dialog.png" });
@@ -37,7 +37,7 @@ export default {
             name: "one check turned off from its menu until turned on, then on again",
             run: async (s) => {
                 await s.click(row(s, "cpu").getByRole("button", { name: s.t("Actions") }));
-                await s.click(s.app.getByRole("menuitem", { name: s.t("Turn off…") }));
+                await s.click(s.app.getByRole("menuitem", { name: s.t("Turn off") }));
                 await s.click(dialog(s).getByRole("radio", { name: s.t("Until they are turned on again") }));
                 await s.click(dialog(s).getByRole("button", { name: s.t("Turn off"), exact: true }));
                 await s.see(row(s, "cpu").getByText(s.t("Not enabled"), { exact: true }));
