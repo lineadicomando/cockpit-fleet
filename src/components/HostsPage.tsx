@@ -7,6 +7,10 @@ import {
     DescriptionListDescription,
     DescriptionListGroup,
     DescriptionListTerm,
+    EmptyState,
+    EmptyStateActions,
+    EmptyStateBody,
+    EmptyStateFooter,
     Flex,
     FlexItem,
     FormGroup,
@@ -33,7 +37,7 @@ import type { CheckCounts, CountName } from "../lib/overview.ts";
 import type { Group } from "../lib/listview.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import { chat } from "../lib/chat-agent.ts";
-import type { CheckState, FleetHost, HostDetail, Inventory, StateName } from "../lib/types.ts";
+import type { CheckDef, CheckState, FleetHost, HostDetail, Inventory, StateName } from "../lib/types.ts";
 import { HostInventory } from "./AssetsPage.tsx";
 import { MaintenanceModal, StateCountLabels, StateLabel, useStateNames } from "./ChecksPage.tsx";
 import { FormModal, ListState, PageNav, SectionHeader, StaleAlert, message, openCheck, openHost, When } from "./common.tsx";
@@ -372,6 +376,32 @@ function Grid({ groups, grouping, states, only }: { groups: Group<FleetHost>[]; 
     );
 }
 
+// The grid asks for an inventory first: one button each, with its hosts
+// and the checks turned on there.
+function PickInventory({ inventories, hosts, checks, onPick }: {
+    inventories: Inventory[]; hosts: FleetHost[]; checks: CheckDef[]; onPick: (id: string) => void;
+}) {
+    const { t } = useTranslation();
+    const count = <T extends { inventory_id: string }>(items: T[], id: string) => items.filter(item => item.inventory_id === id).length;
+    return (
+        <EmptyState titleText={t("Choose an inventory to see its grid")} headingLevel="h3">
+            <EmptyStateBody>{t("Each inventory has checks of its own: the grid shows the hosts of one, a column for each of its checks.")}</EmptyStateBody>
+            <EmptyStateFooter>
+                <EmptyStateActions>
+                    {inventories.map(item => (
+                        <Button key={item.id} variant="secondary" onClick={() => onPick(item.id)}>
+                            {item.name}{" "}
+                            <span className="pf-v6-u-text-color-subtle">
+                                ({t("hosts_count", { count: count(hosts, item.id) })} · {t("checks_count", { count: count(checks.filter(check => check.enabled), item.id) })})
+                            </span>
+                        </Button>
+                    ))}
+                </EmptyStateActions>
+            </EmptyStateFooter>
+        </EmptyState>
+    );
+}
+
 export function HostsPage() {
     const { t } = useTranslation();
     const names = useStateNames();
@@ -390,15 +420,22 @@ export function HostsPage() {
     const inventoryId = selection.inventory?.[0] ?? "";
     const [error, setError] = useState<string | null>(null);
     const inventories = useLoad(() => call<{ inventories: Inventory[] }>("inventory.list"));
+    // The grid is of one inventory: those of several have checks of their
+    // own, its columns would be mostly empty, and every state of the fleet
+    // thousands. With one inventory alone, that one; until they are known,
+    // as if there were several.
+    const pickInventory = show === "grid" && !inventoryId && (inventories.data?.inventories.length ?? 2) > 1;
     const data = useLoad(async () => {
         const filter = inventoryId ? { inventory_id: inventoryId } : {};
+        const grid = show === "grid" && !pickInventory;
         // Only the grid shows every state: at hundreds of hosts they are thousands.
-        const [states, hosts] = await Promise.all([
-            call<{ states: CheckState[]; counts: CheckCounts }>("state.list", { ...filter, problems: show !== "grid" }),
+        const [states, hosts, checks] = await Promise.all([
+            call<{ states: CheckState[]; counts: CheckCounts }>("state.list", { ...filter, problems: !grid }),
             call<{ hosts: FleetHost[] }>("host.list", filter),
+            pickInventory ? call<{ checks: CheckDef[] }>("check.list") : Promise.resolve({ checks: [] as CheckDef[] }),
         ]);
-        return { ...states, hosts: hosts.hosts, every: show === "grid" };
-    }, [inventoryId, show]);
+        return { ...states, hosts: hosts.hosts, checks: checks.checks, every: grid };
+    }, [inventoryId, show, pickInventory]);
     usePolling(() => data.reload(), POLL, true);
 
     const many = (inventories.data?.inventories.length ?? 0) > 1;
@@ -485,6 +522,15 @@ export function HostsPage() {
                 emptyTitle={t("No hosts yet")}
                 emptyBody={t("The hosts of an inventory are listed here once it has been read. Configure what to check on them in Checks.")}>
                 {loaded => {
+                    if (pickInventory) {
+                        return (
+                            <>
+                                <Counters counts={loaded.counts} onProblems={openProblems} />
+                                <PickInventory inventories={inventories.data?.inventories ?? []} hosts={loaded.hosts} checks={loaded.checks}
+                                    onPick={id => choose({ ...selection, inventory: [id] })} />
+                            </>
+                        );
+                    }
                     // Until the grid's states arrive, those loaded are the problems of the view before.
                     if (show === "grid" && !loaded.every) return <Counters counts={loaded.counts} onProblems={openProblems} />;
                     const shown = lists(loaded);

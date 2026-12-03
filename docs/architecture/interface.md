@@ -103,7 +103,11 @@ cannot be translated.
     not run), group, system; the problems by the state they count as (hard
     once confirmed), how they are in hand (to handle, acknowledged, in
     maintenance, checks paused), confirmed or not, check; the grid by
-    check, its columns too. A view keeps the facets it has. The counters
+    check, its columns too. A view keeps the facets it has. The grid is of
+    one inventory: with several and none chosen it asks for one (a button
+    each, with its hosts and checks) and loads the problems alone; the
+    inventories have checks of their own, so a grid of all would be mostly
+    empty columns, and every state of the fleet thousands. The counters
     above are `state.list`'s, by hard state with the checks of hosts that
     cannot be reached apart (`hard_counts` of `checks.py`, the Overview's
     ring); one of problems lists the open problems of its state
