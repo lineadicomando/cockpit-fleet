@@ -88,7 +88,10 @@ interrupted, the second as "Interrupted" rather than "Failed", known by
 their words (`CLAUDE_INTERRUPTED`, `CLAUDE_REJECTED`). The session lives
 outside the React tree, so it goes on across the plugin's tabs; a reload
 closes the channel, and `fleet-chat`, the agent and `fleet-mcp` end with
-it. Answers are plain text. The conversation scrolls in the height left in
+it. A conversation left for another, or for a new one, is closed in the
+agent (`session/close`, where it says it can): Claude's agent otherwise
+keeps a program of Claude and a `fleet-mcp` for each one opened until
+the page goes. Answers are plain text. The conversation scrolls in the height left in
 the window (measured: what is above it changes), so the message box stays
 in sight. It follows what comes (`useFollowEnd`, as the output of a run
 does) until who reads scrolls up, told by a
