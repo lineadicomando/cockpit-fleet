@@ -8,7 +8,8 @@ from unittest import mock
 
 from test_phase2 import Base
 
-from cockpit_fleet import jobs, paths, skills
+from cockpit_fleet import documents, jobs, paths, skills
+from cockpit_fleet.errors import Unavailable
 
 SKILL = "---\nname: {name}\ndescription: {description}\n---\n\n# {name}\n\nDo it this way.\n"
 
@@ -214,6 +215,33 @@ class DocumentSkillTest(Base):
         self.write(SKILL.format(name="patching", description="Patching a lab."),
                    expected=read_digest(self))
         self.assertEqual(self.listed(), (["patching"], []))
+
+    def test_a_skill_the_agent_wrote_whose_commit_failed_still_waits(self):
+        git = documents._git
+
+        def failing(*args, **kwargs):
+            if args[0] == "commit":
+                raise Unavailable("git commit failed: No space left on device")
+            return git(*args, **kwargs)
+        params = {"path": "skills/patching/SKILL.md", "via": "mcp:test",
+                  "content": SKILL.format(name="patching", description="Patching a lab.")}
+        with mock.patch.object(documents, "_git", failing):
+            self.assertEqual(self.code("doc.write", params, role="operator"), "unavailable")
+        # The next change, a person's of another text, commits it as the agent's.
+        self.ok("doc.write", {"path": "notes.md", "content": "x"}, role="operator")
+        commits = self.ok("doc.history", role="viewer")["commits"]
+        self.assertEqual([(c["author"], c["agent"].startswith("mcp:test"), c["paths"])
+                          for c in commits],
+                         [("anna", False, ["notes.md"]),
+                          ("anna", True, ["skills/patching/SKILL.md"])])
+        names, waiting = self.listed()
+        self.assertEqual((names, [one["name"] for one in waiting]), ([], ["patching"]))
+        self.assertNotIn("patching", skills.index(self.ctx()))
+        # What is changed by hand afterwards is the service's again.
+        (paths.DOCUMENTS_DIR / "by-hand.md").write_text("by hand\n")
+        self.ok("doc.write", {"path": "more.md", "content": "y"}, role="operator")
+        commits = self.ok("doc.history", role="viewer")["commits"]
+        self.assertEqual((commits[1]["author"], commits[1]["agent"]), (paths.SERVICE_USER, ""))
 
     def test_a_skill_a_person_wrote_is_a_skill_at_once_with_its_texts_only(self):
         self.write(SKILL.format(name="patching", description="Patching a lab."))

@@ -52,6 +52,12 @@ _WRITE_FLAGS = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEX
 _MAX_WRITE_INPUT = 2 * MAX_TEXT + 64 * 1024
 _MESSAGE_DOC = "What the change is, for the history; one is made up when empty"
 _BY_HAND = "Changes made in the tree by hand"
+# Who the change under way is of, noted before it touches the tree and gone
+# once it is committed: what a change whose commit failed left in the tree
+# is committed as theirs by the next one (an agent's as an agent's, a skill
+# it wrote waiting for a person), not as made by hand.
+_PENDING = "fleet-pending"
+_UNRECORDED = "Changes not recorded when they were made"
 
 
 def is_text(path: PurePosixPath | str) -> bool:
@@ -281,13 +287,43 @@ def _commit(message: str, author: str, agent: str = "") -> str | None:
         trailer = [f"--trailer={AGENT_TRAILER}: {agent}"] if agent else []
         _git("commit", "--quiet", "--no-verify", f"--message={message}", *trailer,
              env=files.identity(author))
+    (paths.DOCUMENTS_REPO / _PENDING).unlink(missing_ok=True)
     return head()
 
 
-def _settle() -> None:
-    """Commit what was changed in the tree by hand, as the service's, before
-    a caller's change: theirs holds only what they did. Called with the lock."""
-    _commit(_BY_HAND, paths.SERVICE_USER)
+def _pending() -> dict | None:
+    """Whose change was not committed, as _settle noted it; None if none was."""
+    try:
+        fd = os.open(paths.DOCUMENTS_REPO / _PENDING, _FILE_FLAGS)
+    except FileNotFoundError:
+        return None
+    with os.fdopen(fd, "rb") as handle:
+        data = handle.read(4096)
+    try:
+        noted = json.loads(data)
+    except ValueError:
+        noted = None
+    if not (isinstance(noted, dict) and isinstance(noted.get("author"), str)
+            and noted["author"] and isinstance(noted.get("agent"), str)):
+        # Not one of ours: whose it was is not known, the agent's at worst.
+        return {"author": paths.SERVICE_USER, "agent": "unknown"}
+    return noted
+
+
+def _settle(ctx: Context) -> None:
+    """Commit what the tree holds and the history does not, before a
+    caller's change, so that theirs holds only what they did: as the
+    change's whose commit failed, if one did, else as the service's, made
+    by hand. Then note the caller's change. Called with the lock."""
+    pending = _pending()
+    if pending is not None:
+        _commit(_UNRECORDED, pending["author"], pending["agent"])
+    else:
+        _commit(_BY_HAND, paths.SERVICE_USER)
+    fd = os.open(paths.DOCUMENTS_REPO / _PENDING,
+                 os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    with os.fdopen(fd, "w") as handle:
+        json.dump({"author": ctx.caller.user, "agent": _agent(ctx)}, handle)
 
 
 def _message(params: Values, default: str) -> str:
@@ -519,7 +555,7 @@ def doc_write(ctx: Context, params: Values) -> dict:
         raise BadRequest(f"a text is at most {MAX_TEXT // 1024} KiB")
     expected = params["expected"].lower()
     with _locked():
-        _settle()
+        _settle(ctx)
         status = _status(path)
         if status is not None and not stat.S_ISREG(status.st_mode):
             raise Conflict(f"{path} is not a file")
@@ -599,7 +635,7 @@ def doc_move(ctx: Context, params: Values) -> dict:
         raise BadRequest("nothing to move: give path and to, or moves")
     pairs = _check_moves(items)
     with _locked():
-        _settle()
+        _settle(ctx)
         for path, to in pairs:
             _kind(path)
             _absent(to)
@@ -642,7 +678,7 @@ def doc_copy(ctx: Context, params: Values) -> dict:
     documents, as one change of the history."""
     ((path, to),) = _check_moves([{"path": params["path"], "to": params["to"]}])
     with _locked():
-        _settle()
+        _settle(ctx)
         status = _kind(path)
         _absent(to)
         if stat.S_ISDIR(status.st_mode):
@@ -681,7 +717,7 @@ def doc_delete(ctx: Context, params: Values) -> dict:
     gone = [path for path in dict.fromkeys(checked)
             if not any(path != other and path.is_relative_to(other) for other in checked)]
     with _locked():
-        _settle()
+        _settle(ctx)
         kinds = [_kind(path) for path in gone]
         for path, status in zip(gone, kinds, strict=True):
             parent = _open(path.parts[:-1])
@@ -806,7 +842,7 @@ def approve_skill(ctx: Context, name: str, revision: str) -> str:
     """Record that a person approves the change REVISION of the skill NAME,
     the last one: a commit of no change, saying so."""
     with _locked():
-        _settle()
+        _settle(ctx)
         state = skill_states().get(name)
         if state is None:
             raise NotFound(f"no skill {name} among the documents")
@@ -860,7 +896,7 @@ def doc_restore(ctx: Context, params: Values) -> dict:
         raise BadRequest("only texts (.md) have a history")
     revision = _revision(params["revision"])
     with _locked():
-        _settle()
+        _settle(ctx)
         data = _blob(revision, path)
         if data is None:
             raise NotFound(f"{path} is not in {revision[:12]}")
@@ -942,7 +978,7 @@ def doc_put(ctx: Context, params: Values) -> dict:
                 except UnicodeDecodeError:
                     raise BadRequest(f"{path} is not UTF-8 text") from None
         with _locked():
-            _settle()
+            _settle(ctx)
             status = _status(path)
             if status is not None and not (params["replace"] and stat.S_ISREG(status.st_mode)):
                 raise Conflict(f"{path} is already in the documents")
@@ -957,6 +993,7 @@ def doc_put(ctx: Context, params: Values) -> dict:
             else:
                 _record(ctx.conn, path, size, found, params["origin"], params["source"],
                         ctx.caller.user)
+                (paths.DOCUMENTS_REPO / _PENDING).unlink(missing_ok=True)  # nothing to commit
                 revision = None
     finally:
         try:

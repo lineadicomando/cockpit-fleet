@@ -29,7 +29,12 @@ commit takes texts only: before each, the texts on disk and in the index
 are given to `git add --all` by path, so an attachment never enters and a
 text gone leaves. A text added or changed by hand in the tree is committed
 by the service before the next change, so a person's commit holds only
-what they did. No drafts: an agent's write is a commit authored by the
+what they did. A change whose own commit failed (git's timeout, a full
+disk, a lock left) is not one by hand: before touching the tree each
+change notes who it is of in `documents.git/fleet-pending`, removed by a
+commit, and the next change commits what it left as theirs, the trailer
+of an agent included ("Changes not recorded when they were made"). No
+drafts: an agent's write is a commit authored by the
 person it acts for, with a trailer `Fleet-Agent: VIA (PROFILE)`
 (`doc.history` gives `agent`, the page "through the assistant"), as in the
 audit trail.
