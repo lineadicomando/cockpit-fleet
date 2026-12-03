@@ -378,6 +378,15 @@ Survey choices not pickable or completed; lists of ids (`--inventory-ids`,
 `--vault-credential-ids`) take ids, not names; pushed commits keep the
 clone's authors (who pushed is audited).
 
+Extracted files: a file deleted from the project, or a directory extracted
+whole that gains files later, is said (`gone from the project`) or not
+seen: `extracted` follows the files that were extracted, not new ones
+(extract the directory again). "Extract" in the page spawns `fleet` as the
+Cockpit user, so an administrator of the machine who is in no role group
+and reaches Fleet through administrative access gets fleet's refusal, not a
+copy in root's home. Not tried yet with the package installed nor in a
+browser.
+
 ## Security review (24 October)
 
 A run directory swapped for a link between `fleet-unit`'s check and the

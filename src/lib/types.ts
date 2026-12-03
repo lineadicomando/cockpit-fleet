@@ -196,7 +196,7 @@ export interface Project {
 }
 
 export interface ProjectFiles {
-    files: { path: string; size: number }[];
+    files: { path: string; size: number; executable?: boolean }[];
     directories: string[];
     truncated: boolean;
     editable: boolean;

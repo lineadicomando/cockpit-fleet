@@ -151,6 +151,18 @@ drops the records of a project, not the files. After any command typed at
 a terminal (not with `--json`, not `help`), `fleet` says in one line on
 stderr when extracted files are behind.
 
+The page of a project's files offers the same to administrators
+(`can("file.download")`, not in a draft, not for inventories): "Extract"
+beside "Download", and in the menu of the tree, opens `ExtractModal.tsx`,
+which spawns `/usr/bin/fleet --json project extract --dry-run` (where it
+would go, what is in the way), `project extracted --diff` (an extraction
+there already, and what the project changed), then `extract` or
+`extracted --update --yes` (`src/lib/extract.ts`). It is the one place the
+page does not go through `call()`: `fleetctl` runs as the service account,
+which cannot write a home, while `cockpit.spawn` without `superuser` runs
+`fleet` as the person logged in, who calls `fleetctl` through sudo as any
+`fleet` command does.
+
 Never by itself, as decided (`decisions.md`, "Files of a project in a
 home"): extracted code runs outside the sandbox with the administrator's
 privileges, so a push to a project's remote must not reach them unseen;

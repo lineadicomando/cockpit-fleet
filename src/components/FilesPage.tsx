@@ -43,6 +43,7 @@ import { ModuleHelpButton } from "./ModuleHelp.tsx";
 import { RelocateModal } from "./RelocateModal.tsx";
 import { StarterSelect } from "./StarterSelect.tsx";
 import { DraftOnFile, DraftReview, DraftsNotice } from "./Drafts.tsx";
+import { ExtractModal } from "./ExtractModal.tsx";
 import { Output } from "./Output.tsx";
 import { Diff } from "./RunsPage.tsx";
 import { Alert, AlertActionCloseButton, Button, FileUpload, Modal, SearchInput, Spinner, TabPanel, Tabs } from "./pf.tsx";
@@ -363,6 +364,7 @@ type Dialog =
     | { kind: "replace"; files: File[]; into: string; existing: string[] }
     | { kind: "import"; into: string }
     | { kind: "compare"; path: string }
+    | { kind: "extract"; path: string }
     | { kind: "discard"; paths: string[]; then: () => void };
 
 // The files of one project: shown for any project, edited when the project is
@@ -415,6 +417,8 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
     const waiting = drafts.data?.drafts ?? [];
     const tab = tabs.find(candidate => candidate.path === current) ?? null;
     const anyDirty = tabs.some(isDirty);
+    // Into the home of whoever is logged in: what an administrator runs at the terminal.
+    const extractable = !ofInventory && !draft && can("file.download");
 
     useEffect(() => { keepFiles(id, draft, tabs, current); }, [id, draft, tabs, current]);
 
@@ -695,6 +699,7 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
             );
         }
         if (!draft) items.push({ title: isDirectory ? t("Download as an archive") : t("Download"), onClick: () => download(node.path) });
+        if (extractable) items.push({ title: t("Extract into my home"), onClick: () => setDialog({ kind: "extract", path: node.path }) });
         if (editable && !isDirectory) items.push({ title: t("Changes"), onClick: () => setDialog({ kind: "history", path: node.path }) });
         if (editable) {
             items.push({ isSeparator: true },
@@ -804,6 +809,7 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                                                         {(ofInventory ? !tab.file?.binary : isYaml(tab.path)) && <Button variant="secondary" onClick={check} isDisabled={!tab.file || tab.theirs === null || isDirty(tab)}>{t("Check syntax")}</Button>}
                                                         {editable && <Button variant="secondary" onClick={() => setDialog({ kind: "history", path: tab.path })}>{t("Changes")}</Button>}
                                                         {!draft && <Button variant="secondary" onClick={() => download(tab.path)}>{t("Download")}</Button>}
+                                                        {extractable && <Button variant="secondary" onClick={() => setDialog({ kind: "extract", path: tab.path })}>{t("Extract")}</Button>}
                                                         <Button variant="secondary" onClick={() => guardClose([tab.path])}>{t("Close")}</Button>
                                                     </Flex>
                                                 </Flex>
@@ -902,6 +908,9 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                     <Content component="p">{t("These files exist already, and are replaced by those uploaded:")}</Content>
                     <Content component="ul">{dialog.existing.map(path => <Content component="li" key={path}><code>{path}</code></Content>)}</Content>
                 </FormModal>
+            )}
+            {dialog?.kind === "extract" && (
+                <ExtractModal project={id} path={dialog.path} onClose={() => setDialog(null)} />
             )}
             {dialog?.kind === "import" && (
                 <ImportModal id={id} into={dialog.into} onStarted={setImportId} onClose={() => setDialog(null)} />

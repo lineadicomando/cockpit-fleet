@@ -15,7 +15,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
   and its executable bit: `fleet project extract PROJECT PATH`, under
   `[projects] extract_dir` (`~/fleet`). `fleet project extracted` says
   what the project changed since and, with `--update`, takes the changes
-  after showing them, never over a file changed in the home.
+  after showing them, never over a file changed in the home. The same from
+  the files of a project in the page: "Extract", beside "Download".
 - Checks: operators turn checks off while their hosts stay switched off
   (an office closed for days), from the list: one from its menu, a group
   of the list or every check shown by selecting them, until a time when
