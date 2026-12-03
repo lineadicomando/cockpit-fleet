@@ -88,14 +88,18 @@ hand has 0), then the oldest.
   of the ending unit 2 minutes, then fails, and a later reading collects
   (`RECONCILE_WAIT`, `RECONCILE_WAIT_ENDED`, `store.flock_within`).
 - A unit gone without a `result.json` is recorded as an error, or as
-  canceled if that was asked. Gone means not live by `systemctl
-  is-active` (`active`, `activating`, `deactivating`... count as live: a
-  stopping unit is still writing its outcome) and 90 s past its start
-  (`_START_GRACE`). `dispatch` sets `started_at` again just before
+  canceled if that was asked. Gone means not live by `systemctl show`
+  (`ActiveState` `active`, `activating`, `deactivating`... count as live:
+  a stopping unit is still writing its outcome; so does a `Job` queued: a
+  start waiting for `network-online.target` leaves the unit `inactive`)
+  and 90 s past its start (`_START_GRACE`). `dispatch` sets `started_at` again just before
   preparing each chosen run and once its unit has started, since earlier
   runs of the pass took time; that time is bounded by
   `storage.FARM_LOCK_WAIT` (30 s for the store, then the run goes without
-  it and says so) and `_UNIT_TIMEOUT` (30 s to start the unit).
+  it and says so) and `_UNIT_TIMEOUT` (30 s to start the unit). A start
+  that does not answer in time is not ended as one that failed: the
+  `systemctl start` of `fleet-unit` goes on (only `sudo` is killed), and
+  the run is left running for `_collect` to tell, by its unit and job.
 - A run whose collection raises is ended as an error by `jobs._lost`
   (traceback in the journal) and tidied, so it is not retried for ever;
   an outcome already recorded before the failure (a check's cycle, say)

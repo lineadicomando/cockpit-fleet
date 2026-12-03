@@ -28,7 +28,8 @@ MAX_PROJECT_FILES = 20_000
 MAX_PROJECT_BYTES = 500 * 1024 * 1024
 # A unit that is neither active nor finished this long after its start is
 # lost. Longer than giving it the store (storage.FARM_LOCK_WAIT) and starting
-# its unit (_UNIT_TIMEOUT) take at most: started_at is set before both.
+# its unit (_UNIT_TIMEOUT) take at most: started_at is set before both. A
+# start still waiting past it has a job queued, which _unit_active counts.
 _START_GRACE = 90
 
 ACTIVE = ("queued", "running")
@@ -462,6 +463,12 @@ def enqueue(ctx, run: dict, spec: dict, directory: Path) -> None:
 _UNIT_TIMEOUT = 30
 
 
+class _StillStarting(Unavailable):
+    """fleet-unit did not answer in time: the start it asked of systemd may
+    still be waiting (for the network, after a boot), and goes on without
+    it. Whether the run started is for _collect to tell, not this."""
+
+
 def _fleet_unit(verb: str, run_id: str) -> None:
     try:
         result = subprocess.run(
@@ -469,7 +476,10 @@ def _fleet_unit(verb: str, run_id: str) -> None:
             capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL,
             timeout=_UNIT_TIMEOUT,
         )
-    except (OSError, subprocess.TimeoutExpired) as error:
+    except subprocess.TimeoutExpired as error:
+        raise (_StillStarting if verb == "start" else Unavailable)(
+            f"cannot {verb} the run unit: {error}") from error
+    except OSError as error:
         raise Unavailable(f"cannot {verb} the run unit: {error}") from error
     if result.returncode != 0:
         raise Unavailable(result.stderr.strip() or f"cannot {verb} the run unit")
@@ -569,6 +579,8 @@ def dispatch(ctx) -> None:
                              FLEET_TRACEBACK=traceback.format_exc())
         try:
             _fleet_unit("start", run_id)
+        except _StillStarting as error:
+            journal.send(f"run {run_id}: {error}; left to start", 4, FLEET_RUN=run_id)
         except FleetError as error:
             end_unstarted(ctx, run_id, "error", str(error))
         else:
@@ -587,15 +599,21 @@ _UNIT_LIVE = frozenset({"active", "activating", "deactivating", "reloading", "re
 
 
 def _unit_active(run_id: str) -> bool:
+    """Whether the run's unit is live, or has a job queued: a start waiting
+    for what the unit comes after (the network) leaves it inactive."""
     try:
         result = subprocess.run(
-            ["/usr/bin/systemctl", "is-active", paths.RUN_UNIT.format(run_id)],
+            ["/usr/bin/systemctl", "show", "--property=ActiveState", "--property=Job", "--",
+             paths.RUN_UNIT.format(run_id)],
             check=False, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             text=True, timeout=_UNIT_TIMEOUT,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise Unavailable(f"cannot ask systemd about the run unit: {error}") from error
-    return result.stdout.strip() in _UNIT_LIVE
+    if result.returncode != 0:
+        raise Unavailable(f"cannot ask systemd about the run unit: exit {result.returncode}")
+    shown = dict(line.partition("=")[::2] for line in result.stdout.splitlines())
+    return shown.get("ActiveState", "") in _UNIT_LIVE or bool(shown.get("Job", "").strip())
 
 
 # What a playbook may pass on to the steps after it, as JSON.
