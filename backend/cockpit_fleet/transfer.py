@@ -129,7 +129,9 @@ def config_export(ctx: Context, params: Values) -> dict:
          "params": store.loads(row["params"], {}),
          "thresholds": store.loads(row["thresholds"], {}),
          "machine_credential": credentials.get(row["machine_credential_id"], ""),
-         "become": bool(row["become"]), "enabled": bool(row["enabled"]),
+         # Turned off for a while (check.disable) is not how it is configured.
+         "become": bool(row["become"]),
+         "enabled": bool(row["enabled"]) or row["resume_at"] is not None,
          **({"project": projects.get(row["project_id"], ""), "playbook": row["playbook"]}
             if row["project_id"] else {})}
         for row in conn.execute("SELECT * FROM checks ORDER BY name COLLATE NOCASE")]

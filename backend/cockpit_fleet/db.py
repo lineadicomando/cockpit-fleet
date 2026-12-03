@@ -1082,6 +1082,16 @@ MIGRATIONS: list[list[str]] = [
         """,
         "CREATE INDEX workflow_variable_sets_of ON workflow_variable_sets (set_id)",
     ],
+    [
+        # A check turned off says by whom, when, why and until when: the tick
+        # turns it on again at resume_at (check.disable).
+        "ALTER TABLE checks ADD COLUMN resume_at REAL",
+        "ALTER TABLE checks ADD COLUMN disabled_by TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE checks ADD COLUMN disabled_at REAL",
+        "ALTER TABLE checks ADD COLUMN disabled_note TEXT NOT NULL DEFAULT ''",
+        # A maintenance window that also keeps the checks of its hosts from running.
+        "ALTER TABLE maintenances ADD COLUMN pause_checks INTEGER NOT NULL DEFAULT 0",
+    ],
 ]
 
 

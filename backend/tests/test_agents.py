@@ -17,7 +17,7 @@ from cockpit_fleet import agents, autonomy, cli, consent, mcp, paths, profiles, 
 # another class, fails here until this table says so: the profiles of the
 # assistant are made of these classes.
 CLASS_TABLE = {
-    "run": """check.run file.check inventory.parse maintenance.create maintenance.delete
+    "run": """check.disable check.enable check.run file.check inventory.parse maintenance.create maintenance.delete
         notification.retry run.cancel run.start schedule.disable schedule.enable schedule.run
         state.ack state.unack workflow.launch workflow.resume""",
     "scan": "netscan.start",
@@ -815,7 +815,9 @@ class AutonomyTest(Base):
                                                      "ends_at": int(time.time()) + 60}),
                              ("maintenance.delete", {"id": "m-x"}),
                              ("state.ack", {"host_id": "h-x", "check_id": "c-x"}),
-                             ("state.unack", {"host_id": "h-x", "check_id": "c-x"})):
+                             ("state.unack", {"host_id": "h-x", "check_id": "c-x"}),
+                             ("check.disable", {"ids": ["k-x"]}),
+                             ("check.enable", {"ids": ["k-x"]})):
             self.refused(self.via(name, params), "does not silence")
             self.assertNotEqual(self.via(name, params, profile="assisted")["error"]["code"],
                                 "forbidden", name)

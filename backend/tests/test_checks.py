@@ -776,6 +776,118 @@ class NotifyChecksTest(CheckBase):
         self.assertEqual(len(self.ok("check.run", {"id": check["id"]}, role="operator")["runs"]), 1)
 
 
+class TurnOffTest(CheckBase):
+    """Checks turned off by operators, for a while or until turned on, and
+    maintenance windows that keep the checks of their hosts from running."""
+
+    def listed(self):
+        return {check["name"]: check for check in self.ok("check.list", role="viewer")["checks"]}
+
+    def test_operators_turn_checks_off_together_until_a_time(self):
+        inventory = self.inventory()
+        disk_check = self.check(inventory, group="web")
+        ping = self.check(inventory, "reachability")
+        ids = [disk_check["id"], ping["id"]]
+        until = int(self.clock + 3600)
+        self.assertEqual(self.code("check.disable", {"ids": ids}, role="viewer"), "forbidden")
+        self.assertEqual(self.code("check.disable", {"ids": []}, role="operator"), "bad_request")
+        # One that does not exist, and none is changed.
+        self.assertEqual(self.code("check.disable", {"ids": [*ids, "k-gone"]}, role="operator"),
+                         "not_found")
+        self.assertTrue(all(check["enabled"] for check in self.listed().values()))
+        for bad in (int(self.clock - 1), int(self.clock + 91 * 86400)):
+            self.assertEqual(self.code("check.disable", {"ids": ids, "resume_at": bad},
+                                       role="operator"), "bad_request", bad)
+        self.ok("check.disable", {"ids": ids, "resume_at": until, "comment": " closed "},
+                role="operator")
+        listed = self.listed()["disk"]
+        self.assertEqual((listed["enabled"], listed["resume_at"], listed["disabled_note"],
+                          listed["disabled_at"]), (False, until, "closed", self.clock))
+        self.assertTrue(listed["disabled_by"])
+        self.assertEqual(self.tick()["queued"], [])
+        self.assertEqual(self.states(), {})
+        self.assertEqual(self.code("check.run", {"id": ping["id"]}, role="operator"), "conflict")
+        # The tick turns them on again when the time comes, and checks them.
+        self.assertEqual(self.tick(until - 60)["queued"], [])
+        self.assertEqual(len(self.tick(until)["queued"]), 1)
+        listed = self.listed()["disk"]
+        self.assertEqual((listed["enabled"], listed["resume_at"], listed["disabled_by"],
+                          listed["disabled_note"]), (True, None, "", ""))
+
+    def test_a_check_turned_on_is_due_at_once_and_not_stale(self):
+        inventory = self.inventory()
+        check = self.check(inventory, group="web")
+        self.answer(self.tick()["queued"][0], {"web01": {"disk": disk(1)},
+                                               "web02": {"disk": disk(1)}})
+        self.ok("check.disable", {"ids": [check["id"]]}, role="operator")
+        self.assertIsNone(self.listed()["disk"]["resume_at"])
+        self.tick(self.clock + 3 * 86400)
+        self.assertEqual(self.tick()["queued"], [])
+        self.ok("check.enable", {"ids": [check["id"]]}, role="operator")
+        self.assertFalse(any(state["stale"] for state in self.states().values()))
+        self.assertEqual(len(self.tick()["queued"]), 1)
+
+    def test_an_administrator_turning_one_on_in_its_form_clears_the_rest(self):
+        inventory = self.inventory()
+        check = self.check(inventory, group="web")
+        self.ok("check.disable", {"ids": [check["id"]], "resume_at": int(self.clock + 600),
+                                  "comment": "x"}, role="operator")
+        self.ok("check.update", {"id": check["id"], "name": "disk",
+                                 "inventory_id": inventory["id"], "group": "web",
+                                 "enabled": True})
+        listed = self.listed()["disk"]
+        self.assertEqual((listed["enabled"], listed["resume_at"], listed["disabled_note"]),
+                         (True, None, ""))
+
+    def test_a_check_off_for_a_while_is_exported_on(self):
+        inventory = self.inventory()
+        check = self.check(inventory, group="web")
+        self.ok("check.disable", {"ids": [check["id"]], "resume_at": int(self.clock + 600)},
+                role="operator")
+        self.assertTrue(self.ok("config.export")["checks"][0]["enabled"])
+        self.ok("check.disable", {"ids": [check["id"]]}, role="operator")
+        self.assertFalse(self.ok("config.export")["checks"][0]["enabled"])
+
+    def test_a_window_that_pauses_checks_holds_its_hosts_until_it_ends(self):
+        inventory = self.inventory()
+        check = self.check(inventory, group="web")
+        web01 = [h for h in self.ok("host.list")["hosts"] if h["name"] == "web01"][0]
+        window = self.ok("maintenance.create", {"inventory_id": inventory["id"],
+                                                "host_id": web01["id"], "pause_checks": True,
+                                                "ends_at": int(self.clock + 86400)},
+                         role="operator")
+        self.assertTrue(window["pause_checks"])
+        run_id = self.tick()["queued"][0]
+        spec = json.loads((paths.RUNS_DIR / run_id / "spec.json").read_text())
+        self.assertEqual(list(spec["plan"]), ["web02"])
+        self.answer(run_id, {"web02": {"disk": disk(1)}})
+        self.assertEqual(self.code("check.run", {"id": check["id"], "host_id": web01["id"]},
+                                   role="operator"), "conflict")
+        # Hours later it is still paused, and not called stale.
+        for _ in range(3):
+            self.tick(self.clock + 3600)
+            for queued in self.cycles():
+                if queued["status"] in ("queued", "running"):
+                    self.answer(queued["id"], {"web02": {"disk": disk(1)}})
+        state = self.states()[("web01", "disk")]
+        self.assertEqual((state["paused"], state["stale"], state["in_maintenance"]),
+                         (True, False, True))
+        self.assertFalse(self.states()[("web02", "disk")]["paused"])
+        self.ok("maintenance.delete", {"id": window["id"]}, role="operator")
+        planned = [json.loads((paths.RUNS_DIR / run / "spec.json").read_text())["plan"]
+                   for run in self.tick()["queued"]]
+        self.assertIn("web01", [host for plan in planned for host in plan])
+
+    def test_a_window_without_it_still_runs_the_checks(self):
+        inventory = self.inventory()
+        self.check(inventory, group="web")
+        self.ok("maintenance.create", {"inventory_id": inventory["id"], "group": "web",
+                                       "ends_at": int(self.clock + 3600)}, role="operator")
+        spec = json.loads((paths.RUNS_DIR / self.tick()["queued"][0] / "spec.json").read_text())
+        self.assertEqual(sorted(spec["plan"]), ["web01", "web02"])
+        self.assertFalse(self.ok("maintenance.list")["maintenances"][0]["pause_checks"])
+
+
 class StoreTest(CheckBase):
     def test_deleting_a_check_takes_its_states(self):
         inventory = self.inventory()

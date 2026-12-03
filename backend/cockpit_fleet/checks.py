@@ -25,7 +25,7 @@ from pathlib import Path
 
 from . import catalog, cmdb, jobs, journal, metrics, notify, paths, runner, store, variables
 from .catalog import COMPLIANCE, CRITICAL, OK, OWN_KINDS, PLAYBOOK, STATE_NAMES, UNKNOWN, WARNING
-from .cli import Bool, Choice, Context, Id, Int, Obj, Str, Values, command
+from .cli import Bool, Choice, Context, Id, Int, Obj, Str, Strs, Values, command
 from .errors import BadRequest, Conflict, FleetError
 from .resources import credential_of_kind, place_inventory
 from .validators import check_group, check_inventory_host, check_relative_path
@@ -736,8 +736,14 @@ def plan(ctx: Context, now: float) -> list[str]:
         " JOIN inventories i ON i.id = c.inventory_id"
         " WHERE c.enabled = 1 AND s.run_id IS NULL AND (s.next_at IS NULL OR s.next_at <= ?)"
         " ORDER BY s.next_at, h.name", (now + SLACK,)).fetchall()
+    paused = paused_hosts(ctx, now)
     groups: dict[tuple, dict[str, list]] = defaultdict(lambda: defaultdict(list))
     for row in rows:
+        if row["host_id"] in paused:
+            # Due as soon as the window ends, and never stale while it lasts.
+            conn.execute("UPDATE check_states SET next_at = ? WHERE host_id = ? AND check_id = ?",
+                         (now, row["host_id"], row["check_id"]))
+            continue
         try:
             check_inventory_host(row["host"])
         except BadRequest:
@@ -859,7 +865,8 @@ def cycle(ctx: Context) -> dict:
     """What the tick does for checks, after the schedules."""
     now = store.now()
     out: dict = {}
-    for name, step in (("refresh", _refresh_inventories), ("notify", notify_states)):
+    for name, step in (("resume", resume_checks), ("refresh", _refresh_inventories),
+                       ("notify", notify_states)):
         try:
             step(ctx, now)
         except Exception:  # noqa: BLE001  (one step must not keep the others from running)
@@ -873,6 +880,42 @@ def cycle(ctx: Context) -> dict:
 
 
 # --- notifications --------------------------------------------------------------------
+
+def turn_on(ctx: Context, check_id: str, now: float) -> None:
+    """Turn a check on, and make its hosts due at once: results from before
+    it was turned off are not passed off as current, nor called stale."""
+    ctx.conn.execute("UPDATE checks SET enabled = 1, resume_at = NULL, disabled_by = '',"
+                     " disabled_at = NULL, disabled_note = '', updated_at = ? WHERE id = ?",
+                     (now, check_id))
+    ctx.conn.execute("UPDATE check_states SET next_at = ? WHERE check_id = ? AND run_id IS NULL",
+                     (now, check_id))
+
+
+def resume_checks(ctx: Context, now: float) -> None:
+    """Turn on again the checks turned off until now (check.disable)."""
+    for row in ctx.conn.execute("SELECT id, name FROM checks WHERE enabled = 0"
+                                " AND resume_at IS NOT NULL AND resume_at <= ?",
+                                (now,)).fetchall():
+        turn_on(ctx, row["id"], now)
+        journal.send(f"checks: {row['name']} turned on again, as planned", 5,
+                     FLEET_CHECK=row["id"])
+
+
+def paused_hosts(ctx: Context, now: float) -> set[str]:
+    """The hosts in a maintenance window that pauses their checks."""
+    out: set[str] = set()
+    for window in ctx.conn.execute(
+            "SELECT inventory_id, host_id, host_group FROM maintenances WHERE pause_checks = 1"
+            " AND starts_at <= ? AND ends_at > ?", (now, now)).fetchall():
+        if window["host_id"] is not None:
+            out.add(window["host_id"])
+            continue
+        for host in ctx.conn.execute("SELECT id, groups FROM hosts WHERE inventory_id = ?",
+                                     (window["inventory_id"],)):
+            if _members(window["host_group"], store.loads(host["groups"], [])):
+                out.add(host["id"])
+    return out
+
 
 def in_maintenance(ctx: Context, host, now: float) -> bool:
     groups = store.loads(host["groups"], [])
@@ -1029,7 +1072,9 @@ def _check(ctx: Context, row, cycles: tuple[dict, set] | None = None) -> dict:
                                       "updated_at")}
     data.update(group=row["host_group"], params=store.loads(row["params"], {}),
                 thresholds=store.loads(row["thresholds"], {}), become=bool(row["become"]),
-                enabled=bool(row["enabled"]),
+                enabled=bool(row["enabled"]), resume_at=row["resume_at"],
+                disabled_by=row["disabled_by"], disabled_at=row["disabled_at"],
+                disabled_note=row["disabled_note"],
                 effective_thresholds=catalog.effective_thresholds(
                     row["kind"], store.loads(row["thresholds"], {})),
                 states=state_counts(ctx, "s.check_id = ?", (row["id"],)))
@@ -1162,6 +1207,8 @@ def check_create(ctx: Context, params: Values) -> dict:
     hosts are non-compliant when a task would change something. Its hosts
     are checked from the next tick of the scheduler."""
     values = _check_values(ctx, params, params["kind"])
+    if not values["enabled"]:
+        values.update(disabled_by=ctx.caller.user, disabled_at=store.now())
     check_id = store.new_id("k")
     store.insert(ctx.conn, "checks", {"id": check_id, "kind": params["kind"],
                                       "created_by": ctx.caller.user, "created_at": store.now(),
@@ -1175,8 +1222,12 @@ def check_update(ctx: Context, params: Values) -> dict:
     """Change a check; its kind stays. New thresholds apply from the next result."""
     row = store.fetch(ctx.conn, "checks", params["id"], "check")
     values = _check_values(ctx, params, row["kind"])
+    if row["enabled"] and not values["enabled"]:
+        values.update(disabled_by=ctx.caller.user, disabled_at=store.now())
     store.update(ctx.conn, "checks", row["id"], values, "check")
-    if values["interval"] < row["interval"]:
+    if values["enabled"] and not row["enabled"]:
+        turn_on(ctx, row["id"], store.now())
+    elif values["interval"] < row["interval"]:
         ctx.conn.execute("UPDATE check_states SET next_at = min(next_at, ?) WHERE check_id = ?",
                          (store.now() + values["interval"], row["id"]))
     _after_change(ctx, values["inventory_id"])
@@ -1205,6 +1256,8 @@ def check_run(ctx: Context, params: Values) -> dict:
     if not row["enabled"]:
         raise Conflict("this check is turned off")
     now = store.now()
+    if params["host_id"] and params["host_id"] in paused_hosts(ctx, now):
+        raise Conflict("this host is in a maintenance window that pauses its checks")
     # Under the lock of the tick: planned twice, a state's first cycle is lost.
     with scheduler_lock():
         cursor = ctx.conn.execute(
@@ -1219,6 +1272,59 @@ def check_run(ctx: Context, params: Values) -> dict:
     mine = [run_id for run_id in queued if row["id"] in store.loads(
         store.fetch(ctx.conn, "runs", run_id, "run")["options"], {}).get("check_ids", [])]
     return {"runs": queued, "cycles": mine}
+
+
+# A check turned off for a while comes back by itself within this.
+RESUME_WITHIN = 90 * 86400
+
+
+def _named_checks(ctx: Context, ids: list[str]) -> list:
+    """The checks named, each once; none changed unless all exist."""
+    if not ids:
+        raise BadRequest("name at least one check")
+    return [store.fetch(ctx.conn, "checks", check_id, "check")
+            for check_id in dict.fromkeys(ids)]
+
+
+@command("check.disable", role="operator", mutating=True,
+         params={
+             "ids": Strs("The checks", max_items=1000),
+             "resume_at": Int(0, 2**40, "When they are turned on again by themselves, in"
+                                        " seconds since the epoch, at most 90 days ahead;"
+                                        " left out, they stay off until turned on"),
+             "comment": Str("Why", default="", max_length=500),
+         })
+def check_disable(ctx: Context, params: Values) -> dict:
+    """Turn checks off, for instance while their hosts are switched off for a
+    holiday: they are not run, and their states are neither shown nor told
+    about. With resume_at, the tick turns them on again then. To keep the
+    checks of some hosts from running in a time to come: maintenance.create
+    with pause_checks."""
+    rows = _named_checks(ctx, params["ids"])
+    now = store.now()
+    resume = params["resume_at"]
+    if resume is not None and not now < resume <= now + RESUME_WITHIN:
+        raise BadRequest("resume_at must be later than now and at most 90 days ahead")
+    ctx.conn.executemany(
+        "UPDATE checks SET enabled = 0, resume_at = ?, disabled_by = ?, disabled_at = ?,"
+        " disabled_note = ?, updated_at = ? WHERE id = ?",
+        [(resume, ctx.caller.user, now, params["comment"].strip(), now, row["id"])
+         for row in rows])
+    return {"ids": [row["id"] for row in rows]}
+
+
+@command("check.enable", role="operator", mutating=True,
+         params={
+             "ids": Strs("The checks", max_items=1000),
+         })
+def check_enable(ctx: Context, params: Values) -> dict:
+    """Turn checks on again: their hosts are checked at the next tick."""
+    rows = _named_checks(ctx, params["ids"])
+    now = store.now()
+    for row in rows:
+        if not row["enabled"]:
+            turn_on(ctx, row["id"], now)
+    return {"ids": [row["id"] for row in rows]}
 
 
 @command("check.cycle", role="viewer",
@@ -1253,7 +1359,7 @@ def check_cycle(ctx: Context, params: Values) -> dict:
 
 # --- commands: hosts and states ---------------------------------------------------------
 
-def _state(row, now: float, maintenance: bool) -> dict:
+def _state(row, now: float, maintenance: bool, paused: bool = False) -> dict:
     return {
         "host_id": row["host_id"], "check_id": row["check_id"], "host": row["host"],
         "check": row["check_name"], "kind": row["kind"], "inventory_id": row["inventory_id"],
@@ -1265,7 +1371,7 @@ def _state(row, now: float, maintenance: bool) -> dict:
         "changed_at": row["changed_at"], "next_at": row["next_at"],
         "running": row["run_id"] is not None, "flapping": bool(row["flapping"]),
         "acknowledged": bool(row["ack_by"]), "ack_by": row["ack_by"], "ack_at": row["ack_at"],
-        "ack_comment": row["ack_comment"], "in_maintenance": maintenance,
+        "ack_comment": row["ack_comment"], "in_maintenance": maintenance, "paused": paused,
         "suppressed": row["kind"] != "reachability" and row["reachable"] == 0,
         "stale": is_stale(row["checked_at"], row["next_at"], row["check_interval"], now),
     }
@@ -1284,13 +1390,14 @@ def _states(ctx: Context, where: str = "", args: tuple = ()) -> list[dict]:
                             " ORDER BY h.name COLLATE NOCASE, c.name COLLATE NOCASE",
                             args).fetchall()
     windows: dict[str, bool] = {}
+    paused = paused_hosts(ctx, now) if rows else set()
     out = []
     for row in rows:
         if row["host_id"] not in windows:
             windows[row["host_id"]] = in_maintenance(
                 ctx, {"id": row["host_id"], "inventory_id": row["inventory_id"],
                       "groups": row["groups"]}, now)
-        out.append(_state(row, now, windows[row["host_id"]]))
+        out.append(_state(row, now, windows[row["host_id"]], row["host_id"] in paused))
     return out
 
 
@@ -1418,7 +1525,7 @@ def state_unack(ctx: Context, params: Values) -> dict:
 def _maintenance(ctx: Context, row) -> dict:
     data = {key: row[key] for key in ("id", "inventory_id", "host_id", "starts_at", "ends_at",
                                       "comment", "created_by", "created_at")}
-    data["group"] = row["host_group"]
+    data.update(group=row["host_group"], pause_checks=bool(row["pause_checks"]))
     host = ctx.conn.execute("SELECT name FROM hosts WHERE id = ?", (row["host_id"],)).fetchone()
     inventory = ctx.conn.execute("SELECT name FROM inventories WHERE id = ?",
                                  (row["inventory_id"],)).fetchone()
@@ -1444,11 +1551,13 @@ def maintenance_list(ctx: Context, params: Values) -> dict:
                                         " by default"),
              "ends_at": Int(0, 2**40, "When it ends, in seconds since the epoch"),
              "comment": Str(default="", max_length=500),
+             "pause_checks": Bool("Also keep their checks from running while it lasts, as for"
+                                  " hosts switched off; they are checked again when it ends"),
          })
 def maintenance_create(ctx: Context, params: Values) -> dict:
     """Open a maintenance window: nothing about the hosts in it is told while
-    it lasts. Their checks still run; what is still a problem when it ends is
-    told then."""
+    it lasts. Their checks still run, unless pause_checks; what is still a
+    problem when it ends is told then."""
     inventory = store.usable(store.fetch(ctx.conn, "inventories", params["inventory_id"],
                                          "inventory"), "inventory")
     group = params["group"].strip()
@@ -1472,8 +1581,8 @@ def maintenance_create(ctx: Context, params: Values) -> dict:
     store.insert(ctx.conn, "maintenances", {
         "id": maintenance_id, "inventory_id": inventory["id"], "host_id": host_id,
         "host_group": group if host_id is None else "", "starts_at": starts, "ends_at": ends,
-        "comment": params["comment"].strip(), "created_by": ctx.caller.user,
-        "created_at": now}, "maintenance")
+        "comment": params["comment"].strip(), "pause_checks": int(params["pause_checks"]),
+        "created_by": ctx.caller.user, "created_at": now}, "maintenance")
     return _maintenance(ctx, store.fetch(ctx.conn, "maintenances", maintenance_id,
                                          "maintenance"))
 

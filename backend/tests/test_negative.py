@@ -50,6 +50,7 @@ check.catalog viewer -
 check.create admin M          check.delete admin M          check.list viewer -        check.cycle viewer -
 check.get viewer -
 check.run operator M          check.update admin M          cmdb.get viewer -
+check.disable operator M      check.enable operator M
 cmdb.list viewer -            cmdb.packages viewer -        config.export admin -
 config.import admin M         config.show admin -           credential.create admin M
 credential.delete admin M     credential.list viewer -      credential.update admin M
@@ -394,6 +395,8 @@ class Fixture(CheckBase):
         "check.update": lambda fx: {"params": {"mounts": ["/srv"]},
                                     "thresholds": {"used_pct": {"warning": 70, "critical": 80}}},
         "check.run": lambda fx: {"host_id": fx["host"]},
+        "check.disable": lambda fx: {"ids": [fx["check"]], "comment": "closed"},
+        "check.enable": lambda fx: {"ids": [fx["check"]]},
         "channel.create": lambda fx: {"name": "new", "kind": "webhook", "settings": {
             "url": "https://hooks.example.org/x", "method": "POST", "header": "X-Token",
             "template": '{"text": "x"}'}},
