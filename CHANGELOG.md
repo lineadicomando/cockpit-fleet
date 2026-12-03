@@ -188,6 +188,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Assistant: the output beside the conversation shows the newest run
+  running, else the last ended, rather than the last launched: a run
+  queued behind another no longer hides the one that is writing.
 - Documents and Store: what the page is for is behind an icon beside its
   title, no longer a paragraph above the list.
 - Assistant: the profile, "Without questions", attach and send are in the

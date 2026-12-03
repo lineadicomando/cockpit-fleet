@@ -5397,8 +5397,8 @@ msgstr "Larghezza dell'output"
 msgid "Run shown"
 msgstr "Run mostrata"
 
-msgid "The last one launched: {{title}}"
-msgstr "L'ultima lanciata: {{title}}"
+msgid "Running, or the last ended: {{title}}"
+msgstr "In corso, o l'ultima finita: {{title}}"
 
 msgid "No run yet"
 msgstr "Ancora nessuna run"

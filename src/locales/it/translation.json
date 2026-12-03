@@ -1873,7 +1873,7 @@
   "Close the output of the runs": "Chiudi l'output delle run",
   "Width of the output": "Larghezza dell'output",
   "Run shown": "Run mostrata",
-  "The last one launched: {{title}}": "L'ultima lanciata: {{title}}",
+  "Running, or the last ended: {{title}}": "In corso, o l'ultima finita: {{title}}",
   "No run yet": "Ancora nessuna run",
   "The output of the runs the assistant launches in this conversation is shown here.": "Qui si vede l'output delle run che l'assistente lancia in questa conversazione.",
   "No output yet.": "Ancora nessun output.",
