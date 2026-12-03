@@ -25,17 +25,17 @@ const STATES = [
     state("srv", "cpu", "cpu", "warning", "ok", "load 9"),
 ];
 
-let went: [string[], Record<string, string>][] = [];
+let went: [string[], Record<string, string | string[]>][] = [];
 
-async function page(options: Record<string, string> = {}) {
+async function page(options: Record<string, string | string[]> = {}) {
     window.localStorage.clear();
     went = [];
     cockpit.location.options = options;
-    cockpit.location.go = (...args: unknown[]) => { went.push([args[0] as string[], (args[1] ?? {}) as Record<string, string>]); };
+    cockpit.location.go = (...args: unknown[]) => { went.push([args[0] as string[], (args[1] ?? {}) as Record<string, string | string[]>]); };
     setSpawnHandler((call: SpawnCall) => {
         const data: Record<string, unknown> = {
             "inventory.list": { inventories: [{ id: "i1", name: "lab" }] },
-            "state.list": { states: STATES, counts: { ok: 0, warning: 2, critical: 0, unknown: 3, pending: 0 } },
+            "state.list": { states: STATES, counts: { ok: 1, warning: 1, critical: 0, unknown: 0, pending: 0, unreachable: 3 } },
             "host.list": {
                 hosts: [["pc1", false], ["srv", true]].map(([id, reachable]) => ({
                     id, name: id, inventory_id: "i1", inventory: "lab", groups: [], facts: {}, states: {}, reachable,
@@ -69,4 +69,26 @@ test("a link to the hosts that cannot be reached lists them alone, the filter sh
     const text = document.body.textContent ?? "";
     assert.equal(text.includes("Cannot be reached"), true);
     assert.equal(text.includes("Shown: 1 of 2"), true);
+});
+
+test("a counter of problems lists the open problems of its state", async () => {
+    await page({ show: "hosts" });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show the open problems: Warning" })));
+    assert.equal(JSON.stringify(went[went.length - 1]), JSON.stringify([["hosts"], { state: "warning", confirmed: "yes" }]));
+    cleanup();
+    // There: the confirmed warning alone, as many as the counter says.
+    await page({ show: "problems", state: "warning", confirmed: "yes" });
+    assert.deepEqual(rows("Problems"), ["srv disk"]);
+    assert.equal((document.body.textContent ?? "").includes("Shown: 1 of 2"), true);
+});
+
+test("a filter is chosen on the page, each choice saying how many it leaves", async () => {
+    await page({ show: "hosts" });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Reachability" })));
+    const options = screen.getAllByRole("menuitem").map(item => item.textContent);
+    assert.deepEqual(options, ["Can be reached (1)", "Cannot be reached (1)", "Not verified yet (0)"]);
+    await act(async () => fireEvent.click(within(screen.getByRole("menuitem", { name: /Cannot be reached/ })).getByRole("checkbox")));
+    assert.equal(JSON.stringify(went[went.length - 1]), JSON.stringify([["hosts"], { reach: "unreachable" }]));
+    // A host that cannot be reached ran no check: grey, not unknown.
+    assert.equal((document.body.textContent ?? "").includes("Not reachable"), true);
 });

@@ -41,8 +41,8 @@ export function runLocation(id: string, from: string[]): { path: string[]; optio
 
 // The path a detail page of section goes back to, or null when there is
 // none to offer. It is read from the URL, so only a known section is taken.
-export function originPath(from: string | undefined, section = "runs"): string[] | null {
-    const path = (from ?? "").split("/").filter(part => part !== "");
+export function originPath(from: string | string[] | undefined, section = "runs"): string[] | null {
+    const path = (typeof from === "string" ? from : "").split("/").filter(part => part !== "");
     if (path.length === 0 || !SECTIONS.includes(path[0])) return null;
     if (path.length === 1 && path[0] === section) return null;
     return path[0] === "overview" ? [] : path;

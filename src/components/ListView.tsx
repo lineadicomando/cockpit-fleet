@@ -1,13 +1,17 @@
 // The pieces of a long list that the pages share: the filters in use, the
 // choice of grouping, groups that open and close, the view kept in the browser.
 
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Content, EmptyState, EmptyStateFooter, Flex, FlexItem, Label, ToggleGroup, ToggleGroupItem, Tooltip } from "@patternfly/react-core";
+import {
+    Badge, Content, EmptyState, EmptyStateFooter, Flex, FlexItem, Label, LabelGroup, MenuToggle, Select, SelectList, SelectOption,
+    ToggleGroup, ToggleGroupItem, Tooltip,
+} from "@patternfly/react-core";
 import { CompressIcon, ExpandIcon, ListIcon } from "@patternfly/react-icons";
 import { Tbody, Td, Tr } from "@patternfly/react-table";
 import { useStoredState } from "../lib/hooks.ts";
-import type { HostListView } from "../lib/hosts.ts";
+import { toggled } from "../lib/filters.ts";
+import type { Selection } from "../lib/filters.ts";
 import type { Group } from "../lib/listview.ts";
 import { useSession } from "../lib/session.tsx";
 import { Button, ExpandCell, SearchInput } from "./pf.tsx";
@@ -115,43 +119,6 @@ export function GroupRow({ title, count, open, onToggle, width, select, children
     );
 }
 
-// The filter of a list of hosts, and its grouping by inventory when there is
-// more than one to group by.
-export function HostListToolbar<V extends HostListView>({ view, onChange, placeholder, canGroup, groups, allOpen, onToggleAll, shown, total, chips: more = [], onClearAll }: {
-    view: V;
-    onChange: (view: V) => void;
-    placeholder: string;
-    canGroup: boolean;
-    groups: Group<unknown>[];
-    allOpen: boolean;
-    onToggleAll: () => void;
-    shown: number;
-    total: number;
-    // Filters of the page besides the text, and what clears them all.
-    chips?: Chip[];
-    onClearAll?: () => void;
-}) {
-    const { t } = useTranslation();
-    const search = view.search.trim();
-    const chips = [...more, ...(search ? [{ key: "search", text: t("Text: {{text}}", { text: search }), onClear: () => onChange({ ...view, search: "" }) }] : [])];
-    return (
-        <div style={{ marginBlockEnd: "1rem" }}>
-            <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
-                <FlexItem style={{ width: "20rem" }}>
-                    <SearchInput aria-label={t("Filter hosts")} placeholder={placeholder} value={view.search}
-                        onChange={(_e, value) => onChange({ ...view, search: value })} onClear={() => onChange({ ...view, search: "" })} />
-                </FlexItem>
-                {canGroup && (
-                    <GroupByChoice id="host-list-group-by" value={view.groupBy} onChange={groupBy => onChange({ ...view, groupBy })}
-                        options={[["inventory", t("Inventory")], ["none", t("No grouping")]]}
-                        groups={groups.length} allOpen={allOpen} onToggleAll={onToggleAll} />
-                )}
-            </Flex>
-            <FilterChips chips={chips} onClearAll={() => { onChange({ ...view, search: "" }); onClearAll?.(); }} shown={shown} total={total} />
-        </div>
-    );
-}
-
 // The bodies of a table whose rows may be in groups: one body per group, led by
 // its GroupRow, or a single body. A row of a group starts with an empty cell,
 // under the group's toggle.
@@ -190,5 +157,118 @@ export function NothingMatches({ title, onClearAll }: { title: string; onClearAl
                 <Button variant="link" onClick={onClearAll}>{t("Clear all filters")}</Button>
             </EmptyStateFooter>
         </EmptyState>
+    );
+}
+
+// A facet a list is filtered by, as its menu shows it: each choice with how
+// many items it would leave (none when not known), one at a time if single.
+export interface FacetMenu {
+    key: string;
+    name: string;
+    options: { value: string; label: string; count?: number }[];
+    single?: boolean;
+}
+
+function FacetSelect({ menu, chosen, onChange }: { menu: FacetMenu; chosen: string[]; onChange: (values: string[]) => void }) {
+    const { t } = useTranslation();
+    const [open, setOpen] = useState(false);
+    const pick = (value: string) => {
+        if (menu.single) {
+            onChange(chosen.includes(value) ? [] : [value]);
+            setOpen(false);
+        } else {
+            onChange(chosen.includes(value) ? chosen.filter(one => one !== value) : [...chosen, value]);
+        }
+    };
+    return (
+        <Select role={menu.single ? undefined : "menu"} isOpen={open} selected={chosen} isScrollable maxMenuHeight="22rem"
+            onSelect={(_e, value) => pick(String(value))} onOpenChange={setOpen}
+            toggle={ref => (
+                <MenuToggle ref={ref} onClick={() => setOpen(!open)} isExpanded={open}
+                    badge={chosen.length > 0 ? <Badge isRead screenReaderText={t("chosen")}>{chosen.length}</Badge> : undefined}>
+                    {menu.name}
+                </MenuToggle>
+            )}>
+            <SelectList aria-label={menu.name}>
+                {menu.options.map(option => (
+                    <SelectOption key={option.value} value={option.value} hasCheckbox={!menu.single} isSelected={chosen.includes(option.value)}
+                        isDisabled={option.count === 0 && !chosen.includes(option.value)}>
+                        {option.label}
+                        {option.count !== undefined && <span className="pf-v6-u-text-color-subtle"> ({option.count})</span>}
+                    </SelectOption>
+                ))}
+            </SelectList>
+        </Select>
+    );
+}
+
+// The filters of a list: its text, a menu for each facet, and, under them,
+// what is chosen as labels, each removed on its own, with how many items
+// are left. What sits at the end of the bar (grouping, export) comes apart.
+export function FilterBar({ search = "", onSearch, placeholder, label, menus, selection, onSelection, shown, total, end }: {
+    // The text filter, none when not given (a list filtered on the backend).
+    search?: string;
+    onSearch?: (text: string) => void;
+    placeholder?: string;
+    label?: string;
+    menus: FacetMenu[];
+    selection: Selection;
+    onSelection: (selection: Selection) => void;
+    shown: number;
+    total: number;
+    end?: React.ReactNode;
+}) {
+    const { t } = useTranslation();
+    const text = search.trim();
+    const chosen = menus.filter(menu => (selection[menu.key] ?? []).length > 0);
+    const clearAll = () => {
+        onSearch?.("");
+        onSelection(Object.fromEntries(menus.map(menu => [menu.key, []])));
+    };
+    return (
+        <div style={{ marginBlockEnd: "1rem" }}>
+            <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
+                {onSearch && (
+                    <FlexItem style={{ width: "18rem" }}>
+                        <SearchInput aria-label={label} placeholder={placeholder} value={search}
+                            onChange={(_e, value) => onSearch(value)} onClear={() => onSearch("")} />
+                    </FlexItem>
+                )}
+                {menus.map(menu => (
+                    <FlexItem key={menu.key}>
+                        <FacetSelect menu={menu} chosen={selection[menu.key] ?? []}
+                            onChange={values => onSelection({ ...selection, [menu.key]: values })} />
+                    </FlexItem>
+                ))}
+                {end}
+            </Flex>
+            {(text || chosen.length > 0) && (
+                <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlockStart: "0.5rem" }}>
+                    {chosen.map(menu => {
+                        const names = new Map(menu.options.map(option => [option.value, option.label]));
+                        return (
+                            <LabelGroup key={menu.key} categoryName={menu.name} isClosable numLabels={4}
+                                closeBtnAriaLabel={t("Remove the filter {{filter}}", { filter: menu.name })}
+                                collapsedText={t("${remaining} more")} expandedText={t("Show less")}
+                                onClick={() => onSelection({ ...selection, [menu.key]: [] })}>
+                                {(selection[menu.key] ?? []).map(value => {
+                                    const name = names.get(value) ?? value;
+                                    return (
+                                        <Label key={value} variant="outline" onClose={() => onSelection(toggled(selection, menu.key, value, false))}
+                                            closeBtnAriaLabel={t("Remove the filter {{filter}}", { filter: name })}>{name}</Label>
+                                    );
+                                })}
+                            </LabelGroup>
+                        );
+                    })}
+                    {text && onSearch && (
+                        <Label variant="outline" isCompact onClose={() => onSearch("")}
+                            closeBtnAriaLabel={t("Remove the filter {{filter}}", { filter: text })}>{t("Text: {{text}}", { text })}</Label>
+                    )}
+                    <Button variant="link" isInline onClick={clearAll}>{t("Clear all filters")}</Button>
+                    <Content component="small">{t("Shown: {{shown}} of {{total}}", { shown, total })}</Content>
+                </Flex>
+            )}
+        </div>
     );
 }

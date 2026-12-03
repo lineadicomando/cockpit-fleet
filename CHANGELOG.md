@@ -222,10 +222,17 @@ entries go under `[Unreleased]`, under the heading of their kind.
   from a time, by job template and by a host they failed on; the filters
   are in the address and the list says how many runs they select. At a
   terminal, `fleet run list --outcome failed --since TIME --host NAME`.
-- Assets: filters for the hosts lacking updates, or security updates
-  (saying how many updates on how many hosts, the figure of the Overview),
-  and for the hosts not compliant; the Overview's card of the hosts leads
-  to them.
+- Hosts, Assets and Runs: one bar of filters, a menu for each facet whose
+  choices are ticked, several at once, each with how many it would leave,
+  and what is chosen shown as labels; the filters are in the address, so
+  the Overview's links are choices made there. Hosts by inventory,
+  reachability, state, group, system, and the problems by how they are in
+  hand, confirmed or not, check; its counters count as the Overview (by
+  hard state, the checks of hosts that cannot be reached apart, in grey),
+  and one of problems lists them. Assets by system, updates (saying how
+  many on how many hosts, the figure of the Overview), compliance, data
+  collected; it exports what it shows. Runs by type, status or a group of
+  them, time and job template.
 
 - Assistant: the output beside the conversation shows the newest run
   running, else the last ended, rather than the last launched: a run

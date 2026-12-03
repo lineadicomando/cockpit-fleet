@@ -1,37 +1,38 @@
 // What the pages of the inventory of hosts compute from what the backend
 // sends: a filter, the hosts by system, and the export as CSV.
 
+import { readSelection } from "./filters.ts";
+import type { Facet, Selection } from "./filters.ts";
 import type { CmdbHost } from "./types.ts";
 
-// #/assets?updates=security (or any): the hosts that lack updates, as the
-// Overview counts them.
-export type UpdatesFilter = "" | "any" | "security";
+// The facets of the list of assets, kept in the address
+// (#/assets?updates=security, ?compliance=drifted, from the Overview): the
+// inventory is asked of the backend, the others filter what it sent.
+export const ASSET_FACETS = ["inventory", "system", "updates", "compliance", "collected"] as const;
 
-export function readUpdatesFilter(value: unknown): UpdatesFilter {
-    return value === "any" || value === "security" ? value : "";
+// What a host lacks: security updates (others too, maybe), other updates
+// only, nothing, or not known: no updates check found its updates yet.
+export type UpdatesOf = "security" | "other" | "none" | "unknown";
+
+export function updatesOfHost(host: CmdbHost): UpdatesOf {
+    if (!host.hardware.updates_at) return "unknown";
+    return host.security_updates > 0 ? "security" : host.updates > 0 ? "other" : "none";
 }
 
-export function lacksUpdates(host: CmdbHost, filter: UpdatesFilter): boolean {
-    return filter === "security" ? host.security_updates > 0 : filter === "any" ? host.updates > 0 : true;
-}
+export const assetFacets: Facet<CmdbHost>[] = [
+    { key: "system", values: host => [host.os] },
+    { key: "updates", values: host => [updatesOfHost(host)] },
+    { key: "compliance", values: host => [host.compliant === null ? "none" : host.compliant ? "compliant" : "drifted"] },
+    { key: "collected", values: host => [host.hardware.collected_at ? "yes" : "no"] },
+];
 
-// #/assets?compliance=drifted: the hosts a compliance check found drifted,
-// as the Overview counts them.
-export type ComplianceFilter = "" | "drifted";
-
-export interface AssetFilters { updates: UpdatesFilter; compliance: ComplianceFilter }
-
-export function readAssetFilters(options: Record<string, unknown>): AssetFilters {
-    return { updates: readUpdatesFilter(options.updates), compliance: options.compliance === "drifted" ? "drifted" : "" };
-}
-
-// The options of the address for these filters, those not in use left out.
-export function assetFilterOptions(filters: AssetFilters): Record<string, string> {
-    return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== ""));
-}
-
-export function keptByFilters(host: CmdbHost, filters: AssetFilters): boolean {
-    return lacksUpdates(host, filters.updates) && (filters.compliance !== "drifted" || host.compliant === false);
+// The selection of the address; "any", the updates of every kind as the
+// Overview links them, is both kinds that lack some.
+export function readAssetSelection(options: Record<string, unknown>): Selection {
+    const selection = readSelection(options, [...ASSET_FACETS]);
+    if (selection.updates?.includes("any"))
+        selection.updates = [...new Set([...selection.updates.filter(value => value !== "any"), "security", "other"])];
+    return selection;
 }
 
 // The updates the hosts lack, security ones alone if asked, and on how many
@@ -53,14 +54,6 @@ export function matches(host: CmdbHost, text: string): boolean {
         ...(hardware.interfaces ?? []).flatMap(nic => [nic.mac, ...nic.addresses]),
     ].filter(Boolean).join(" ").toLowerCase();
     return words.every(word => haystack.includes(word));
-}
-
-// How many hosts run each system, the most common first; "" for those not known yet.
-export function bySystem(hosts: CmdbHost[]): [string, number][] {
-    const counts = new Map<string, number>();
-    for (const host of hosts)
-        counts.set(host.os, (counts.get(host.os) ?? 0) + 1);
-    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
 // A cell of CSV. What a node wrote could start a formula in a spreadsheet:

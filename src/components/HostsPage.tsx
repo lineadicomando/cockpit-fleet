@@ -10,8 +10,6 @@ import {
     Flex,
     FlexItem,
     FormGroup,
-    FormSelect,
-    FormSelectOption,
     Label,
     TextInput,
     Title,
@@ -26,15 +24,20 @@ import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
 import { originPath } from "../lib/sections.ts";
-import { hostGroups, hostMatches, isHostGroupOpen, readHostsView, stateMatches, withHostGroupsOpen, type HostsShow, type HostsView } from "../lib/hosts.ts";
+import { anyChosen, facetCounts, foundValues, passes, readSelection, selectionOptions, type Selection } from "../lib/filters.ts";
+import {
+    HOSTS_FACETS, hostFacets, hostGroups, hostMatches, isHostGroupOpen, problemFacets, readHostsView, selectionOfView, stateMatches, withHostGroupsOpen,
+    type Handling, type HostsShow, type HostsView, type Reach,
+} from "../lib/hosts.ts";
+import type { CheckCounts, CountName } from "../lib/overview.ts";
 import type { Group } from "../lib/listview.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import { chat } from "../lib/chat-agent.ts";
-import type { CheckState, FleetHost, HostDetail, Inventory, StateCounts } from "../lib/types.ts";
+import type { CheckState, FleetHost, HostDetail, Inventory, StateName } from "../lib/types.ts";
 import { HostInventory } from "./AssetsPage.tsx";
 import { MaintenanceModal, StateCountLabels, StateLabel, useStateNames } from "./ChecksPage.tsx";
 import { FormModal, ListState, PageNav, SectionHeader, StaleAlert, message, openCheck, openHost, When } from "./common.tsx";
-import { GroupedRows, HostListToolbar, NothingMatches, useStoredView, type Chip } from "./ListView.tsx";
+import { FilterBar, GroupByChoice, GroupedRows, NothingMatches, useStoredView, type FacetMenu } from "./ListView.tsx";
 import { Alert, AlertActionCloseButton, ExpandCell, Spinner } from "./pf.tsx";
 
 const POLL = 15_000;
@@ -166,23 +169,41 @@ export function Since({ seconds }: { seconds: number | null }) {
     return <When seconds={seconds} />;
 }
 
-function Counters({ counts }: { counts: StateCounts }) {
+// The checks by hard state, as the Overview's ring counts them, those of
+// hosts that cannot be reached apart in grey; a count of problems lists them.
+function Counters({ counts, onProblems }: { counts: CheckCounts; onProblems: (state: StateName) => void }) {
     const { t } = useTranslation();
     const names = useStateNames();
-    const tiles: [keyof StateCounts, string][] = [
+    const tiles: [CountName, string][] = [
         ["critical", names.critical], ["unknown", names.unknown], ["warning", names.warning], ["ok", names.ok], ["pending", names.pending],
+        ["unreachable", t("Cannot be reached")],
     ];
     return (
         <Flex gap={{ default: "gapLg" }} style={{ marginBlockEnd: "1rem" }} aria-label={t("States")}>
-            {tiles.map(([key, label]) => (
-                <FlexItem key={key}>
+            {tiles.filter(([key]) => key !== "unreachable" || counts.unreachable > 0).map(([key, label]) => {
+                const problem = (key === "critical" || key === "unknown" || key === "warning") && counts[key] > 0;
+                const tile = (
                     <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
                         <Title headingLevel="h3" size="2xl">{counts[key]}</Title>
-                        <StateLabel state={key === "pending" ? null : key} />
+                        {key === "unreachable"
+                            ? <Label isCompact color="grey">{label}</Label>
+                            : <StateLabel state={key === "pending" ? null : key} />}
                     </Flex>
-                    <span className="pf-v6-screen-reader">{label}</span>
-                </FlexItem>
-            ))}
+                );
+                return (
+                    <FlexItem key={key}>
+                        {problem
+                            ? (
+                                <Tooltip content={t("Show the open problems: {{state}}", { state: label })}>
+                                    <Button variant="plain" style={{ padding: 0 }} onClick={() => onProblems(key as StateName)}
+                                        aria-label={t("Show the open problems: {{state}}", { state: label })}>{tile}</Button>
+                                </Tooltip>
+                            )
+                            : tile}
+                        <span className="pf-v6-screen-reader">{label}</span>
+                    </FlexItem>
+                );
+            })}
         </Flex>
     );
 }
@@ -289,13 +310,18 @@ function HostList({ groups, grouping, many }: { groups: Group<FleetHost>[]; grou
                         <Td dataLabel={t("Host")}>
                             <div>
                                 <Button variant="link" isInline onClick={() => openHost(host.id)}>{host.name}</Button>
-                                {host.reachable === false && <Label isCompact color="red" style={{ marginInlineStart: "0.5rem" }}>{t("Not reachable")}</Label>}
+                                {host.reachable === false && <Label isCompact color="grey" style={{ marginInlineStart: "0.5rem" }}>{t("Not reachable")}</Label>}
                             </div>
                         </Td>
                         {inventory && <Td dataLabel={t("Inventory")}>{host.inventory}</Td>}
                         <Td dataLabel={t("Groups")}>{host.groups.join(", ")}</Td>
                         <Td dataLabel={t("System")}>{host.os || <Content component="small">{t("Not known yet")}</Content>}</Td>
-                        <Td dataLabel={t("Checks")}><StateCountLabels counts={host.states} /></Td>
+                        <Td dataLabel={t("Checks")}>
+                            {/* Not run, expected: no state of its own (the Overview's grey). */}
+                            {host.reachable === false
+                                ? <Label isCompact color="grey">{t("checks_not_run_count", { count: Object.values(host.states).reduce((sum, n) => sum + n, 0) })}</Label>
+                                : <StateCountLabels counts={host.states} />}
+                        </Td>
                     </Tr>
                 )} />
         </Table>
@@ -303,10 +329,11 @@ function HostList({ groups, grouping, many }: { groups: Group<FleetHost>[]; grou
 }
 
 // Hosts down, checks across: one cell per state.
-function Grid({ groups, grouping, states }: { groups: Group<FleetHost>[]; grouping: Grouping; states: CheckState[] }) {
+function Grid({ groups, grouping, states, only }: { groups: Group<FleetHost>[]; grouping: Grouping; states: CheckState[]; only: string[] }) {
     const { t } = useTranslation();
     const grouped = grouping.grouped;
-    const checks = [...new Map(states.map(state => [state.check_id, state.check])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+    const checks = [...new Map(states.map(state => [state.check_id, state.check])).entries()]
+        .filter(([id]) => only.length === 0 || only.includes(id)).sort((a, b) => a[1].localeCompare(b[1]));
     const cell = new Map(states.map(state => [`${state.host_id} ${state.check_id}`, state]));
     return (
         <div style={{ overflowX: "auto" }}>
@@ -347,71 +374,110 @@ function Grid({ groups, grouping, states }: { groups: Group<FleetHost>[]; groupi
 
 export function HostsPage() {
     const { t } = useTranslation();
+    const names = useStateNames();
     const [view, setView] = useStoredView("hosts-view", readHostsView);
     // A link that names what to show (#/hosts?show=problems, from the
     // Overview) shows it, whatever view was kept, and with no text filter.
     const location = useCockpitLocation();
     const asked = location.options.show;
-    // #/hosts?reach=unreachable: only the hosts that cannot be reached.
-    const unreachableOnly = location.options.reach === "unreachable";
     useEffect(() => {
         if (asked === "problems" || asked === "hosts" || asked === "grid") setView({ ...view, show: asked, search: "" });
     }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
-    const [inventoryId, setInventoryId] = useState("");
+    const show = view.show;
+    // The filters are in the address: a link of the Overview is a choice made here.
+    const selection = selectionOfView(readSelection(location.options, [...HOSTS_FACETS]), show);
+    const choose = (next: Selection, nextShow: HostsShow = show) => cockpit.location.go(["hosts"], selectionOptions(selectionOfView(next, nextShow)));
+    const inventoryId = selection.inventory?.[0] ?? "";
     const [error, setError] = useState<string | null>(null);
     const inventories = useLoad(() => call<{ inventories: Inventory[] }>("inventory.list"));
-    const show = view.show;
     const data = useLoad(async () => {
         const filter = inventoryId ? { inventory_id: inventoryId } : {};
         // Only the grid shows every state: at hundreds of hosts they are thousands.
         const [states, hosts] = await Promise.all([
-            call<{ states: CheckState[]; counts: StateCounts }>("state.list", { ...filter, problems: show !== "grid" }),
+            call<{ states: CheckState[]; counts: CheckCounts }>("state.list", { ...filter, problems: show !== "grid" }),
             call<{ hosts: FleetHost[] }>("host.list", filter),
         ]);
         return { ...states, hosts: hosts.hosts, every: show === "grid" };
     }, [inventoryId, show]);
     usePolling(() => data.reload(), POLL, true);
 
-    const clearReach = () => { if (unreachableOnly) cockpit.location.go(["hosts"]); };
-    // Only where hosts are listed: problems are never of a host that cannot be reached.
-    const reachChips: Chip[] = unreachableOnly && show !== "problems"
-        ? [{ key: "reach", text: t("Cannot be reached"), onClear: clearReach }]
-        : [];
     const many = (inventories.data?.inventories.length ?? 0) > 1;
     const grouping: Grouping = { grouped: many && view.groupBy === "inventory", view, onView: setView };
     const inventoryNames = new Map((inventories.data?.inventories ?? []).map(item => [item.id, item.name]));
+    const setShow = (next: HostsShow) => {
+        setView({ ...view, show: next });
+        choose(selection, next);
+    };
+    // A counter of problems: the open problems of that state.
+    const openProblems = (state: StateName) => {
+        setView({ ...view, show: "problems", search: "" });
+        cockpit.location.go(["hosts"], selectionOptions({ ...(inventoryId ? { inventory: [inventoryId] } : {}), state: [state], confirmed: ["yes"] }));
+    };
 
-    // What is shown of what was loaded, in groups.
+    // What is shown of what was loaded, in groups, and the menus of the filters.
     function lists(loaded: { states: CheckState[]; hosts: FleetHost[] }) {
         const byId = new Map(loaded.hosts.map(host => [host.id, host]));
-        const hosts = bySeverityOfHost(loaded.hosts.filter(host => hostMatches(host, view.search) && (!unreachableOnly || host.reachable === false)));
+        const checkNames = new Map(loaded.states.map(state => [state.check_id, state.check]));
+        const sorted = (values: string[]) => [...values].sort((a, b) => a.localeCompare(b));
+        const menu = (key: string, name: string, values: string[], label: (value: string) => string, counts: Map<string, number>): FacetMenu =>
+            ({ key, name, options: values.map(value => ({ value, label: label(value), count: counts.get(value) ?? 0 })) });
+        const stateNames: Record<string, string> = { ...names, unreachable: t("Cannot be reached") };
+        const inventoryMenu: FacetMenu[] = many
+            ? [{
+                key: "inventory", name: t("Inventory"), single: true,
+                options: (inventories.data?.inventories ?? []).map(item => ({ value: item.id, label: item.name })),
+            }]
+            : [];
         if (show === "problems") {
             // As state.list has them: none of a host that cannot be reached.
             const all = bySeverity(loaded.states);
-            const shown = all.filter(state => stateMatches(state, byId.get(state.host_id), view.search));
+            const facets = problemFacets(state => byId.get(state.host_id));
+            const counts = (key: string) => facetCounts(all, facets, selection, key);
+            const shown = all.filter(state => passes(state, facets, selection) && stateMatches(state, byId.get(state.host_id), view.search));
             const nameOf = (state: CheckState) => byId.get(state.host_id)?.inventory ?? inventoryNames.get(state.inventory_id) ?? "";
-            return { total: all.length, shown: shown.length, states: hostGroups(shown, grouping.grouped, nameOf), hosts: [] };
+            const handling: Record<Handling, string> = {
+                to_handle: t("To handle"), acknowledged: t("Acknowledged"), in_maintenance: t("In maintenance"), paused: t("Checks paused"),
+            };
+            const menus = [
+                ...inventoryMenu,
+                menu("state", t("State"), ["critical", "unknown", "warning"], value => stateNames[value], counts("state")),
+                menu("handling", t("In hand"), ["to_handle", "acknowledged", "in_maintenance", "paused"], value => handling[value as Handling], counts("handling")),
+                menu("confirmed", t("Confirmed"), ["yes", "no"], value => value === "yes" ? t("Confirmed") : t("Not confirmed yet"), counts("confirmed")),
+                menu("check", t("Which check"), sorted([...checkNames.keys()]).sort((a, b) => (checkNames.get(a) ?? "").localeCompare(checkNames.get(b) ?? "")),
+                    value => checkNames.get(value) ?? value, counts("check")),
+                menu("group", t("Group"), foundValues(loaded.hosts, { key: "group", values: host => host.groups }), value => value, counts("group")),
+                menu("system", t("System"), foundValues(loaded.hosts, { key: "system", values: host => [host.os] }), value => value || t("Not known yet"), counts("system")),
+            ];
+            return { total: all.length, shown: shown.length, states: hostGroups(shown, grouping.grouped, nameOf), hosts: [], menus };
         }
         // The grid has a row for a host with some check only.
-        const rows = show === "grid" ? loaded.hosts.filter(host => loaded.states.some(state => state.host_id === host.id)) : loaded.hosts;
-        const shown = show === "grid" ? hosts.filter(host => loaded.states.some(state => state.host_id === host.id)) : hosts;
-        return { total: rows.length, shown: shown.length, states: [], hosts: hostGroups(shown, grouping.grouped, (host: FleetHost) => host.inventory) };
+        const checksOf = new Map<string, string[]>();
+        for (const state of loaded.states) checksOf.set(state.host_id, [...(checksOf.get(state.host_id) ?? []), state.check_id]);
+        const rows = show === "grid" ? loaded.hosts.filter(host => checksOf.has(host.id)) : loaded.hosts;
+        const facets = hostFacets(host => checksOf.get(host.id) ?? []);
+        const counts = (key: string) => facetCounts(rows, facets, selection, key);
+        const shown = bySeverityOfHost(rows.filter(host => passes(host, facets, selection) && hostMatches(host, view.search)));
+        const reach: Record<Reach, string> = { reachable: t("Can be reached"), unreachable: t("Cannot be reached"), unknown: t("Not verified yet") };
+        const menus = [
+            ...inventoryMenu,
+            menu("reach", t("Reachability"), ["reachable", "unreachable", "unknown"], value => reach[value as Reach], counts("reach")),
+            ...(show === "hosts"
+                ? [menu("state", t("State"), ["critical", "unknown", "warning", "ok", "pending", "unreachable"], value => stateNames[value], counts("state"))]
+                : [menu("check", t("Which check"), [...checkNames.keys()].sort((a, b) => (checkNames.get(a) ?? "").localeCompare(checkNames.get(b) ?? "")),
+                    value => checkNames.get(value) ?? value, counts("check"))]),
+            menu("group", t("Group"), foundValues(rows, facets[3]), value => value, counts("group")),
+            menu("system", t("System"), foundValues(rows, facets[4]), value => value || t("Not known yet"), counts("system")),
+        ];
+        return { total: rows.length, shown: shown.length, states: [], hosts: hostGroups(shown, grouping.grouped, (host: FleetHost) => host.inventory), menus };
     }
 
     return (
         <>
             <SectionHeader title={t("Hosts")}>
-                {many && (
-                    <FormSelect aria-label={t("Inventory")} value={inventoryId} style={{ minWidth: "12rem" }}
-                        onChange={(_e, value) => setInventoryId(value)}>
-                        <FormSelectOption value="" label={t("Every inventory")} />
-                        {inventories.data!.inventories.map(item => <FormSelectOption key={item.id} value={item.id} label={item.name} />)}
-                    </FormSelect>
-                )}
                 <ToggleGroup aria-label={t("View")}>
-                    <ToggleGroupItem text={t("Problems")} isSelected={show === "problems"} onChange={() => setView({ ...view, show: "problems" })} />
-                    <ToggleGroupItem text={t("Hosts")} isSelected={show === "hosts"} onChange={() => setView({ ...view, show: "hosts" })} />
-                    <ToggleGroupItem text={t("Grid")} isSelected={show === "grid"} onChange={() => setView({ ...view, show: "grid" })} />
+                    <ToggleGroupItem text={t("Problems")} isSelected={show === "problems"} onChange={() => setShow("problems")} />
+                    <ToggleGroupItem text={t("Hosts")} isSelected={show === "hosts"} onChange={() => setShow("hosts")} />
+                    <ToggleGroupItem text={t("Grid")} isSelected={show === "grid"} onChange={() => setShow("grid")} />
                 </ToggleGroup>
             </SectionHeader>
             {error && <Alert variant="danger" isInline title={error} style={{ marginBottom: "1rem" }} actionClose={<AlertActionCloseButton onClose={() => setError(null)} />} />}
@@ -420,28 +486,35 @@ export function HostsPage() {
                 emptyBody={t("The hosts of an inventory are listed here once it has been read. Configure what to check on them in Checks.")}>
                 {loaded => {
                     // Until the grid's states arrive, those loaded are the problems of the view before.
-                    if (show === "grid" && !loaded.every) return <Counters counts={loaded.counts} />;
+                    if (show === "grid" && !loaded.every) return <Counters counts={loaded.counts} onProblems={openProblems} />;
                     const shown = lists(loaded);
                     const groups: Group<unknown>[] = show === "problems" ? shown.states : shown.hosts;
                     const allOpen = groups.every(group => isHostGroupOpen(view, group));
                     const nothing = shown.total > 0 && shown.shown === 0;
+                    const clearAll = () => { setView({ ...view, search: "" }); choose({}); };
                     return (
                         <>
-                            <Counters counts={loaded.counts} />
+                            <Counters counts={loaded.counts} onProblems={openProblems} />
                             {show !== "grid" && <Summary show={show} states={loaded.states} hosts={loaded.hosts} />}
-                            {(shown.total > 0 || view.search || reachChips.length > 0) && (
-                                <HostListToolbar view={view} onChange={setView} placeholder={t("Name, address, group, system…")}
-                                    canGroup={many} groups={grouping.grouped ? groups : []} allOpen={allOpen}
-                                    onToggleAll={() => setView(withHostGroupsOpen(view, groups, !allOpen))}
-                                    shown={shown.shown} total={shown.total} chips={reachChips} onClearAll={clearReach} />
+                            {(shown.total > 0 || view.search || anyChosen(selection)) && (
+                                <FilterBar search={view.search} onSearch={search => setView({ ...view, search })}
+                                    placeholder={t("Name, address, group, system…")} label={t("Filter hosts")}
+                                    menus={shown.menus} selection={selection} onSelection={next => choose(next)}
+                                    shown={shown.shown} total={shown.total}
+                                    end={many && (
+                                        <GroupByChoice id="hosts-group-by" value={view.groupBy} onChange={groupBy => setView({ ...view, groupBy })}
+                                            options={[["inventory", t("Inventory")], ["none", t("No grouping")]]}
+                                            groups={grouping.grouped ? groups.length : 0} allOpen={allOpen}
+                                            onToggleAll={() => setView(withHostGroupsOpen(view, groups, !allOpen))} />
+                                    )} />
                             )}
-                            {nothing && <NothingMatches title={t("No host matches the filters")} onClearAll={() => { setView({ ...view, search: "" }); clearReach(); }} />}
+                            {nothing && <NothingMatches title={t("No host matches the filters")} onClearAll={clearAll} />}
                             {show === "problems" && shown.total === 0 && (
                                 <Alert variant="success" isInline isPlain title={t("No problems: every check is OK, or not checked yet.")} />
                             )}
                             {show === "problems" && shown.shown > 0 && <Problems groups={shown.states} grouping={grouping} onChanged={data.reload} onError={setError} />}
                             {show === "hosts" && shown.shown > 0 && <HostList groups={shown.hosts} grouping={grouping} many={many} />}
-                            {show === "grid" && shown.shown > 0 && <Grid groups={shown.hosts} grouping={grouping} states={loaded.states} />}
+                            {show === "grid" && shown.shown > 0 && <Grid groups={shown.hosts} grouping={grouping} states={loaded.states} only={selection.check ?? []} />}
                         </>
                     );
                 }}

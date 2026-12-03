@@ -459,8 +459,6 @@ msgstr "Le variabili extra devono essere un oggetto JSON, per esempio {\"version
 msgid "File of a project"
 msgstr "File di un progetto"
 
-msgid "Filter by status"
-msgstr "Filtra per stato"
 
 msgid "Failures"
 msgstr "Falliti"
@@ -4858,14 +4856,10 @@ msgstr[1] "altri {{count}}"
 msgid "A cycle is kept for the days config.toml says ([checks] keep_days), then only what it found stays, in the states."
 msgstr "Un ciclo è conservato per i giorni indicati in config.toml ([checks] keep_days); poi resta solo ciò che ha trovato, negli stati."
 
-msgid "Any type but check cycles"
-msgstr "Qualsiasi tipo tranne i cicli di check"
 
 msgid "Checking"
 msgstr "In corso"
 
-msgid "Filter by type"
-msgstr "Filtra per tipo"
 
 msgid "Last cycle"
 msgstr "Ultimo ciclo"
@@ -5494,17 +5488,11 @@ msgstr "Mentre un host è in manutenzione non viene inviata alcuna notifica che 
 msgid "Cannot be reached"
 msgstr "Irraggiungibili"
 
-msgid "Failed on {{host}}"
-msgstr "Fallite su {{host}}"
 
 msgid "Failed or error"
 msgstr "Fallite o in errore"
 
-msgid "Grouped"
-msgstr "Per esito"
 
-msgid "Job template: {{name}}"
-msgstr "Template: {{name}}"
 
 msgid "No runs match the filters"
 msgstr "Nessuna run corrisponde ai filtri"
@@ -5521,20 +5509,11 @@ msgstr "Togli un filtro per vederne altre."
 msgid "Show them"
 msgstr "Mostrali"
 
-msgid "Since {{time}}"
-msgstr "Dal {{time}}"
 
-msgid "Status: {{status}}"
-msgstr "Stato: {{status}}"
-
-msgid "Type: {{type}}"
-msgstr "Tipo: {{type}}"
 
 msgid "With security updates"
 msgstr "Con aggiornamenti di sicurezza"
 
-msgid "With updates"
-msgstr "Con aggiornamenti"
 
 msgid "failed_count"
 msgid_plural "failed_count_plural"
@@ -5644,3 +5623,56 @@ msgid "security_updates_on_hosts"
 msgid_plural "security_updates_on_hosts_plural"
 msgstr[0] "{{count}} aggiornamento di sicurezza su {{hosts}} host"
 msgstr[1] "{{count}} aggiornamenti di sicurezza su {{hosts}} host"
+
+msgid "${remaining} more"
+msgstr "altri ${remaining}"
+
+msgid "chosen"
+msgstr "scelti"
+
+msgid "Confirmed"
+msgstr "Confermati"
+
+msgid "In hand"
+msgstr "Presa in carico"
+
+msgid "No compliance check"
+msgstr "Nessun check di conformità"
+
+msgid "Not confirmed yet"
+msgstr "Da confermare"
+
+msgid "Not verified yet"
+msgstr "Non ancora verificati"
+
+msgid "Other updates only"
+msgstr "Solo altri aggiornamenti"
+
+msgid "Show the open problems: {{state}}"
+msgstr "Mostra i problemi aperti: {{state}}"
+
+msgid "To handle"
+msgstr "Da gestire"
+
+msgid "checks_not_run_count"
+msgid_plural "checks_not_run_count_plural"
+msgstr[0] "{{count}} check non eseguito"
+msgstr[1] "{{count}} check non eseguiti"
+
+msgid "Can be reached"
+msgstr "Raggiungibili"
+
+msgid "Data collected"
+msgstr "Dati raccolti"
+
+msgid "Failed on"
+msgstr "Fallite su"
+
+msgid "Last 24 hours"
+msgstr "Ultime 24 ore"
+
+msgid "Last 7 days"
+msgstr "Ultimi 7 giorni"
+
+msgid "Last 30 days"
+msgstr "Ultimi 30 giorni"

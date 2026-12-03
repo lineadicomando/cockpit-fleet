@@ -13,7 +13,6 @@ import {
     DescriptionListGroup,
     DescriptionListTerm,
     Flex,
-    FlexItem,
     Gallery,
     Grid,
     GridItem,

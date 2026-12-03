@@ -172,6 +172,8 @@ class OverviewTest(CheckBase):
         self.assertEqual((states["ok"], states["critical"]), (1, 1))
         self.assertEqual(states["critical"] + states["warning"] + states["unknown"],
                          found["problems"]["open"])
+        # The counters of the list of hosts are the same.
+        self.assertEqual(self.ok("state.list", role="viewer")["counts"], states)
 
     def test_what_is_due_and_what_the_hosts_lack(self):
         inventory = self.inventory()

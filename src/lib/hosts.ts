@@ -2,7 +2,9 @@
 // filter, the groups by inventory, and the view kept in the browser.
 
 import { byGroupName, groupItems, isOpen, oneOf, readObject, readOpen, readText, withOpen, type Group } from "./listview.ts";
-import type { CheckState, FleetHost } from "./types.ts";
+import { worstState } from "./checks.ts";
+import type { Facet, Selection } from "./filters.ts";
+import type { CheckState, FleetHost, StateName } from "./types.ts";
 
 export type HostGroupBy = "inventory" | "none";
 export type HostsShow = "problems" | "hosts" | "grid";
@@ -76,4 +78,69 @@ export function isHostGroupOpen(view: HostListView, group: Group<unknown>): bool
 
 export function withHostGroupsOpen<V extends HostListView>(view: V, groups: Group<unknown>[], open: boolean): V {
     return { ...view, open: withOpen(view.open, view.groupBy, groups.map(group => group.key), open) };
+}
+
+// The facets of the lists of the page Hosts, kept in the address
+// (#/hosts?show=hosts&reach=unreachable): the inventory is asked of the
+// backend, the others filter what it sent.
+export const HOSTS_FACETS = ["inventory", "reach", "state", "handling", "confirmed", "check", "group", "system"] as const;
+// Those of one view alone, left when another view is chosen.
+export const FACETS_OF_VIEW: Record<HostsShow, string[]> = {
+    problems: ["inventory", "state", "handling", "confirmed", "check", "group", "system"],
+    hosts: ["inventory", "reach", "state", "group", "system"],
+    grid: ["inventory", "reach", "check", "group", "system"],
+};
+
+export type Reach = "reachable" | "unreachable" | "unknown";
+
+export function reachOf(host: { reachable: boolean | null }): Reach {
+    return host.reachable === true ? "reachable" : host.reachable === false ? "unreachable" : "unknown";
+}
+
+// The state a host is listed by: the worst of its checks; those of a host
+// that cannot be reached were not run, apart, as the Overview counts them.
+export function hostState(host: FleetHost): StateName | "pending" | "unreachable" {
+    if (host.reachable === false) return "unreachable";
+    return worstState(host.states) ?? "pending";
+}
+
+// How a problem is in hand, in one part as the Overview counts it.
+export type Handling = "to_handle" | "acknowledged" | "in_maintenance" | "paused";
+
+export function handlingOf(state: CheckState): Handling {
+    return state.paused ? "paused" : state.in_maintenance ? "in_maintenance" : state.acknowledged ? "acknowledged" : "to_handle";
+}
+
+// The state a problem counts as: its hard state once confirmed, as the
+// counters have it, else what it found last.
+export function problemState(state: CheckState): StateName | "pending" {
+    return state.open_problem ? state.hard_state : state.state ?? "pending";
+}
+
+const system = (host: FleetHost | undefined) => [host?.os ?? ""];
+
+export function hostFacets(checksOf: (host: FleetHost) => string[]): Facet<FleetHost>[] {
+    return [
+        { key: "reach", values: host => [reachOf(host)] },
+        { key: "state", values: host => [hostState(host)] },
+        { key: "check", values: checksOf },
+        { key: "group", values: host => host.groups },
+        { key: "system", values: host => system(host) },
+    ];
+}
+
+export function problemFacets(hostOf: (state: CheckState) => FleetHost | undefined): Facet<CheckState>[] {
+    return [
+        { key: "state", values: state => [problemState(state)] },
+        { key: "handling", values: state => [handlingOf(state)] },
+        { key: "confirmed", values: state => [state.open_problem ? "yes" : "no"] },
+        { key: "check", values: state => [state.check_id] },
+        { key: "group", values: state => hostOf(state)?.groups ?? [] },
+        { key: "system", values: state => system(hostOf(state)) },
+    ];
+}
+
+// The selection of a view: the facets of another left out.
+export function selectionOfView(selection: Selection, show: HostsShow): Selection {
+    return Object.fromEntries(Object.entries(selection).filter(([key]) => FACETS_OF_VIEW[show].includes(key)));
 }
