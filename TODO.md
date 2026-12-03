@@ -22,12 +22,11 @@ backend, 386 frontend tests; passed on 3 December; CI not yet).
   found again in the section its link opens. A (each figure leads to the
   list whose total it is; a host that cannot be reached is no open
   problem), B (open problems in parts, the ring by hard state with the
-  unreachable in grey, a sentence when one state is all of it) and C (a
+  unreachable in grey, a sentence when one state is all of it), C (a
   card "To do" first, a definition on each figure, the window beside the
-  cards it counts in, "failed in 7 of 28 runs") done 3 December:
-  `architecture/overview-page.md`. Then, in order, a commit each:
-  - D. Assets: the filter by updates came with A, the column and a host's
-    updates were there; what field use still asks for, if anything.
+  cards it counts in, "failed in 7 of 28 runs") and D (Assets: the total
+  of the updates filtered, a filter of the hosts not compliant) done 3
+  December: `architecture/overview-page.md`. Then:
   - E. Seen in production with the lab's PCs off.
 
 - `README.md` reviewed, the assistant given more room (last but one of the

@@ -1967,5 +1967,8 @@
   "todo_security_other": "{{count}} host hanno aggiornamenti di sicurezza da installare",
   "failed_in_runs_of_one": "fallito in {{failed}} run su {{count}}",
   "failed_in_runs_of_many": "fallito in {{failed}} run su {{count}}",
-  "failed_in_runs_of_other": "fallito in {{failed}} run su {{count}}"
+  "failed_in_runs_of_other": "fallito in {{failed}} run su {{count}}",
+  "security_updates_on_hosts_one": "{{count}} aggiornamento di sicurezza su {{hosts}} host",
+  "security_updates_on_hosts_many": "{{count}} aggiornamenti di sicurezza su {{hosts}} host",
+  "security_updates_on_hosts_other": "{{count}} aggiornamenti di sicurezza su {{hosts}} host"
 }

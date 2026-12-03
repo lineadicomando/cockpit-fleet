@@ -64,7 +64,10 @@ total): hosts (`#/hosts?show=hosts`), those that cannot be reached
 `runs.py`, shared with `run.list`), the queue (`?outcome=waiting`, runs
 waiting for approval included), a template or host that fails most
 (`&template_id=` or `&host=`), security updates
-(`#/assets?updates=security`). The window starts at `since` of the answer,
+(`#/assets?updates=security`, the list saying how many updates on how
+many hosts, `updatesOf` of `src/lib/cmdb.ts`), the updates and the hosts
+not compliant of the card of the hosts (`?updates=any`,
+`?compliance=drifted`). The window starts at `since` of the answer,
 so a link opens the same runs while the page is open.
 
 **The page** (`OverviewPage.tsx`; the window kept in the browser,

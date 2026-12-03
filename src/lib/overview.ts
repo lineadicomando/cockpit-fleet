@@ -184,6 +184,7 @@ export function figureLinks(data: Overview) {
         queue: runs({ outcome: "waiting" }),
         security: { path: ["assets"], options: { updates: "security" } } as Link,
         updates: { path: ["assets"], options: { updates: "any" } } as Link,
+        drifted: { path: ["assets"], options: { compliance: "drifted" } } as Link,
         template: (id: string) => runs({ template_id: id, outcome: "failed", since }),
         host: (name: string) => runs({ host: name, outcome: "failed", since }),
     };

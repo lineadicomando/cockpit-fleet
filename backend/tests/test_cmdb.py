@@ -7,7 +7,8 @@ import json
 
 from test_checks import CheckBase
 
-from cockpit_fleet import catalog, paths, runner
+# overview: its command is compared with the lists of assets.
+from cockpit_fleet import catalog, overview, paths, runner  # noqa: F401
 from cockpit_fleet.errors import BadRequest
 
 GIB = 2**30
@@ -295,6 +296,9 @@ class ComplianceTest(CmdbBase):
         listed = {host["name"]: host for host in self.ok("cmdb.list", role="viewer")["hosts"]}
         self.assertEqual((listed["web01"]["compliant"], listed["web02"]["compliant"],
                           listed["win01"]["compliant"]), (False, True, None))
+        # The Overview counts the hosts its link lists (#/assets?compliance=drifted).
+        drifted = self.ok("overview.get", role="viewer")["compliance"]["drifted"]
+        self.assertEqual(drifted, sum(h["compliant"] is False for h in listed.values()))
 
     def test_a_task_that_fails_is_unknown_and_an_unreachable_host_suppressed(self):
         self.compliance()

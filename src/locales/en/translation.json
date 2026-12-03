@@ -1377,6 +1377,8 @@
   "Security updates the hosts lack, as their updates check last found them, and on how many hosts.": "Security updates the hosts lack, as their updates check last found them, and on how many hosts.",
   "security_updates_count_one": "{{count}} for security",
   "security_updates_count_other": "{{count}} for security",
+  "security_updates_on_hosts_one": "{{count}} security update on {{hosts}} hosts",
+  "security_updates_on_hosts_other": "{{count}} security updates on {{hosts}} hosts",
   "See the state of the fleet, the history of runs and the collected data.": "See the state of the fleet, the history of runs and the collected data.",
   "Seen by": "Seen by",
   "Select {{name}}": "Select {{name}}",
