@@ -208,18 +208,15 @@ function Transfer() {
 
     return (
         <>
-            <Flex justifyContent={{ default: "justifyContentSpaceBetween" }} style={{ marginBlockStart: "2rem" }}>
-                <FlexItem>
-                    <Title headingLevel="h2" size="lg">{t("Configuration")}</Title>
-                </FlexItem>
-                <Flex gap={{ default: "gapSm" }}>
+            <div style={{ marginBlockStart: "2rem" }}>
+                <SectionHeader title={t("Configuration")}
+                    help={t("Credentials, projects, inventories, trusted host keys, sets of variables, job templates, workflows, schedules, checks, notification channels and their rules, as one file. It holds no secret: after an import, enter again the secrets of the credentials, of the channels and the secret variables of the sets. The files of a project written here or uploaded are not in it.")}>
                     <Button variant="secondary" onClick={save} isDisabled={busy}>{t("Export")}</Button>
                     <Button variant="secondary" onClick={() => chooser.current?.click()} isDisabled={busy} isLoading={busy}>{t("Import…")}</Button>
                     <input ref={chooser} id="config-import-file" type="file" accept="application/json,.json" hidden
                         onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) load(file); }} />
-                </Flex>
-            </Flex>
-            <Content component="p">{t("Credentials, projects, inventories, trusted host keys, sets of variables, job templates, workflows, schedules, checks, notification channels and their rules, as one file. It holds no secret: after an import, enter again the secrets of the credentials, of the channels and the secret variables of the sets. The files of a project written here or uploaded are not in it.")}</Content>
+                </SectionHeader>
+            </div>
             {error && <Alert variant="danger" isInline title={error} />}
             {report && (
                 <>
