@@ -17,7 +17,9 @@ What each kind of addition touches, and the test that must know it.
   rename). Test it as `backend/tests/test_cli.py` does.
 - **A schema change**: append to `MIGRATIONS` in `db.py`; never edit a
   released entry.
-- **A frontend call**: `call<T>("area.verb", params)` from `src/lib/fleet.ts`.
+- **A frontend call**: `call<T>("area.verb", params)` from `src/lib/fleet.ts`
+  (the one exception: `src/lib/extract.ts` spawns `fleet` as the user, to
+  write in the user's home).
   Hide what a role cannot do with `useCan()` (`lib/session.tsx`), never
   relying on it.
 - **A job kind**: `fleet-run` dispatches on `spec["kind"]`; the command

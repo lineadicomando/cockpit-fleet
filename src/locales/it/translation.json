@@ -1981,5 +1981,18 @@
   "Last 7 days": "Ultimi 7 giorni",
   "Last 30 days": "Ultimi 30 giorni",
   "Choose an inventory to see its grid": "Scegli un inventario per vederne la griglia",
-  "Each inventory has checks of its own: the grid shows the hosts of one, a column for each of its checks.": "Ogni inventario ha i suoi check: la griglia mostra gli host di uno, con una colonna per ciascuno dei suoi check."
+  "Each inventory has checks of its own: the grid shows the hosts of one, a column for each of its checks.": "Ogni inventario ha i suoi check: la griglia mostra gli host di uno, con una colonna per ciascuno dei suoi check.",
+  "A copy for you, with its path and executable bit, to run at the terminal of this machine, as yourself and outside the sandbox of the runs. It is not updated by itself: open this again, or type fleet project extracted, when the project changes.": "Una copia per te, con il suo percorso e il bit di esecuzione, da lanciare dal terminale di questa macchina, come te stesso e fuori dalla sandbox delle run. Non si aggiorna da sola: quando il progetto cambia, riapri questa finestra o digita fleet project extracted.",
+  "Changed in your home, so left as it is:": "Modificato nella tua home, quindi lasciato com'è:",
+  "Extract": "Estrai",
+  "Extract {{path}} into your home": "Estrai {{path}} nella tua home",
+  "Extract into my home": "Estrai nella mia home",
+  "In the way, so nothing would be written:": "Già presenti, quindi non verrebbe scritto nulla:",
+  "In your home:": "Nella tua home:",
+  "It goes to": "Destinazione",
+  "Missing in your home: extracted again.": "Assente nella tua home: viene estratto di nuovo.",
+  "Nothing to change.": "Nulla da cambiare.",
+  "The project changed since it was extracted. What the update writes:": "Il progetto è cambiato dall'estrazione. Ecco cosa scrive l'aggiornamento:",
+  "Update {{path}} in your home": "Aggiorna {{path}} nella tua home",
+  "Where the projects go, each in a folder of its own: ~/ for your home. Empty: [projects] extract_dir.": "Dove vanno i progetti, ognuno nella sua cartella: ~/ per la tua home. Vuoto: [projects] extract_dir."
 }
