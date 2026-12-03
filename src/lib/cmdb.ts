@@ -3,6 +3,18 @@
 
 import type { CmdbHost } from "./types.ts";
 
+// #/assets?updates=security (or any): the hosts that lack updates, as the
+// Overview counts them.
+export type UpdatesFilter = "" | "any" | "security";
+
+export function readUpdatesFilter(value: unknown): UpdatesFilter {
+    return value === "any" || value === "security" ? value : "";
+}
+
+export function lacksUpdates(host: CmdbHost, filter: UpdatesFilter): boolean {
+    return filter === "security" ? host.security_updates > 0 : filter === "any" ? host.updates > 0 : true;
+}
+
 // Whether a host matches what is typed in the filter: every word somewhere
 // in its name, inventory, groups, system, hardware or addresses.
 export function matches(host: CmdbHost, text: string): boolean {

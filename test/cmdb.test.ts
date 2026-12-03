@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bySystem, csvCell, hostRows, matches, toCsv } from "../src/lib/cmdb.ts";
+import { bySystem, csvCell, hostRows, lacksUpdates, matches, readUpdatesFilter, toCsv } from "../src/lib/cmdb.ts";
 import type { CmdbHost } from "../src/lib/types.ts";
 
 function host(name: string, os: string, extra: Partial<CmdbHost> = {}): CmdbHost {
@@ -53,4 +53,13 @@ test("the export has a row per host under a heading", () => {
     assert.equal(row.addresses, "10.0.0.7/24");
     assert.equal(row.compliant, "no");
     assert.equal(row.collected_at, "2023-11-14T22:13:20.000Z");
+});
+
+test("a link to the hosts that lack updates, or security ones, lists them alone", () => {
+    const hosts = [host("a", "Debian", { updates: 2, security_updates: 1 }), host("b", "Debian", { updates: 3, security_updates: 0 }), host("c", "Debian", { updates: 0, security_updates: 0 })];
+    const names = (filter: unknown) => hosts.filter(one => lacksUpdates(one, readUpdatesFilter(filter))).map(one => one.name);
+    assert.deepEqual(names("security"), ["a"]);
+    assert.deepEqual(names("any"), ["a", "b"]);
+    assert.deepEqual(names(undefined), ["a", "b", "c"]);
+    assert.deepEqual(names("bogus"), ["a", "b", "c"]);
 });

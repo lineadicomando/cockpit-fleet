@@ -13,7 +13,8 @@ today included, each day beginning at the browser's midnight, `tz_offset`):
   (`hosts.os`, else the platform), and how many of those with a boot time
   in the CMDB have not restarted for 30 days (`UPTIME_DAYS`);
 - checks by state (`checks.state_counts`, as `state.list` counts them) and
-  the open problems as hard states: how many, how many not acknowledged,
+  the open problems (`OPEN_PROBLEM`: hard, not ok, of a check on, on a host
+  not known to be unreachable): how many, how many not acknowledged,
   and five of them (`TOP`): not acknowledged first, then the worst
   (critical, unknown, warning), then the oldest;
 - runs created in the window, every kind but check cycles, as the Runs page
@@ -46,11 +47,24 @@ not out of how many.
 state changes (read as tuples, not `sqlite3.Row`). Breakdown:
 [history](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/history/overview-page.md).
 
+**Each figure can be found again.** A figure leads to a list filtered by
+the same predicate, its filter shown as a removable label and kept in the
+address, its total the figure (`figureLinks` of `src/lib/overview.ts`;
+`FoundAgainTest` of `test_overview.py` holds each figure to its list's
+total): hosts (`#/hosts?show=hosts`), those that cannot be reached
+(`&reach=unreachable`), open problems (`?show=problems`: `OPEN_PROBLEM` of
+`checks.py`, shared with `state.list`), the runs of the window
+(`#/runs?since=T`), those that failed (`&outcome=failed`: `OUTCOMES` of
+`runs.py`, shared with `run.list`), the queue (`?outcome=waiting`, runs
+waiting for approval included), a template or host that fails most
+(`&template_id=` or `&host=`), security updates
+(`#/assets?updates=security`). The window starts at `since` of the answer,
+so a link opens the same runs while the page is open.
+
 **The page** (`OverviewPage.tsx`; the window kept in the browser,
-`fleet-overview-days`): a row of figures, each leading to its section:
-hosts (Hosts), open problems and how many are not acknowledged (Hosts'
-problems, `#/hosts?show=problems`, whatever view Hosts kept), successful
-runs and the queue (Runs), security updates (Assets). Then cards: checks by
+`fleet-overview-days`): a row of figures, each leading to its list:
+hosts, open problems and how many are not acknowledged, successful runs
+and how many failed, the queue, security updates. Then cards: checks by
 state as a ring with the open problems under it; runs by day as stacked
 bars with durations and latest failures; problems and recoveries by day
 with the time to recover; what fails most; what is coming up; what the

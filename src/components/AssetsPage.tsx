@@ -17,16 +17,17 @@ import {
     Tooltip,
 } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
+import cockpit from "cockpit";
 import { formatBytes } from "../lib/checks.ts";
-import { bySystem, download, hostRows, matches, toCsv } from "../lib/cmdb.ts";
+import { bySystem, download, hostRows, lacksUpdates, matches, readUpdatesFilter, toCsv } from "../lib/cmdb.ts";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
-import { useLoad } from "../lib/hooks.ts";
+import { useCockpitLocation, useLoad } from "../lib/hooks.ts";
 import { hostGroups, isHostGroupOpen, readHostListView, withHostGroupsOpen } from "../lib/hosts.ts";
 import { useCan } from "../lib/session.tsx";
 import type { CmdbChange, CmdbDetail, CmdbHost, Drift, Inventory, PackageHit, Template } from "../lib/types.ts";
 import { ListState, SectionHeader, message, openHost, When } from "./common.tsx";
-import { GroupedRows, HostListToolbar, NothingMatches, useStoredView } from "./ListView.tsx";
+import { GroupedRows, HostListToolbar, NothingMatches, useStoredView, type Chip } from "./ListView.tsx";
 import { LaunchModal } from "./TemplatesPage.tsx";
 import { Alert, SearchInput, TabPanel, Tabs } from "./pf.tsx";
 
@@ -124,7 +125,12 @@ export function AssetsPage() {
     const inventories = useLoad(() => call<{ inventories: Inventory[] }>("inventory.list"));
     const data = useLoad(() => call<{ hosts: CmdbHost[] }>("cmdb.list", inventoryId ? { inventory_id: inventoryId } : {}), [inventoryId]);
 
-    const shown = (data.data?.hosts ?? []).filter(host => matches(host, view.search));
+    const updates = readUpdatesFilter(useCockpitLocation().options.updates);
+    const clearUpdates = () => { if (updates) cockpit.location.go(["assets"]); };
+    const chips: Chip[] = updates
+        ? [{ key: "updates", text: updates === "security" ? t("With security updates") : t("With updates"), onClear: clearUpdates }]
+        : [];
+    const shown = (data.data?.hosts ?? []).filter(host => matches(host, view.search) && lacksUpdates(host, updates));
     const many = (inventories.data?.inventories.length ?? 0) > 1;
     const grouped = many && view.groupBy === "inventory";
     const groups = hostGroups(shown, grouped, host => host.inventory);
@@ -165,7 +171,7 @@ export function AssetsPage() {
                                 <HostListToolbar view={view} onChange={setView} placeholder={t("Name, system, model, address…")}
                                     canGroup={many} groups={grouped ? groups : []} allOpen={allOpen}
                                     onToggleAll={() => setView(withHostGroupsOpen(view, groups, !allOpen))}
-                                    shown={shown.length} total={loaded.hosts.length} />
+                                    shown={shown.length} total={loaded.hosts.length} chips={chips} onClearAll={clearUpdates} />
                                 <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlockEnd: "1rem" }}>
                                     {bySystem(loaded.hosts).map(([system, count]) => (
                                         <Label key={system} isCompact color={system ? "blue" : "grey"} onClick={() => setView({ ...view, search: system })}>
@@ -178,7 +184,7 @@ export function AssetsPage() {
                                         title={t("Nothing collected yet: apply a check of the kind Hardware and software to the hosts, in Checks.")} />
                                 )}
                                 {shown.length === 0 ? (
-                                    <NothingMatches title={t("No host matches the filters")} onClearAll={() => setView({ ...view, search: "" })} />
+                                    <NothingMatches title={t("No host matches the filters")} onClearAll={() => { setView({ ...view, search: "" }); clearUpdates(); }} />
                                 ) : (
                                     <Table variant="compact" aria-label={t("Assets")}>
                                         <Thead>

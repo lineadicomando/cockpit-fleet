@@ -4264,10 +4264,6 @@ msgid_plural "failed_in_runs_plural"
 msgstr[0] "fallito in {{count}} run"
 msgstr[1] "fallito in {{count}} run"
 
-msgid "failed_of_runs_in_days"
-msgid_plural "failed_of_runs_in_days_plural"
-msgstr[0] "{{failed}} fallite su {{count}} in {{days}} giorni"
-msgstr[1] "{{failed}} fallite su {{count}} in {{days}} giorni"
 
 msgid "hosts_drifted_count"
 msgid_plural "hosts_drifted_count_plural"
@@ -4890,8 +4886,6 @@ msgstr "Ultimo ciclo"
 msgid "No cycle kept"
 msgstr "Nessun ciclo conservato"
 
-msgid "No runs with this status and type"
-msgstr "Nessuna run con questo stato e tipo"
 
 msgid "Recent cycles"
 msgstr "Cicli recenti"
@@ -5206,13 +5200,7 @@ msgid_plural "more_count_plural"
 msgstr[0] "e un altro"
 msgstr[1] "e altri {{count}}"
 
-msgid "Hide the checks it could not run"
-msgstr "Nascondi i check che non ha potuto eseguire"
 
-msgid "unreachable_checks_count"
-msgid_plural "unreachable_checks_count_plural"
-msgstr[0] "E {{count}} altro check che non ha potuto eseguire"
-msgstr[1] "E altri {{count}} check che non ha potuto eseguire"
 
 msgid "Nothing in Fleet has this identifier"
 msgstr "Niente in Fleet ha questo identificativo"
@@ -5515,3 +5503,73 @@ msgstr "Finché non vengono riattivati"
 
 msgid "While a host is in maintenance nothing about it is told, and its checks do not run: they run again when the window ends."
 msgstr "Mentre un host è in manutenzione non viene inviata alcuna notifica che lo riguarda, e i suoi check non vengono eseguiti: ripartono alla fine della finestra."
+
+msgid "Cannot be reached"
+msgstr "Irraggiungibili"
+
+msgid "Failed on {{host}}"
+msgstr "Fallite su {{host}}"
+
+msgid "Failed or error"
+msgstr "Fallite o in errore"
+
+msgid "Grouped"
+msgstr "Per esito"
+
+msgid "Job template: {{name}}"
+msgstr "Template: {{name}}"
+
+msgid "No runs match the filters"
+msgstr "Nessuna run corrisponde ai filtri"
+
+msgid "none failed"
+msgstr "nessuna fallita"
+
+msgid "Not ended yet"
+msgstr "Non concluse"
+
+msgid "Remove a filter to see more."
+msgstr "Togli un filtro per vederne altre."
+
+msgid "Show them"
+msgstr "Mostrali"
+
+msgid "Since {{time}}"
+msgstr "Dal {{time}}"
+
+msgid "Status: {{status}}"
+msgstr "Stato: {{status}}"
+
+msgid "Type: {{type}}"
+msgstr "Tipo: {{type}}"
+
+msgid "With security updates"
+msgstr "Con aggiornamenti di sicurezza"
+
+msgid "With updates"
+msgstr "Con aggiornamenti"
+
+msgid "failed_count"
+msgid_plural "failed_count_plural"
+msgstr[0] "{{count}} fallita"
+msgstr[1] "{{count}} fallite"
+
+msgid "not_confirmed_count"
+msgid_plural "not_confirmed_count_plural"
+msgstr[0] "{{count}} da confermare"
+msgstr[1] "{{count}} da confermare"
+
+msgid "open_problems_count"
+msgid_plural "open_problems_count_plural"
+msgstr[0] "{{count}} problema aperto"
+msgstr[1] "{{count}} problemi aperti"
+
+msgid "runs_in_days"
+msgid_plural "runs_in_days_plural"
+msgstr[0] "{{count}} run in {{days}} giorni"
+msgstr[1] "{{count}} run in {{days}} giorni"
+
+msgid "unreachable_hosts_count"
+msgid_plural "unreachable_hosts_count_plural"
+msgstr[0] "{{count}} host irraggiungibile"
+msgstr[1] "{{count}} host irraggiungibili"

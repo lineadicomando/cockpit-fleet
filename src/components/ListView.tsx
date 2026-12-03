@@ -117,7 +117,7 @@ export function GroupRow({ title, count, open, onToggle, width, select, children
 
 // The filter of a list of hosts, and its grouping by inventory when there is
 // more than one to group by.
-export function HostListToolbar<V extends HostListView>({ view, onChange, placeholder, canGroup, groups, allOpen, onToggleAll, shown, total }: {
+export function HostListToolbar<V extends HostListView>({ view, onChange, placeholder, canGroup, groups, allOpen, onToggleAll, shown, total, chips: more = [], onClearAll }: {
     view: V;
     onChange: (view: V) => void;
     placeholder: string;
@@ -127,10 +127,13 @@ export function HostListToolbar<V extends HostListView>({ view, onChange, placeh
     onToggleAll: () => void;
     shown: number;
     total: number;
+    // Filters of the page besides the text, and what clears them all.
+    chips?: Chip[];
+    onClearAll?: () => void;
 }) {
     const { t } = useTranslation();
     const search = view.search.trim();
-    const chips = search ? [{ key: "search", text: t("Text: {{text}}", { text: search }), onClear: () => onChange({ ...view, search: "" }) }] : [];
+    const chips = [...more, ...(search ? [{ key: "search", text: t("Text: {{text}}", { text: search }), onClear: () => onChange({ ...view, search: "" }) }] : [])];
     return (
         <div style={{ marginBlockEnd: "1rem" }}>
             <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
@@ -144,7 +147,7 @@ export function HostListToolbar<V extends HostListView>({ view, onChange, placeh
                         groups={groups.length} allOpen={allOpen} onToggleAll={onToggleAll} />
                 )}
             </Flex>
-            <FilterChips chips={chips} onClearAll={() => onChange({ ...view, search: "" })} shown={shown} total={total} />
+            <FilterChips chips={chips} onClearAll={() => { onChange({ ...view, search: "" }); onClearAll?.(); }} shown={shown} total={total} />
         </div>
     );
 }

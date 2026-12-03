@@ -145,3 +145,78 @@ class OverviewTest(CheckBase):
                          ("web01", "lab", True))
         self.assertEqual(found["compliance"], {"compliant": 0, "drifted": 0})
         self.assertEqual(found["controller"]["behind"], 0)
+
+    def test_a_problem_of_a_host_gone_unreachable_is_no_longer_open(self):
+        inventory = self.inventory()
+        self.check(inventory, group="web", max_attempts=1)
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": {"disk": disk(99)}, "web02": {"disk": disk(10)}})
+        self.assertEqual(self.overview()["problems"]["open"], 1)
+        # Switched off: its hard critical is kept, but it is expected.
+        run_id = self.tick(self.clock + 3600)["queued"][0]
+        self.answer(run_id, {"web01": "unreachable", "web02": {"disk": disk(10)}})
+        self.assertEqual(self.states()[("web01", "disk")]["hard_state"], "critical")
+        found = self.overview()
+        self.assertEqual(found["problems"], {"open": 0, "unacknowledged": 0, "top": []})
+        self.assertEqual(found["hosts"]["unreachable"], 1)
+        self.assertEqual(self.ok("state.list", {"problems": True}, role="viewer")["states"], [])
+
+
+class FoundAgainTest(CheckBase):
+    """Each figure of the Overview is the total of the list its link opens."""
+
+    def overview(self, **params):
+        return self.ok("overview.get", params, role="viewer")
+
+    def total(self, **params):
+        return self.ok("run.list", params, role="viewer")["total"]
+
+    def test_open_problems_are_those_of_the_list_of_problems(self):
+        inventory = self.inventory()
+        self.check(inventory, group="web", max_attempts=2)
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": {"disk": disk(99)}, "web02": {"disk": disk(85)}})
+        # Not confirmed yet: listed, not open.
+        listed = self.ok("state.list", {"problems": True}, role="viewer")["states"]
+        self.assertEqual([(s["host"], s["open_problem"]) for s in listed],
+                         [("web01", False), ("web02", False)])
+        self.assertEqual(self.overview()["problems"]["open"], 0)
+        run_id = self.tick(self.clock + 3600)["queued"][0]
+        self.answer(run_id, {"web01": {"disk": disk(99)}, "web02": {"disk": disk(85)}})
+        listed = self.ok("state.list", {"problems": True}, role="viewer")["states"]
+        self.assertEqual(self.overview()["problems"]["open"],
+                         sum(s["open_problem"] for s in listed))
+        self.assertEqual(self.overview()["problems"]["open"], 2)
+
+    def test_the_figures_of_runs_are_the_totals_of_their_lists(self):
+        template = self.template()
+        other = self.ok("template.create", {
+            "name": "other", "project_id": template["project_id"], "playbook": "site.yml",
+            "inventory_id": template["inventory_id"]})
+        self.run_ending(stats={"a": {"ok": 2}}, template=template)
+        self.run_ending(rc=2, stats={"a": {"failures": 1}, "b": {"ok": 1}}, template=template)
+        self.run_ending(rc=4, stats={"b": {"unreachable": 1}}, template=other)
+        self.ok("run.start", {"template_id": template["id"]}, role="operator")  # queued
+        found = self.overview(days=7)
+        runs = found["runs"]
+        since = int(found["since"])
+        self.assertEqual(runs["created"], self.total(since=since))
+        self.assertEqual(runs["created"], 4)
+        self.assertEqual(runs["failed"], self.total(since=since, outcome="failed"))
+        self.assertEqual(runs["successful"], self.total(since=since, outcome="successful"))
+        self.assertEqual(sum(runs["queue"].values()), self.total(outcome="waiting"))
+        self.assertEqual(sum(runs["queue"].values()), 1)
+        for item in runs["templates"]:
+            self.assertEqual(item["failed"], self.total(since=since, outcome="failed",
+                                                        template_id=item["id"]))
+            self.assertEqual(item["runs"], self.total(since=since, template_id=item["id"])
+                             - self.total(since=since, template_id=item["id"],
+                                          outcome="waiting"))
+        for item in runs["hosts"]:
+            self.assertEqual(item["failed"], self.total(since=since, outcome="failed",
+                                                        host=item["name"]))
+        self.assertEqual(self.total(host="b", outcome="failed"), 1)
+        # Before the window, nothing.
+        self.assertEqual(self.total(since=int(self.clock) + 1), 0)
+        self.assertEqual(self.code("run.list", {"outcome": "lost"}, role="viewer"),
+                         "bad_request")

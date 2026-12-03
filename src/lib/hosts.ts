@@ -77,35 +77,3 @@ export function isHostGroupOpen(view: HostListView, group: Group<unknown>): bool
 export function withHostGroupsOpen<V extends HostListView>(view: V, groups: Group<unknown>[], open: boolean): V {
     return { ...view, open: withOpen(view.open, view.groupBy, groups.map(group => group.key), open) };
 }
-
-// A problem as the list of problems shows it, with what it holds folded.
-export type FoldedState = CheckState & { folded: CheckState[] };
-
-// The checks a host that cannot be reached could not run (suppressed: unknown,
-// and not told about) are folded under its reachability, or under the first
-// of them when its reachability is not among the states: one row per host
-// down, not one per check. The order is kept.
-export function foldUnreachable(states: CheckState[]): FoldedState[] {
-    const carrier = new Map<string, CheckState>();
-    for (const state of states) {
-        if (state.kind === "reachability" && !state.suppressed && !carrier.has(state.host_id)) carrier.set(state.host_id, state);
-    }
-    for (const state of states) {
-        if (state.suppressed && !carrier.has(state.host_id)) carrier.set(state.host_id, state);
-    }
-    const folded = new Map<CheckState, CheckState[]>();
-    const out: FoldedState[] = [];
-    for (const state of states) {
-        const holder = carrier.get(state.host_id);
-        if (state.suppressed && holder && holder !== state) {
-            if (!folded.has(holder)) folded.set(holder, []);
-            folded.get(holder)!.push(state);
-        }
-    }
-    for (const state of states) {
-        const holder = carrier.get(state.host_id);
-        if (state.suppressed && holder && holder !== state) continue;
-        out.push({ ...state, folded: folded.get(state) ?? [] });
-    }
-    return out;
-}

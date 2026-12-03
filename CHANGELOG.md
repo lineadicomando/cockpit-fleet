@@ -197,6 +197,23 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Overview: each figure leads to the list it counts, filtered so that its
+  total is the figure, the filters shown and kept in the address: the
+  hosts, those that cannot be reached, the open problems, the runs of the
+  window, those that failed, the queue (runs waiting for approval now
+  counted in it), the hosts lacking security updates; a job template or a
+  host that fails most leads to its failed runs.
+- Hosts: a host that cannot be reached is expected (a PC switched off): it
+  is no longer an open problem, nor are the checks it could not run, nor a
+  problem it had before; the list of problems says how many are open, how
+  many not confirmed yet, and how many hosts cannot be reached, with a
+  link to them. The Overview counts open problems the same way.
+- Runs: filtered also by outcome (failed or error, stopped, not ended),
+  from a time, by job template and by a host they failed on; the filters
+  are in the address and the list says how many runs they select. At a
+  terminal, `fleet run list --outcome failed --since TIME --host NAME`.
+- Assets: a filter for the hosts lacking updates, or security updates.
+
 - Assistant: the output beside the conversation shows the newest run
   running, else the last ended, rather than the last launched: a run
   queued behind another no longer hides the one that is writing.

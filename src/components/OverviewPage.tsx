@@ -27,9 +27,9 @@ import { call } from "../lib/fleet.ts";
 import { formatAge, formatDuration, formatTime } from "../lib/format.ts";
 import { useLoad, usePolling, useStoredState } from "../lib/hooks.ts";
 import {
-    WINDOWS, anyDay, controllerTrouble, dayLabel, formatRate, readWindow, topSystems, totalOf, tzOffset,
+    WINDOWS, anyDay, controllerTrouble, dayLabel, figureLinks, formatRate, queueTotal, readWindow, topSystems, totalOf, tzOffset,
 } from "../lib/overview.ts";
-import type { AlertDay, Overview, RunDay, Window } from "../lib/overview.ts";
+import type { AlertDay, Link, Overview, RunDay, Window } from "../lib/overview.ts";
 import type { Check, Session } from "../lib/types.ts";
 import { RunStatusLabel, openHost, openRun, When } from "./common.tsx";
 import { StateLabel } from "./ChecksPage.tsx";
@@ -55,10 +55,19 @@ function go(...path: string[]) {
     cockpit.location.go(path);
 }
 
+function follow(link: Link) {
+    cockpit.location.go(link.path, link.options);
+}
+
+// A link inside a line of text, to the list that a part of it counts.
+function To({ link, children }: { link: Link; children: React.ReactNode }) {
+    return <Button variant="link" isInline onClick={() => follow(link)}>{children}</Button>;
+}
+
 // A figure at the top of the page: a number, what it counts, a line about
-// it, and the section it leads to.
-function Figure({ title, value, children, section, options, tone }: {
-    title: string; value: string; children?: React.ReactNode; section: string; options?: Record<string, string>; tone?: "good" | "warning" | "bad";
+// it, and the list it leads to, whose total it is.
+function Figure({ title, value, children, link, tone }: {
+    title: string; value: string; children?: React.ReactNode; link: Link; tone?: "good" | "warning" | "bad";
 }) {
     const color = tone === "bad"
         ? "var(--pf-t--global--text--color--status--danger--default)"
@@ -66,7 +75,7 @@ function Figure({ title, value, children, section, options, tone }: {
     return (
         <Card isCompact isFullHeight>
             <CardTitle component="h2">
-                <Button variant="link" isInline onClick={() => cockpit.location.go([section], options)}>{title}</Button>
+                <Button variant="link" isInline onClick={() => follow(link)}>{title}</Button>
             </CardTitle>
             <CardBody>
                 <div style={{ fontSize: "var(--pf-t--global--font--size--heading--h1)", fontWeight: "var(--pf-t--global--font--weight--heading--default)", color }}>
@@ -193,7 +202,7 @@ function RunsCard({ data, days }: { data: Overview; days: Window }) {
                 )}
             </CardBody>
             <CardFooter>
-                <Button variant="link" isInline onClick={() => go("runs")}>{t("Show the runs")}</Button>
+                <To link={figureLinks(data).runs}>{t("Show the runs")}</To>
             </CardFooter>
         </Card>
     );
@@ -247,7 +256,7 @@ function FailingCard({ data }: { data: Overview }) {
                         <List isPlain>
                             {templates.map(item => (
                                 <ListItem key={item.id}>
-                                    <Button variant="link" isInline onClick={() => go("templates")}>{item.name}</Button>{" "}
+                                    <To link={figureLinks(data).template(item.id)}>{item.name}</To>{" "}
                                     <Content component="small">{t("failed {{failed}} of {{runs}}", { failed: item.failed, runs: item.runs })}</Content>
                                 </ListItem>
                             ))}
@@ -260,7 +269,7 @@ function FailingCard({ data }: { data: Overview }) {
                         <List isPlain>
                             {hosts.map(item => (
                                 <ListItem key={item.name}>
-                                    {item.name}{" "}
+                                    <To link={figureLinks(data).host(item.name)}>{item.name}</To>{" "}
                                     <Content component="small">{t("failed_in_runs", { count: item.failed })}</Content>
                                 </ListItem>
                             ))}
@@ -483,6 +492,7 @@ export function OverviewPage({ session }: { session: Session }) {
     );
     usePolling(overview.reload, POLL, true);
     const data = overview.data;
+    const links = data && figureLinks(data);
 
     return (
         <Flex direction={{ default: "column" }} gap={{ default: "gapMd" }}>
@@ -499,34 +509,41 @@ export function OverviewPage({ session }: { session: Session }) {
             </Flex>
             {overview.error && <Alert variant="danger" isInline title={overview.error.message} />}
             {!data && !overview.error && <Spinner aria-label={t("Loading")} />}
-            {data && (
+            {data && links && (
                 <>
                     <Gallery hasGutter minWidths={{ default: "12rem" }}>
-                        <Figure title={t("Hosts")} value={String(data.hosts.total)} section="hosts"
-                            tone={data.hosts.unreachable > 0 ? "bad" : undefined}>
+                        {/* A host that cannot be reached is expected (switched off): no alarm. */}
+                        <Figure title={t("Hosts")} value={String(data.hosts.total)} link={links.hosts}>
                             {data.hosts.total === 0
                                 ? t("none yet")
-                                : [
-                                    data.hosts.unreachable > 0 ? t("unreachable_count", { count: data.hosts.unreachable }) : t("all reachable"),
-                                    data.hosts.in_maintenance > 0 ? t("in_maintenance_count", { count: data.hosts.in_maintenance }) : "",
-                                ].filter(Boolean).join(" · ")}
+                                : (
+                                    <>
+                                        {data.hosts.unreachable > 0
+                                            ? <To link={links.unreachable}>{t("unreachable_count", { count: data.hosts.unreachable })}</To>
+                                            : t("all reachable")}
+                                        {data.hosts.in_maintenance > 0 && <> · {t("in_maintenance_count", { count: data.hosts.in_maintenance })}</>}
+                                    </>
+                                )}
                         </Figure>
-                        <Figure title={t("Open problems")} value={String(data.problems.open)} section="hosts" options={{ show: "problems" }}
+                        <Figure title={t("Open problems")} value={String(data.problems.open)} link={links.problems}
                             tone={data.problems.unacknowledged > 0 ? "bad" : data.problems.open > 0 ? "warning" : undefined}>
                             {data.problems.open === 0 ? t("none") : t("not_acknowledged_count", { count: data.problems.unacknowledged })}
                         </Figure>
-                        <Figure title={t("Successful runs")} value={formatRate(data.runs.success_rate, i18n.language)} section="runs"
+                        <Figure title={t("Successful runs")} value={formatRate(data.runs.success_rate, i18n.language)} link={links.runs}
                             tone={data.runs.failed > 0 ? "warning" : undefined}>
-                            {t("failed_of_runs_in_days", { failed: data.runs.failed, count: data.runs.successful + data.runs.failed, days })}
+                            {data.runs.failed > 0
+                                ? <To link={links.failed}>{t("failed_count", { count: data.runs.failed })}</To>
+                                : t("none failed")}
+                            {" · "}{t("runs_in_days", { count: data.runs.created, days })}
                         </Figure>
-                        <Figure title={t("Queue")} value={String(data.runs.queue.running + data.runs.queue.queued)} section="runs">
+                        <Figure title={t("Queue")} value={String(queueTotal(data))} link={links.queue}>
                             {[
                                 t("running_count", { count: data.runs.queue.running }),
                                 t("queued_count", { count: data.runs.queue.queued }),
                                 data.runs.queue.pending_approval > 0 ? t("awaiting_approval_count", { count: data.runs.queue.pending_approval }) : "",
                             ].filter(Boolean).join(" · ")}
                         </Figure>
-                        <Figure title={t("Security updates")} value={data.updates.known === 0 ? "–" : String(data.updates.security)} section="assets"
+                        <Figure title={t("Security updates")} value={data.updates.known === 0 ? "–" : String(data.updates.security)} link={links.security}
                             tone={data.updates.security > 0 ? "bad" : undefined}>
                             {data.updates.known === 0
                                 ? t("not collected yet")
