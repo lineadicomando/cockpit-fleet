@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bySystem, csvCell, hostRows, lacksUpdates, matches, readUpdatesFilter, toCsv } from "../src/lib/cmdb.ts";
+import { assetFilterOptions, bySystem, csvCell, hostRows, keptByFilters, lacksUpdates, matches, readAssetFilters, readUpdatesFilter, toCsv, updatesOf } from "../src/lib/cmdb.ts";
 import type { CmdbHost } from "../src/lib/types.ts";
 
 function host(name: string, os: string, extra: Partial<CmdbHost> = {}): CmdbHost {
@@ -62,4 +62,21 @@ test("a link to the hosts that lack updates, or security ones, lists them alone"
     assert.deepEqual(names("any"), ["a", "b"]);
     assert.deepEqual(names(undefined), ["a", "b", "c"]);
     assert.deepEqual(names("bogus"), ["a", "b", "c"]);
+});
+
+test("the filters of the address: updates, drifted hosts, both at once", () => {
+    const hosts = [
+        host("a", "Debian", { updates: 2, security_updates: 1, compliant: false }),
+        host("b", "Debian", { updates: 3, security_updates: 2, compliant: true }),
+        host("c", "Debian", { updates: 0, security_updates: 0, compliant: null }),
+    ];
+    const names = (options: Record<string, unknown>) => hosts.filter(one => keptByFilters(one, readAssetFilters(options))).map(one => one.name);
+    assert.deepEqual(names({ compliance: "drifted" }), ["a"]);
+    assert.deepEqual(names({ compliance: "drifted", updates: "security" }), ["a"]);
+    assert.deepEqual(names({ updates: "security" }), ["a", "b"]);
+    assert.deepEqual(names({ compliance: "bogus" }), ["a", "b", "c"]);
+    assert.deepEqual(assetFilterOptions(readAssetFilters({ updates: "any" })), { updates: "any" });
+    // The total the Overview shows, found again.
+    assert.deepEqual(updatesOf(hosts, true), { updates: 3, hosts: 2 });
+    assert.deepEqual(updatesOf(hosts, false), { updates: 5, hosts: 2 });
 });

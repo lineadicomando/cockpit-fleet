@@ -405,6 +405,7 @@ function UpcomingCard({ data }: { data: Overview }) {
 function HostsCard({ data }: { data: Overview }) {
     const { t } = useTranslation();
     const { hosts, updates, compliance } = data;
+    const links = figureLinks(data);
     const systems = topSystems(hosts.systems);
     return (
         <Card isFullHeight>
@@ -429,7 +430,7 @@ function HostsCard({ data }: { data: Overview }) {
                                             ? <StatusLabel tone="good">{t("Up to date")}</StatusLabel>
                                             : (
                                                 <Flex gap={{ default: "gapSm" }}>
-                                                    <span>{t("updates_on_hosts", { count: updates.updates, hosts: updates.hosts })}</span>
+                                                    <To link={links.updates}>{t("updates_on_hosts", { count: updates.updates, hosts: updates.hosts })}</To>
                                                     {updates.security > 0 && (
                                                         <StatusLabel tone="bad">{t("security_updates_count", { count: updates.security })}</StatusLabel>
                                                     )}
@@ -442,7 +443,7 @@ function HostsCard({ data }: { data: Overview }) {
                                     <DescriptionListTerm>{t("Compliance")}</DescriptionListTerm>
                                     <DescriptionListDescription>
                                         {compliance.drifted > 0
-                                            ? <StatusLabel tone="warning">{t("hosts_drifted_count", { count: compliance.drifted })}</StatusLabel>
+                                            ? <To link={links.drifted}><StatusLabel tone="warning">{t("hosts_drifted_count", { count: compliance.drifted })}</StatusLabel></To>
                                             : <StatusLabel tone="good">{t("All compliant")}</StatusLabel>}
                                     </DescriptionListDescription>
                                 </DescriptionListGroup>

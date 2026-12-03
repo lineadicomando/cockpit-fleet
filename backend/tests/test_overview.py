@@ -189,6 +189,11 @@ class OverviewTest(CheckBase):
         self.assertEqual(found["hosts"]["uptime"], {"days": 30, "known": 1, "longer": 1})
         self.assertEqual(found["updates"], {"updates": 2, "security": 1, "hosts": 1,
                                             "security_hosts": 1, "known": 1})
+        # Found again in the list its link opens (#/assets?updates=security).
+        listed = self.ok("cmdb.list", role="viewer")["hosts"]
+        self.assertEqual(found["updates"]["security"], sum(h["security_updates"] for h in listed))
+        self.assertEqual(found["updates"]["security_hosts"],
+                         sum(h["security_updates"] > 0 for h in listed))
         [window] = found["upcoming"]["maintenances"]
         self.assertEqual((window["host"], window["inventory"], window["active"]),
                          ("web01", "lab", True))

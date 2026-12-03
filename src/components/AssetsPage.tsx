@@ -19,7 +19,8 @@ import {
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
 import { formatBytes } from "../lib/checks.ts";
-import { bySystem, download, hostRows, lacksUpdates, matches, readUpdatesFilter, toCsv } from "../lib/cmdb.ts";
+import { assetFilterOptions, bySystem, download, hostRows, keptByFilters, matches, readAssetFilters, toCsv, updatesOf } from "../lib/cmdb.ts";
+import type { AssetFilters } from "../lib/cmdb.ts";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useCockpitLocation, useLoad } from "../lib/hooks.ts";
@@ -125,12 +126,17 @@ export function AssetsPage() {
     const inventories = useLoad(() => call<{ inventories: Inventory[] }>("inventory.list"));
     const data = useLoad(() => call<{ hosts: CmdbHost[] }>("cmdb.list", inventoryId ? { inventory_id: inventoryId } : {}), [inventoryId]);
 
-    const updates = readUpdatesFilter(useCockpitLocation().options.updates);
-    const clearUpdates = () => { if (updates) cockpit.location.go(["assets"]); };
-    const chips: Chip[] = updates
-        ? [{ key: "updates", text: updates === "security" ? t("With security updates") : t("With updates"), onClear: clearUpdates }]
-        : [];
-    const shown = (data.data?.hosts ?? []).filter(host => matches(host, view.search) && lacksUpdates(host, updates));
+    const filters = readAssetFilters(useCockpitLocation().options);
+    const setFilters = (changed: Partial<AssetFilters>) => cockpit.location.go(["assets"], assetFilterOptions({ ...filters, ...changed }));
+    const clearFilters = () => { if (filters.updates || filters.compliance) cockpit.location.go(["assets"]); };
+    const chips: Chip[] = [
+        ...(filters.updates
+            ? [{ key: "updates", text: filters.updates === "security" ? t("With security updates") : t("With updates"), onClear: () => setFilters({ updates: "" }) }]
+            : []),
+        ...(filters.compliance ? [{ key: "compliance", text: t("Drifted"), onClear: () => setFilters({ compliance: "" }) }] : []),
+    ];
+    const shown = (data.data?.hosts ?? []).filter(host => matches(host, view.search) && keptByFilters(host, filters));
+    const lacking = filters.updates && updatesOf(shown, filters.updates === "security");
     const many = (inventories.data?.inventories.length ?? 0) > 1;
     const grouped = many && view.groupBy === "inventory";
     const groups = hostGroups(shown, grouped, host => host.inventory);
@@ -171,7 +177,15 @@ export function AssetsPage() {
                                 <HostListToolbar view={view} onChange={setView} placeholder={t("Name, system, model, address…")}
                                     canGroup={many} groups={grouped ? groups : []} allOpen={allOpen}
                                     onToggleAll={() => setView(withHostGroupsOpen(view, groups, !allOpen))}
-                                    shown={shown.length} total={loaded.hosts.length} chips={chips} onClearAll={clearUpdates} />
+                                    shown={shown.length} total={loaded.hosts.length} chips={chips} onClearAll={clearFilters} />
+                                {/* The figure of the Overview that leads here, found again. */}
+                                {lacking && (
+                                    <Content component="p" style={{ marginBlockEnd: "1rem" }}>
+                                        {filters.updates === "security"
+                                            ? t("security_updates_on_hosts", { count: lacking.updates, hosts: lacking.hosts })
+                                            : t("updates_on_hosts", { count: lacking.updates, hosts: lacking.hosts })}
+                                    </Content>
+                                )}
                                 <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlockEnd: "1rem" }}>
                                     {bySystem(loaded.hosts).map(([system, count]) => (
                                         <Label key={system} isCompact color={system ? "blue" : "grey"} onClick={() => setView({ ...view, search: system })}>
@@ -184,7 +198,7 @@ export function AssetsPage() {
                                         title={t("Nothing collected yet: apply a check of the kind Hardware and software to the hosts, in Checks.")} />
                                 )}
                                 {shown.length === 0 ? (
-                                    <NothingMatches title={t("No host matches the filters")} onClearAll={() => { setView({ ...view, search: "" }); clearUpdates(); }} />
+                                    <NothingMatches title={t("No host matches the filters")} onClearAll={() => { setView({ ...view, search: "" }); clearFilters(); }} />
                                 ) : (
                                     <Table variant="compact" aria-label={t("Assets")}>
                                         <Thead>

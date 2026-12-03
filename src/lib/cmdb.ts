@@ -15,6 +15,32 @@ export function lacksUpdates(host: CmdbHost, filter: UpdatesFilter): boolean {
     return filter === "security" ? host.security_updates > 0 : filter === "any" ? host.updates > 0 : true;
 }
 
+// #/assets?compliance=drifted: the hosts a compliance check found drifted,
+// as the Overview counts them.
+export type ComplianceFilter = "" | "drifted";
+
+export interface AssetFilters { updates: UpdatesFilter; compliance: ComplianceFilter }
+
+export function readAssetFilters(options: Record<string, unknown>): AssetFilters {
+    return { updates: readUpdatesFilter(options.updates), compliance: options.compliance === "drifted" ? "drifted" : "" };
+}
+
+// The options of the address for these filters, those not in use left out.
+export function assetFilterOptions(filters: AssetFilters): Record<string, string> {
+    return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== ""));
+}
+
+export function keptByFilters(host: CmdbHost, filters: AssetFilters): boolean {
+    return lacksUpdates(host, filters.updates) && (filters.compliance !== "drifted" || host.compliant === false);
+}
+
+// The updates the hosts lack, security ones alone if asked, and on how many
+// hosts: the figure of the Overview found again in the list.
+export function updatesOf(hosts: CmdbHost[], security: boolean): { updates: number; hosts: number } {
+    const counts = hosts.map(host => security ? host.security_updates : host.updates);
+    return { updates: counts.reduce((sum, n) => sum + n, 0), hosts: counts.filter(n => n > 0).length };
+}
+
 // Whether a host matches what is typed in the filter: every word somewhere
 // in its name, inventory, groups, system, hardware or addresses.
 export function matches(host: CmdbHost, text: string): boolean {

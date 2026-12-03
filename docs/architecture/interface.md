@@ -96,7 +96,8 @@ cannot be translated.
   `state.list` and `cmdb.list`, so a large fleet's grid loads only one
   inventory's states. A link may name a filter of its own, shown as a
   removable label beside the text's and not stored
-  (`#/hosts?reach=unreachable`, `#/assets?updates=security`): the
+  (`#/hosts?reach=unreachable`, `#/assets?updates=security`,
+  `?compliance=drifted`): the
   Overview's ([overview-page.md](overview-page.md)).
 - Runs are paged by the backend, so their filters are parameters of
   `run.list` (type, status or outcome, `since`, template, a host they

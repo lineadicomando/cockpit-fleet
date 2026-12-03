@@ -5639,3 +5639,8 @@ msgid "failed_in_runs_of"
 msgid_plural "failed_in_runs_of_plural"
 msgstr[0] "fallito in {{failed}} run su {{count}}"
 msgstr[1] "fallito in {{failed}} run su {{count}}"
+
+msgid "security_updates_on_hosts"
+msgid_plural "security_updates_on_hosts_plural"
+msgstr[0] "{{count}} aggiornamento di sicurezza su {{hosts}} host"
+msgstr[1] "{{count}} aggiornamenti di sicurezza su {{hosts}} host"
