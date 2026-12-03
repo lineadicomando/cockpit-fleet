@@ -10,6 +10,12 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Runs: the outcome of a run names the hosts whose failures a rescue block
+  took, or `ignore_errors`, in yellow, and the table of hosts has their
+  "Rescued" and "Ignored" counters, those hosts right after the failed
+  ones: a run that passed while some hosts did not do everything is seen
+  at a glance.
+
 - Workflows: a workflow takes sets of variables, secret ones too, and
   extra variables of its own, which every step takes after its job
   template's and before the answers of the step and what earlier steps

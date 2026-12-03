@@ -1882,5 +1882,15 @@
   "Here the assistant was interrupted: the page closed or reloaded, its answer stopped, or a question refused.": "Qui l'assistente è stato interrotto: pagina chiusa o ricaricata, risposta fermata o domanda rifiutata.",
   "About this page": "Informazioni su questa pagina",
   "Every step takes them in this order, after its job template's variables and before the extra variables below: a later one wins.": "Ogni passo li usa in quest'ordine, dopo le variabili del suo template e prima delle variabili extra qui sotto: prevale l'ultimo.",
-  "A JSON object, for every step: it wins over its job template's variables; the answers of a step and what earlier steps pass on win over it. Launched on its own, a job template has none of these. Not for secrets: they go among the secret variables of a set.": "Un oggetto JSON, per ogni passo: prevale sulle variabili del suo template; le risposte di un passo e ciò che trasmettono i passi precedenti prevalgono su di esso. Lanciato da solo, un template non le ha. Non inserire segreti: vanno tra le variabili segrete di un insieme."
+  "A JSON object, for every step: it wins over its job template's variables; the answers of a step and what earlier steps pass on win over it. Launched on its own, a job template has none of these. Not for secrets: they go among the secret variables of a set.": "Un oggetto JSON, per ogni passo: prevale sulle variabili del suo template; le risposte di un passo e ciò che trasmettono i passi precedenti prevalgono su di esso. Lanciato da solo, un template non le ha. Non inserire segreti: vanno tra le variabili segrete di un insieme.",
+  "recap_rescued_count_one": "{{count}} in rescue",
+  "recap_rescued_count_many": "{{count}} in rescue",
+  "recap_rescued_count_other": "{{count}} in rescue",
+  "recap_ignored_count_one": "{{count}} con errori ignorati",
+  "recap_ignored_count_many": "{{count}} con errori ignorati",
+  "recap_ignored_count_other": "{{count}} con errori ignorati",
+  "Rescued": "Rescue",
+  "Ignored": "Ignorati",
+  "A task failed on these hosts and a rescue block took it: the run may pass while they did not do everything.": "Un task è fallito su questi host e un blocco rescue l'ha gestito: la run può risultare riuscita anche se non hanno fatto tutto.",
+  "A task failed on these hosts and its error was ignored (ignore_errors).": "Un task è fallito su questi host e il suo errore è stato ignorato (ignore_errors)."
 }

@@ -204,6 +204,8 @@ function Changes({ tasks, run }: { tasks: TaskView[]; run: Run }) {
 
 // The outcome in a line under the title, for a run whose details are long:
 // the hosts that went wrong by name, the others counted. Recap has them all.
+// A host whose failure a rescue block took, or ignore_errors, is named too:
+// the run may pass while it did not do everything.
 const NAMED = 5;
 
 function RecapLine({ stats }: { stats: Record<string, HostStats> }) {
@@ -212,18 +214,22 @@ function RecapLine({ stats }: { stats: Record<string, HostStats> }) {
     const named = (hosts: string[]) => hosts.length <= NAMED
         ? hosts.join(", ")
         : `${hosts.slice(0, NAMED).join(", ")} ${t("more_count", { count: hosts.length - NAMED })}`;
-    const parts: [string[], string, "red" | "orange" | "green", boolean][] = [
+    const parts: [string[], string, "red" | "orange" | "yellow" | "green", boolean, string?][] = [
         [summary.unreachable, t("recap_unreachable_count", { count: summary.unreachable.length }), "red", true],
         [summary.failed, t("recap_failed_count", { count: summary.failed.length }), "red", true],
+        [summary.rescued, t("recap_rescued_count", { count: summary.rescued.length }), "yellow", true,
+            t("A task failed on these hosts and a rescue block took it: the run may pass while they did not do everything.")],
+        [summary.ignored, t("recap_ignored_count", { count: summary.ignored.length }), "yellow", true,
+            t("A task failed on these hosts and its error was ignored (ignore_errors).")],
         [summary.changed, t("recap_changed_count", { count: summary.changed.length }), "orange", false],
         [summary.ok, t("recap_ok_count", { count: summary.ok.length }), "green", false],
     ];
     if (Object.keys(stats).length === 0) return null;
     return (
         <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }} aria-label={t("Outcome")} role="group" style={{ marginBottom: "1rem" }}>
-            {parts.filter(([hosts]) => hosts.length > 0).map(([hosts, text, color, withNames]) => (
+            {parts.filter(([hosts]) => hosts.length > 0).map(([hosts, text, color, withNames, why]) => (
                 <FlexItem key={text}>
-                    <Label color={color}>{text}</Label>
+                    <Label color={color} title={why}>{text}</Label>
                     {withNames && <span style={{ marginInlineStart: "0.5rem" }}>{named(hosts)}</span>}
                 </FlexItem>
             ))}
@@ -234,15 +240,18 @@ function RecapLine({ stats }: { stats: Record<string, HostStats> }) {
 function Recap({ stats }: { stats: Record<string, HostStats> }) {
     const { t } = useTranslation();
     const bad = (host: HostStats) => (host.failures ?? 0) + (host.unreachable ?? 0);
-    // Hosts with problems first: on a large fleet they are what one looks for.
-    const hosts = Object.entries(stats).sort(([a, x], [b, y]) => bad(y) - bad(x) || a.localeCompare(b));
+    const saved = (host: HostStats) => (host.rescued ?? 0) + (host.ignored ?? 0);
+    // Hosts with problems first, then those a rescue or ignore_errors let
+    // pass: on a large fleet they are what one looks for.
+    const hosts = Object.entries(stats).sort(([a, x], [b, y]) =>
+        bad(y) - bad(x) || Number(saved(y) > 0) - Number(saved(x) > 0) || a.localeCompare(b));
     if (hosts.length === 0) return null;
-    const cell = (value: number | undefined, color: "green" | "orange" | "red" | "grey") =>
+    const cell = (value: number | undefined, color: "green" | "orange" | "red" | "yellow" | "grey") =>
         value ? <Label isCompact color={color}>{value}</Label> : <span aria-hidden>·</span>;
     return (
         <Table variant="compact" aria-label={t("Result per host")}>
             <Thead>
-                <Tr><Th>{t("Host")}</Th><Th>{t("OK")}</Th><Th>{t("Changed")}</Th><Th>{t("Failures")}</Th><Th>{t("Unreachable")}</Th><Th>{t("Skipped")}</Th></Tr>
+                <Tr><Th>{t("Host")}</Th><Th>{t("OK")}</Th><Th>{t("Changed")}</Th><Th>{t("Failures")}</Th><Th>{t("Unreachable")}</Th><Th>{t("Rescued")}</Th><Th>{t("Ignored")}</Th><Th>{t("Skipped")}</Th></Tr>
             </Thead>
             <Tbody>
                 {hosts.map(([name, host]) => (
@@ -252,6 +261,8 @@ function Recap({ stats }: { stats: Record<string, HostStats> }) {
                         <Td dataLabel={t("Changed")}>{cell(host.changed, "orange")}</Td>
                         <Td dataLabel={t("Failures")}>{cell(host.failures, "red")}</Td>
                         <Td dataLabel={t("Unreachable")}>{cell(host.unreachable, "red")}</Td>
+                        <Td dataLabel={t("Rescued")}>{cell(host.rescued, "yellow")}</Td>
+                        <Td dataLabel={t("Ignored")}>{cell(host.ignored, "yellow")}</Td>
                         <Td dataLabel={t("Skipped")}>{cell(host.skipped, "grey")}</Td>
                     </Tr>
                 ))}

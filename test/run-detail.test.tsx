@@ -42,3 +42,14 @@ test("a run with no hosts yet has no outcome line", async () => {
     await page({});
     assert.equal(screen.queryByRole("group", { name: "Outcome" }) !== null, false);
 });
+
+// A playbook that carries on without a host passes: the hosts it carried on without are named.
+test("the hosts a rescue or ignore_errors let pass are named, and come first after those that failed", async () => {
+    await page({ "pc1": { ok: 4 }, "pc2": { ok: 3, rescued: 1 }, "pc3": { ok: 2, ignored: 1 } });
+    const line = screen.getByRole("group", { name: "Outcome" }).textContent ?? "";
+    assert.equal(line, "1 rescuedpc21 with errors ignoredpc33 OK");
+    const rows = screen.getAllByRole("row").map(row => row.textContent ?? "");
+    assert.deepEqual(rows.slice(1, 4).map(text => text.slice(0, 3)), ["pc2", "pc3", "pc1"]);
+    assert.equal(screen.getAllByRole("columnheader").map(head => head.textContent).join(","),
+        "Host,OK,Changed,Failures,Unreachable,Rescued,Ignored,Skipped");
+});
