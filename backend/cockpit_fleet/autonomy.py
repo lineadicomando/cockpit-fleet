@@ -33,8 +33,9 @@ SESSION_RE = re.compile(r"[0-9a-f]{16}")
 # What starts work on the nodes: counted, and held off an inventory in maintenance.
 LAUNCHES = ("run.start", "run.adhoc", "workflow.launch", "workflow.resume", "schedule.run",
             "check.run")
-# What keeps a problem from being told.
-SILENCERS = ("state.ack", "state.unack", "maintenance.create", "maintenance.delete")
+# What keeps a problem from being told, and its undoing: a person's decision.
+SILENCERS = ("state.ack", "state.unack", "maintenance.create", "maintenance.delete",
+             "check.disable", "check.enable")
 # What launches for ever after, out of reach of the count of a session.
 UNBOUNDED = ("schedule.enable",)
 # What changes the documents (the class doc): counted apart from launches.
