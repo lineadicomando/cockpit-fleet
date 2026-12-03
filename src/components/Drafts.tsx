@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
     AlertActionLink,
@@ -62,9 +62,15 @@ export function DraftReview({ id, draft, onDone, onClose }: {
     const [busy, setBusy] = useState(false);
     const [discarding, setDiscarding] = useState(false);
 
-    // Everything that can be taken starts chosen; a conflict cannot be.
+    // Everything that can be taken starts chosen; a conflict cannot be. Shown
+    // again (after a merge refused), what was left out stays out.
+    const shown = useRef<Set<string> | null>(null);
     useEffect(() => {
-        if (diff.data) setChosen(new Set(diff.data.changes.filter(change => !change.conflict).map(change => change.path)));
+        if (!diff.data) return;
+        const before = shown.current;
+        shown.current = new Set(diff.data.changes.map(change => change.path));
+        const takable = diff.data.changes.filter(change => !change.conflict).map(change => change.path);
+        setChosen(previous => new Set(takable.filter(path => !before?.has(path) || previous.has(path))));
     }, [diff.data]);
 
     async function merge(data: DraftDiff) {

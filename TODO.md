@@ -36,8 +36,6 @@ backend, 361 frontend tests; passed on 1 December, CI too).
 - Store page (`StorePage.tsx`, read in the code, not reproduced): a poll of
   `store.list` started before a reload and ended after it puts back the
   older listing until the next poll (10 s); "Refresh" makes it reachable.
-- Suspected, not confirmed: a failed merge of a draft resets the paths
-  chosen (`Drafts.tsx`).
 - To see in the field: a run that fills the disk (an image built in the
   store) no longer gives "database is locked"
   (`docs/architecture/backend.md`, "Database").

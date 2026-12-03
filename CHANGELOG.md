@@ -325,6 +325,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Drafts: a merge refused no longer chooses again the files left out of
+  it, which a second click would have merged.
 - Store: a file uploaded over SFTP, downloaded, or left by a run is no
   longer refused, and an upload no longer lost, when the disk has room for
   it once but not twice: its size was taken off the free space although
