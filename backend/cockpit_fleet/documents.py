@@ -172,7 +172,7 @@ def _write(path: PurePosixPath, data: bytes) -> None:
         existing = storage._lstat(directory, path.name)
         if existing is not None and not stat.S_ISREG(existing.st_mode):
             raise Conflict(f"{path} is not a file")
-        temporary = f".{path.name[:200]}.{os.getpid()}.tmp"
+        temporary = storage.temporary_name(path.name)
         fd = os.open(temporary, _WRITE_FLAGS, 0o640, dir_fd=directory)
         try:
             with os.fdopen(fd, "wb") as handle:

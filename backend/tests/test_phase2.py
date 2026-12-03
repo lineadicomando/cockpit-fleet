@@ -141,6 +141,24 @@ class ResourceTest(Base):
             self.assertEqual(self.code("project.create", {**good, "name": ref, "ref": ref}),
                              "bad_request", ref)
 
+    def test_a_token_in_a_url_is_refused_and_recorded_nowhere(self):
+        sent = []
+        token = "glpat-SeCrEt123"  # noqa: S105  (a fake one, to look for)
+        with mock.patch.object(journal, "send", lambda *args, **fields: sent.append((args, fields))):
+            for name, params in (
+                    ("project.create", {"name": "g", "kind": "git",
+                                        "url": f"https://oauth2:{token}@example.org/a.git"}),
+                    ("project.create", {"name": "h", "kind": "git",
+                                        "url": f"https://{token}@example.org/a.git"}),
+                    ("store.fetch", {"url": f"https://user:{token}@example.org/a.iso",
+                                     "path": "a.iso"})):
+                answer = self.call(name, params, "admin")
+                self.assertEqual(answer["error"]["code"], "bad_request", name)
+                self.assertNotIn(token, json.dumps(answer), name)
+        self.assertNotIn(token, json.dumps(self.ok("audit.list")))
+        self.assertTrue(sent)
+        self.assertNotIn(token, json.dumps(sent))
+
     def test_names_are_unique_and_roles_enforced(self):
         self.local_project("one")
         tree = str(self.root / "src" / "one")
@@ -1336,6 +1354,11 @@ class RunnerPhase2Test(unittest.TestCase):
         self.assertEqual(env["GIT_ASKPASS"], "/usr/libexec/cockpit-fleet/fleet-askpass")
         self.assertEqual(env["FLEET_ASKPASS_USER"], "deploy")
         self.assertEqual(env["FLEET_ASKPASS_FILE"], str(creds / "fleet_git_token"))
+        # Not handed to a host a redirect names; without a token, redirects are followed.
+        for command in commands:
+            self.assertIn("http.followRedirects=false", command)
+        commands, _env = runner.build_sync(spec, self.run, self.runtime, None)
+        self.assertNotIn("http.followRedirects=false", commands[1])
         # Nothing executable is written to the scratch directory: it is noexec.
         self.assertEqual([p.name for p in self.runtime.iterdir() if p.is_file()], [])
 

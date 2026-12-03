@@ -34,7 +34,7 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-from .errors import BadRequest
+from .errors import BadRequest, hiding
 
 TARGET = Path("download") / "file"
 PROGRESS = "progress.json"
@@ -65,7 +65,9 @@ def check_url(value: object) -> str:
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise BadRequest("url must be an http or https URL")
     if parts.username is not None or parts.password is not None:
-        raise BadRequest("url must not carry a user or a password")
+        # A token pasted there by mistake goes in no record of the call either.
+        raise hiding(BadRequest("url must not carry a user or a password"),
+                     parts.netloc.rpartition("@")[0])
     try:
         parts.port  # noqa: B018  (raises on a port that is not a number)
     except ValueError:

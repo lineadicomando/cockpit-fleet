@@ -325,6 +325,17 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Documents: a file whose name is long in bytes (accented letters, other
+  alphabets) can be written; it failed with an internal error.
+- Store on a file system of its own: a copy into it that fails half way
+  no longer leaves a hidden partial file in the store, given to runs.
+- A file named `.fleet-tmp` in a managed project or inventory is no
+  longer overwritten, and deleted from the history, by saving another
+  file of its folder.
+- Documents: the preview of the editor no longer shows an older text when
+  its rendering comes after a newer one's.
+- The steps of a workflow run are asked for again when the first reading
+  fails, rather than leave the error until the page is opened again.
 - A run whose unit took more than 30 s to start (a scheduled run soon
   after a boot, waiting for the network) is no longer recorded as an error
   and its directory removed while systemd still starts it: it is left to
@@ -496,6 +507,12 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Security
 
+- A token pasted into the URL of a git project or of a download for the
+  store (`https://user:TOKEN@…`) is still refused, and no longer written
+  in the audit trail, the journal or the error shown.
+- A git project with a token no longer follows a redirect of its server:
+  the token went to whichever host the redirect named. A project whose
+  URL redirects (a repository renamed) needs its new URL.
 - Documents: a change of the assistant whose record in the history failed
   (a full disk, git's time out) was recorded by the next change as made by
   hand, which counts as a person's: a skill it wrote went into the

@@ -519,6 +519,13 @@ def store_discard(ctx: Context, params: Values) -> dict:
     return {}
 
 
+def temporary_name(name: str) -> str:
+    """A hidden name to write NAME under before renaming it: within the 255
+    bytes a name may take however long NAME is, cut between characters."""
+    kept = os.fsencode(name)[:200].decode("utf-8", "ignore")
+    return f".{kept}.{os.getpid()}.tmp"
+
+
 def _place(source_dir: int, source_name: str, path: PurePosixPath, replace: bool) -> int:
     """Move a file into the store at PATH; the directory it is now in, open."""
     target = _open_dir(path.parts[:-1], create=True)
@@ -534,12 +541,18 @@ def _place(source_dir: int, source_name: str, path: PurePosixPath, replace: bool
             if error.errno != errno.EXDEV:
                 raise
             # The store on a file system of its own: a copy, then the rename.
-            temporary = f".{path.name}.{os.getpid()}"
-            with os.fdopen(os.open(source_name, _FILE_FLAGS, dir_fd=source_dir), "rb") as src, \
-                    os.fdopen(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL
-                                      | os.O_NOFOLLOW, 0o640, dir_fd=target), "wb") as dst:
-                shutil.copyfileobj(src, dst, _CHUNK)
-            os.rename(temporary, path.name, src_dir_fd=target, dst_dir_fd=target)
+            temporary = temporary_name(path.name)
+            with os.fdopen(os.open(source_name, _FILE_FLAGS, dir_fd=source_dir), "rb") as src:
+                fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                             0o640, dir_fd=target)
+                try:
+                    with os.fdopen(fd, "wb") as dst:
+                        shutil.copyfileobj(src, dst, _CHUNK)
+                    os.rename(temporary, path.name, src_dir_fd=target, dst_dir_fd=target)
+                except BaseException:
+                    # Half a copy is not left in the store, where runs would get it.
+                    os.unlink(temporary, dir_fd=target)
+                    raise
             os.unlink(source_name, dir_fd=source_dir)
     except BaseException:
         os.close(target)

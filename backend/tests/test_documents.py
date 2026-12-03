@@ -240,6 +240,13 @@ class DocumentsTest(Base):
         self.assertEqual([(c["author"], c["paths"]) for c in commits[:2]],
                          [("anna", ["b.md"]), (paths.SERVICE_USER, ["by-hand.md"])])
 
+    def test_a_name_long_in_bytes_is_written(self):
+        name = "è" * 125 + ".md"  # 253 bytes: its temporary name must stay within 255
+        self.assertEqual(len(name.encode()), 253)
+        self.written(name, "long\n")
+        self.assertEqual((paths.DOCUMENTS_DIR / name).read_text(), "long\n")
+        self.assertEqual([p.name for p in paths.DOCUMENTS_DIR.iterdir()], [name])
+
     def test_the_documents_are_held_to_their_limit(self):
         self.config = dataclasses.replace(self.config, documents_max_mb=1)
         self.assertTrue(self.put("big.bin", b"x" * 700_000)["ok"])

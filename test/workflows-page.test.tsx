@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { calls, setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
-import { WorkflowsPage } from "../src/components/WorkflowsPage.tsx";
+import { WorkflowSteps, WorkflowsPage } from "../src/components/WorkflowsPage.tsx";
 import { SessionContext } from "../src/lib/session.tsx";
 import type { Inventory, Role, Template, Workflow, WorkflowNode } from "../src/lib/types.ts";
 
@@ -152,4 +152,26 @@ test("a filter that leaves nothing says so, and clears", async () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Clear all filters" })[0]);
     assert.equal(screen.queryByText("No workflow matches the filters") !== null, false);
     assert.equal(screen.getAllByRole("row").filter(row => within(row).queryByText("maintain")).length, 3);
+});
+
+test("the steps of a run that could not be read are asked for again", async () => {
+    let refused = 1;
+    setSpawnHandler((call: SpawnCall) => {
+        if (last(call.args) === "workflow.progress" && refused-- > 0) {
+            return JSON.stringify({ ok: false, error: { code: "unavailable", message: "database is locked" } });
+        }
+        return JSON.stringify({ ok: true, data: {
+            run: { id: "r1", status: "successful" }, resumed_from: null, edges: [],
+            nodes: [{ id: "a", name: "backup", state: "success", run: null }],
+        } });
+    });
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role: "viewer", rights: [], version: "0", commands: [], chat: false }}>
+            <WorkflowSteps id="r1" />
+        </SessionContext.Provider>);
+    });
+    assert.equal(screen.queryAllByText("database is locked").length, 1);
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 2100)); });
+    assert.equal(screen.queryAllByText("database is locked").length, 0);
+    assert.equal(screen.queryAllByText("backup").length > 0, true);
 });

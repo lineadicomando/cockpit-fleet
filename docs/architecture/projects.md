@@ -11,7 +11,11 @@ a directory of its own, `.git` dropped; it replaces the project's tree only
 if the fetch succeeded and left a directory, not a link. Hooks off,
 submodules not followed, `GIT_ALLOW_PROTOCOL=https:ssh`. A token reaches
 git through `fleet-askpass`, which reads it from the credentials
-directory: neither argv nor environment. The job ends by writing the
+directory: neither argv nor environment; with a token, git follows no
+redirect (`http.followRedirects=false`), since the helper answers any
+host that asks. A URL that carries a user or a token is refused, and the
+userinfo masked in the audit trail and the journal (`errors.hiding`), as
+`store.fetch` does for its URL. The job ends by writing the
 reference, revision, date and subject it fetched, so a sync that succeeded
 has output.
 
