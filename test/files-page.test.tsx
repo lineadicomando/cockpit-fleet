@@ -16,6 +16,9 @@ let saved: Map<string, string>;
 let revision: number;
 // The files a draft that waits changes, and whether main did too.
 let drafted: { path: string; conflict: boolean }[];
+// The merges the backend refuses, and the paths it was last asked to merge.
+let refusals = 0;
+let merged: string[] | null = null;
 const change = (path: string, content: string | null) => {
     if (content === null) saved.delete(path);
     else saved.set(path, content);
@@ -27,6 +30,8 @@ beforeEach(() => {
     saved = new Map([["hosts.yaml", "one: 1\ntwo: 2\nthree: 3\n"]]);
     revision = 1;
     drafted = [];
+    refusals = 0;
+    merged = null;
     inventory++;
 });
 afterEach(cleanup);
@@ -57,6 +62,11 @@ function backend(call: SpawnCall): string {
             changes: drafted.map(change => ({ ...change, status: "changed", directory: false })),
         });
         case "draft.merge":
+            if (refusals > 0) {
+                refusals--;
+                return refuse("conflict", "the draft changed since it was shown");
+            }
+            merged = params.paths;
             change("hosts.yaml", "from: draft\n");
             drafted = [];
             return answer({ revision: `r${revision}`, left: 0, discarded: true });
@@ -205,6 +215,20 @@ test("a draft of other files is not told on this one, a conflict is", async () =
     drafted = [{ path: "hosts.yaml", conflict: true }];
     await show();
     assert.equal(says(`${DRAFT}, which was changed here too since: it cannot be merged as it is`), true);
+});
+
+test("a merge refused keeps the files left out of it", async () => {
+    drafted = [{ path: "hosts.yaml", conflict: false }, { path: "other.yaml", conflict: false }];
+    refusals = 1;
+    await openHosts();
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Review" })[1]));
+    const box = () => document.getElementById("draft-change-other.yaml") as HTMLInputElement;
+    await act(async () => fireEvent.click(box()));
+    await press("Merge the chosen files");
+    assert.equal(says("the draft changed since it was shown"), true);
+    assert.equal(box().checked, false);
+    await press("Merge the chosen files");
+    assert.equal(JSON.stringify(merged), JSON.stringify(["hosts.yaml"]));
 });
 
 test("the review warns of a text not saved, which the merge leaves in the editor", async () => {
