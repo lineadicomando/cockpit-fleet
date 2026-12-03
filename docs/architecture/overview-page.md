@@ -40,11 +40,13 @@ today included, each day beginning at the browser's midnight, `tz_offset`):
 - whether the controller keeps up: groups in `cycle_lag` and
   `cycle_faults`, notifications failed in the window, those pending.
 
-**Why the hosts that fail most come from failed runs alone.** A run keeps
-its outcome per host as JSON in `runs.stats`, too slow to read for every
-run of 30 days; a successful run has no failed host, so only runs that
-failed or erred are read: the figure is how many runs a host failed in,
-not out of how many.
+**How many runs a host that fails most failed in, of how many.** A run
+keeps its outcome per host as JSON in `runs.stats`, too slow to read for
+every run of 30 days (0.7 s): the hosts that failed are read from the runs
+that failed or erred alone, and for the five that fail most, the runs that
+ended and reached them are found by their quoted name followed by a
+mapping in the text, never parsed (`_runs_on`; under 0.1 s for 2 880 runs
+of 500 hosts each).
 
 **Cost.** At 500 hosts × 10 checks, 200 000 state changes over 60 days and
 8 640 runs in 30 days: about 135 ms for 14 days, 245 ms for 30, mostly the
@@ -66,18 +68,30 @@ waiting for approval included), a template or host that fails most
 so a link opens the same runs while the page is open.
 
 **The page** (`OverviewPage.tsx`; the window kept in the browser,
-`fleet-overview-days`): a row of figures, each leading to its list:
-hosts, open problems in their parts (red only when some are to handle),
-successful runs and how many failed, the queue, security updates. Then
-cards: the checks by state as a ring, those of hosts that cannot be
-reached a grey slice, "N checks on M hosts" above it and, when one state
-is all of it, a sentence instead of a ring of one colour ("All on hosts
-that cannot be reached: expected, no problem."), the open problems under
-it; runs by day as stacked
-bars with durations and latest failures; problems and recoveries by day
-with the time to recover; what fails most; what is coming up; what the
-hosts are. At the bottom one card: the user's access, the version, the
-installation checks (`selfcheck`) and whether the controller keeps up.
+`fleet-overview-days`), from the top:
+
+- "To do", as Cockpit's health card: a sentence for each thing that asks
+  for someone now, the worst first, each a link to the list it counts
+  (`todo` of `src/lib/overview.ts`): problems to handle, check groups
+  behind or not prepared, runs waiting for an approval, runs failed today,
+  hosts lacking security updates, notifications not delivered; else
+  "Nothing asks for you now.". A host that cannot be reached asks nothing.
+- A row of figures, each leading to its list, its definition behind an
+  icon: hosts, open problems in their parts (red only when some are to
+  handle), successful runs and how many failed, the queue, security
+  updates.
+- "Right now": the checks by state as a ring, those of hosts that cannot
+  be reached a grey slice, "N checks on M hosts" above it and, when one
+  state is all of it, a sentence instead of a ring of one colour ("All on
+  hosts that cannot be reached: expected, no problem."), the open problems
+  under it; what is coming up; what the hosts are.
+- "In the last" with the toggle of the window (7, 14, 30 days) beside it,
+  the only cards it counts in: runs by day as stacked bars with durations
+  and latest failures; problems and recoveries by day with the time to
+  recover; what fails most (a template: failed in so many of its runs; a
+  host: in so many of the runs that reached it).
+- One card: the user's access, the version, the installation checks
+  (`selfcheck`) and whether the controller keeps up.
 
 Colours are those of states and outcomes elsewhere (PatternFly status
 tokens); each chart has a table for screen readers beside it. Chart text

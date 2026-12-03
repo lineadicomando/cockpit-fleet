@@ -51,13 +51,18 @@ class OverviewTest(CheckBase):
         self.assertEqual(sum(d["successful"] + d["failed"] for d in runs["days"]), 3)
         self.assertEqual(runs["templates"], [{"id": template["id"], "name": "deploy",
                                               "runs": 3, "failed": 2}])
-        self.assertEqual(runs["hosts"], [{"name": "a", "failed": 2}])
+        # Of how many runs that reached it.
+        self.assertEqual(runs["hosts"], [{"name": "a", "failed": 2, "runs": 3}])
         self.assertEqual(runs["recent_failures"][0]["id"], failed["id"])
         # Out of the window, nothing.
         self.clock += 20 * DAY
         runs = self.overview()["runs"]
         self.assertEqual((runs["successful"], runs["failed"], runs["templates"]), (0, 0, []))
         self.assertEqual(self.overview(days=30)["runs"]["failed"], 2)
+        # A host named as a count of the outcome is found as a host alone.
+        self.run_ending(stats={"a": {"ok": 1}, "b": {"ok": 1}}, template=template)
+        self.run_ending(rc=2, stats={"ok": {"failures": 1}, "a": {"ok": 1}}, template=template)
+        self.assertEqual(self.overview()["runs"]["hosts"], [{"name": "ok", "failed": 1, "runs": 1}])
 
     def test_problems_recoveries_and_the_time_to_recover(self):
         inventory = self.inventory()
