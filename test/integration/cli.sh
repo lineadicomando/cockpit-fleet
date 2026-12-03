@@ -157,6 +157,22 @@ expect_eq "and says what is not as it should be" \
     "$(get "$(admin selfcheck)" '"/srv/fleet-it:" in [c["detail"] for c in a["data"]["checks"] if c["id"] == "project_roots"][0]')" True
 expect_denied "nobody else reads it" sudo -u itnobody ls /srv/fleet-it/roots/mine
 
+# A tool of a project extracted into an administrator's home, kept up to
+# date only when asked.
+sudo -u itadmin sh -c 'umask 022 && printf "#!/bin/sh\necho one\n" > /srv/fleet-it/roots/mine/tool.sh && chmod 755 /srv/fleet-it/roots/mine/tool.sh'
+home=$(getent passwd itadmin | cut -d: -f6)
+fleet_as itadmin project extract mine tool.sh
+expect_eq "a tool of a project is extracted into the home, executable" \
+    "$code $(stat -c '%U %a' "$home/fleet/mine/tool.sh" 2>&1) $(sudo -u itadmin "$home/fleet/mine/tool.sh")" "0 itadmin 700 one"
+fleet_as itoperator project extract mine tool.sh
+expect_eq "an operator does not extract" "$code" 3
+sudo -u itadmin sh -c 'printf "#!/bin/sh\necho two\n" > /srv/fleet-it/roots/mine/tool.sh'
+fleet_as itadmin project extracted --json
+expect_eq "a change of the project is told" "$code $(get "$out" '[f["state"] for f in a["files"]]')" "0 ['behind']"
+fleet_as itadmin project extracted --update --yes
+expect_eq "and taken when asked" "$code $(sudo -u itadmin "$home/fleet/mine/tool.sh")" "0 two"
+rm -rf "$home/fleet" "$home/.local/state/cockpit-fleet/extracted.json"
+
 # --- what is installed beside it ---------------------------------------------------------
 expect_eq "completion knows the commands" "$(fleet --complete run sta)" start
 expect_ok "completion is installed for bash" test -f /usr/share/bash-completion/completions/fleet

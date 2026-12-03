@@ -1412,7 +1412,9 @@ class _Seen:
 
 def _survey(term: Terminal, records: list[dict]) -> tuple[list[_Seen], bool]:
     """How each of RECORDS stands, and whether a record learned a revision
-    (its file unchanged by a later one of the project): the file then to save."""
+    (its file unchanged by a later one of the project): the file then to save.
+    The revision of a local project does not follow its files: each of its
+    files is compared every time."""
     projects = {project["id"]: project for project in term("project.list")["projects"]}
     seen, learned = [], False
     for record in records:
@@ -1420,7 +1422,8 @@ def _survey(term: Terminal, records: list[dict]) -> tuple[list[_Seen], bool]:
         changed = here is not None and extract.digest(here) != record["sha256"]
         project = projects.get(record["project"])
         read = None
-        if project is not None and project["revision"] != record["revision"]:
+        if project is not None and (project["kind"] == "local" or not project["revision"]
+                                    or project["revision"] != record["revision"]):
             try:
                 read = term("file.read", {"id": project["id"], "path": record["path"]})
             except Failure as error:
@@ -1428,7 +1431,8 @@ def _survey(term: Terminal, records: list[dict]) -> tuple[list[_Seen], bool]:
                     raise
                 project = None
             if read is not None and read["sha256"] == record["sha256"]:
-                record["revision"], read, learned = project["revision"], None, True
+                learned = learned or record["revision"] != project["revision"]
+                record["revision"], read = project["revision"], None
         if project is None:
             state = "gone from the project"
         elif changed:

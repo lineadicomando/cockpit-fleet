@@ -25,28 +25,13 @@ backend, 395 frontend tests; passed on 3 December, CI too at `a796cb9`).
   test setup has one inventory). Checks keep their own filters, to bring
   to the bar later if asked.
 - Files of a project extracted to an administrator's home (decided 4
-  December, `decisions.md`, "Files of a project in a home"): the case in
-  mind is `tools/win_usb.sh` of `win_edulab`, a git project, run at the
-  controller's terminal. To do:
-  - `file.download` (and `file.list`, for an icon) give `executable`, the
-    bit the checkout keeps (`_executable` in `files.py`).
-  - `fleet project extract PROJECT PATH [--to DIR]`, a file or a directory
-    (its tar through the `data` filter), into `DIR/<project>/<path>`;
-    directories `0700`, files `0700` or `0600`; noted in
-    `~/.local/state/cockpit-fleet/extracted.json` (project, path, target,
-    sha256, revision). `fleet project extracted [--update]`: what is
-    behind, then brought up to date showing what changes; a file changed
-    in the home is skipped and said, never overwritten. Any `fleet`
-    command says in one line when extracted files are behind.
-  - The default `DIR` from `[projects] extract_dir` (`~/fleet`), which
-    `fleet` reads as the user (`config.toml` is world-readable).
-  - `FilesPage.tsx`: "Extract" beside "Download" and in the menu of the
-    tree, a dialog with the target, the state (up to date, behind,
-    changed here) and "Update"; it spawns `fleet` as the user
-    (`--json`), the one place a component does not go through `call()`.
-  - Docs: `architecture/files.md`, `terminal.md`, `fleet.1`, `install.md`
-    (the key), `CHANGELOG` (`Added`); tests: backend (traversal, conflict,
-    mode, a file changed here), component, `make ct-test` on the three.
+  December, `decisions.md`, "Files of a project in a home";
+  `architecture/terminal.md`, "A project's tools in a home"): done, with
+  `fleet project extract` / `extracted` and "Extract" in the page of
+  files; `cli.sh` and `files.sh` pass in containers on the three. Left: the
+  dialog seen in a browser (a scenario of `test/browser/`), then in the
+  field with `tools/win_usb.sh` of `win_edulab`, whose `docs/playbooks.md`
+  then says `fleet project extract` instead of its `fleet file read` line.
 - `README.md` reviewed, the assistant given more room (last but one of the
   list today, in no screenshot), and the screenshots of `docs/screenshots/`
   (25 October, light theme) made again in the dark theme, with at least two

@@ -844,6 +844,26 @@ class ExtractTest(Managed):
                 self.fleet("project", "extract", "edited", wrong)
 
 
+class ExtractLocalTest(unittest.TestCase):
+    def test_a_local_project_is_compared_file_by_file(self):
+        with tempfile.TemporaryDirectory() as here:
+            home = terminal.Path(here)
+            target = home / "fleet/mine/tool.sh"
+            extract.write(target, b"one\n", True)
+            extract.save(home, [{"project": "p1", "name": "mine", "path": "tool.sh",
+                                 "target": str(target), "sha256": extract.digest(b"one\n"),
+                                 "revision": "", "executable": True}])
+            project = {"id": "p1", "name": "mine", "kind": "local", "revision": ""}
+            for content, state in (("one\n", "up to date"), ("two\n", "behind")):
+                fake = Fake({"project.list": {"projects": [project]},
+                             "file.read": {"sha256": extract.digest(content.encode()),
+                                           "content": content, "binary": False, "size": 4}})
+                t = term(fake, home=home)
+                seen, _learned = terminal._survey(t, extract.load(home))
+                self.assertEqual(seen[0].state, state)
+                self.assertIn("file.read", [name for name, _params in fake.calls])
+
+
 class ExtractArchiveTest(unittest.TestCase):
     def archive(self, *names):
         import base64
