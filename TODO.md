@@ -4,7 +4,7 @@ What is left. How each closed phase was shown:
 `docs/architecture/acceptance.md`; a developer's workstation and lab VMs:
 `CLAUDE.local.md` (not tracked).
 
-## Status (1 December 2026)
+## Status (3 December 2026)
 
 Phases 0–24 closed. 21–24 were the last to add features (`decisions.md`,
 "Freeze of features"): since then fixes, refinements of what exists and
@@ -12,8 +12,8 @@ field use, toward 1.0.0; the assistant is where field use asks for most.
 Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (914
-backend, 361 frontend tests; passed on 1 December, CI too).
+To resume: `git status`, `git log origin/main..`; `make check` (933
+backend, 372 frontend tests; passed on 3 December, CI too).
 
 ## Next
 
@@ -32,6 +32,11 @@ backend, 361 frontend tests; passed on 1 December, CI too).
   `docs/history/chat.md`).
 
 ## Open
+
+- The variables of a workflow and the hosts a rescue let pass in a run's
+  outcome (3 December): not yet seen in a browser with a real run (a step
+  of `win_edulab` with `wf_tolerant` and a PC switched off shows both);
+  `workflows.sh` not yet on Fedora and AlmaLinux.
 
 - Store page (`StorePage.tsx`, read in the code, not reproduced): a poll of
   `store.list` started before a reload and ended after it puts back the
@@ -54,7 +59,8 @@ The 22 scripts of `make ct-test` passed on the three on 29 November
 (`checks` on Fedora only when run alone); on 30 November, after the fixes
 of the database's lock, `store`, `runs` and `schedules` (`store` of
 AlmaLinux on the VM). Not yet on the VMs: the fixes of the review of 29
-November (`sandbox`, `runs` on `alma10`). Known failures:
+November (`sandbox`, `runs` on `alma10`). `workflows.sh` with the
+variables of a workflow: Debian only, in a container (3 December). Known failures:
 `docs/architecture/tests.md`; earlier runs: `docs/history/tests.md`.
 
 ## Future
