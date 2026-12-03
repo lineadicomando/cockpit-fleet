@@ -17,13 +17,14 @@ const state = (host_id: string, host: string, value: CheckState["state"], summar
     host_id, check_id: "c1", host, check: "disco-dati", kind: "disk", inventory_id: "i1", state: value,
     hard_state: value ?? "ok", state_type: "hard", attempt: 0, max_attempts: 3, summary, metrics: [], details: {},
     checked_at: 1_700_000_000, changed_at: null, next_at: null, running: false, flapping: false,
-    acknowledged: false, ack_by: "", ack_at: null, ack_comment: "", in_maintenance: false, suppressed: false, stale,
+    acknowledged: false, ack_by: "", ack_at: null, ack_comment: "", in_maintenance: false, paused: false, suppressed: false, stale,
 }) as CheckState;
 
 const CHECK = {
     id: "c1", name: "disco-dati", kind: "disk", inventory_id: "i1", inventory: "aula-1", group: "pc",
     interval: 300, retry_interval: 60, max_attempts: 3, params: {}, thresholds: {}, effective_thresholds: {},
     machine_credential_id: null, project_id: null, playbook: "", become: false, enabled: true,
+    resume_at: null, disabled_by: "", disabled_at: null, disabled_note: "",
     states: { ok: 1, warning: 0, critical: 1, unknown: 0, pending: 0 }, stale: 1, checking: false,
     last_cycle: { id: "r9", status: "successful", created_at: 1_700_000_000, started_at: 1_700_000_000, finished_at: 1_700_000_010 },
     hosts: [state("h1", "pc01", "ok", "used 40%", true), state("h2", "pc02", "critical", "used 95%")],
@@ -43,7 +44,7 @@ function backend() {
 
 const COMMANDS: Record<string, string[]> = {
     viewer: ["check.get", "run.list"],
-    operator: ["check.get", "run.list", "check.run", "state.ack"],
+    operator: ["check.get", "run.list", "check.run", "state.ack", "check.disable", "check.enable"],
 };
 
 async function page(role: Role) {
@@ -98,4 +99,13 @@ test("an operator checks it now, on all its hosts, or acknowledges a problem", a
     const run = calls.filter(call => last(call.args) === "check.run").pop();
     assert.deepEqual(JSON.parse(run?.input ?? ""), { id: "c1" });
     assert.equal(screen.getAllByRole("button", { name: "Acknowledge" }).length, 1);
+});
+
+test("an operator turns the check off from its page, until a time", async () => {
+    await page("operator");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Turn off…" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Turn off" })));
+    const sent = calls.filter(call => last(call.args) === "check.disable").pop();
+    const input = JSON.parse(sent?.input ?? "{}");
+    assert.deepEqual([input.ids, typeof input.resume_at], [["c1"], "number"]);
 });

@@ -10,6 +10,15 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Checks: operators turn checks off while their hosts stay switched off
+  (an office closed for days), from the list: one from its menu, a group
+  of the list or every check shown by selecting them, until a time when
+  they turn on by themselves (at most 90 days) or until turned on; the
+  list says until when, by whom and why, and a notice turns them on at
+  once. At a terminal, `fleet check disable` and `fleet check enable`.
+- Checks: a maintenance window may pause the checks of its hosts too, so
+  that a closure is planned ahead; they are checked again when it ends.
+
 - Runs: the outcome of a run names the hosts whose failures a rescue block
   took, or `ignore_errors`, in yellow, and the table of hosts has their
   "Rescued" and "Ignored" counters, those hosts right after the failed

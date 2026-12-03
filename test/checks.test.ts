@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
     activeFilters, bySeverity, detailLines, isGroupOpen, withGroupsOpen, DEFAULT_VIEW, filterChecks, formatBytes, groupChecks, kindCategory, readView, sortChecks, standingOf, sumCounts, formatInterval, formatMetric, fromLocalInput, linesOf, ownThresholds,
-    thresholdFields, thresholdsValid, toLocalInput, worstState,
+    thresholdFields, thresholdsValid, toLocalInput, worstState, defaultResume, offForAWhile, pickedChecks,
 } from "../src/lib/checks.ts";
 import type { CheckDef, CheckKind, StateCounts } from "../src/lib/types.ts";
 
@@ -52,7 +52,8 @@ function check(name: string, kind: CheckKind, inventory: string, states: Partial
     return {
         id: name, name, kind, inventory_id: inventory, inventory: inventory.toUpperCase(), group: "all", interval: 300, retry_interval: 60,
         max_attempts: 3, params: {}, thresholds: {}, effective_thresholds: {}, machine_credential_id: null, project_id: null, playbook: "",
-        become: false, enabled: true, states: { ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0, ...states }, stale: 0, checking: false, last_cycle: null, ...more,
+        become: false, enabled: true, resume_at: null, disabled_by: "", disabled_at: null, disabled_note: "",
+        states: { ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0, ...states }, stale: 0, checking: false, last_cycle: null, ...more,
     };
 }
 
@@ -151,4 +152,21 @@ test("the details of a result are lines, anything deeper as JSON", () => {
 test("the sizes among the details of memory are in bytes, as its metrics", () => {
     assert.deepEqual(detailLines({ total: 4224102400, swap_total: 0 }, "memory").map(line => line.text), ["3.9 GiB", "0 B"]);
     assert.deepEqual(detailLines({ total: 4 }, "cpu").map(line => line.text), ["4"]);
+});
+
+test("checks turned off for a while, and which of those shown are selected", () => {
+    const now = new Date(2026, 11, 3, 18, 30).getTime() / 1000;
+    const morning = new Date(defaultResume(now) * 1000);
+    assert.deepEqual([morning.getDate(), morning.getHours(), morning.getMinutes()], [4, 7, 0]);
+    const list = [
+        check("a", "disk", "lab", {}, { enabled: false, resume_at: now + 600 }),
+        check("b", "disk", "lab", {}, { enabled: false, resume_at: now + 7200 }),
+        check("c", "disk", "lab", {}, { enabled: false }),
+        check("d", "disk", "lab", {}),
+    ];
+    const off = offForAWhile(list);
+    assert.deepEqual([off.checks.map(item => item.name), off.until], [["a", "b"], now + 7200]);
+    assert.equal(offForAWhile([list[2], list[3]]).until, null);
+    // One selected but no longer shown is left out.
+    assert.deepEqual(pickedChecks(list.slice(1), new Set(["a", "c", "x"])).map(item => item.name), ["c"]);
 });

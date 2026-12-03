@@ -104,6 +104,29 @@ export function fromLocalInput(text: string): number | null {
     return Number.isNaN(time) ? null : Math.floor(time / 1000);
 }
 
+// What check.disable takes at most: a check comes back by itself within this.
+export const RESUME_WITHIN = 90 * 86400;
+
+// When checks turned off now come back, unless chosen otherwise: the next
+// morning at 7, local time, as for an office closed overnight or longer.
+export function defaultResume(now: number): number {
+    const date = new Date(now * 1000);
+    date.setDate(date.getDate() + 1);
+    date.setHours(7, 0, 0, 0);
+    return Math.floor(date.getTime() / 1000);
+}
+
+// The checks of a list that are selected, in its order.
+export function pickedChecks(checks: CheckDef[], selected: ReadonlySet<string>): CheckDef[] {
+    return checks.filter(check => selected.has(check.id));
+}
+
+// The checks turned off for a while, and when the last of them comes back.
+export function offForAWhile(checks: CheckDef[]): { checks: CheckDef[]; until: number | null } {
+    const off = checks.filter(check => !check.enabled && check.resume_at !== null);
+    return { checks: off, until: off.length ? Math.max(...off.map(check => check.resume_at ?? 0)) : null };
+}
+
 // --- the list of checks: filters, groups and order ---------------------------------
 
 // The kinds of the catalog in four families, for filtering and grouping.

@@ -153,7 +153,25 @@ modules support check mode; the playbook needs no `fleet_result`.
   flaps, and is not told about until its changes fall to a quarter.
 - A maintenance window (a host, or a group, up to 90 days) keeps its hosts
   from being told about while their checks still run; what is still a
-  problem when it ends is told then.
+  problem when it ends is told then. With "Pause the checks too" their
+  checks do not run either, nor are their results called not updated: for
+  hosts switched off, a closure planned ahead. They are checked again as
+  soon as the window ends or is ended.
+
+## Turning checks off
+
+When the hosts stay switched off for days (the office closed, a holiday),
+an operator turns their checks off in **Checks**: one from its menu or its
+page, several by selecting them (a group of the list at once, or every
+check the filters show) and "Turn off…". They are turned off until a
+time, the next morning at 7 unless chosen otherwise and at most 90 days
+ahead, then they turn on by themselves; or until someone turns them on.
+A check turned off is not run, its states are neither shown nor told
+about, and it says until when, by whom and why. A notice above the list
+counts the checks off for a while and turns them on at once. Turned on,
+a check is due at once. An exported configuration has them as enabled: a
+pause is not how a check is configured. An agent acting without asking
+does neither.
 - A result is *not updated* when its check is due again for longer than its
   interval, and at least 5 minutes: its cycles are late, cannot start or
   fail (**System** says which). It is marked so on the pages, faded in the
@@ -204,6 +222,10 @@ fleet check create --kind disk --name disk --inventory-id lab --group all \
 fleet state list --problems
 fleet run list --check-id disk             # the cycles that held a check
 fleet check cycle RUN                      # what one cycle found, host by host
+fleet check disable --ids disk --ids cpu --resume-at 1767250800 --comment "closed"
+fleet check enable --ids disk --ids cpu
+fleet maintenance create --inventory-id lab --group all --pause-checks \
+    --starts-at 1766703600 --ends-at 1767250800
 ```
 
 `fleet help check create` lists every parameter; an id may be given by name.

@@ -170,8 +170,8 @@ are off as installed. How to turn them on, and what each profile allows:
   installed) launches at most `[chat] autonomous_runs` runs in a session
   (more only when its person allows them on the page: `chat.limit_runs`,
   `chat.grant_runs`, which no agent may call), nothing on an inventory in
-  maintenance, and cannot silence a problem (acknowledge, or put in
-  maintenance); it may still cancel runs and turn schedules off, unasked
+  maintenance, and cannot silence a problem (acknowledge, put in
+  maintenance, turn checks off or on); it may still cancel runs and turn schedules off, unasked
   and uncounted ([limits.md](limits.md), "Agents"); a run that needs
   approval still waits for a person.
 - An ad-hoc command of a module that may change something, or with a

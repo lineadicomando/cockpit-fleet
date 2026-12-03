@@ -33,6 +33,10 @@ backend, 372 frontend tests; passed on 3 December, CI too).
 
 ## Open
 
+- Checks turned off and paused (3 December): seen in a browser in a
+  container (`checks-off`); to see in the field, with the lab PCs off over
+  a closure, and the Italian wording of the list read there.
+
 - The variables of a workflow and the hosts a rescue let pass in a run's
   outcome (3 December): not yet seen in a browser with a real run (a step
   of `win_edulab` with `wf_tolerant` and a PC switched off shows both);
@@ -60,7 +64,12 @@ The 22 scripts of `make ct-test` passed on the three on 29 November
 of the database's lock, `store`, `runs` and `schedules` (`store` of
 AlmaLinux on the VM). Not yet on the VMs: the fixes of the review of 29
 November (`sandbox`, `runs` on `alma10`). `workflows.sh` with the
-variables of a workflow: Debian only, in a container (3 December). Known failures:
+variables of a workflow: Debian only, in a container (3 December). After
+the checks turned off and paused (3 December): all 22 on Debian and Fedora;
+on AlmaLinux 18, the four that need the nodes (`checks`, `cmdb`,
+`multihost`, `store`) failing because the nested podman of its container no
+longer builds the nodes' image (overlay with `userxattr`: invalid argument,
+on kernel 7.3.6); to look into, and `checks` there on the VM. Known failures:
 `docs/architecture/tests.md`; earlier runs: `docs/history/tests.md`.
 
 ## Future

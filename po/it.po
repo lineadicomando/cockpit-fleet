@@ -5448,3 +5448,78 @@ msgstr "Un task è fallito su questi host e un blocco rescue l'ha gestito: la ru
 
 msgid "A task failed on these hosts and its error was ignored (ignore_errors)."
 msgstr "Un task è fallito su questi host e il suo errore è stato ignorato (ignore_errors)."
+
+msgid "A maintenance window keeps its checks from running until it ends."
+msgstr "Una finestra di manutenzione sospende i suoi check fino alla fine."
+
+msgid "A time, then they turn on by themselves"
+msgstr "Una data e ora, poi si riattivano da soli"
+
+msgid "Checks paused"
+msgstr "Check sospesi"
+
+msgid "checks_selected_count"
+msgid_plural "checks_selected_count_plural"
+msgstr[0] "{{count}} check selezionato"
+msgstr[1] "{{count}} check selezionati"
+
+msgid "For hosts switched off, as when the office is closed: no cycle tries them, and their results are not called stale."
+msgstr "Per host spenti, come a sede chiusa: nessun ciclo li prova e i loro risultati non vengono segnati come non aggiornati."
+
+msgid "Later than now, and within 90 days."
+msgstr "Dopo adesso, ed entro 90 giorni."
+
+msgid "Off until {{when}}"
+msgstr "Disattivato fino al {{when}}"
+
+msgid "off_for_a_while_count"
+msgid_plural "off_for_a_while_count_plural"
+msgstr[0] "{{count}} check disattivato fino al {{when}}"
+msgstr[1] "{{count}} check disattivati per un periodo, tutti di nuovo attivi entro il {{when}}"
+
+msgid "Office closed"
+msgstr "Sede chiusa"
+
+msgid "Pause the checks too"
+msgstr "Sospendi anche i check"
+
+msgid "They do not run and nothing is told about them, as for hosts switched off for days. To plan a closure ahead, open a maintenance window that pauses the checks."
+msgstr "Non vengono eseguiti e non se ne notifica nulla, come per host spenti per giorni. Per programmare una chiusura in anticipo, apri una finestra di manutenzione che sospende i check."
+
+msgid "Turn off"
+msgstr "Disattiva"
+
+msgid "Turn off {{name}}"
+msgstr "Disattiva {{name}}"
+
+msgid "Turn off…"
+msgstr "Disattiva…"
+
+msgid "Turn on"
+msgstr "Attiva"
+
+msgid "Turn them on now"
+msgstr "Riattivali ora"
+
+msgid "turn_off_count"
+msgid_plural "turn_off_count_plural"
+msgstr[0] "Disattiva {{count}} check"
+msgstr[1] "Disattiva {{count}} check"
+
+msgid "Turned off by {{user}}: {{when}}"
+msgstr "Disattivato da {{user}}: {{when}}"
+
+msgid "Turned on again at"
+msgstr "Riattivazione"
+
+msgid "Turns on again: {{when}}"
+msgstr "Si riattiva: {{when}}"
+
+msgid "Until"
+msgstr "Fino a"
+
+msgid "Until they are turned on again"
+msgstr "Finché non vengono riattivati"
+
+msgid "While a host is in maintenance nothing about it is told, and its checks do not run: they run again when the window ends."
+msgstr "Mentre un host è in manutenzione non viene inviata alcuna notifica che lo riguarda, e i suoi check non vengono eseguiti: ripartono alla fine della finestra."

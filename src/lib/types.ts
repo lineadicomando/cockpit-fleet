@@ -729,6 +729,11 @@ export interface CheckDef {
     playbook: string;
     become: boolean;
     enabled: boolean;
+    // Turned off: until when (null: until turned on), by whom, when and why.
+    resume_at: number | null;
+    disabled_by: string;
+    disabled_at: number | null;
+    disabled_note: string;
     states: StateCounts;
     // How many of its results are stale (CheckState.stale).
     stale: number;
@@ -779,6 +784,8 @@ export interface CheckState {
     ack_at: number | null;
     ack_comment: string;
     in_maintenance: boolean;
+    // In a maintenance window that keeps its checks from running.
+    paused: boolean;
     // Unknown because the host could not be reached: not told about.
     suppressed: boolean;
     // Due again for longer than its interval (at least 5 minutes): its cycles
@@ -833,6 +840,8 @@ export interface Maintenance {
     ends_at: number;
     comment: string;
     created_by: string;
+    // Its hosts' checks do not run while it lasts.
+    pause_checks: boolean;
 }
 
 // --- the inventory of hosts (CMDB) -------------------------------------------------

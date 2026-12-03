@@ -6,6 +6,12 @@ export function formatTime(seconds: number | null | undefined, language: string)
         .format(new Date(seconds * 1000));
 }
 
+// A moment to come, short, for a label: "8 Jan, 07:00".
+export function formatDayTime(seconds: number, language: string): string {
+    return new Intl.DateTimeFormat(language, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+        .format(new Date(seconds * 1000));
+}
+
 // How long ago, or in how long: "now", "3 min ago", "in 2 hr", "5 days ago";
 // past a month, or with no Intl.RelativeTimeFormat, the date itself.
 export function formatRelative(seconds: number, now: number, language: string): string {

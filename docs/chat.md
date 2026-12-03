@@ -194,7 +194,8 @@ in, open Fleet again from Cockpit's menu and send the message again.
     launches per conversation (or what the user chose when turning it on,
     and more allowed from the page), counting those made before it was
     turned on; none on an inventory in a maintenance window; no
-    acknowledging, no maintenance window, no schedule turned on; dry runs
+    acknowledging, no maintenance window, no check turned off or on, no
+    schedule turned on; dry runs
     only with `autonomous_dry_run`; at most `autonomous_writes` changes to
     the documents, deletes included, each restored from their history.
     Cancelling a run (any its role may cancel) and turning a schedule off

@@ -49,7 +49,7 @@ logins over SSH.
 | `workflows.sh` | an approval by another user, a confirmation by who launched it, set_stats passed on, a failure step, resume, the variables of a workflow, cancel | yes |
 | `schedules.sh` | the timer, ten schedules on one minute, a workflow, missed times, overlap (about 3 min) | yes |
 | `notify.sh` | stand-ins of the four channels (`notify-sinks.py`), a retry by the tick (about 3 min) | yes |
-| `checks.sh` | checks on container nodes, a playbook of the user, a full disk told about, a cycle falling behind (IT_KEEP; about 10 min) | yes |
+| `checks.sh` | checks on container nodes, a playbook of the user, a full disk told about, a cycle falling behind, a check turned off until a time and a host paused by a window (IT_KEEP; about 13 min) | yes |
 | `cmdb.sh` | CMDB, updates and drift of container nodes, changes by hand (IT_KEEP; about 6 min) | yes |
 | `multihost.sh` | IT_NODES container nodes (5): vaults, passphrase key, key changes | yes |
 | `windows.sh` | a Windows node over SSH, a run and the checks (IT_WIN_HOST, IT_WIN_USER, IT_WIN_KEY, IT_KEEP) | yes |
