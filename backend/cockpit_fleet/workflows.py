@@ -19,6 +19,11 @@ run and _collect keeps as the run's artifacts. A step gets those of the
 steps before it in the graph, the latest last, as extra variables tagged
 unsafe: above the template's variables and the answers of its node.
 
+A workflow's own variables: sets of variables and extra variables, which
+every step takes after its template's (and its inventory's) and before the
+answers of its node. A run keeps a copy of the extra variables and of which
+sets, as of the graph; the sets' values are read as each step starts.
+
 A workflow may name a project, an inventory or both: its steps are then
 templates of that project, and every step runs on that inventory, which
 each template must allow. A run holds a copy of that too, and checks each
@@ -31,8 +36,8 @@ import fcntl
 import json
 import os
 
-from . import approvals, jobs, journal, runs, store, survey
-from .cli import Context, Id, Objs, Str, Values, command
+from . import approvals, jobs, journal, runs, store, survey, variables
+from .cli import Context, Id, Obj, Objs, Str, Strs, Values, command
 from .errors import BadRequest, Conflict, FleetError
 from .names import check_id
 from .resources import allows
@@ -235,7 +240,11 @@ def _workflow(ctx: Context, row) -> dict:
             "needs_inventory": not row["inventory_id"] and _lacking(ctx.conn, store.loads(
                 row["nodes"], [])) is not None,
             "nodes": [node_out(node) for node in store.loads(row["nodes"], [])],
-            "edges": store.loads(row["edges"], []), "created_at": row["created_at"],
+            "edges": store.loads(row["edges"], []),
+            "extra_vars": store.loads(row["extra_vars"], {}),
+            "variable_set_ids": [one["id"] for one in variables.workflow_sets(ctx.conn,
+                                                                              row["id"])],
+            "created_at": row["created_at"],
             "updated_at": row["updated_at"], "last_run": dict(last) if last else None,
             "last_runs": last_runs}
 
@@ -264,6 +273,13 @@ _WORKFLOW_PARAMS = {
                   " always: when the step from ends so, the step to runs). A step with no"
                   " link to it runs first; one with several runs once all of them have"
                   " ended, if one of their conditions holds", max_items=MAX_EDGES),
+    "extra_vars": Obj("Extra variables every step takes, after its job template's and"
+                      " before the answers of the step: not for secrets, which viewers"
+                      " would see. Left out of an update: unchanged."),
+    "variable_set_ids": Strs("Sets of variables every step takes, in order, after its job"
+                             " template's own extra variables and before the workflow's: a"
+                             " later one wins. Left out of an update: unchanged.",
+                             max_items=variables.MAX_PER_TEMPLATE),
 }
 
 
@@ -275,9 +291,40 @@ def _values(ctx: Context, params: Values) -> dict:
             store.usable(store.fetch(ctx.conn, table, scope[column], what), what)
     nodes = _check_nodes(ctx, params["nodes"], scope)
     edges = _check_edges(nodes, params["edges"])
-    return {"name": store.check_name(params["name"]),
-            "description": params["description"].strip(), **scope,
-            "nodes": json.dumps(nodes), "edges": json.dumps(edges), "updated_at": store.now()}
+    values = {"name": store.check_name(params["name"]),
+              "description": params["description"].strip(), **scope,
+              "nodes": json.dumps(nodes), "edges": json.dumps(edges), "updated_at": store.now()}
+    if "extra_vars" in params.given:
+        values["extra_vars"] = json.dumps(variables.check_variables(params["extra_vars"],
+                                                                    "extra_vars"))
+    return values
+
+
+def _sets(ctx: Context, params: Values) -> list[str] | None:
+    """The sets a workflow is given; None: left as they are."""
+    if "variable_set_ids" not in params.given:
+        return None
+    return variables.check_set_ids(ctx.conn, params["variable_set_ids"], "a workflow")
+
+
+def _save(ctx: Context, workflow_id: str, values: dict, sets: list[str] | None,
+          create: bool) -> dict:
+    conn = ctx.conn
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if create:
+            store.insert(conn, "workflows", {"id": workflow_id, "created_at": store.now(),
+                                             **values}, "workflow")
+        else:
+            store.update(conn, "workflows", workflow_id, values, "workflow")
+        if sets is not None:
+            variables.save_workflow_sets(conn, workflow_id, sets)
+        _sync_uses(ctx, workflow_id)
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+    return _workflow(ctx, store.fetch(conn, "workflows", workflow_id, "workflow"))
 
 
 @command("workflow.list", role="viewer")
@@ -293,12 +340,9 @@ def workflow_list(ctx: Context, params: Values) -> dict:
 def workflow_create(ctx: Context, params: Values) -> dict:
     """Create a workflow: job templates run one after the other, by how each
     ends. With a project, only its templates are steps; with an inventory,
-    every step runs there, and only templates that allow it are steps."""
-    workflow_id = store.new_id("w")
-    store.insert(ctx.conn, "workflows", {"id": workflow_id, "created_at": store.now(),
-                                         **_values(ctx, params)}, "workflow")
-    _sync_uses(ctx, workflow_id)
-    return _workflow(ctx, store.fetch(ctx.conn, "workflows", workflow_id, "workflow"))
+    every step runs there, and only templates that allow it are steps. Its
+    extra variables and sets of variables reach every step."""
+    return _save(ctx, store.new_id("w"), _values(ctx, params), _sets(ctx, params), create=True)
 
 
 @command("workflow.update", role="admin", mutating=True,
@@ -307,11 +351,10 @@ def workflow_update(ctx: Context, params: Values) -> dict:
     """Change a workflow; its runs under way go on with the steps they started with."""
     store.fetch(ctx.conn, "workflows", params["id"], "workflow")
     values = _values(ctx, params)
+    sets = _sets(ctx, params)
     if values["inventory_id"] is None:
         _keep_schedules(ctx, params["id"], store.loads(values["nodes"], []))
-    store.update(ctx.conn, "workflows", params["id"], values, "workflow")
-    _sync_uses(ctx, params["id"])
-    return _workflow(ctx, store.fetch(ctx.conn, "workflows", params["id"], "workflow"))
+    return _save(ctx, params["id"], values, sets, create=False)
 
 
 @command("workflow.delete", role="admin", mutating=True, agent="code",
@@ -411,6 +454,9 @@ def launch(ctx: Context, workflow, schedule=None, created_by: str | None = None,
         unattended(ctx, nodes)
     options = {"nodes": nodes, "edges": store.loads(workflow["edges"], []),
                "scope": scope_of(workflow)}
+    own = _variables_of(ctx, workflow)
+    if own:
+        options["variables"] = own
     chosen = run_inventory(ctx, workflow, nodes, inventory_id)
     if chosen and not workflow["inventory_id"]:
         options["inventory"] = chosen
@@ -441,7 +487,22 @@ def workflow_resume(ctx: Context, params: Values) -> dict:
                                   "scope": options.get("scope", {}),
                                   **({"inventory": options["inventory"]}
                                      if options.get("inventory") else {}),
+                                  **({"variables": options["variables"]}
+                                     if options.get("variables") else {}),
                                   "resumed_from": old["id"], "carried": done})
+
+
+def _variables_of(ctx: Context, workflow) -> dict:
+    """What a run of a workflow keeps of its variables: its extra variables
+    and which sets, those it has."""
+    own = {}
+    extra = store.loads(workflow["extra_vars"], {})
+    if extra:
+        own["extra_vars"] = extra
+    sets = [row["id"] for row in variables.workflow_sets(ctx.conn, workflow["id"])]
+    if sets:
+        own["variable_set_ids"] = sets
+    return own
 
 
 def _steps(ctx: Context, run_id: str, options: dict) -> dict:
@@ -553,7 +614,8 @@ def _advance(ctx: Context, run_id: str) -> None:
         for node in ready:
             try:
                 _launch_step(ctx, run, nodes[node], _artifacts(options, steps, node),
-                             options.get("scope", {}), options.get("inventory"))
+                             options.get("scope", {}), options.get("inventory"),
+                             options.get("variables", {}))
             except FleetError as error:
                 # It could not start: as if it had failed, for the links after it.
                 failures[node] = str(error)
@@ -586,7 +648,7 @@ def _label(node: dict, step) -> str:
 
 
 def _launch_step(ctx: Context, run, node: dict, artifacts: dict, scope: dict,
-                 chosen: str | None) -> None:
+                 chosen: str | None, own: dict) -> None:
     if scope:
         # Its template may have changed since: the run checks for itself.
         check_scope(ctx.conn, store.fetch(ctx.conn, "templates", node["template_id"],
@@ -599,7 +661,8 @@ def _launch_step(ctx: Context, run, node: dict, artifacts: dict, scope: dict,
                 created_by=run["created_by"],
                 inventory_id=chosen or scope.get("inventory_id"),
                 workflow={"run_id": run["id"], "node": node["id"], "title": node["name"],
-                          "vars": artifacts, "approval": step_mode(node),
+                          "vars": artifacts, "variables": own,
+                          "approval": step_mode(node),
                           "priority": run["priority"]})
 
 

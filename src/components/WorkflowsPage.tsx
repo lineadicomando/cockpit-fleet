@@ -36,8 +36,11 @@ import {
     type StepCell, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
 } from "../lib/workflow.ts";
 import { rowInventory } from "../lib/listview.ts";
-import type { ApprovalMode, Inventory, Project, Run, Schedule, StepCondition, Template, Workflow, WorkflowEdge, WorkflowProgress, StepState } from "../lib/types.ts";
+import { parseVariables } from "../lib/variables.ts";
+import type { ApprovalMode, Inventory, Project, Run, Schedule, StepCondition, Template, VariableSet, Workflow, WorkflowEdge, WorkflowProgress, StepState } from "../lib/types.ts";
 import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
+import { CodeEditor } from "./CodeEditor.tsx";
+import { SetOrderField } from "./VariablesPage.tsx";
 import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, StaleAlert, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
@@ -104,6 +107,7 @@ interface Choices {
     templates: Template[];
     projects: Project[];
     inventories: Inventory[];
+    sets: VariableSet[];
 }
 
 function StepEditor({ step, steps, templates, scope, inventories, projects, onChange, onRemove }: {
@@ -220,6 +224,8 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
     const inventories = new Map(choices.inventories.map(item => [item.id, item.name]));
     const projects = new Map(choices.projects.map(item => [item.id, item.name]));
     const [steps, setSteps] = useState<StepDraft[]>(() => toDrafts(workflow, templates));
+    const [setIds, setSetIds] = useState<string[]>(workflow?.variable_set_ids ?? []);
+    const [extraVars, setExtraVars] = useState(workflow && Object.keys(workflow.extra_vars ?? {}).length ? JSON.stringify(workflow.extra_vars, null, 2) : "");
 
     const invalid = !name.trim() || steps.some(step => {
         const template = templates.find(item => item.id === step.template_id);
@@ -229,13 +235,18 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
     });
 
     async function submit() {
+        const vars = parseVariables(extraVars);
+        if (vars === null) throw new Error(t("Extra variables must be a JSON object, for example {\"version\": \"1.2\"}."));
         const nodes = steps.map(step => ({
             id: step.id, name: step.name.trim(), template_id: step.template_id, limit: step.limit.trim(),
             approval: step.approval,
             answers: collectAnswers(surveyOf(templates.find(item => item.id === step.template_id)), step.answers),
         }));
         const edges: WorkflowEdge[] = steps.flatMap(step => step.after.map(link => ({ from: link.from, to: step.id, condition: link.condition })));
-        const params = { name, description, project_id: scope.project_id || null, inventory_id: scope.inventory_id || null, nodes, edges };
+        const params = {
+            name, description, project_id: scope.project_id || null, inventory_id: scope.inventory_id || null, nodes, edges,
+            extra_vars: vars, variable_set_ids: setIds,
+        };
         await call(workflow ? "workflow.update" : "workflow.create", workflow ? { id: workflow.id, ...params } : params);
         onDone();
         onClose();
@@ -274,6 +285,12 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
             <FormHelperText><HelperText><HelperTextItem>
                 {t("With a project, only its job templates can be steps; with an inventory, every step runs on it, and only job templates that allow it can be steps. Without an inventory, one may be chosen at launch.")}
             </HelperTextItem></HelperText></FormHelperText>
+            <SetOrderField sets={choices.sets} ids={setIds} onChange={setSetIds} fieldId="wf-varsets"
+                help={t("Every step takes them in this order, after its job template's variables and before the extra variables below: a later one wins.")} />
+            <FormGroup label={t("Extra variables")} fieldId="wf-vars" role="group">
+                <CodeEditor className="fleet-code-field fleet-code-short" label={t("Extra variables")} path="vars.json" value={extraVars} onChange={setExtraVars} placeholder={'{\n  "wf_tolerant": true\n}'} />
+                <FormHelperText><HelperText><HelperTextItem>{t("A JSON object, for every step: it wins over its job template's variables; the answers of a step and what earlier steps pass on win over it. Launched on its own, a job template has none of these. Not for secrets: they go among the secret variables of a set.")}</HelperTextItem></HelperText></FormHelperText>
+            </FormGroup>
             <Content component="small">{t("Each step passes on to the steps after it the variables its playbook sets with set_stats (with per_host: false). They are kept in clear with the run: not for secrets.")}</Content>
             {steps.length > 1 && (
                 <FormGroup label={t("Steps in order")} fieldId="wf-shape" role="group">
@@ -382,7 +399,8 @@ export function WorkflowsPage() {
     const places = useLoad(() => Promise.all([
         call<{ projects: Project[] }>("project.list"),
         call<{ inventories: Inventory[] }>("inventory.list"),
-    ]).then(([p, i]) => ({ projects: p.projects, inventories: i.inventories })));
+        call<{ variable_sets: VariableSet[] }>("varset.list"),
+    ]).then(([p, i, v]) => ({ projects: p.projects, inventories: i.inventories, sets: v.variable_sets })));
     const [editing, setEditing] = useState<Workflow | "new" | null>(null);
     const [launching, setLaunching] = useState<{ workflow: Workflow; inventory?: string } | null>(null);
     const [deleting, setDeleting] = useState<Workflow | null>(null);
@@ -397,6 +415,7 @@ export function WorkflowsPage() {
         templates: templates.data.templates,
         projects: places.data.projects.filter(one => !one.starter),
         inventories: places.data.inventories.filter(one => !one.starter),
+        sets: places.data.sets,
     } : null;
     const names: WorkflowNames = {
         template: id => templateById.get(id),

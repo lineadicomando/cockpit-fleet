@@ -155,12 +155,14 @@ together need different identifiers. One without an identifier is given as
 
 **Sets of variables.** A set (`variable_sets`, commands `varset.*`) is a
 named object of extra variables taken by templates, several in order
-(`template_variable_sets`), and by inventories (`inventory_variable_sets`),
-so that what an inventory's files refer to reaches every job on it. At
+(`template_variable_sets`), by inventories (`inventory_variable_sets`),
+so that what an inventory's files refer to reaches every job on it, and
+by workflows (`workflow_variable_sets`). At
 each launch `runs.launch` merges, a later one winning by top-level name,
 plain or secret: the inventory's sets, the template's, the template's own
-extra variables; survey answers and what earlier workflow steps pass on
-come after, in their own files. An ad-hoc command and a check cycle take
+extra variables, and for a step of a workflow the workflow's sets and
+its own extra variables ([Workflows](workflows.md)); survey answers and
+what earlier workflow steps pass on come after, in their own files. An ad-hoc command and a check cycle take
 the inventory's sets alone. A changed set is in the next run of
 everything that takes it; a run records the sets it took
 (`options.variable_sets`). A set wins over role defaults and the

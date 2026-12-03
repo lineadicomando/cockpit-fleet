@@ -2,6 +2,7 @@
 # Workflows through fleetctl: three steps with an approval at the second,
 # given by another user; what set_stats sets passed on, never rendered; a
 # failed step handled by a step for it; a run resumed from its failed step;
+# the variables of a workflow, which its template launched alone has not;
 # a workflow canceled.
 # It DELETES the database, the runs and the projects: set IT_WIPE=yes to accept.
 set -u
@@ -48,6 +49,13 @@ cat > "$SRC/flow/wait.yml" <<'YAML'
   tasks:
     - ansible.builtin.pause:
         seconds: 300
+YAML
+cat > "$SRC/flow/show.yml" <<'YAML'
+- hosts: all
+  gather_facts: false
+  tasks:
+    - ansible.builtin.debug:
+        msg: "tolerant {{ wf_tolerant }} room {{ room | default('none') }} from {{ origin }}"
 YAML
 printf fail > "$SRC/flow/flag.txt"
 chmod -R a+rX "$SRC"
@@ -152,6 +160,21 @@ expect_eq "the step after waits for a confirmation" \
 expect_eq "who launched it confirms it, without the right to approve" \
     "$(get "$(ctl itoperator approval.approve "{\"id\": \"$second\"}")" 'a["data"]["approval"]["decided_by"]')" itoperator
 expect_run "and the workflow completes" "$run_id" 120 successful
+
+# --- the variables of a workflow ---------------------------------------------------
+shows=$(template show show.yml ', "extra_vars": {"wf_tolerant": false, "origin": "template"}')
+room=$(get "$(admin varset.create '{"name": "room", "variables": {"room": "lab-1", "origin": "set"}}')" 'a["data"]["id"]')
+tolerant=$(get "$(admin workflow.create "{\"name\": \"tolerant\", \"extra_vars\": {\"wf_tolerant\": true},
+  \"variable_set_ids\": [\"$room\"], \"nodes\": [{\"id\": \"show\", \"template_id\": \"$shows\"}], \"edges\": []}")" 'a["data"]["id"]')
+run_id=$(get "$(ctl itoperator workflow.launch "{\"id\": \"$tolerant\"}")" 'a["data"]["id"]')
+expect_run "a workflow with variables of its own completes" "$run_id" 120 successful
+expect_eq "its step took them after its template's" \
+    "$(sed 's/\x1b\[[0-9;]*m//g' "/var/lib/cockpit-fleet/runs/$(step_run "$run_id" show)/stdout.log" | grep -c 'tolerant True room lab-1 from set')" 1
+alone=$(get "$(ctl itoperator run.start "{\"template_id\": \"$shows\"}")" 'a["data"]["id"]')
+expect_run "its template launched alone" "$alone" 120 successful
+expect_eq "has none of them" \
+    "$(sed 's/\x1b\[[0-9;]*m//g' "/var/lib/cockpit-fleet/runs/$alone/stdout.log" | grep -c 'tolerant False room none from template')" 1
+expect_eq "a set a workflow takes is not deleted" "$(get "$(admin varset.delete "{\"id\": \"$room\"}")" 'a["error"]["code"]')" conflict
 
 # --- cancel --------------------------------------------------------------------
 slow=$(get "$(admin workflow.create "{\"name\": \"slow\", \"nodes\": [

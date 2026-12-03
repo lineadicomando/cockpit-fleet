@@ -1074,7 +1074,7 @@
   "The extra variables below are not a JSON object yet: only the sets are shown.": "Le variabili extra qui sotto non sono ancora un oggetto JSON: sono mostrati solo gli insiemi.",
   "This template": "Questo template",
   "instead of {{sets}}": "al posto di {{sets}}",
-  "A survey's answer, and what earlier steps of a workflow pass on, win over these.": "Le risposte alle domande al lancio, e ciò che trasmettono i passi precedenti di un workflow, prevalgono su queste.",
+  "A survey's answer wins over these, as do, in a workflow, its own variables and what earlier steps pass on.": "Prevalgono su queste le risposte alle domande al lancio e, in un workflow, le sue variabili e ciò che trasmettono i passi precedenti.",
   "Start after the runs already launched on this inventory": "Avvia dopo le run già lanciate su questo inventario",
   "It waits in the queue while another run is running on the inventory, or one launched before it is queued there, whatever their outcome.": "Resta in coda finché un'altra run è in esecuzione sull'inventario, o una lanciata prima è ancora in coda, qualunque sia il loro esito.",
   "After {{title}}": "Dopo {{title}}",
@@ -1276,11 +1276,11 @@
   "{{name}} (inventory)": "{{name}} (inventario)",
   "A JSON object, which every role sees: a secret goes among the secret variables below.": "Un oggetto JSON, visibile a tutti i ruoli: un segreto va tra le variabili segrete qui sotto.",
   "A JSON object. Not for secrets: they would be stored in clear; they go among the secret variables of a set.": "Un oggetto JSON. Non inserire segreti: verrebbero salvati in chiaro; vanno tra le variabili segrete di un insieme.",
-  "A set of variables holds extra variables, secret ones too, that job templates and inventories take, so that a value common to many of them is written once. A run takes its inventory's sets, then its template's, in order, then the template's own variables; a later one wins. Variables that depend on the hosts belong in the group_vars of an inventory instead.": "Un insieme di variabili contiene variabili extra, anche segrete, da assegnare a template e inventari, così un valore comune a molti si scrive una volta sola. Una run usa gli insiemi del suo inventario, poi quelli del suo template, in ordine, poi le variabili del template stesso; prevale l'ultimo. Le variabili che dipendono dagli host vanno invece nei group_vars di un inventario.",
+  "A set of variables holds extra variables, secret ones too, that job templates, inventories and workflows take, so that a value common to many of them is written once. A run takes its inventory's sets, then its template's, in order, then the template's own variables, then, for a step of a workflow, the workflow's sets and variables; a later one wins. Variables that depend on the hosts belong in the group_vars of an inventory instead.": "Un insieme di variabili contiene variabili extra, anche segrete, da assegnare a template, inventari e workflow, così un valore comune a molti si scrive una volta sola. Una run usa gli insiemi del suo inventario, poi quelli del suo template, in ordine, poi le variabili del template stesso, poi, per un passo di un workflow, gli insiemi e le variabili del workflow; prevale l'ultimo. Le variabili che dipendono dagli host vanno invece nei group_vars di un inventario.",
   "Add a secret variable": "Aggiungi una variabile segreta",
   "Every job on the inventory takes them, in this order, a later one winning: runs before their template's sets, ad-hoc commands and checks. Its files use them by name, a secret variable too: {{example}}.": "Le run sull'inventario (prima degli insiemi del template), i comandi ad-hoc e i check li usano nell'ordine dell'elenco; prevale l'ultimo. Nei file dell'inventario le variabili si richiamano per nome, segrete comprese: {{example}}.",
   "Give each secret variable a name.": "Dai un nome a ogni variabile segreta.",
-  "Job templates or inventories use it": "È usato da template o inventari",
+  "Job templates, inventories or workflows use it": "È usato da template, inventari o workflow",
   "Name of the secret variable": "Nome della variabile segreta",
   "not set": "non impostata",
   "Not set": "Non impostata",
@@ -1880,5 +1880,7 @@
   "The run wrote no output.": "La run non ha scritto output.",
   "Interrupted": "Interrotta",
   "Here the assistant was interrupted: the page closed or reloaded, its answer stopped, or a question refused.": "Qui l'assistente è stato interrotto: pagina chiusa o ricaricata, risposta fermata o domanda rifiutata.",
-  "About this page": "Informazioni su questa pagina"
+  "About this page": "Informazioni su questa pagina",
+  "Every step takes them in this order, after its job template's variables and before the extra variables below: a later one wins.": "Ogni passo li usa in quest'ordine, dopo le variabili del suo template e prima delle variabili extra qui sotto: prevale l'ultimo.",
+  "A JSON object, for every step: it wins over its job template's variables; the answers of a step and what earlier steps pass on win over it. Launched on its own, a job template has none of these. Not for secrets: they go among the secret variables of a set.": "Un oggetto JSON, per ogni passo: prevale sulle variabili del suo template; le risposte di un passo e ciò che trasmettono i passi precedenti prevalgono su di esso. Lanciato da solo, un template non le ha. Non inserire segreti: vanno tra le variabili segrete di un insieme."
 }

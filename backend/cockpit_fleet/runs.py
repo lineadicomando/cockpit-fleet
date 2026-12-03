@@ -102,7 +102,8 @@ def launch(ctx: Context, template_id: str, limit: str, check: bool, diff: bool, 
            inventory_id: str | None = None) -> dict:
     """Queue a run of a template: what run.start does, what a schedule does
     at its time, with the answers stored with it, and what a workflow does for
-    one of its steps, with what the steps before it passed on. given: the
+    one of its steps, with the workflow's variables and what the steps before
+    it passed on. given: the
     values that replace the template's (overrides()); inventory_id: the one
     chosen, which the template must allow (None: its default)."""
     given = given or {}
@@ -112,7 +113,8 @@ def launch(ctx: Context, template_id: str, limit: str, check: bool, diff: bool, 
     inventory = launch_inventory(ctx, template, inventory_id)
     limits = [template["limit_hosts"], check_limit(limit) if limit else ""]
     variables, tickets = survey.answer(store.loads(template["survey"], []), answers)
-    effective = varsets.effective(ctx.conn, template, inventory["id"])
+    effective = varsets.effective(ctx.conn, template, inventory["id"],
+                                  workflow.get("variables") if workflow else None)
 
     spec = {
         "kind": "playbook",

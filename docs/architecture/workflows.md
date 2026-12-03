@@ -74,6 +74,32 @@ step failed (or was rejected, expired, canceled) and no `failure` link
 leaves it: an `always` link, such as one to a step that reports the
 outcome, does not handle it. Otherwise `successful`.
 
+**Variables of a workflow.** A workflow takes sets of variables
+(`workflow_variable_sets`, in order) and extra variables of its own
+(`extra_vars`), checked as a template's; `workflow.update` leaves either
+as it is when left out, so a client that knows nothing of them does not
+drop them. Every step takes them after its template's, in the same
+merge (`variables.effective`), so a secret variable of a set reaches each
+step as a credential, like a template's:
+
+| Order (a later one wins) | From |
+|---|---|
+| 1 | the sets of the step's inventory |
+| 2 | the sets of its template, then the template's extra variables |
+| 3 | the workflow's sets, then its extra variables |
+| 4 | the answers of the step (a file of its own) |
+| 5 | what earlier steps passed on (a file of its own) |
+
+They are for the steps of a workflow, not for its template launched alone:
+a value that makes a step tolerant of failed hosts (`wf_tolerant` of
+`win_edulab`), which a report at the end of the workflow checks, belongs
+here, not in the template, where a run of the template alone would pass
+with hosts failed. A run keeps a copy of the extra variables and of which
+sets (`options.variables`), as of its graph, and a resume carries them;
+the sets' values are read as each step starts, as a template's are, and a
+set gone meanwhile stops the step (it counts as failed). Not per step:
+answers to the survey are for that.
+
 **Passing on.** A playbook's `set_stats` with `per_host: false` leaves data
 that the callback writes with the run's stats; `jobs._collect` keeps it as
 the run's `artifacts` (at most 64 kB of JSON, `MAX_ARTIFACTS`). A step gets
@@ -100,8 +126,9 @@ and the others run. The resumed run stays as it ended.
 **Roles and records.** An administrator creates, changes and deletes; an
 operator launches, cancels and resumes; a viewer sees the workflows and the
 progress of their runs (`workflow.progress`). A template used by a workflow
-cannot be deleted (table `workflow_templates`). The export names steps'
-templates, the project and the inventory by name ([Export](export.md)).
+cannot be deleted (table `workflow_templates`), nor a set of variables it
+takes. The export names steps' templates, the project, the inventory and
+the sets of variables by name ([Export](export.md)).
 
 **The interface.** The list, its filters and groups and the steps laid in
 columns: "Long lists" in [the interface](interface.md); Launch always opens

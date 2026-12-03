@@ -21,7 +21,7 @@ const run = (id: string, status: string) => ({ id, status, created_at: 1_700_000
 // aula-1 or aula-2, chosen at launch, or each step's own; its last run on aula-2.
 const MAINTAIN: Workflow = {
     id: "w1", name: "maintain", description: "", project_id: null, inventory_id: null, inventory_ids: ["i1", "i2"],
-    needs_inventory: false, created_at: 0, updated_at: 0,
+    needs_inventory: false, created_at: 0, updated_at: 0, extra_vars: { wf_tolerant: true }, variable_set_ids: ["v1"],
     nodes: [node("a", "t1", "backup"), node("b", "t2"), node("c", "t3", "restore"), node("d", "t4")],
     edges: [
         { from: "a", to: "b", condition: "success" },
@@ -41,6 +41,7 @@ function backend() {
             "schedule.list": { schedules: [{ id: "s1", workflow_id: "w1", template_id: null }] },
             "project.list": { projects: [{ id: "p1", name: "school", starter: false }] },
             "inventory.list": { inventories: [inventory("i1", "aula-1"), inventory("i2", "aula-2")] },
+            "varset.list": { variable_sets: [{ id: "v1", name: "tolerant" }, { id: "v2", name: "school" }] },
             "workflow.launch": { id: "r2", title: "maintain" },
         };
         return JSON.stringify({ ok: true, data: data[command] ?? null });
@@ -51,6 +52,7 @@ function backend() {
 const COMMANDS: Record<string, string[]> = {
     viewer: ["workflow.list"],
     operator: ["workflow.list", "workflow.launch"],
+    admin: ["workflow.list", "workflow.launch", "workflow.create", "workflow.update", "workflow.delete"],
 };
 
 async function page(role: Role) {
@@ -174,4 +176,19 @@ test("the steps of a run that could not be read are asked for again", async () =
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 2100)); });
     assert.equal(screen.queryAllByText("database is locked").length, 0);
     assert.equal(screen.queryAllByText("backup").length > 0, true);
+});
+
+test("a workflow keeps its variables and sets for every step, in order", async () => {
+    await page("admin");
+    const row = screen.getAllByRole("row").find(item => within(item).queryByText("maintain"))!;
+    await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Actions" })));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
+    const dialog = screen.getByRole("dialog");
+    assert.equal(within(dialog).queryByText("1. tolerant") !== null, true);
+    await act(async () => fireEvent.change(within(dialog).getByLabelText("Add a set of variables"), { target: { value: "v2" } }));
+    assert.equal(within(dialog).queryByText("2. school") !== null, true);
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Save" })));
+    const updates = calls.filter(call => last(call.args) === "workflow.update");
+    const sent = JSON.parse(updates[updates.length - 1]?.input ?? "{}");
+    assert.deepEqual([sent.extra_vars, sent.variable_set_ids], [{ wf_tolerant: true }, ["v1", "v2"]]);
 });

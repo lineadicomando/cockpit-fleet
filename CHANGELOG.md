@@ -10,6 +10,16 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Workflows: a workflow takes sets of variables, secret ones too, and
+  extra variables of its own, which every step takes after its job
+  template's and before the answers of the step and what earlier steps
+  pass on (`extra_vars` and `variable_set_ids` of `workflow.create` and
+  `workflow.update`, kept when left out). A value meant for the steps of a
+  workflow, such as one that makes a step tolerant of failed hosts, no
+  longer has to sit in the job template, where it applied when the
+  template was launched alone too. A run keeps them as they were at
+  launch, and so does its resume.
+
 - Assistant: it helps with the command `fleet`, and writes the line to paste
   at a terminal, from the help of the installed version (command
   `terminal.help`, a tool for agents too; it runs nothing).

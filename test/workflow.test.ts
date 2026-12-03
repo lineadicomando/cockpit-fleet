@@ -95,7 +95,7 @@ function workflow(id: string, name: string, extra: Partial<Workflow> = {}): Work
     const nodes: WorkflowNode[] = [{ id: "a", name: "", template_id: "t1", limit: "", answers: {}, approval: "none", needs_approval: false }];
     return {
         id, name, description: "", project_id: null, inventory_id: null, inventory_ids: null, needs_inventory: false,
-        nodes, edges: [], created_at: 0, updated_at: 0, last_run: null, last_runs: {}, ...extra,
+        nodes, edges: [], extra_vars: {}, variable_set_ids: [], created_at: 0, updated_at: 0, last_run: null, last_runs: {}, ...extra,
     };
 }
 
