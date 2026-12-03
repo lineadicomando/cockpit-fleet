@@ -285,13 +285,22 @@ at 1400 px ("Inve…", "Interv…", "Durata, …").
 No filter by inventory; no history of what is kept as it is now (number of
 hosts, updates, compliance), nor fleet-wide metrics; days in the browser's
 offset of today, so a day across a change of summer time is an hour off, and
-in UTC at a terminal; the hosts that fail most count the runs they failed
-in, not out of how many; a host is named, not linked, since a name may be in
+in UTC at a terminal; of how many runs a host that fails most was reached
+in is found by its quoted name in the outcome's text, never parsed, which
+another key equal to it would fool; a host is named, not linked, since a name may be in
 several inventories; changes of state recorded before schema 32 (0.4.0) have
 no hard state, so an unknown suppressed because the host was unreachable
 counts as a problem, recovered only when the host is reached again: until
 then "Problems and recoveries" can show problems with no recovery while none
-is open (gone within 30 days of the upgrade).
+is open (gone within 30 days of the upgrade). "To do" links the problems
+to handle to the list of all open problems, there in their parts, not
+filtered to those alone.
+
+## Bar of filters
+
+Runs' menus have no counts (paged by the backend, one value per facet);
+Checks keep their own filters; one inventory at a time (a parameter of the
+backend); the text of a list is kept in the browser, not in the address.
 
 ## Charts
 

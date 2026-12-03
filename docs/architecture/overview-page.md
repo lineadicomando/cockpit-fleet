@@ -12,7 +12,8 @@ today included, each day beginning at the browser's midnight, `tz_offset`):
 - hosts: how many, reachable or not, in a maintenance window now, by system
   (`hosts.os`, else the platform), and how many of those with a boot time
   in the CMDB have not restarted for 30 days (`UPTIME_DAYS`);
-- the checks turned on, one per host, by hard state (`checks`: a problem
+- the checks turned on, one per host, by hard state (`checks`,
+  `hard_counts` of `checks.py`, as the counters of Hosts: a problem
   not confirmed yet counts as what it was, so that the problems of the
   ring are the open ones), those of a host that cannot be reached apart
   (`unreachable`), those never run pending, and on how many hosts;

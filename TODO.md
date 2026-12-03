@@ -6,31 +6,24 @@ What is left. How each closed phase was shown:
 
 ## Status (3 December 2026)
 
-Phases 0–24 closed. After 21–24 features were frozen (`decisions.md`,
-"Freeze of features"), then the freeze was suspended (3 December): field
-use in production asks for refinements and features, toward 1.0.0.
-Last release 0.4.0 (18 November); since then `[Unreleased]` of
-`CHANGELOG.md`. `make release` only when asked.
+Phases 0–24 closed; the freeze of features that followed is suspended
+(`decisions.md`, "Freeze of features"): field use in production asks for
+refinements, toward 1.0.0. Last release 0.4.0 (18 November); since then
+`[Unreleased]` of `CHANGELOG.md`. `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (945
-backend, 386 frontend tests; passed on 3 December; CI not yet).
+backend, 395 frontend tests; passed on 3 December, CI too at `a796cb9`).
 
 ## Next
 
-- Review of the Overview (3 December, `decisions.md`, "Overview: figures
-  that can be found again"). Field use: no figure of the page could be
-  found again in the section its link opens. A (each figure leads to the
-  list whose total it is; a host that cannot be reached is no open
-  problem), B (open problems in parts, the ring by hard state with the
-  unreachable in grey, a sentence when one state is all of it), C (a
-  card "To do" first, a definition on each figure, the window beside the
-  cards it counts in, "failed in 7 of 28 runs") and D (Assets: the total
-  of the updates filtered, a filter of the hosts not compliant) done 3
-  December: `architecture/overview-page.md`. Then one bar of filters for
-  Hosts, Assets and Runs (`decisions.md`, "Filters of Hosts, Assets and
-  Runs"), done 3 December. Then:
-  - E. Seen in production with the lab's PCs off.
-
+- Seen in production, with the lab's PCs off and their checks turned off
+  (the user, during the maintenance of 4 December): the review of the
+  Overview (`decisions.md`, "Overview: figures that can be found again";
+  `architecture/overview-page.md`) and the bar of filters of Hosts, Assets
+  and Runs ("Filters of Hosts, Assets and Runs"; `architecture/interface.md`,
+  "Long lists"). Then what the user asks to change; the grid's choice of an inventory not yet seen in a browser (the
+  test setup has one inventory). Checks keep their own filters, to bring
+  to the bar later if asked.
 - `README.md` reviewed, the assistant given more room (last but one of the
   list today, in no screenshot), and the screenshots of `docs/screenshots/`
   (25 October, light theme) made again in the dark theme, with at least two
@@ -48,47 +41,40 @@ backend, 386 frontend tests; passed on 3 December; CI not yet).
 ## Open
 
 - Checks turned off and paused (3 December): seen in a browser in a
-  container (`checks-off`); to see in the field, with the lab PCs off over
-  a closure, and the Italian wording of the list read there.
-
+  container (`checks-off`); to see in the field over a closure, and the
+  Italian wording of the list read there.
 - The variables of a workflow and the hosts a rescue let pass in a run's
   outcome (3 December): not yet seen in a browser with a real run (a step
-  of `win_edulab` with `wf_tolerant` and a PC switched off shows both);
-  `workflows.sh` not yet on Fedora and AlmaLinux.
-
+  of `win_edulab` with `wf_tolerant` and a PC switched off shows both).
 - Store page (`StorePage.tsx`, read in the code, not reproduced): a poll of
   `store.list` started before a reload and ended after it puts back the
   older listing until the next poll (10 s); "Refresh" makes it reachable.
 - To see in the field: a run that fills the disk (an image built in the
   store) no longer gives "database is locked"
   (`docs/architecture/backend.md`, "Database").
-- The frontend test "a page polls while its tab is shown, not while it is
-  hidden" depends on timing: it failed once in CI (29 November).
-- `store.sh`, "a listing answers unchanged to its token", failed once on
-  Debian in a container (3 December), passed when run again: likely the
-  tick taking the digest of the 1.1 GB copy between the two listings.
+- Flaky once: the frontend test "a page polls while its tab is shown, not
+  while it is hidden" (CI, 29 November); `store.sh`, "a listing answers
+  unchanged to its token" (Debian, 3 December; likely the tick taking the
+  digest of a 1.1 GB copy between the two listings).
 - The plugin's frame alone reloaded within milliseconds of a message to
   the assistant (text only, 1 of 3 tries, Cockpit 337) said "Server has
   closed the connection" until "Retry"; a reload of the whole page not tried.
 
 ## Integration
 
-The 22 scripts of `make ct-test` passed on the three on 29 November
-(`checks` on Fedora only when run alone); on 30 November, after the fixes
-of the database's lock, `store`, `runs` and `schedules` (`store` of
-AlmaLinux on the VM). Not yet on the VMs: the fixes of the review of 29
-November (`sandbox`, `runs` on `alma10`). `workflows.sh` with the
-variables of a workflow: Debian only, in a container (3 December). After
-the checks turned off and paused (3 December): all 22 on Debian and Fedora;
-on AlmaLinux 18, the four that need the nodes (`checks`, `cmdb`,
+`make ct-test` on 3 December, after the review of the Overview: all 22 on
+Fedora (`checks` included); on Debian `runs` and `checks`, all 22 earlier
+that day; on AlmaLinux 18, the four that need the nodes (`checks`, `cmdb`,
 `multihost`, `store`) failing because the nested podman of its container no
 longer builds the nodes' image (overlay with `userxattr`: invalid argument,
-on kernel 7.3.6); to look into, and `checks` there on the VM. Known failures:
-`docs/architecture/tests.md`; earlier runs: `docs/history/tests.md`.
+kernel 7.3.6): to look into, and those four there on the VM. Not yet on the
+VMs: the fixes of the review of 29 November (`sandbox`, `runs` on
+`alma10`). Known failures: `docs/architecture/tests.md`; earlier runs:
+`docs/history/tests.md`.
 
 ## Future
 
-After the freeze, only if field use shows one blocking.
+Only if field use asks for one.
 
 - Ad-hoc commands: sets of variables chosen for one (today the inventory's).
 - External triggers (git webhooks, auto-remediation); `ansible-pull` for

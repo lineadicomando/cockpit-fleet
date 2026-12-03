@@ -198,42 +198,26 @@ entries go under `[Unreleased]`, under the heading of their kind.
 ### Changed
 
 - Overview: each figure leads to the list it counts, filtered so that its
-  total is the figure, the filters shown and kept in the address: the
-  hosts, those that cannot be reached, the open problems, the runs of the
-  window, those that failed, the queue (runs waiting for approval now
-  counted in it), the hosts lacking security updates; a job template or a
-  host that fails most leads to its failed runs. The open problems say how
-  many are to handle, acknowledged, in maintenance or with their checks
-  paused, red only for those to handle. The state of the checks is drawn
-  by hard state (a problem not confirmed yet as what it was), those of
-  hosts that cannot be reached in grey apart, "N checks on M hosts"; when
-  one state is all of it, a sentence says so instead. In `fleet overview
-  get`, `states` became `checks` (`states`, `hosts`). A card "To do" comes
-  first, a sentence with a link for each thing that asks for someone now;
-  each figure has its definition behind an icon; the toggle of the days
-  sits beside the cards it counts in; a host that fails most says in how
-  many of the runs that reached it.
-- Hosts: a host that cannot be reached is expected (a PC switched off): it
-  is no longer an open problem, nor are the checks it could not run, nor a
-  problem it had before; the list of problems says how many are open, how
-  many not confirmed yet, and how many hosts cannot be reached, with a
-  link to them. The Overview counts open problems the same way.
-- Runs: filtered also by outcome (failed or error, stopped, not ended),
-  from a time, by job template and by a host they failed on; the filters
-  are in the address and the list says how many runs they select. At a
+  total is the figure; the queue counts runs waiting for approval. Open
+  problems in parts (to handle, acknowledged, in maintenance, paused), red
+  only for those to handle; the checks by hard state, those of hosts that
+  cannot be reached in grey apart, a sentence when one state is all of
+  them. A card "To do" first, a definition behind each figure, the days'
+  toggle beside the cards it counts in, a host that fails most "in N of M
+  runs". `fleet overview get`: `states` became `checks` (`states`, `hosts`).
+- Hosts: a host that cannot be reached is expected (a PC switched off):
+  neither it, nor the checks it could not run, nor a problem it had before
+  is an open problem; the counters count as the Overview (`fleet state
+  list`: by hard state, `unreachable` apart), and one of problems lists
+  them. The grid is of one inventory, chosen first among several.
+- Hosts, Assets and Runs: one bar of filters, a menu per facet with its
+  choices ticked and counted, those chosen shown as labels, all in the
+  address (the Overview's links are such choices). Hosts by inventory,
+  reachability, state, group, system, and problems by how they are in
+  hand, confirmed or not, check. Assets by system, updates (with how many
+  on how many hosts), compliance, data collected; it exports what it
+  shows. Runs by type, status or a group of them, time, job template; at a
   terminal, `fleet run list --outcome failed --since TIME --host NAME`.
-- Hosts, Assets and Runs: one bar of filters, a menu for each facet whose
-  choices are ticked, several at once, each with how many it would leave,
-  and what is chosen shown as labels; the filters are in the address, so
-  the Overview's links are choices made there. Hosts by inventory,
-  reachability, state, group, system, and the problems by how they are in
-  hand, confirmed or not, check; the grid is of one inventory, chosen
-  first when there are several; its counters count as the Overview (by
-  hard state, the checks of hosts that cannot be reached apart, in grey),
-  and one of problems lists them. Assets by system, updates (saying how
-  many on how many hosts, the figure of the Overview), compliance, data
-  collected; it exports what it shows. Runs by type, status or a group of
-  them, time and job template.
 
 - Assistant: the output beside the conversation shows the newest run
   running, else the last ended, rather than the last launched: a run

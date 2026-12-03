@@ -240,18 +240,20 @@ done about each, the hosts, and a grid of hosts and checks; the page of a
 host (`#/hosts/ID`) has what it is, its checks with their metrics and
 `details` (a scalar or a list on a line, anything deeper as JSON), their
 charts ([Time series](time-series.md)) and its last changes. The three
-lists of "Hosts" are filtered by text and grouped by inventory in the
-browser ("Long lists" in [the interface](interface.md)); the counters are
-what `state.list` counts for the inventory chosen, not for the text, since
-the problems alone are loaded outside the grid. The problems are those of
-`state.list` with `problems` (`LISTED_PROBLEM` of `checks.py`): not ok,
-confirmed or not, on a host not known to be unreachable; those confirmed
-carry `open_problem` (`OPEN_PROBLEM`), what the Overview counts. A host that
-cannot be reached is expected (`decisions.md`, "Overview: figures that can
-be found again"): its states, a hard problem it had before included, are
-not listed; a line over the list counts open problems, those not
-confirmed, and the hosts that cannot be reached, with a link to them
-(`#/hosts?show=hosts&reach=unreachable`, a removable filter). "Checks" has the checks and the maintenance windows; an
+lists of "Hosts" are filtered (text and facets, in the address) and grouped
+by inventory in the browser ("Long lists" in [the interface](interface.md));
+the counters are `state.list`'s for the inventory chosen, by hard state with
+the checks of hosts that cannot be reached apart (`hard_counts`, as the
+Overview's ring), not for the text or facets, since the problems alone are
+loaded outside the grid. The problems are those of `state.list` with
+`problems` (`LISTED_PROBLEM` of `checks.py`): not ok, confirmed or not, on a
+host not known to be unreachable; those confirmed carry `open_problem`
+(`OPEN_PROBLEM`), what the Overview counts. A host that cannot be reached is
+expected (`decisions.md`, "Overview: figures that can be found again"): its
+states, a hard problem it had before included, are not listed; a line over
+the list counts open problems, those not confirmed, and the hosts that
+cannot be reached, with a link to them (`#/hosts?show=hosts&reach=unreachable`).
+"Checks" has the checks and the maintenance windows; an
 operator selects checks there (one by one, a group of the list, or all
 those shown) to turn them off or on, and a notice counts those off for a
 while, with a way to turn them on at once.
