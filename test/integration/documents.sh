@@ -62,7 +62,7 @@ expect_eq "with it, it goes through" "$(get "$second" 'a["ok"]')" True
 expect_eq "each change is the caller's in the history" "$(history reports/web01.md)" \
     "itadmin:Write reports/web01.md | itoperator:Create reports/web01.md"
 expect_eq "the history is git's, as the service reads it" \
-    "$(as_fleet git --git-dir="$REPO" log --format=%an --max-count=1 2>&1)" itadmin
+    "$(as_fleet git -C / --git-dir="$REPO" log --format=%an --max-count=1 2>&1)" itadmin
 diff=$(ctl itviewer doc.diff "{\"revision\": \"$(get "$second" 'a["data"]["revision"]')\"}")
 expect_eq "a change shown as a diff" "$(get "$diff" '"+Disk full on /var: logs vacuumed." in a["data"]["text"]')" True
 
@@ -71,7 +71,7 @@ head -c 300000 /dev/urandom > "$WORK/graph.png"
 digest=$(sha256sum "$WORK/graph.png" | cut -d' ' -f1)
 answer=$(put itoperator reports/graph.png "$WORK/graph.png" '"source": "reports/web01.md"')
 expect_eq "an attachment is put, its digest taken on the way" "$(get "$answer" 'a["data"]["sha256"]')" "$digest"
-expect_eq "it is not in the history" "$(as_fleet git --git-dir="$REPO" ls-files 2>&1)" reports/web01.md
+expect_eq "it is not in the history" "$(as_fleet git -C / --git-dir="$REPO" ls-files 2>&1)" reports/web01.md
 expect_eq "its row says where it belongs" \
     "$(get "$(ctl itviewer doc.list)" '[(f["origin"], f["source"], f["created_by"]) for f in a["data"]["files"] if f["path"] == "reports/graph.png"]')" \
     "[('upload', 'reports/web01.md', 'itoperator')]"
