@@ -156,9 +156,13 @@ instructions.
 - A conversation begun before schema 43 has no session of Fleet
   recorded: opened again, its earlier runs are not shown beside it nor
   stopped from it (from the Runs page instead). One open in two pages
-  shares its count of launches.
+  shares its count of launches, which launches made at the same moment
+  through both may pass (`autonomy.hold` counts the audit trail outside
+  the transaction of the launch).
 - "Without questions": in `assisted`, the launches confirmed before it
-  was turned on count against its runs; it is lost on a reload; the agent
+  was turned on count against its runs; it is lost on a reload; a
+  conversation opened again keeps the runs it was given before when
+  config.toml's are chosen now (0 sets nothing); the agent
   learns of it only from its instructions and from what the backend
   refuses; no cap of calls, so nothing but a person watching ("Stop
   everything") stops an agent steered by a node.
@@ -190,7 +194,13 @@ instructions.
   session's, and "Stop everything" leaves it to end. The end of a run is
   told to the agent only while the page is open, not at a terminal, not
   for runs that ended within the answer that launched them, nor for those
-  from before a change of profile.
+  from before a change of profile. It is told from any tab of the plugin,
+  in the person's name: without questions, a node whose output asks for
+  another launch keeps the agent going with nobody at the page.
+- Replayed, a message the person sent right after a notice of the page
+  that got no answer is shown as part of the notice; a call the person
+  refused is shown as "Interrupted", as one stopped (Claude writes the
+  same words for both).
 
 ## AlmaLinux
 
@@ -291,7 +301,13 @@ Cockpit's menu; with a few hours of values a chart of a day is mostly empty.
 A long form (`guardClose`) knows it was typed into, not that it changed: a
 choice in a menu drawn outside it, or text typed and erased, does not count.
 A run's notice says "waiting for an approval", not that it waits in series:
-every run starts queued.
+every run starts queued. Review of 3 December: a git project created whose
+first sync fails to be queued keeps its dialog open, and saving again says
+the name is taken (the project exists: close and sync it from the list);
+"Attempts" and "Meanwhile, every" of a check, emptied, reach the backend,
+whose refusal is the only message; pages that take `Button` from
+PatternFly rather than `pf.tsx` have its spinner announced in English
+("Loading...").
 
 ## CMDB
 
@@ -354,7 +370,9 @@ Discord markup, mentions); `http://` allowed for channels with a secret;
 webhook URLs, template `extra_vars` and a set's plain variables visible to
 viewers (none is for secrets); an administrator who writes a template or an
 ad-hoc command can have a run print or send elsewhere a secret it takes
-(masking the output is a net); `config.export` and `inventory.get` by an
+(masking the output is a net); the account can also replace
+`runs/<id>/scratch/remote_tmp` with a link before the start, with no race,
+and the unit binds what it leads to; `config.export` and `inventory.get` by an
 administrator not audited; an operator can fill the 500 waiting secret
 answers for an hour; `fleet` shows run output with its colours raw (escape
 sequences of nodes); unpack jobs have no time limit.
@@ -366,6 +384,15 @@ sequences of nodes); unpack jobs have no time limit.
 `ct-lifecycle.sh` picks a package with `ls`. The readable `[projects]
 local_roots` and the journal's forgeable records:
 [security.md](security.md).
+
+## Review (3 December)
+
+`netscan.probe` (operator) and `hostkey.scan` (administrator) are of the
+class "read" for agents, though they send packets: an agent in a profile
+that reads only may probe up to 256 hosts or connect to any `host:port`.
+An approval that expires (at the tick, or sooner when `approval.list` is
+read, by a viewer too) is recorded as decided by "system" in its row only,
+with no record in the audit trail.
 
 ## Negative tests (25 October)
 

@@ -41,6 +41,9 @@ backend, 361 frontend tests; passed on 1 December, CI too).
   (`docs/architecture/backend.md`, "Database").
 - The frontend test "a page polls while its tab is shown, not while it is
   hidden" depends on timing: it failed once in CI (29 November).
+- `store.sh`, "a listing answers unchanged to its token", failed once on
+  Debian in a container (3 December), passed when run again: likely the
+  tick taking the digest of the 1.1 GB copy between the two listings.
 - The plugin's frame alone reloaded within milliseconds of a message to
   the assistant (text only, 1 of 3 tries, Cockpit 337) said "Server has
   closed the connection" until "Retry"; a reload of the whole page not tried.
