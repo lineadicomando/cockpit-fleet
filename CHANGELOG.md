@@ -492,6 +492,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Security
 
+- Documents: a change of the assistant whose record in the history failed
+  (a full disk, git's time out) was recorded by the next change as made by
+  hand, which counts as a person's: a skill it wrote went into the
+  assistant's instructions with no approval. It is recorded as the
+  assistant's now, and waits.
 - Assistant: "Without questions" turned off while a conversation was
   opening, or its first message was being sent, could stay on in the
   backend while the page showed it off: in the profile administrator the
