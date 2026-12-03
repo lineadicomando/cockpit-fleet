@@ -383,6 +383,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Interface: an alert says again to a screen reader what kind it is
+  ("Warning:", "Error:" and the others, in English and Italian): the
+  label was empty.
 - Documents: a file whose name is long in bytes (accented letters, other
   alphabets) can be written; it failed with an internal error.
 - Store on a file system of its own: a copy into it that fails half way

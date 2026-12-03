@@ -30,6 +30,10 @@ i18n.use(initReactI18next).init({
         "en",
     ),
     fallbackLng: "en",
+    // The English string is the key, as i18next-parser.config.mjs extracts it:
+    // neither "Warning:" a namespace and an empty key, nor a "." a path.
+    nsSeparator: false,
+    keySeparator: false,
     interpolation: {
         escapeValue: false, // React escapes JSX output
     },
