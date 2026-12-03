@@ -73,6 +73,9 @@ class Config:
     runs_keep_days: int = 90
     local_project_roots: tuple[str, ...] = ()
     max_upload_mb: int = 20
+    # Where fleet project extract puts the files of a project, in the home of
+    # whoever runs it (~), each project in a folder of its own.
+    extract_dir: str = "~/fleet"
     proxy: str = ""
     # The scan of a subnet: whether those the controller is attached to may
     # be scanned, which others may, the ports tried and how many addresses
@@ -169,6 +172,18 @@ def _int(section: dict, table: str, key: str, default: int, low: int, high: int)
     return value
 
 
+def check_extract_dir(value: object) -> str:
+    """projects.extract_dir: absolute, or in the home (~ or ~/...)."""
+    if not isinstance(value, str) or "\x00" in value or not (
+            value.startswith("/") or value == "~" or value.startswith("~/")):
+        raise ConfigError("projects.extract_dir must be an absolute path or one in the home"
+                          f" (~/...): {value!r}")
+    path = PurePosixPath(value)
+    if ".." in path.parts or path == PurePosixPath("/"):
+        raise ConfigError(f"projects.extract_dir is not usable: {value!r}")
+    return str(path)
+
+
 def _root(value: object) -> str:
     if not isinstance(value, str) or not value.startswith("/") or "\x00" in value:
         raise ConfigError(f"projects.local_roots entries must be absolute paths: {value!r}")
@@ -247,7 +262,7 @@ def parse(text: str) -> Config:
     if default_forks > max_forks:
         raise ConfigError("runs.default_forks cannot exceed runs.max_forks")
 
-    projects = _section(data, "projects", {"local_roots", "max_upload_mb"})
+    projects = _section(data, "projects", {"local_roots", "max_upload_mb", "extract_dir"})
     roots = projects.get("local_roots", [])
     if not isinstance(roots, list):
         raise ConfigError("projects.local_roots must be a list")
@@ -371,6 +386,7 @@ def parse(text: str) -> Config:
         local_project_roots=tuple(_root(root) for root in roots),
         max_upload_mb=_int(projects, "projects", "max_upload_mb", Config.max_upload_mb,
                            1, MAX_UPLOAD_MB),
+        extract_dir=check_extract_dir(projects.get("extract_dir", Config.extract_dir)),
         proxy=proxy,
         scan_connected=scan_connected,
         scan_subnets=tuple(dict.fromkeys(_subnet(subnet) for subnet in scan_subnets)),

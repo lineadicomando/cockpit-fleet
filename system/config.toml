@@ -31,6 +31,10 @@
 #local_roots = ["/srv/ansible"]
 # Largest archive that can be uploaded as a project, in MB (at most 50).
 #max_upload_mb = 20
+# Where an administrator's `fleet project extract` (and "Extract" in the
+# files of a project) puts what it takes out of a project, in a folder per
+# project: in the home of whoever runs it (~), or an absolute path.
+#extract_dir = "~/fleet"
 
 [network]
 # Proxy for outgoing connections (git, ansible-galaxy, notifications over

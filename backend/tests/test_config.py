@@ -28,6 +28,9 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual((config.default_forks, config.max_forks), (10, 100))
         self.assertEqual(config.local_project_roots, ("/srv/ansible", "/opt/playbooks"))
         self.assertEqual(config.proxy, "http://proxy.example:3128")
+        self.assertEqual(config.extract_dir, "~/fleet")
+        self.assertEqual(parse("[projects]\nextract_dir = \"~/tools/\"").extract_dir, "~/tools")
+        self.assertEqual(parse("[projects]\nextract_dir = \"/srv/x\"").extract_dir, "/srv/x")
 
     def test_profiles_of_the_assistant(self):
         config = parse("")
@@ -152,6 +155,10 @@ class ConfigTest(unittest.TestCase):
             "[projects]\nlocal_roots = [\"/\"]": "not usable",
             "[projects]\nmax_upload_mb = 51": "projects.max_upload_mb",
             "[projects]\nmax_upload_mb = 0": "projects.max_upload_mb",
+            "[projects]\nextract_dir = \"fleet\"": "projects.extract_dir must be",
+            "[projects]\nextract_dir = \"~alice/fleet\"": "projects.extract_dir must be",
+            "[projects]\nextract_dir = \"~/../x\"": "projects.extract_dir is not usable",
+            "[projects]\nextract_dir = \"/\"": "projects.extract_dir is not usable",
             "[network]\nproxy = \"proxy:3128\"": "network.proxy",
             "[network]\nproxy = \"http://u:p@proxy\"": "network.proxy",
             "runs = 3": "\\[runs\\] must be a table",

@@ -436,8 +436,19 @@ class ChangeTest(Managed):
         import tarfile
         self.lab()
         one = self.ok("file.download", {"id": self.id, "path": "inventories/office/hosts.yaml"})
-        self.assertEqual((one["name"], one["archive"], base64.b64decode(one["data"])),
-                         ("hosts.yaml", False, b"all: {}\n"))
+        self.assertEqual((one["name"], one["archive"], base64.b64decode(one["data"]),
+                          one["executable"]), ("hosts.yaml", False, b"all: {}\n", False))
+        script = self.tree / "inventories/office/inventory.sh"
+        script.write_text("#!/bin/sh\n")
+        script.chmod(0o700)
+        self.assertTrue(self.ok("file.download", {"id": self.id,
+                                                  "path": "inventories/office/inventory.sh"})
+                        ["executable"])
+        listed = {item["path"]: item["executable"]
+                  for item in self.ok("file.list", {"id": self.id})["files"]}
+        self.assertEqual((listed["inventories/office/inventory.sh"],
+                          listed["inventories/office/hosts.yaml"]), (True, False))
+        script.unlink()
         packed = self.ok("file.download", {"id": self.id, "path": "inventories/office"})
         self.assertEqual((packed["name"], packed["archive"]), ("office.tar.gz", True))
         with tarfile.open(fileobj=io.BytesIO(base64.b64decode(packed["data"]))) as archive:
