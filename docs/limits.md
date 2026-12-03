@@ -13,7 +13,9 @@ access without a group is audited as `root`; integration tests not in CI
 ([tests.md](architecture/tests.md), "CI"); a run reaches the controller's
 loopback and abstract Unix sockets, and may listen there for another (no
 `PrivateNetwork`: runs need the network;
-[security-model.md](architecture/security-model.md)).
+[security-model.md](architecture/security-model.md)); the table of a run's
+tasks counts a failure that a rescue took or `ignore_errors` let pass as
+failed (the outcome line and the table of hosts tell them apart).
 
 ## Database
 
@@ -351,7 +353,10 @@ link leads to; what a step passed on is kept in clear and masked only for
 known secrets; the steps a workflow starts are not in the audit (its launch,
 cancel and resume are); its commands are tools of fleet-mcp like any other
 (deciding an approval is not); no rule scope for a workflow; an approval at
-a step is seen on the Runs page, not the workflow's.
+a step is seen on the Runs page, not the workflow's. A workflow's variables
+are for all its steps, not one (a step has its survey's answers); the form
+of a template shows what a run of it gets without them, the workflow's form
+shows no merged view per step.
 
 ## Terminal
 
