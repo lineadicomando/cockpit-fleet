@@ -103,8 +103,8 @@ test("an operator checks it now, on all its hosts, or acknowledges a problem", a
 
 test("an operator turns the check off from its page, until a time", async () => {
     await page("operator");
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Turn off…" })));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Turn off" })));
+    await act(async () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Turn off" })));
     const sent = calls.filter(call => last(call.args) === "check.disable").pop();
     const input = JSON.parse(sent?.input ?? "{}");
     assert.deepEqual([input.ids, typeof input.resume_at], [["c1"], "number"]);

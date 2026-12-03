@@ -163,7 +163,7 @@ modules support check mode; the playbook needs no `fleet_result`.
 When the hosts stay switched off for days (the office closed, a holiday),
 an operator turns their checks off in **Checks**: one from its menu or its
 page, several by selecting them (a group of the list at once, or every
-check the filters show) and "Turn off…". They are turned off until a
+check the filters show) and "Turn off". They are turned off until a
 time, the next morning at 7 unless chosen otherwise and at most 90 days
 ahead, then they turn on by themselves; or until someone turns them on.
 A check turned off is not run, its states are neither shown nor told

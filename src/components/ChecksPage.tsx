@@ -667,7 +667,7 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, canT
                     {(canEdit || canToggle) && (
                         <ActionsColumn items={[
                             ...(canToggle ? [check.enabled
-                                ? { title: t("Turn off…"), onClick: () => onDisable([check]) }
+                                ? { title: t("Turn off"), onClick: () => onDisable([check]) }
                                 : { title: t("Turn on"), onClick: () => onEnable([check]) }] : []),
                             ...(canEdit ? [
                                 { title: t("Edit"), onClick: () => onEdit(check), isDisabled: !canEditNow },
@@ -837,10 +837,8 @@ export function ChecksPage() {
                             <ChecksToolbar view={view} onChange={setView} inventories={inventories} groups={groups} shown={shown.length} total={data.checks.length} />
                             {canToggle && (
                                 <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlockEnd: "0.5rem" }}>
-                                    <Content component="small">{t("checks_selected_count", { count: picked.length })}</Content>
-                                    <Button variant="secondary" size="sm" isDisabled={picked.length === 0} onClick={() => setDisabling(picked)}>{t("Turn off…")}</Button>
+                                    <Button variant="secondary" size="sm" isDisabled={picked.length === 0} onClick={() => setDisabling(picked)}>{t("Turn off")}</Button>
                                     <Button variant="secondary" size="sm" isDisabled={!picked.some(check => !check.enabled)} onClick={() => enable(picked)}>{t("Turn on")}</Button>
-                                    {picked.length > 0 && <Button variant="link" isInline onClick={() => setSelected(new Set())}>{t("Clear the selection")}</Button>}
                                 </Flex>
                             )}
                             {shown.length === 0 ? (

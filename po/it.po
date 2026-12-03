@@ -5458,11 +5458,6 @@ msgstr "Una data e ora, poi si riattivano da soli"
 msgid "Checks paused"
 msgstr "Check sospesi"
 
-msgid "checks_selected_count"
-msgid_plural "checks_selected_count_plural"
-msgstr[0] "{{count}} check selezionato"
-msgstr[1] "{{count}} check selezionati"
-
 msgid "For hosts switched off, as when the office is closed: no cycle tries them, and their results are not called stale."
 msgstr "Per host spenti, come a sede chiusa: nessun ciclo li prova e i loro risultati non vengono segnati come non aggiornati."
 
@@ -5491,9 +5486,6 @@ msgstr "Disattiva"
 
 msgid "Turn off {{name}}"
 msgstr "Disattiva {{name}}"
-
-msgid "Turn off…"
-msgstr "Disattiva…"
 
 msgid "Turn on"
 msgstr "Attiva"
