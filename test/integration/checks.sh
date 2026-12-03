@@ -3,7 +3,8 @@
 # catalog on Linux nodes (containers, see nodes.sh), an unreachable host told
 # about once, and a disk that fills up told about within two intervals, then
 # its recovery, to a webhook (a stand-in on this machine, notify-sinks.py); a
-# cycle slower than its interval, which skips and is told to fall behind.
+# cycle slower than its interval, which skips and is told to fall behind; a
+# check turned off until a time and a host paused by a window, both back.
 # It DELETES the database, the runs and the projects: set IT_WIPE=yes to accept.
 # It waits for the timer: about ten minutes. IT_KEEP=yes leaves it all behind.
 set -u
@@ -255,6 +256,33 @@ expect_eq "what the slow cycle skipped is kept with what it took" \
     "$(db "SELECT sum(skipped) > 0 FROM cycles WHERE grp = '$slow'")" 1
 expect_eq "and the group is no longer behind" "$(db "SELECT count(*) FROM cycle_lag WHERE grp = '$slow'")" 0
 admin check.delete "{\"id\": \"$slow\"}" >/dev/null
+
+# --- turned off for a while, paused by a window -----------------------------------
+# For hosts switched off for days: a check turned off until a time, a window
+# that pauses the checks of a host; the timer brings both back.
+reach_id=$(db "SELECT id FROM checks WHERE name = 'reach'")
+node1=$(db "SELECT id FROM hosts WHERE name = 'node1'")
+start=$(date +%s)
+back=$((start + 100))
+off=$(op check.disable "{\"ids\": [\"$reach_id\"], \"resume_at\": $back, \"comment\": \"closed\"}")
+expect_eq "an operator turns a check off until a time" "$(get "$off" 'a["ok"]')" True
+paused=$(op maintenance.create "{\"inventory_id\": \"$inventory_id\", \"host_id\": \"$node1\", \"ends_at\": $back, \"pause_checks\": true}")
+expect_eq "and opens a window that pauses the checks of a host" "$(get "$paused" 'a["ok"]')" True
+sleep 90
+# A cycle under way when they began may still end: what counts is after it.
+expect_eq "the check turned off is not run" \
+    "$(db "SELECT count(*) FROM check_states WHERE check_id = '$reach_id' AND checked_at > $start + 40")" 0
+expect_eq "nor any check on the paused host" \
+    "$(db "SELECT count(*) FROM check_states WHERE host_id = '$node1' AND checked_at > $start + 40")" 0
+expect_eq "whose results are said paused, not stale" \
+    "$(get "$(op state.list "{\"host_id\": \"$node1\"}")" 'all(s["paused"] and not s["stale"] for s in a["data"]["states"])')" True
+n=0
+while [ "$n" -lt 180 ] && [ "$(db "SELECT count(*) FROM check_states WHERE (host_id = '$node1' OR check_id = '$reach_id') AND checked_at > $back")" -lt 2 ]; do
+    sleep 3; n=$((n + 3))
+done
+expect_eq "the timer turns the check on when the time comes" "$(db "SELECT enabled || ' ' || coalesce(resume_at, '') FROM checks WHERE id = '$reach_id'")" "1 "
+expect_ok "and checks it again" test "$(db "SELECT count(*) FROM check_states WHERE check_id = '$reach_id' AND checked_at > $back")" -gt 0
+expect_ok "and the paused host when the window ends" test "$(db "SELECT count(*) FROM check_states WHERE host_id = '$node1' AND checked_at > $back")" -gt 0
 
 # --- what stays out ----------------------------------------------------------------
 expect_denied "the private key is not in the database" grep -qa "$(sed -n 2p "$KEYS/key")" "$DB" "$DB-wal"

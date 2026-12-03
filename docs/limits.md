@@ -234,9 +234,14 @@ host is kept only for cycles ended after the upgrade to phase 22; one
 not paged (the hosts grid asks for every state: 0.38 s at p95 for 5030; many
 thousands more will need paging); maintenance windows not exported;
 inventories re-read hourly, each a run; `certificates` on a Windows store
-lists every expired root it keeps, in one long summary. Untried: pages as a
-viewer, Windows checks from Fedora or AlmaLinux, multi-shard cycles on real
-nodes.
+lists every expired root it keeps, in one long summary. Checks turned off
+(3 December): a pause starts now, not later (a window that pauses the
+checks does), and comes back within 90 days; a window that pauses checks
+is of one inventory, so a whole site closed takes one per inventory; the
+counts of the list of checks still have the hosts a window pauses, marked
+only on the pages of hosts; when a pause ends, all its hosts are due at
+once. Untried: pages as a viewer, Windows checks from Fedora or AlmaLinux,
+multi-shard cycles on real nodes.
 
 ## Time series and maintenance
 

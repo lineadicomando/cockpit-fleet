@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseAnsi } from "../src/lib/ansi.ts";
-import { formatAge, formatDuration, formatRelative, formatTime, runDuration } from "../src/lib/format.ts";
+import { formatAge, formatDayTime, formatDuration, formatRelative, formatTime, runDuration } from "../src/lib/format.ts";
 
 test("parseAnsi splits text by colour and weight", () => {
     assert.deepEqual(parseAnsi("PLAY \x1b[0;32mok: [a]\x1b[0m done"), [
@@ -134,4 +134,9 @@ test("formatAge is to the minute, in days and hours past a day", () => {
     assert.equal(formatAge(12 * 60), "12 min");
     assert.equal(formatAge(2 * 3600 + 5 * 60), "2 h 05 min");
     assert.equal(formatAge(3 * 86400 + 4 * 3600 + 600), "3 d 4 h");
+});
+
+test("a moment to come is short in a label", () => {
+    const at = new Date(2026, 11, 4, 7, 0).getTime() / 1000;
+    assert.equal(formatDayTime(at, "it"), "4 dic, 07:00");
 });

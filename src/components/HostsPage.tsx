@@ -66,6 +66,11 @@ export function Flags({ state }: { state: CheckState }) {
                 </Tooltip>
             )}
             {state.in_maintenance && <Label isCompact color="blue">{t("In maintenance")}</Label>}
+            {state.paused && (
+                <Tooltip content={t("A maintenance window keeps its checks from running until it ends.")}>
+                    <Label isCompact color="grey" tabIndex={0}>{t("Checks paused")}</Label>
+                </Tooltip>
+            )}
             {state.flapping && (
                 <Tooltip content={t("It keeps changing: nothing is told about it until it settles.")}>
                     <Label isCompact color="orange">{t("Flapping")}</Label>

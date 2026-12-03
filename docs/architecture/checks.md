@@ -215,8 +215,25 @@ acknowledges a problem until it is ok again (`state.ack`, `state.unack`),
 runs a check now (`check.run`, on every host or one) and opens and closes
 maintenance windows (`maintenance.create`, `maintenance.delete`: a host, or
 a group of an inventory, at most 90 days; `maintenance.list` shows them to
-viewers, with those ended in the last week); an administrator configures
-checks. Checks are in the exported document, maintenance windows are not.
+viewers, with those ended in the last week) and turns checks off and on
+(below); an administrator configures checks. Checks are in the exported
+document, maintenance windows are not.
+
+**Turned off, paused.** For hosts switched off for days (field use: a
+office closed for a holiday, 3 December), two ways, both operators'.
+`check.disable` turns checks off, many at once (`ids`), until
+`resume_at` (at most 90 days ahead; `resume_checks` at each tick turns
+them on) or until `check.enable`; the check keeps who, when and why
+(`disabled_by`, `disabled_at`, `disabled_note`), all cleared when it is
+turned on, by either command or by `check.update`. Turning one on makes
+its states due at once (`turn_on`): a result from before is neither
+current nor stale. A check off for a while is exported as enabled. A
+maintenance window with `pause_checks` keeps its hosts out of the cycles
+(`paused_hosts`, read by `plan`), their states pushed due to the tick
+while it lasts, so never stale and due when it ends; their states say
+`paused`, and "Check now" on such a host is refused. Both commands, as
+the maintenance windows, are silencers for an agent acting without asking
+(`autonomy.SILENCERS`).
 
 **The interface.** "Hosts" has the counters, the problems with what can be
 done about each, the hosts, and a grid of hosts and checks; the page of a
@@ -230,7 +247,10 @@ the problems alone are loaded outside the grid. An unreachable host is one
 problem row, its reachability, the checks it could not run (`suppressed`)
 folded in it (`foldUnreachable` in `src/lib/hosts.ts`; under the first of
 them when its reachability is not a problem); what is shown and counted
-are rows. "Checks" has the checks and the maintenance windows.
+are rows. "Checks" has the checks and the maintenance windows; an
+operator selects checks there (one by one, a group of the list, or all
+those shown) to turn them off or on, and a notice counts those off for a
+while, with a way to turn them on at once.
 
 The list of checks is filtered, grouped and sorted in the browser
 (`src/lib/checks.ts`) from what `check.list` returns: text (name, kind,

@@ -21,7 +21,7 @@ import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
 import { originPath } from "../lib/sections.ts";
 import { useCan } from "../lib/session.tsx";
 import type { CheckDetail, Run } from "../lib/types.ts";
-import { StaleLabel, StateCountLabels, StateLabel, useKindNames, useStateNames } from "./ChecksPage.tsx";
+import { DisableChecksModal, StaleLabel, StateCountLabels, StateLabel, useKindNames, useStateNames } from "./ChecksPage.tsx";
 import { Details, Flags, MetricHistory, Metrics, Since, StateActions } from "./HostsPage.tsx";
 import { ListState, PageNav, RunStatusLabel, SectionHeader, StaleAlert, announceRun, isActiveRun, message, openHost, openRun, When } from "./common.tsx";
 import { Alert, ExpandCell, SearchInput, Spinner } from "./pf.tsx";
@@ -45,6 +45,7 @@ export function CheckDetailPage({ id }: { id: string }) {
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const [search, setSearch] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const [disabling, setDisabling] = useState(false);
     const cycling = !!check.data && (check.data.checking || (!!check.data.last_cycle && isActiveRun(check.data.last_cycle.status)));
     const reload = () => { check.reload(); cycles.reload(); };
     usePolling(reload, cycling ? CYCLE_POLL : POLL, true);
@@ -72,6 +73,22 @@ export function CheckDetailPage({ id }: { id: string }) {
         reload();
     }
 
+    async function turnOn() {
+        setError(null);
+        try {
+            await call("check.enable", { ids: [id] });
+        } catch (ex) {
+            setError(message(ex));
+        }
+        reload();
+    }
+
+    const off = [
+        data.resume_at ? t("Turns on again: {{when}}", { when: formatTime(data.resume_at, i18n.language) }) : "",
+        data.disabled_by ? t("Turned off by {{user}}: {{when}}", { user: data.disabled_by, when: formatTime(data.disabled_at, i18n.language) }) : "",
+        data.disabled_note,
+    ].filter(Boolean).join(" · ");
+
     return (
         <>
             <PageNav links={[
@@ -81,9 +98,17 @@ export function CheckDetailPage({ id }: { id: string }) {
             <StaleAlert loaded={check} />
             <SectionHeader title={data.name}>
                 {can("check.run") && data.enabled && <Button variant="secondary" onClick={runNow}>{t("Check now")}</Button>}
+                {can("check.disable") && (data.enabled
+                    ? <Button variant="secondary" onClick={() => setDisabling(true)}>{t("Turn off…")}</Button>
+                    : <Button variant="secondary" onClick={turnOn}>{t("Turn on")}</Button>)}
             </SectionHeader>
             {error && <Alert variant="danger" isInline title={error} style={{ marginBottom: "1rem" }} />}
-            {!data.enabled && <Alert variant="info" isInline title={t("This check is not enabled: its hosts are not checked, and their states are not shown.")} style={{ marginBottom: "1rem" }} />}
+            {!data.enabled && (
+                <Alert variant="info" isInline title={t("This check is not enabled: its hosts are not checked, and their states are not shown.")} style={{ marginBottom: "1rem" }}>
+                    {off}
+                </Alert>
+            )}
+            {disabling && <DisableChecksModal checks={[data]} onClose={() => setDisabling(false)} onDone={reload} />}
             <Flex direction={{ default: "column" }} gap={{ default: "gapLg" }}>
                 <FlexItem>
                     <DescriptionList isHorizontal isCompact columnModifier={{ default: "2Col" }}>

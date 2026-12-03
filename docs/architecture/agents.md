@@ -153,7 +153,8 @@ Audit column `mode` (schema 42), journal `FLEET_MODE`. The page's side:
 the role allows it, to `autonomy.hold`:
 
 - nothing that silences a problem (`SILENCERS`: `state.ack`,
-  `state.unack`, `maintenance.create`/`delete`); no `schedule.enable`
+  `state.unack`, `maintenance.create`/`delete`, `check.disable`/`enable`);
+  no `schedule.enable`
   (`UNBOUNDED`: its runs would outlive the session and its count);
 - launches (`LAUNCHES`: `run.start`, `run.adhoc`, `workflow.launch`,
   `workflow.resume`, `schedule.run`, `check.run`) only with a session, at

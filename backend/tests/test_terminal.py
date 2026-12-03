@@ -597,6 +597,21 @@ class BackendTest(Base):
         row = self.ctx().conn.execute("SELECT workflow_id FROM schedules").fetchone()
         self.assertEqual(row["workflow_id"], workflow["id"])
 
+    def test_checks_turned_off_are_named_as_they_are_called(self):
+        template = self.template()
+        made = [self.ok("check.create", {"name": name, "kind": "reachability",
+                                         "inventory_id": template["inventory_id"]})
+                for name in ("ping", "disk")]
+        t = self.terminal("admin")
+        terminal.run(t, COMMANDS, ["check", "disable", "--ids", "ping", "--ids", made[1]["id"],
+                                   "--comment", "closed"])
+        row = self.ctx().conn.execute("SELECT params FROM audit WHERE command = 'check.disable'"
+                                      " ORDER BY id DESC").fetchone()
+        self.assertEqual(json.loads(row["params"])["ids"], [check["id"] for check in made])
+        with self.assertRaises(Failure) as caught:
+            terminal.run(t, COMMANDS, ["check", "enable", "--ids", "nothing"])
+        self.assertIn("no check 'nothing'", str(caught.exception))
+
     def streaming(self, role, sent=None):
         """A terminal whose fleetctl moves files as main() does."""
         def stream(name, params, source, sink):

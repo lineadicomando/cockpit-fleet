@@ -88,20 +88,23 @@ export function GroupByChoice<G extends string>({ id, value, options, onChange, 
 }
 
 // The first row of a group in a table: what the group is, how many items it holds.
-export function GroupRow({ title, count, open, onToggle, width, children }: {
+export function GroupRow({ title, count, open, onToggle, width, select, children }: {
     title: string;
     count: string;
     open: boolean;
     onToggle: () => void;
     // The columns of the table, this one's toggle included.
     width: number;
+    // A cell to select the whole group, in a table whose rows can be selected.
+    select?: React.ReactNode;
     // A summary of the group, after its name.
     children?: React.ReactNode;
 }) {
     return (
         <Tr className="fleet-group-row">
             <ExpandCell isExpanded={open} onToggle={onToggle} label={title} />
-            <Td colSpan={width - 1}>
+            {select !== undefined && <Td>{select}</Td>}
+            <Td colSpan={width - (select !== undefined ? 2 : 1)}>
                 <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }}>
                     <strong>{title}</strong>
                     <span className="pf-v6-u-font-size-sm pf-v6-u-text-color-subtle">{count}</span>

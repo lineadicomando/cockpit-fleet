@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+    AlertActionLink,
     Button,
     Checkbox,
     Content,
@@ -26,11 +27,12 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { CheckCircleIcon, ExclamationCircleIcon, ExclamationTriangleIcon, OutlinedClockIcon, QuestionCircleIcon } from "@patternfly/react-icons";
 import { call } from "../lib/fleet.ts";
 import {
-    filterChecks, formatInterval, fromLocalInput, groupChecks, isGroupOpen, KIND_CATEGORIES, linesOf, ownThresholds,
-    readView, sortChecks, sumCounts, withGroupsOpen, withoutFilters, thresholdFields, thresholdsValid, toLocalInput,
+    defaultResume, filterChecks, formatInterval, fromLocalInput, groupChecks, isGroupOpen, KIND_CATEGORIES, linesOf, offForAWhile,
+    ownThresholds, pickedChecks, readView, RESUME_WITHIN, sortChecks, sumCounts, withGroupsOpen, withoutFilters, thresholdFields,
+    thresholdsValid, toLocalInput,
     type CheckGroup, type ChecksView, type EnabledFilter, type KindCategory, type SortColumn, type StateFilter, type ThresholdField,
 } from "../lib/checks.ts";
-import { formatTime } from "../lib/format.ts";
+import { formatDayTime, formatTime } from "../lib/format.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import type { CatalogEntry, CheckDef, CheckKind, Credential, CycleOutcome, FleetHost, Inventory, Maintenance, Project, StateCounts, StateName } from "../lib/types.ts";
@@ -366,6 +368,7 @@ export function MaintenanceModal({ inventories, hosts, host, onClose, onDone }: 
     const [starts, setStarts] = useState(toLocalInput(now));
     const [ends, setEnds] = useState(toLocalInput(now + 3600));
     const [comment, setComment] = useState("");
+    const [pause, setPause] = useState(false);
     const ofInventory = hosts.filter(item => item.inventory_id === inventoryId);
     const groups = [...new Set(ofInventory.flatMap(item => item.groups))].sort();
     const startsAt = fromLocalInput(starts);
@@ -373,7 +376,7 @@ export function MaintenanceModal({ inventories, hosts, host, onClose, onDone }: 
 
     async function submit() {
         await call("maintenance.create", {
-            inventory_id: inventoryId, comment: comment.trim(), starts_at: startsAt, ends_at: endsAt,
+            inventory_id: inventoryId, comment: comment.trim(), starts_at: startsAt, ends_at: endsAt, pause_checks: pause,
             ...(target === "host" ? { host_id: hostId } : { group }),
         });
         onDone();
@@ -384,7 +387,9 @@ export function MaintenanceModal({ inventories, hosts, host, onClose, onDone }: 
         <FormModal title={host ? t("Maintenance of {{host}}", { host: host.name }) : t("New maintenance window")} submitLabel={t("Create")}
             onSubmit={submit} onClose={onClose}
             isDisabled={!inventoryId || (target === "host" && !hostId) || startsAt === null || endsAt === null || endsAt <= Math.max(startsAt, now)}>
-            <Content component="p">{t("While a host is in maintenance nothing about it is told. Its checks still run, and what is still a problem when the window ends is told then.")}</Content>
+            <Content component="p">{pause
+                ? t("While a host is in maintenance nothing about it is told, and its checks do not run: they run again when the window ends.")
+                : t("While a host is in maintenance nothing about it is told. Its checks still run, and what is still a problem when the window ends is told then.")}</Content>
             {!host && (
                 <>
                     <FormGroup label={t("Inventory")} isRequired fieldId="mnt-inventory">
@@ -428,8 +433,71 @@ export function MaintenanceModal({ inventories, hosts, host, onClose, onDone }: 
             <FormGroup label={t("Why")} fieldId="mnt-comment">
                 <TextInput id="mnt-comment" value={comment} onChange={(_e, value) => setComment(value)} placeholder={t("Disk replacement")} />
             </FormGroup>
+            <FormGroup fieldId="mnt-pause">
+                <Checkbox id="mnt-pause" label={t("Pause the checks too")} isChecked={pause} onChange={(_e, value) => setPause(value)}
+                    description={t("For hosts switched off, as when the office is closed: no cycle tries them, and their results are not called stale.")} />
+            </FormGroup>
         </FormModal>
     );
+}
+
+export function DisableChecksModal({ checks, onClose, onDone }: {
+    checks: CheckDef[];
+    onClose: () => void;
+    onDone: () => void;
+}) {
+    const { t } = useTranslation();
+    const now = Math.floor(Date.now() / 1000);
+    const [until, setUntil] = useState<"time" | "on">("time");
+    const [resume, setResume] = useState(toLocalInput(defaultResume(now)));
+    const [comment, setComment] = useState("");
+    const resumeAt = fromLocalInput(resume);
+    const timeValid = resumeAt !== null && resumeAt > now && resumeAt <= now + RESUME_WITHIN;
+
+    async function submit() {
+        await call("check.disable", {
+            ids: checks.map(check => check.id), comment: comment.trim(), ...(until === "time" ? { resume_at: resumeAt } : {}),
+        });
+        onDone();
+        onClose();
+    }
+
+    return (
+        <FormModal title={checks.length === 1 ? t("Turn off {{name}}", { name: checks[0].name }) : t("turn_off_count", { count: checks.length })}
+            submitLabel={t("Turn off")} onSubmit={submit} onClose={onClose} isDisabled={until === "time" && !timeValid}>
+            <Content component="p">{t("They do not run and nothing is told about them, as for hosts switched off for days. To plan a closure ahead, open a maintenance window that pauses the checks.")}</Content>
+            <FormGroup role="radiogroup" fieldId="off-until" label={t("Until")}>
+                <Radio id="off-time" name="off-until" label={t("A time, then they turn on by themselves")} isChecked={until === "time"} onChange={() => setUntil("time")} />
+                {until === "time" && (
+                    <div style={{ marginInlineStart: "1.5rem", maxWidth: "16rem" }}>
+                        <TextInput id="off-resume" aria-label={t("Turned on again at")} type="datetime-local" value={resume}
+                            validated={timeValid ? "default" : "error"} onChange={(_e, value) => setResume(value)} />
+                        {!timeValid && <Help>{t("Later than now, and within 90 days.")}</Help>}
+                    </div>
+                )}
+                <Radio id="off-on" name="off-until" label={t("Until they are turned on again")} isChecked={until === "on"} onChange={() => setUntil("on")} />
+            </FormGroup>
+            <FormGroup label={t("Why")} fieldId="off-comment">
+                <TextInput id="off-comment" value={comment} onChange={(_e, value) => setComment(value)} placeholder={t("Office closed")} />
+            </FormGroup>
+        </FormModal>
+    );
+}
+
+// "Not enabled", or until when; who turned it off, when and why in its tooltip.
+function OffLabel({ check }: { check: CheckDef }) {
+    const { t, i18n } = useTranslation();
+    const lines = [
+        check.resume_at ? t("Turns on again: {{when}}", { when: formatTime(check.resume_at, i18n.language) }) : "",
+        check.disabled_by ? t("Turned off by {{user}}: {{when}}", { user: check.disabled_by, when: formatTime(check.disabled_at, i18n.language) }) : "",
+        check.disabled_note,
+    ].filter(Boolean);
+    const label = (
+        <Label isCompact color="grey" tabIndex={lines.length ? 0 : undefined} style={{ marginInlineStart: "0.5rem" }}>
+            {check.resume_at ? t("Off until {{when}}", { when: formatDayTime(check.resume_at, i18n.language) }) : t("Not enabled")}
+        </Label>
+    );
+    return lines.length ? <Tooltip content={<div>{lines.map(line => <div key={line}>{line}</div>)}</div>}>{label}</Tooltip> : label;
 }
 
 function useCategoryNames(): Record<KindCategory, string> {
@@ -509,7 +577,7 @@ function ChecksToolbar({ view, onChange, inventories, groups, shown, total }: {
     );
 }
 
-function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRun, onEdit, onDelete }: {
+function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, canToggle, selected, onSelect, onRun, onEdit, onDelete, onDisable, onEnable }: {
     groups: CheckGroup[];
     view: ChecksView;
     onChange: (view: ChecksView) => void;
@@ -517,9 +585,15 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
     canEdit: boolean;
     // The lists a form needs have arrived.
     canEditNow: boolean;
+    // Checks can be turned off and on, and so selected.
+    canToggle: boolean;
+    selected: ReadonlySet<string>;
+    onSelect: (checks: CheckDef[], value: boolean) => void;
     onRun: (check: CheckDef) => void;
     onEdit: (check: CheckDef) => void;
     onDelete: (check: CheckDef) => void;
+    onDisable: (checks: CheckDef[]) => void;
+    onEnable: (checks: CheckDef[]) => void;
 }) {
     const { t } = useTranslation();
     const kindNames = useKindNames();
@@ -527,7 +601,13 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
     const stateNames = useStateNames();
     const grouped = view.groupBy !== "none";
     const columns: SortColumn[] = ["name", "interval", "states"];
-    const width = grouped ? 8 : 7;
+    const width = 7 + (grouped ? 1 : 0) + (canToggle ? 1 : 0);
+    const all = groups.flatMap(group => group.items);
+    // Selected, partly (null) or not, as a checkbox shows it.
+    const tick = (checks: CheckDef[]) => {
+        const some = checks.filter(check => selected.has(check.id)).length;
+        return some === 0 ? false : some === checks.length ? true : null;
+    };
 
     function sortBy(column: SortColumn, index: number) {
         return {
@@ -549,11 +629,17 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
     const row = (check: CheckDef, open: boolean) => (
         <Tr key={check.id} isHidden={grouped && !open}>
             {grouped && <Td />}
+            {canToggle && (
+                <Td>
+                    <Checkbox id={`chk-select-${check.id}`} aria-label={t("Select {{name}}", { name: check.name })} isChecked={selected.has(check.id)}
+                        onChange={(_e, value) => onSelect([check], value)} />
+                </Td>
+            )}
             <Td dataLabel={t("Name")}>
                 {/* One block: on a narrow screen the cell is a grid, which would stretch each label. */}
                 <div>
                     <Button variant="link" isInline onClick={() => openCheck(check.id)}>{check.name}</Button>
-                    {!check.enabled && <Label isCompact color="grey" style={{ marginInlineStart: "0.5rem" }}>{t("Not enabled")}</Label>}
+                    {!check.enabled && <OffLabel check={check} />}
                     {check.checking && <Label isCompact color="blue" style={{ marginInlineStart: "0.5rem" }}>{t("Checking")}</Label>}
                 </div>
             </Td>
@@ -578,10 +664,15 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
             <Td isActionCell>
                 <Flex gap={{ default: "gapSm" }} flexWrap={{ default: "nowrap" }} justifyContent={{ default: "justifyContentFlexEnd" }}>
                     {canRun && check.enabled && <Button variant="secondary" size="sm" onClick={() => onRun(check)}>{t("Check now")}</Button>}
-                    {canEdit && (
+                    {(canEdit || canToggle) && (
                         <ActionsColumn items={[
-                            { title: t("Edit"), onClick: () => onEdit(check), isDisabled: !canEditNow },
-                            { title: t("Delete"), onClick: () => onDelete(check) },
+                            ...(canToggle ? [check.enabled
+                                ? { title: t("Turn off…"), onClick: () => onDisable([check]) }
+                                : { title: t("Turn on"), onClick: () => onEnable([check]) }] : []),
+                            ...(canEdit ? [
+                                { title: t("Edit"), onClick: () => onEdit(check), isDisabled: !canEditNow },
+                                { title: t("Delete"), onClick: () => onDelete(check) },
+                            ] : []),
                         ]} />
                     )}
                 </Flex>
@@ -594,6 +685,11 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
             <Thead>
                 <Tr>
                     {grouped && <Th screenReaderText={t("Group")} />}
+                    {canToggle && (
+                        <Th>
+                            <Checkbox id="chk-select-all" aria-label={t("Select all")} isChecked={tick(all)} onChange={(_e, value) => onSelect(all, value)} />
+                        </Th>
+                    )}
                     <Th sort={sortBy("name", 0)}>{t("Name")}</Th><Th>{t("What")}</Th><Th>{t("Hosts")}</Th>
                     <Th sort={sortBy("interval", 1)}>{t("Every")}</Th><Th sort={sortBy("states", 2)}>{t("States")}</Th><Th>{t("Last cycle")}</Th>
                     <Th screenReaderText={t("Actions")} />
@@ -604,7 +700,9 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, onRu
                 return (
                     <Tbody key={group.key} isExpanded={open}>
                         <GroupRow title={title(group)} count={t("checks_count", { count: group.items.length })} open={open}
-                            onToggle={() => toggle(group)} width={width}>
+                            onToggle={() => toggle(group)} width={width}
+                            select={canToggle ? <Checkbox id={`chk-group-${group.key}`} aria-label={t("Select {{name}}", { name: title(group) })}
+                                isChecked={tick(group.items)} onChange={(_e, value) => onSelect(group.items, value)} /> : undefined}>
                             <StateCountLabels counts={sumCounts(group.items)} />
                         </GroupRow>
                         {group.items.map(check => row(check, open))}
@@ -644,8 +742,32 @@ export function ChecksPage() {
     const [editing, setEditing] = useState<CheckDef | null>(null);
     const [deleting, setDeleting] = useState<CheckDef | null>(null);
     const [opening, setOpening] = useState(false);
+    const [disabling, setDisabling] = useState<CheckDef[] | null>(null);
+    const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    const canToggle = can("check.disable");
+
+    const select = (checks: CheckDef[], value: boolean) => {
+        const next = new Set(selected);
+        for (const check of checks) {
+            if (value) next.add(check.id);
+            else next.delete(check.id);
+        }
+        setSelected(next);
+    };
+
+    async function enable(checks: CheckDef[]) {
+        setError(null);
+        setNotice(null);
+        try {
+            await call("check.enable", { ids: checks.map(check => check.id) });
+            setSelected(new Set());
+        } catch (ex) {
+            setError(message(ex));
+        }
+        list.reload();
+    }
 
     // The inventories that have checks; a stored one that has none any more is not a
     // filter, nor is the only one, whose select is not shown.
@@ -702,15 +824,32 @@ export function ChecksPage() {
                 {data => {
                     const shown = filterChecks(data.checks, view, kind => kindNames[kind] ?? kind);
                     const groups = groupChecks(sortChecks(shown, view.sort, view.descending), view.groupBy);
+                    // What is selected and still shown: the filters say what an action reaches.
+                    const picked = pickedChecks(shown, selected);
+                    const off = offForAWhile(data.checks);
                     return (
                         <>
+                            {off.until !== null && (
+                                <Alert variant="info" isInline style={{ marginBottom: "1rem" }}
+                                    title={t("off_for_a_while_count", { count: off.checks.length, when: formatDayTime(off.until, i18n.language) })}
+                                    actionLinks={canToggle && <AlertActionLink onClick={() => enable(off.checks)}>{t("Turn them on now")}</AlertActionLink>} />
+                            )}
                             <ChecksToolbar view={view} onChange={setView} inventories={inventories} groups={groups} shown={shown.length} total={data.checks.length} />
+                            {canToggle && (
+                                <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlockEnd: "0.5rem" }}>
+                                    <Content component="small">{t("checks_selected_count", { count: picked.length })}</Content>
+                                    <Button variant="secondary" size="sm" isDisabled={picked.length === 0} onClick={() => setDisabling(picked)}>{t("Turn off…")}</Button>
+                                    <Button variant="secondary" size="sm" isDisabled={!picked.some(check => !check.enabled)} onClick={() => enable(picked)}>{t("Turn on")}</Button>
+                                    {picked.length > 0 && <Button variant="link" isInline onClick={() => setSelected(new Set())}>{t("Clear the selection")}</Button>}
+                                </Flex>
+                            )}
                             {shown.length === 0 ? (
                                 <NothingMatches title={t("No check matches the filters")} onClearAll={() => setView(withoutFilters(view))} />
                             ) : (
                                 <ChecksTable groups={groups} view={view} onChange={setView}
                                     canRun={can("check.run")} canEdit={can("check.update")} canEditNow={!!refs.data}
-                                    onRun={runNow} onEdit={setEditing} onDelete={setDeleting} />
+                                    canToggle={canToggle} selected={selected} onSelect={select}
+                                    onRun={runNow} onEdit={setEditing} onDelete={setDeleting} onDisable={setDisabling} onEnable={enable} />
                             )}
                         </>
                     );
@@ -757,6 +896,7 @@ export function ChecksPage() {
                                                     <Content component="small"> ({item.inventory})</Content>
                                                     {open && <Label isCompact color="blue" style={{ marginInlineStart: "0.5rem" }}>{t("Now")}</Label>}
                                                     {over && <Label isCompact color="grey" style={{ marginInlineStart: "0.5rem" }}>{t("Ended")}</Label>}
+                                                    {item.pause_checks && <Label isCompact color="grey" style={{ marginInlineStart: "0.5rem" }}>{t("Checks paused")}</Label>}
                                                 </Td>
                                                 <Td dataLabel={t("Begins")}>{formatTime(item.starts_at, i18n.language)}</Td>
                                                 <Td dataLabel={t("Ends")}>{formatTime(item.ends_at, i18n.language)}</Td>
@@ -784,6 +924,10 @@ export function ChecksPage() {
             )}
             {opening && refs.data && (
                 <MaintenanceModal inventories={refs.data.inventories} hosts={refs.data.hosts} onClose={() => setOpening(false)} onDone={windows.reload} />
+            )}
+            {disabling && (
+                <DisableChecksModal checks={disabling} onClose={() => setDisabling(null)}
+                    onDone={() => { setSelected(new Set()); list.reload(); }} />
             )}
             {deleting && (
                 <ConfirmDelete name={deleting.name} what={t("The check is deleted, with the states of its hosts and their history.")}

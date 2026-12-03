@@ -447,6 +447,15 @@ def resolve_names(term: "Terminal", command: Command, params: dict) -> dict:
     out = dict(params)
     for key, value in params.items():
         spec = command.params.get(key)
+        if spec is not None and spec.kind == "strings" and key == "ids" and isinstance(value, list):
+            # Several of the command's own area, as check disable takes them.
+            area = id_area(command, "id")
+            if area in _NAMED:
+                lister, listed = _NAMED[area]
+                rows = term(lister)[listed]
+                out[key] = [_one(rows, item, area, f"fleet {lister.replace('.', ' ')}")["id"]
+                            if isinstance(item, str) else item for item in value]
+            continue
         area = id_area(command, key) if spec is not None and spec.kind == "id" else None
         if area == "draft" and isinstance(value, str):
             # A draft is of a project or an inventory written in the interface.
