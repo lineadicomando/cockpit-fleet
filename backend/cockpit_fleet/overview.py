@@ -6,6 +6,7 @@ the time to recover. Read only, apart from the reconciliation of runs that
 run.list makes too; never a count over the tables of metrics.
 """
 
+import json
 import statistics
 from collections import Counter, defaultdict
 
@@ -177,6 +178,7 @@ def _runs(ctx: Context, days: _Days) -> dict:
                        if failed and tid in names),
                       key=lambda item: (-item[2], -item[1], names[item[0]]))[:TOP]
     failing_hosts = sorted(hosts.items(), key=lambda item: (-item[1], item[0]))[:TOP]
+    reached = _runs_on(cursor, days.since, [host for host, _failed in failing_hosts])
     recent = conn.execute(
         "SELECT id, title, status, created_by, finished_at FROM runs WHERE kind != 'check'"
         " AND status IN ('failed', 'error') AND created_at >= ?"
@@ -196,9 +198,28 @@ def _runs(ctx: Context, days: _Days) -> dict:
         "recent_failures": [dict(row) for row in recent],
         "templates": [{"id": tid, "name": names[tid], "runs": n, "failed": failed}
                       for tid, n, failed in unstable],
-        "hosts": [{"name": host, "failed": failed} for host, failed in failing_hosts],
+        "hosts": [{"name": host, "failed": failed, "runs": reached[host]}
+                  for host, failed in failing_hosts],
         "queue": waiting,
     }
+
+
+def _runs_on(cursor, since: float, names: list[str]) -> Counter:
+    """How many runs of the window that ended successful or failed reached
+    each host named: those whose outcome per host has it as a key. Its
+    quoted name followed by a mapping is searched in the text, without
+    reading the JSON: that is a key of the outcome, never a count."""
+    found: Counter = Counter()
+    if not names:
+        return found
+    keys = {name: (json.dumps(name) + ": {", json.dumps(name) + ":{") for name in names}
+    for (stats,) in cursor.execute(
+            "SELECT stats FROM runs WHERE created_at >= ? AND kind != 'check'"
+            " AND status IN ('successful', 'failed', 'error')", (since,)):
+        for name, (spaced, tight) in keys.items():
+            if spaced in stats or tight in stats:
+                found[name] += 1
+    return found
 
 
 # The hard state after a change; rows of before schema 32 have only the state.

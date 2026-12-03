@@ -208,7 +208,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
   by hard state (a problem not confirmed yet as what it was), those of
   hosts that cannot be reached in grey apart, "N checks on M hosts"; when
   one state is all of it, a sentence says so instead. In `fleet overview
-  get`, `states` became `checks` (`states`, `hosts`).
+  get`, `states` became `checks` (`states`, `hosts`). A card "To do" comes
+  first, a sentence with a link for each thing that asks for someone now;
+  each figure has its definition behind an icon; the toggle of the days
+  sits beside the cards it counts in; a host that fails most says in how
+  many of the runs that reached it.
 - Hosts: a host that cannot be reached is expected (a PC switched off): it
   is no longer an open problem, nor are the checks it could not run, nor a
   problem it had before; the list of problems says how many are open, how

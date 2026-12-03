@@ -4259,10 +4259,6 @@ msgid_plural "days_count_plural"
 msgstr[0] "{{count}} giorno"
 msgstr[1] "{{count}} giorni"
 
-msgid "failed_in_runs"
-msgid_plural "failed_in_runs_plural"
-msgstr[0] "fallito in {{count}} run"
-msgstr[1] "fallito in {{count}} run"
 
 
 msgid "hosts_drifted_count"
@@ -4305,10 +4301,6 @@ msgid_plural "running_count_plural"
 msgstr[0] "{{count}} in corso"
 msgstr[1] "{{count}} in corso"
 
-msgid "runs_of_last_days"
-msgid_plural "runs_of_last_days_plural"
-msgstr[0] "Run dell'ultimo giorno"
-msgstr[1] "Run degli ultimi {{count}} giorni"
 
 msgid "time_to_recover_over"
 msgid_plural "time_to_recover_over_plural"
@@ -5592,3 +5584,58 @@ msgid "checks_paused_count"
 msgid_plural "checks_paused_count_plural"
 msgstr[0] "{{count}} con check sospesi"
 msgstr[1] "{{count}} con check sospesi"
+
+msgid "What it counts: {{figure}}"
+msgstr "Cosa conta: {{figure}}"
+
+msgid "To do"
+msgstr "Da fare"
+
+msgid "Nothing asks for you now."
+msgstr "Al momento non c'è nulla da fare."
+
+msgid "Right now"
+msgstr "Adesso"
+
+msgid "In the last"
+msgstr "Negli ultimi"
+
+msgid "The hosts of every inventory, as Fleet last read them. One that cannot be reached is expected, a PC switched off: never an open problem."
+msgstr "Gli host di tutti gli inventari, come Fleet li ha letti l'ultima volta. Un host irraggiungibile è atteso, un PC spento: mai un problema aperto."
+
+msgid "Problems confirmed (seen as many times in a row as their check asks) of the checks turned on, on hosts that can be reached. Red while some are to handle: neither acknowledged nor in a maintenance window."
+msgstr "Problemi confermati (visti tante volte di fila quante il check richiede) dei check attivi, sugli host raggiungibili. In rosso finché ce n'è qualcuno da gestire: né preso in carico né in una finestra di manutenzione."
+
+msgid "Of the runs created in the days shown below that ended, successful or failed, how many succeeded. Check cycles are left out, stopped runs not counted."
+msgstr "Delle run create nei giorni scelti più sotto e concluse, riuscite o fallite, quante sono riuscite. Esclusi i cicli dei check e le run interrotte."
+
+msgid "The runs that have not ended: running, queued, or waiting for an approval."
+msgstr "Le run non concluse: in corso, in coda o in attesa di approvazione."
+
+msgid "Security updates the hosts lack, as their updates check last found them, and on how many hosts."
+msgstr "Gli aggiornamenti di sicurezza che mancano agli host, come li ha trovati l'ultimo check degli aggiornamenti, e su quanti host."
+
+msgid "todo_problems"
+msgid_plural "todo_problems_plural"
+msgstr[0] "{{count}} problema da gestire"
+msgstr[1] "{{count}} problemi da gestire"
+
+msgid "todo_approval"
+msgid_plural "todo_approval_plural"
+msgstr[0] "{{count}} run attende un'approvazione"
+msgstr[1] "{{count}} run attendono un'approvazione"
+
+msgid "todo_failed_today"
+msgid_plural "todo_failed_today_plural"
+msgstr[0] "{{count}} run fallita oggi"
+msgstr[1] "{{count}} run fallite oggi"
+
+msgid "todo_security"
+msgid_plural "todo_security_plural"
+msgstr[0] "{{count}} host ha aggiornamenti di sicurezza da installare"
+msgstr[1] "{{count}} host hanno aggiornamenti di sicurezza da installare"
+
+msgid "failed_in_runs_of"
+msgid_plural "failed_in_runs_of_plural"
+msgstr[0] "fallito in {{failed}} run su {{count}}"
+msgstr[1] "fallito in {{failed}} run su {{count}}"

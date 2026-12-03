@@ -5,6 +5,7 @@ import {
     Card,
     CardBody,
     CardFooter,
+    CardHeader,
     CardTitle,
     Content,
     DescriptionList,
@@ -16,6 +17,7 @@ import {
     Gallery,
     Grid,
     GridItem,
+    Icon,
     Label,
     List,
     ListItem,
@@ -23,18 +25,19 @@ import {
     ToggleGroup,
     ToggleGroupItem,
 } from "@patternfly/react-core";
+import { CheckCircleIcon, ExclamationCircleIcon, ExclamationTriangleIcon, HelpIcon } from "@patternfly/react-icons";
 import { call } from "../lib/fleet.ts";
 import { formatAge, formatDuration, formatTime } from "../lib/format.ts";
 import { useLoad, usePolling, useStoredState } from "../lib/hooks.ts";
 import {
-    WINDOWS, anyDay, controllerTrouble, dayLabel, figureLinks, formatRate, onlyState, problemParts, queueTotal, readWindow, topSystems, totalOf, tzOffset,
+    WINDOWS, anyDay, controllerTrouble, dayLabel, figureLinks, formatRate, onlyState, problemParts, queueTotal, readWindow, todo, topSystems, totalOf, tzOffset,
 } from "../lib/overview.ts";
-import type { AlertDay, CountName, Link, Overview, ProblemPart, RunDay, Window } from "../lib/overview.ts";
+import type { AlertDay, CountName, Link, Overview, ProblemPart, RunDay, TodoKey, Window } from "../lib/overview.ts";
 import type { Check, Session } from "../lib/types.ts";
 import { RunStatusLabel, openHost, openRun, When } from "./common.tsx";
 import { StateLabel, useStateNames } from "./ChecksPage.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
-import { Alert, Button, Spinner } from "./pf.tsx";
+import { Alert, Button, Popover, Spinner } from "./pf.tsx";
 
 const POLL = 30_000;
 
@@ -64,19 +67,31 @@ function To({ link, children }: { link: Link; children: React.ReactNode }) {
     return <Button variant="link" isInline onClick={() => follow(link)}>{children}</Button>;
 }
 
-// A figure at the top of the page: a number, what it counts, a line about
-// it, and the list it leads to, whose total it is.
-function Figure({ title, value, children, link, tone }: {
-    title: string; value: string; children?: React.ReactNode; link: Link; tone?: "good" | "warning" | "bad";
+// A figure at the top of the page: a number, what it counts (a definition
+// behind the icon), a line about it, and the list it leads to, whose total
+// it is.
+function Figure({ title, value, children, link, tone, definition }: {
+    title: string; value: string; children?: React.ReactNode; link: Link; tone?: "good" | "warning" | "bad"; definition: string;
 }) {
+    const { t } = useTranslation();
     const color = tone === "bad"
         ? "var(--pf-t--global--text--color--status--danger--default)"
         : tone === "warning" ? "var(--pf-t--global--text--color--status--warning--default)" : undefined;
     return (
         <Card isCompact isFullHeight>
-            <CardTitle component="h2">
-                <Button variant="link" isInline onClick={() => follow(link)}>{title}</Button>
-            </CardTitle>
+            {/* The definition outside the heading, which names the figure alone. */}
+            <CardHeader actions={{
+                hasNoOffset: true,
+                actions: (
+                    <Popover headerContent={title} bodyContent={definition}>
+                        <Button variant="plain" aria-label={t("What it counts: {{figure}}", { figure: title })} icon={<HelpIcon />} />
+                    </Popover>
+                ),
+            }}>
+                <CardTitle component="h2">
+                    <Button variant="link" isInline onClick={() => follow(link)}>{title}</Button>
+                </CardTitle>
+            </CardHeader>
             <CardBody>
                 <div style={{ fontSize: "var(--pf-t--global--font--size--heading--h1)", fontWeight: "var(--pf-t--global--font--weight--heading--default)", color }}>
                     {value}
@@ -125,6 +140,48 @@ function OnlyState({ state }: { state: CountName }) {
     return <>{t("All: {{state}}.", { state: names[state] })}</>;
 }
 
+// What asks for someone now, as Cockpit's health card: a sentence each, the
+// worst first, each leading to the list it counts.
+function TodoCard({ data }: { data: Overview }) {
+    const { t } = useTranslation();
+    const items = todo(data);
+    const text: Record<TodoKey, (count: number) => string> = {
+        problems: count => t("todo_problems", { count }),
+        behind: count => t("cycles_behind_count", { count }),
+        unprepared: count => t("cycles_unprepared_count", { count }),
+        approval: count => t("todo_approval", { count }),
+        failed_today: count => t("todo_failed_today", { count }),
+        security: count => t("todo_security", { count }),
+        notifications: count => t("notifications_failed_count", { count }),
+    };
+    return (
+        <Card isCompact>
+            <CardTitle component="h2">{t("To do")}</CardTitle>
+            <CardBody>
+                {items.length === 0
+                    ? (
+                        <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
+                            <Icon status="success"><CheckCircleIcon /></Icon>
+                            <span>{t("Nothing asks for you now.")}</span>
+                        </Flex>
+                    )
+                    : (
+                        <List isPlain>
+                            {items.map(item => (
+                                <ListItem key={item.key}>
+                                    <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
+                                        <Icon status={item.tone}>{item.tone === "danger" ? <ExclamationCircleIcon /> : <ExclamationTriangleIcon />}</Icon>
+                                        <To link={item.link}>{text[item.key](item.count)}</To>
+                                    </Flex>
+                                </ListItem>
+                            ))}
+                        </List>
+                    )}
+            </CardBody>
+        </Card>
+    );
+}
+
 function ChecksCard({ data }: { data: Overview }) {
     const { t, i18n } = useTranslation();
     const states = data.checks.states;
@@ -132,7 +189,7 @@ function ChecksCard({ data }: { data: Overview }) {
     const only = onlyState(states);
     return (
         <Card isFullHeight>
-            <CardTitle component="h2">{t("State of the checks")}</CardTitle>
+            <CardTitle component="h3">{t("State of the checks")}</CardTitle>
             <CardBody>
                 {total > 0 && (
                     <Content component="small">
@@ -146,7 +203,7 @@ function ChecksCard({ data }: { data: Overview }) {
                         : <Suspense fallback={<Spinner size="lg" aria-label={t("Loading")} />}><StatesDonut states={states} /></Suspense>}
                 {data.problems.top.length > 0 && (
                     <>
-                        <Title headingLevel="h3" size="md" style={{ marginBlock: "1rem 0.5rem" }}>
+                        <Title headingLevel="h4" size="md" style={{ marginBlock: "1rem 0.5rem" }}>
                             {t("Open problems, the worst first")}
                         </Title>
                         <List isPlain>
@@ -185,7 +242,7 @@ function RunsCard({ data, days }: { data: Overview; days: Window }) {
     const columns: [keyof RunDay & string, string][] = [["successful", t("Successful")], ["failed", t("Failed")], ["stopped", t("Stopped")]];
     return (
         <Card isFullHeight>
-            <CardTitle component="h2">{t("runs_of_last_days", { count: days })}</CardTitle>
+            <CardTitle component="h3">{t("Runs")}</CardTitle>
             <CardBody>
                 {anyDay(runs.days, ["successful", "failed", "stopped"])
                     ? (
@@ -207,7 +264,7 @@ function RunsCard({ data, days }: { data: Overview; days: Window }) {
                     : <Empty>{t("No runs in these days.")}</Empty>}
                 {runs.recent_failures.length > 0 && (
                     <>
-                        <Title headingLevel="h3" size="md" style={{ marginBlock: "1rem 0.5rem" }}>{t("Latest failures")}</Title>
+                        <Title headingLevel="h4" size="md" style={{ marginBlock: "1rem 0.5rem" }}>{t("Latest failures")}</Title>
                         <List isPlain>
                             {runs.recent_failures.map(run => (
                                 <ListItem key={run.id}>
@@ -235,7 +292,7 @@ function AlertsCard({ data, days }: { data: Overview; days: Window }) {
     const columns: [keyof AlertDay & string, string][] = [["problems", t("Problems")], ["recoveries", t("Recoveries")]];
     return (
         <Card isFullHeight>
-            <CardTitle component="h2">{t("Problems and recoveries")}</CardTitle>
+            <CardTitle component="h3">{t("Problems and recoveries")}</CardTitle>
             <CardBody>
                 {anyDay(alerts.days, ["problems", "recoveries"])
                     ? (
@@ -268,12 +325,12 @@ function FailingCard({ data }: { data: Overview }) {
     const { templates, hosts } = data.runs;
     return (
         <Card isFullHeight>
-            <CardTitle component="h2">{t("Failing most")}</CardTitle>
+            <CardTitle component="h3">{t("Failing most")}</CardTitle>
             <CardBody>
                 {templates.length === 0 && hosts.length === 0 && <Empty>{t("Nothing failed in these days.")}</Empty>}
                 {templates.length > 0 && (
                     <>
-                        <Title headingLevel="h3" size="md" style={{ marginBlockEnd: "0.5rem" }}>{t("Job templates")}</Title>
+                        <Title headingLevel="h4" size="md" style={{ marginBlockEnd: "0.5rem" }}>{t("Job templates")}</Title>
                         <List isPlain>
                             {templates.map(item => (
                                 <ListItem key={item.id}>
@@ -286,12 +343,12 @@ function FailingCard({ data }: { data: Overview }) {
                 )}
                 {hosts.length > 0 && (
                     <>
-                        <Title headingLevel="h3" size="md" style={{ marginBlock: "1rem 0.5rem" }}>{t("Hosts")}</Title>
+                        <Title headingLevel="h4" size="md" style={{ marginBlock: "1rem 0.5rem" }}>{t("Hosts")}</Title>
                         <List isPlain>
                             {hosts.map(item => (
                                 <ListItem key={item.name}>
                                     <To link={figureLinks(data).host(item.name)}>{item.name}</To>{" "}
-                                    <Content component="small">{t("failed_in_runs", { count: item.failed })}</Content>
+                                    <Content component="small">{t("failed_in_runs_of", { failed: item.failed, count: item.runs })}</Content>
                                 </ListItem>
                             ))}
                         </List>
@@ -307,9 +364,9 @@ function UpcomingCard({ data }: { data: Overview }) {
     const { schedules, maintenances } = data.upcoming;
     return (
         <Card isFullHeight>
-            <CardTitle component="h2">{t("Coming up")}</CardTitle>
+            <CardTitle component="h3">{t("Coming up")}</CardTitle>
             <CardBody>
-                <Title headingLevel="h3" size="md" style={{ marginBlockEnd: "0.5rem" }}>{t("Schedules")}</Title>
+                <Title headingLevel="h4" size="md" style={{ marginBlockEnd: "0.5rem" }}>{t("Schedules")}</Title>
                 {schedules.length === 0
                     ? <Empty>{t("No schedule is enabled.")}</Empty>
                     : (
@@ -322,7 +379,7 @@ function UpcomingCard({ data }: { data: Overview }) {
                             ))}
                         </List>
                     )}
-                <Title headingLevel="h3" size="md" style={{ marginBlock: "1rem 0.5rem" }}>{t("Maintenance windows")}</Title>
+                <Title headingLevel="h4" size="md" style={{ marginBlock: "1rem 0.5rem" }}>{t("Maintenance windows")}</Title>
                 {maintenances.length === 0
                     ? <Empty>{t("None open or to come.")}</Empty>
                     : (
@@ -351,7 +408,7 @@ function HostsCard({ data }: { data: Overview }) {
     const systems = topSystems(hosts.systems);
     return (
         <Card isFullHeight>
-            <CardTitle component="h2">{t("What the hosts are")}</CardTitle>
+            <CardTitle component="h3">{t("What the hosts are")}</CardTitle>
             <CardBody>
                 {hosts.total === 0
                     ? <Empty>{t("No host yet: they come from the inventories that checks use.")}</Empty>
@@ -523,24 +580,15 @@ export function OverviewPage({ session }: { session: Session }) {
 
     return (
         <Flex direction={{ default: "column" }} gap={{ default: "gapMd" }}>
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapMd" }}>
-                <FlexItem>
-                    <ToggleGroup isCompact aria-label={t("Days shown")}>
-                        {WINDOWS.map(window => (
-                            <ToggleGroupItem key={window} text={t("days_count", { count: window })}
-                                isSelected={days === window} onChange={() => setDays(window)} />
-                        ))}
-                    </ToggleGroup>
-                </FlexItem>
-                {overview.loading && <FlexItem><Spinner size="md" aria-label={t("Loading")} /></FlexItem>}
-            </Flex>
             {overview.error && <Alert variant="danger" isInline title={overview.error.message} />}
             {!data && !overview.error && <Spinner aria-label={t("Loading")} />}
             {data && links && (
                 <>
+                    <TodoCard data={data} />
                     <Gallery hasGutter minWidths={{ default: "12rem" }}>
                         {/* A host that cannot be reached is expected (switched off): no alarm. */}
-                        <Figure title={t("Hosts")} value={String(data.hosts.total)} link={links.hosts}>
+                        <Figure title={t("Hosts")} definition={t("The hosts of every inventory, as Fleet last read them. One that cannot be reached is expected, a PC switched off: never an open problem.")}
+                            value={String(data.hosts.total)} link={links.hosts}>
                             {data.hosts.total === 0
                                 ? t("none yet")
                                 : (
@@ -553,38 +601,56 @@ export function OverviewPage({ session }: { session: Session }) {
                                 )}
                         </Figure>
                         {/* Red only for what nobody has taken in hand yet. */}
-                        <Figure title={t("Open problems")} value={String(data.problems.open)} link={links.problems}
+                        <Figure title={t("Open problems")} definition={t("Problems confirmed (seen as many times in a row as their check asks) of the checks turned on, on hosts that can be reached. Red while some are to handle: neither acknowledged nor in a maintenance window.")}
+                            value={String(data.problems.open)} link={links.problems}
                             tone={data.problems.to_handle > 0 ? "bad" : undefined}>
                             {data.problems.open === 0 ? t("none") : problemParts(data.problems).map(({ part, count }) => partText(part, count)).join(" · ")}
                         </Figure>
-                        <Figure title={t("Successful runs")} value={formatRate(data.runs.success_rate, i18n.language)} link={links.runs}
+                        <Figure title={t("Successful runs")} definition={t("Of the runs created in the days shown below that ended, successful or failed, how many succeeded. Check cycles are left out, stopped runs not counted.")}
+                            value={formatRate(data.runs.success_rate, i18n.language)} link={links.runs}
                             tone={data.runs.failed > 0 ? "warning" : undefined}>
                             {data.runs.failed > 0
                                 ? <To link={links.failed}>{t("failed_count", { count: data.runs.failed })}</To>
                                 : t("none failed")}
                             {" · "}{t("runs_in_days", { count: data.runs.created, days })}
                         </Figure>
-                        <Figure title={t("Queue")} value={String(queueTotal(data))} link={links.queue}>
+                        <Figure title={t("Queue")} definition={t("The runs that have not ended: running, queued, or waiting for an approval.")}
+                            value={String(queueTotal(data))} link={links.queue}>
                             {[
                                 t("running_count", { count: data.runs.queue.running }),
                                 t("queued_count", { count: data.runs.queue.queued }),
                                 data.runs.queue.pending_approval > 0 ? t("awaiting_approval_count", { count: data.runs.queue.pending_approval }) : "",
                             ].filter(Boolean).join(" · ")}
                         </Figure>
-                        <Figure title={t("Security updates")} value={data.updates.known === 0 ? "–" : String(data.updates.security)} link={links.security}
+                        <Figure title={t("Security updates")} definition={t("Security updates the hosts lack, as their updates check last found them, and on how many hosts.")}
+                            value={data.updates.known === 0 ? "–" : String(data.updates.security)} link={links.security}
                             tone={data.updates.security > 0 ? "bad" : undefined}>
                             {data.updates.known === 0
                                 ? t("not collected yet")
                                 : t("on_hosts_count", { count: data.updates.security_hosts })}
                         </Figure>
                     </Gallery>
+                    <Title headingLevel="h2" size="lg">{t("Right now")}</Title>
                     <Gallery hasGutter minWidths={{ default: "24rem" }}>
                         <ChecksCard data={data} />
+                        <UpcomingCard data={data} />
+                        <HostsCard data={data} />
+                    </Gallery>
+                    {/* The window counts only here, and in the successful runs, which say it. */}
+                    <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapMd" }}>
+                        <Title headingLevel="h2" size="lg">{t("In the last")}</Title>
+                        <ToggleGroup isCompact aria-label={t("Days shown")}>
+                            {WINDOWS.map(window => (
+                                <ToggleGroupItem key={window} text={t("days_count", { count: window })}
+                                    isSelected={days === window} onChange={() => setDays(window)} />
+                            ))}
+                        </ToggleGroup>
+                        {overview.loading && <Spinner size="md" aria-label={t("Loading")} />}
+                    </Flex>
+                    <Gallery hasGutter minWidths={{ default: "24rem" }}>
                         <RunsCard data={data} days={days} />
                         <AlertsCard data={data} days={days} />
                         <FailingCard data={data} />
-                        <UpcomingCard data={data} />
-                        <HostsCard data={data} />
                     </Gallery>
                 </>
             )}

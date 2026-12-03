@@ -63,7 +63,8 @@ export interface Overview {
         duration_max: number | null;
         recent_failures: { id: string; title: string; status: RunStatus; created_by: string; finished_at: number | null }[];
         templates: { id: string; name: string; runs: number; failed: number }[];
-        hosts: { name: string; failed: number }[];
+        // How many runs a host failed in, of how many that reached it.
+        hosts: { name: string; failed: number; runs: number }[];
         queue: { pending_approval: number; queued: number; running: number };
     };
     alerts: { days: AlertDay[]; recovered: number; time_to_recover: number | null };
@@ -192,4 +193,25 @@ export function figureLinks(data: Overview) {
 export function queueTotal(data: Overview): number {
     const queue = data.runs.queue;
     return queue.running + queue.queued + queue.pending_approval;
+}
+
+// What asks for someone now, the worst first: each a count and the list it
+// leads to, filtered so that the count is found again there. A host that
+// cannot be reached is expected and asks nothing.
+export type TodoKey = "problems" | "behind" | "unprepared" | "approval" | "failed_today" | "security" | "notifications";
+export interface Todo { key: TodoKey; tone: "danger" | "warning"; count: number; link: Link }
+
+export function todo(data: Overview): Todo[] {
+    const links = figureLinks(data);
+    const today = data.runs.days[data.runs.days.length - 1];
+    const items: Todo[] = [
+        { key: "problems", tone: "danger", count: data.problems.to_handle, link: links.problems },
+        { key: "behind", tone: "danger", count: data.controller.behind, link: { path: ["system"], options: {} } },
+        { key: "unprepared", tone: "danger", count: data.controller.unprepared, link: { path: ["system"], options: {} } },
+        { key: "approval", tone: "warning", count: data.runs.queue.pending_approval, link: { path: ["runs"], options: runFilterOptions({ status: "pending_approval" }) } },
+        { key: "failed_today", tone: "warning", count: today?.failed ?? 0, link: { path: ["runs"], options: runFilterOptions({ outcome: "failed", since: today?.start ?? data.since }) } },
+        { key: "security", tone: "warning", count: data.updates.security_hosts, link: links.security },
+        { key: "notifications", tone: "warning", count: data.controller.notifications.failed, link: { path: ["notifications"], options: {} } },
+    ];
+    return items.filter(item => item.count > 0);
 }

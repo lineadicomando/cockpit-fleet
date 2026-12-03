@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    anyDay, controllerTrouble, countTicks, dayTicks, figureLinks, formatRate, onlyState, problemParts, queueTotal, readWindow, stateSlices, topSystems, totalOf, tzOffset,
+    anyDay, controllerTrouble, countTicks, dayTicks, figureLinks, formatRate, onlyState, todo, problemParts, queueTotal, readWindow, stateSlices, topSystems, totalOf, tzOffset,
 } from "../src/lib/overview.ts";
 import type { Overview } from "../src/lib/overview.ts";
 import { readRunFilters } from "../src/lib/runs.ts";
@@ -105,4 +105,23 @@ test("each figure leads to the list filtered as overview.get counts it", () => {
     assert.deepEqual(links.security, { path: ["assets"], options: { updates: "security" } });
     // The queue counts what its list shows: runs waiting for approval too.
     assert.equal(queueTotal(data), 6);
+});
+
+test("what is to do, the worst first, each leading to what it counts", () => {
+    const data = {
+        since: 1000,
+        problems: { to_handle: 2 },
+        controller: { behind: 0, unprepared: 1, notifications: { failed: 0, pending: 3 } },
+        runs: { queue: { running: 1, queued: 0, pending_approval: 1 }, days: [{ start: 1000, failed: 4 }, { start: 87400, failed: 1 }] },
+        updates: { security_hosts: 0 },
+    } as unknown as Overview;
+    const items = todo(data);
+    assert.deepEqual(items.map(item => [item.key, item.tone, item.count]), [
+        ["problems", "danger", 2], ["unprepared", "danger", 1], ["approval", "warning", 1], ["failed_today", "warning", 1],
+    ]);
+    assert.deepEqual(items[3].link, { path: ["runs"], options: { outcome: "failed", since: "87400" } });
+    assert.deepEqual(items[2].link.options, { status: "pending_approval" });
+    // Nothing to do: an empty list, said in a sentence by the page.
+    assert.deepEqual(todo({ ...data, problems: { to_handle: 0 }, controller: { behind: 0, unprepared: 0, notifications: { failed: 0 } },
+        runs: { queue: { pending_approval: 0 }, days: [] } } as unknown as Overview), []);
 });

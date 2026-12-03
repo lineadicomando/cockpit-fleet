@@ -19,7 +19,7 @@ export default {
                 await s.see(figure);
                 const open = number(await figure.locator(".pf-v6-c-card__body > div").first().textContent());
                 await s.page.screenshot({ path: "/out/overview.png" });
-                await s.click(figure.getByRole("button", { name: s.t("Open problems") }));
+                await s.click(figure.getByRole("button", { name: s.t("Open problems"), exact: true }));
                 await s.see(s.app.getByText(counted(open, "problem[ai] apert|open problem")));
                 await s.page.screenshot({ path: "/out/problems.png" });
             },
