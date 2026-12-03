@@ -82,7 +82,8 @@ backend gives it, for a program. English only, like the backend's
 messages.
 
 **Why not more.** A user at the terminal does not get the projects' files
-(`/var/lib/cockpit-fleet` is the service account's), the credentials, or an
+(`/var/lib/cockpit-fleet` is the service account's; an administrator
+extracts some, below), the credentials, or an
 `ansible-playbook` of their own: the secrets are decrypted only by PID 1
 for a run, and a run outside the unit would have neither the sandbox nor
 the audit trail.
@@ -123,5 +124,36 @@ are theirs in the interface too:
   clone`, `pull` and `push`, by its id; the clone keeps it as
   `fleet.inventory` rather than `fleet.project`, so a clone of one is never
   pushed as the other. A push reads the inventory again.
+
+**A project's tools in a home** (`extract.py`). A project may hold a tool
+an administrator runs at the controller's terminal, not in a run (a script
+that writes an ISO of the store to a USB stick, with sudo). `fleet project
+extract PROJECT PATH [--to DIR]`, for any kind of project, takes a file or
+a directory with `file.download` (audited as a copy; it gives a file's
+executable bit, a directory as the tar it was) and writes it as the user
+under `DIR/<project>/PATH`, `DIR` from `[projects] extract_dir` (`~/fleet`):
+directories `0700`, files `0700` or `0600`, each whole (a temporary file
+renamed). Every name of the tar is checked to stay under `PATH`; links are
+not packed. Nothing is written over a file in the way (one not extracted
+before, or changed since): the whole extraction is refused, saying which.
+What was extracted is noted in `~/.local/state/cockpit-fleet/extracted.json`
+(project, path, target, digest, revision).
+
+`fleet project extracted [PROJECT [PATH]]` says how each stands: `up to
+date`, `behind` (the project has another content), `changed here`,
+`missing`, `gone from the project`. A record whose project has a new
+revision is compared through `file.read`'s digest, and when the file is
+the same it learns the revision, so the next look costs one `project.list`.
+`--diff` shows what the project changed; `--update` writes what is behind
+or missing after showing it and asking (`--yes` for a program), never over
+a file changed in the home, checked again just before writing; `--forget`
+drops the records of a project, not the files. After any command typed at
+a terminal (not with `--json`, not `help`), `fleet` says in one line on
+stderr when extracted files are behind.
+
+Never by itself, as decided (`decisions.md`, "Files of a project in a
+home"): extracted code runs outside the sandbox with the administrator's
+privileges, so a push to a project's remote must not reach them unseen;
+and a sync, which runs as the service in its sandbox, cannot write homes.
 
 Trials: [history](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/history/terminal.md).

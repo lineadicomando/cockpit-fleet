@@ -53,6 +53,18 @@ fleet \- drive Ansible through cockpit-fleet from a terminal
 .br
 .B fleet store sftp
 .br
+.B fleet project extract
+.I project path
+.RB [ \-\-to
+.IR dir ]
+.RB [ \-\-dry\-run ]
+.br
+.B fleet project extracted
+.RI [ project " [" path ]]
+.RB [ \-\-diff ]
+.RB [ \-\-update " [" \-\-yes ]]
+.RB [ \-\-forget ]
+.br
 .B fleet help
 .RI [ area " [" verb ]]
 .SH DESCRIPTION
@@ -192,6 +204,35 @@ sudo install \-d /srv/ansible/site
 /home/anna/site /srv/ansible/site none bind,x\-systemd.requires\-mounts\-for=/home 0 0
 sudo systemctl daemon\-reload && sudo mount /srv/ansible/site
 .fi
+.SH TOOLS OF A PROJECT
+A project may hold a tool to run at the terminal of the controller rather
+than in a run. An administrator copies a file or a directory of any project
+into the home with
+.BI "fleet project extract " "project path",
+under
+.B [projects] extract_dir
+of config.toml (~/fleet), or
+.BI \-\-to " dir" ,
+in a folder named after the project, with the path and the executable bit
+it has there:
+.PP
+.nf
+fleet project extract win_edulab tools/win_usb.sh
+~/fleet/win_edulab/tools/win_usb.sh
+.fi
+.PP
+Nothing is written over a file in the way. The copy is not kept up to date
+by itself: it runs with your privileges, outside the sandbox of the runs.
+.B fleet project extracted
+says what the project changed since (fleet also says it in one line after
+another command), with
+.B \-\-diff
+how;
+.B \-\-update
+shows the changes and asks before writing them, and leaves alone a file
+changed in the home.
+.B \-\-forget
+forgets what was extracted of a project; the files stay.
 .SH SHORTCUTS
 .TP
 .B launch

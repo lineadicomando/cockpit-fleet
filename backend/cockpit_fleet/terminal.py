@@ -20,6 +20,8 @@ its stdin: never on a command line.
     fleet doc put --file FILE --path PATH [--replace]
     fleet doc get --path PATH [--output FILE | -]
     fleet project clone PROJECT [DIR] | pull [DIR] | push [DIR]
+    fleet project extract PROJECT PATH [--to DIR]
+    fleet project extracted [PROJECT [PATH]] [--diff] [--update] [--forget]
     fleet inventory clone INVENTORY [DIR] | pull [DIR] | push [DIR]
     fleet help [AREA [VERB]]
 
@@ -47,9 +49,12 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO, TextIO
 
+from . import extract
 from .cli import Command, Field, load_commands
+from .config import Config, ConfigError
+from .config import load as load_config
 from .mcp import Unreachable, fleetctl
-from .paths import LIBEXEC_DIR, SERVICE_USER
+from .paths import CONFIG_FILE, LIBEXEC_DIR, SERVICE_USER
 
 VIA = "cli"
 ACTIVE = ("pending_approval", "queued", "running")
@@ -207,6 +212,13 @@ def _fleetctl_stream(name: str, params: dict, source: BinaryIO | None,
     return answer
 
 
+def _settings() -> Config:
+    try:
+        return load_config(CONFIG_FILE)
+    except ConfigError as error:
+        raise Failure(str(error)) from None
+
+
 def _ask(text: str, secret: bool) -> str:
     if secret:
         return getpass.getpass(f"{text}: ")
@@ -225,6 +237,8 @@ class Terminal:
     # Runs a program on this terminal and gives its exit status.
     execute: Callable[[list[str]], int] = lambda argv: subprocess.run(argv, check=False).returncode
     sleep: Callable[[float], None] = time.sleep
+    settings: Callable[[], Config] = _settings
+    home: Path = field(default_factory=Path.home)
     out: TextIO = field(default_factory=lambda: sys.stdout)
     err: TextIO = field(default_factory=lambda: sys.stderr)
     stdin: TextIO = field(default_factory=lambda: sys.stdin)
@@ -709,9 +723,10 @@ def complete(commands: dict[str, Command], words: list[str],
         candidates = sorted(name.split(".", 1)[1] for name in commands
                             if name.startswith(f"{before[0]}."))
         if before[0] in LOCAL_AREAS:
-            candidates = sorted([*candidates, *LOCAL_VERBS])
-    elif before[0] in LOCAL_AREAS and before[1] in LOCAL_VERBS:
-        candidates = _names(lookup, before[0]) if before[1] == "clone" and len(before) == 2 \
+            candidates = sorted([*candidates, *local_verbs(before[0])])
+    elif before[0] in LOCAL_AREAS and before[1] in local_verbs(before[0]):
+        candidates = _names(lookup, before[0]) \
+            if before[1] in ("clone", "extract", "extracted") and len(before) == 2 \
             and not current.startswith("-") else []
     else:
         found = find_command(commands, before)
@@ -1126,8 +1141,17 @@ LOCAL_VERBS = {
     "pull": "Bring into a clone what was written in the interface since",
     "push": "Send the commits of a clone to its {area}, as if written in the interface",
 }
+# Verbs of projects alone: their files in the home of the user.
+PROJECT_VERBS = {
+    "extract": "Copy a file or a directory of a {area} into your home, to run it here",
+    "extracted": "What was extracted, whether its {area} changed since; --update",
+}
 # The last revision of the project a clone knows: what a push builds on.
 _BASE = "refs/remotes/fleet/main"
+
+
+def local_verbs(area: str) -> dict[str, str]:
+    return {**LOCAL_VERBS, **(PROJECT_VERBS if area == "project" else {})}
 
 
 def _git(term: Terminal, args: list[str], cwd: str | None = None) -> str:
@@ -1253,7 +1277,271 @@ def _local_push(term: Terminal, area: str, args: list[str]) -> int:
 
 _PARSERS = {"launch": _launch_parser, "log": _log_parser, "result": _result_parser,
             "secret": _secret_parser, "assistant": _assistant_parser}
-_LOCAL_PARSERS = {"clone": _clone_parser, "pull": _pull_parser, "push": _push_parser}
+_LOCAL_PARSERS = {"clone": _clone_parser, "pull": _pull_parser, "push": _push_parser,
+                  "extract": lambda area: _extract_parser(),
+                  "extracted": lambda area: _extracted_parser()}
+
+
+# --- files of a project in the home ------------------------------------------------------
+
+def _extract_parser() -> _Parser:
+    parser = _parser("project extract", "Copy a file or a directory of a project into your"
+                     " home, with its path in the project and its executable bit, to run it"
+                     " here: DIR/PROJECT/PATH. Recorded in the audit trail as a copy. Nothing is"
+                     " written over a file that is in the way. fleet project extracted --update"
+                     " brings it up to date when the project changes.")
+    parser.add_argument("project", help="its name or its id")
+    parser.add_argument("path", help="a file or a directory of the project")
+    parser.add_argument("--to", metavar="DIR",
+                        help="the folder of the projects; [projects] extract_dir by default")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="say where each file would go, write nothing")
+    return parser
+
+
+def _extracted_parser() -> _Parser:
+    parser = _parser("project extracted", "The files extracted into your home, and whether"
+                     " their project changed since: up to date, behind, changed here (never"
+                     " overwritten), missing (extracted again by --update), gone from the"
+                     " project.")
+    parser.add_argument("project", nargs="?", help="only of this project")
+    parser.add_argument("path", nargs="?", help="only this file, or those under this directory")
+    parser.add_argument("--diff", action="store_true", help="show what changed in the project")
+    parser.add_argument("--update", action="store_true",
+                        help="bring up to date what is behind or missing, showing what changes")
+    parser.add_argument("--yes", action="store_true", help="update without asking")
+    parser.add_argument("--forget", action="store_true",
+                        help="forget what was extracted of a project; the files stay")
+    return parser
+
+
+def _project_path(text: str) -> str:
+    try:
+        return extract.project_path(text)
+    except extract.ExtractError as error:
+        raise Usage(str(error)) from None
+
+
+def _records(term: Terminal) -> list[dict]:
+    try:
+        return extract.load(term.home)
+    except extract.ExtractError as error:
+        raise Failure(str(error)) from None
+
+
+def _folder(term: Terminal, text: str) -> Path:
+    if text == "~" or text.startswith("~/"):
+        return term.home / text[2:]
+    return Path(os.path.abspath(text))
+
+
+def _extract(term: Terminal, area: str, args: list[str]) -> int:
+    options = _extract_parser().parse_args(args)
+    path = _project_path(options.path)
+    project = _one(term("project.list")["projects"], options.project, "project",
+                   "fleet project list")
+    root = _folder(term, options.to or term.settings().extract_dir) / clone_directory(project)
+    records = _records(term)
+    if options.dry_run:
+        listed = [item["path"] for item in term("file.list", {"id": project["id"]})["files"]
+                  if item["path"] == path or item["path"].startswith(path + "/")]
+        if not listed:
+            raise Failure(f"no file {path} in {project['name']}")
+        files = []
+        for name in listed:
+            target = root / name
+            noted = next((r for r in records if r["target"] == str(target)), None)
+            now = extract.local(target)
+            if not os.path.lexists(target):
+                state = "new"
+            elif noted is not None and now is not None \
+                    and extract.digest(now) == noted["sha256"]:
+                state = "extracted"
+            else:
+                state = "in the way"
+            files.append({"path": name, "target": str(target), "state": state})
+        term.show({"project": project["name"], "target": str(root / path), "files": files})
+        return OK
+    answer = term("file.download", {"id": project["id"], "path": path})
+    try:
+        found, skipped = extract.pieces(answer, path)
+    except extract.ExtractError as error:
+        raise Failure(str(error)) from None
+    plan = [(piece, root / piece.path) for piece in found]
+    states = [extract.check(target, piece.data, records) for piece, target in plan]
+    blocked = [extract.shown(str(target), term.home)
+               for (_piece, target), state in zip(plan, states, strict=True)
+               if state == "conflict"]
+    if blocked:
+        raise Failure("in the way, so nothing was written: " + ", ".join(blocked[:10])
+                      + (f" and {len(blocked) - 10} more" if len(blocked) > 10 else "")
+                      + "; move them, or extract with --to another folder")
+    files = []
+    for (piece, target), state in zip(plan, states, strict=True):
+        extract.write(target, piece.data, piece.executable)
+        records = extract.note(records, {
+            "project": project["id"], "name": project["name"], "path": piece.path,
+            "target": str(target), "sha256": extract.digest(piece.data),
+            "revision": project["revision"], "executable": piece.executable})
+        files.append({"path": piece.path, "target": str(target), "executable": piece.executable,
+                      "state": "written" if state != "same" else "unchanged"})
+    extract.save(term.home, records)
+    if term.as_json:
+        term.show({"project": project["name"], "revision": project["revision"],
+                   "target": str(root / path), "files": files, "skipped": skipped})
+        return OK
+    for item in files:
+        term.say(f"{extract.shown(item['target'], term.home)}"
+                 + ("  (executable)" if item["executable"] else ""))
+    if skipped:
+        term.say(f"{skipped} links or special files left out")
+    term.say(f"from {project['name']} at {project['revision'][:12]}; when it changes:"
+             f" fleet project extracted --update")
+    return OK
+
+
+@dataclass
+class _Seen:
+    """One file extracted, as it is in the home and in its project."""
+
+    record: dict
+    state: str
+    here: bytes | None
+    read: dict | None = None
+
+
+def _survey(term: Terminal, records: list[dict]) -> tuple[list[_Seen], bool]:
+    """How each of RECORDS stands, and whether a record learned a revision
+    (its file unchanged by a later one of the project): the file then to save."""
+    projects = {project["id"]: project for project in term("project.list")["projects"]}
+    seen, learned = [], False
+    for record in records:
+        here = extract.local(Path(record["target"]))
+        changed = here is not None and extract.digest(here) != record["sha256"]
+        project = projects.get(record["project"])
+        read = None
+        if project is not None and project["revision"] != record["revision"]:
+            try:
+                read = term("file.read", {"id": project["id"], "path": record["path"]})
+            except Failure as error:
+                if not str(error).startswith("not_found:"):
+                    raise
+                project = None
+            if read is not None and read["sha256"] == record["sha256"]:
+                record["revision"], read, learned = project["revision"], None, True
+        if project is None:
+            state = "gone from the project"
+        elif changed:
+            state = "changed here"
+        elif here is None:
+            state = "missing"
+        else:
+            state = "behind" if read is not None else "up to date"
+        seen.append(_Seen(record, state, here, read))
+    return seen, learned
+
+
+def _change(item: _Seen, home: Path) -> str:
+    name = extract.shown(item.record["target"], home)
+    if item.read is None:
+        return f"{name}: extracted again, as the project has it\n"
+    if item.read["binary"]:
+        return f"{name}: not text, {item.read['size']} bytes\n"
+    return extract.diff(item.here, item.read["content"].encode(), name)
+
+
+def _extracted(term: Terminal, area: str, args: list[str]) -> int:
+    options = _extracted_parser().parse_args(args)
+    records = _records(term)
+    path = _project_path(options.path) if options.path else None
+
+    def chosen(record: dict) -> bool:
+        ref = options.project
+        if ref and ref != record["project"] and ref.casefold() != record["name"].casefold():
+            return False
+        return path is None or record["path"] == path or record["path"].startswith(path + "/")
+
+    mine = [record for record in records if chosen(record)]
+    if options.forget:
+        if not options.project:
+            raise Usage("fleet project extracted PROJECT [PATH] --forget: name the project")
+        extract.save(term.home, [record for record in records if not chosen(record)])
+        term.say(f"{len(mine)} forgotten; the files stay where they are")
+        return OK
+    if not mine:
+        if term.as_json:
+            term.show({"files": [], "updated": []})
+        else:
+            term.say("nothing extracted" + (" of that" if options.project else "")
+                     + ": fleet project extract PROJECT PATH")
+        return OK
+    seen, learned = _survey(term, mine)
+    due = [item for item in seen if item.state in ("behind", "missing")]
+    updated: list[str] = []
+    if options.update and due:
+        if not options.yes:
+            if not term.interactive or term.as_json:
+                raise Usage("--yes updates without asking, as a program must")
+            for item in due:
+                term.out.write(_change(item, term.home))
+            reply = term.ask(f"Update {len(due)} file{'s' if len(due) != 1 else ''}? [y/N]", False)
+            if reply.strip().lower() not in ("y", "yes", "s", "si", "sì"):
+                term.say("nothing updated")
+                due = []
+        for item in due:
+            record = item.record
+            answer = term("file.download", {"id": record["project"], "path": record["path"]})
+            if answer["archive"]:
+                term.err.write(f"fleet: {record['path']} is a directory now: extract it again\n")
+                continue
+            piece = extract.pieces(answer, record["path"])[0][0]
+            target = Path(record["target"])
+            if extract.check(target, piece.data, records) == "conflict":
+                term.err.write(f"fleet: {extract.shown(str(target), term.home)} changed"
+                               " meanwhile: left as it is\n")
+                continue
+            extract.write(target, piece.data, piece.executable)
+            project = next(p for p in term("project.list")["projects"]
+                           if p["id"] == record["project"])
+            record.update(sha256=extract.digest(piece.data), executable=piece.executable,
+                          revision=project["revision"])
+            item.state = "up to date"
+            updated.append(record["target"])
+    if updated or learned:
+        extract.save(term.home, records)
+    if term.as_json:
+        rows = []
+        for item in seen:
+            row = {"project": item.record["name"], "path": item.record["path"],
+                   "target": item.record["target"], "state": item.state}
+            if options.diff and item.state == "behind":
+                row["diff"] = _change(item, term.home)
+            rows.append(row)
+        term.show({"files": rows, "updated": updated})
+        return OK
+    term.show([{"path": extract.shown(item.record["target"], term.home),
+                "state": item.state, "project": item.record["name"]} for item in seen])
+    if options.diff:
+        for item in seen:
+            if item.state == "behind":
+                term.out.write(_change(item, term.home))
+    if updated:
+        term.say(f"updated: {len(updated)}")
+    elif not options.update and any(item.state in ("behind", "missing") for item in seen):
+        term.say("fleet project extracted --update brings them up to date, showing what changes")
+    return OK
+
+
+def behind(term: Terminal) -> int:
+    """How many extracted files their project changed since: told after a
+    command at a terminal. One call when there is any, none otherwise."""
+    records = extract.load(term.home)
+    if not records:
+        return 0
+    seen, learned = _survey(term, records)
+    if learned:
+        extract.save(term.home, records)
+    return sum(item.state in ("behind", "missing") for item in seen)
 
 
 def help_text(commands: dict[str, Command], words: list[str]) -> str | None:
@@ -1263,7 +1551,7 @@ def help_text(commands: dict[str, Command], words: list[str]) -> str | None:
     parser = None
     if len(words) == 1 and words[0] in _PARSERS:
         parser = _PARSERS[words[0]]()
-    elif len(words) == 2 and words[0] in LOCAL_AREAS and words[1] in LOCAL_VERBS:
+    elif len(words) == 2 and words[0] in LOCAL_AREAS and words[1] in local_verbs(words[0]):
         parser = _LOCAL_PARSERS[words[1]](words[0])
     if parser is not None:
         # argparse may colour it, from Python 3.14.
@@ -1278,7 +1566,7 @@ def help_text(commands: dict[str, Command], words: list[str]) -> str | None:
     lines = [f"fleet {name.replace('.', ' '):<24}{summary(commands[name])}" for name in names]
     if words[0] in LOCAL_AREAS:
         lines += [f"fleet {words[0] + ' ' + verb:<24}{text.format(area=words[0])}"
-                  for verb, text in LOCAL_VERBS.items()]
+                  for verb, text in local_verbs(words[0]).items()]
     return "\n".join(lines) + "\n"
 
 
@@ -1290,7 +1578,7 @@ def guide(commands: dict[str, Command]) -> str:
         area, _dot, verb = name.partition(".")
         areas.setdefault(area, []).append(verb)
     for area in LOCAL_AREAS:
-        areas[area] = sorted([*areas[area], *LOCAL_VERBS])
+        areas[area] = sorted([*areas[area], *local_verbs(area)])
     lines = ["fleet, typed at a terminal of the controller (Cockpit's own, or over ssh), does"
              " what the page does, with the person's role and in the audit trail.", "",
              "fleet SHORTCUT ..., or fleet AREA VERB [--param value]...",
@@ -1341,8 +1629,10 @@ def run(term: Terminal, commands: dict[str, Command], words: list[str]) -> int:
             return shortcut[words[0]](term, words[1:])
         except SystemExit as done:  # --help of a shortcut
             return int(done.code or 0)
-    if words[:1] and words[0] in LOCAL_AREAS and len(words) >= 2 and words[1] in LOCAL_VERBS:
-        verb = {"clone": _local_clone, "pull": _local_pull, "push": _local_push}[words[1]]
+    if words[:1] and words[0] in LOCAL_AREAS and len(words) >= 2 \
+            and words[1] in local_verbs(words[0]):
+        verb = {"clone": _local_clone, "pull": _local_pull, "push": _local_push,
+                "extract": _extract, "extracted": _extracted}[words[1]]
         try:
             return verb(term, words[0], words[2:])
         except SystemExit as done:  # --help
@@ -1477,6 +1767,16 @@ def draft_text(container: str, data: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _tell_behind(term: Terminal) -> None:
+    try:
+        count = behind(term)
+    except Exception:  # noqa: BLE001  (a note after the command: never its failure)
+        return
+    if count:
+        print(f"fleet: {count} file{'s' if count != 1 else ''} extracted into your home changed"
+              " in their project since: fleet project extracted", file=sys.stderr)
+
+
 def main(argv: list[str]) -> int:
     commands = load_commands()
     words = argv[1:]
@@ -1497,7 +1797,11 @@ def main(argv: list[str]) -> int:
                     width=shutil.get_terminal_size((0, 0)).columns if sys.stdout.isatty() else 0,
                     as_json=as_json)
     try:
-        return run(term, commands, words)
+        code = run(term, commands, words)
+        if term.interactive and sys.stderr.isatty() and not as_json and words[:1] != ["help"] \
+                and words[:2] != ["project", "extracted"]:
+            _tell_behind(term)
+        return code
     except Usage as error:
         print(f"fleet: {error}", file=sys.stderr)
         return USAGE

@@ -298,7 +298,7 @@ class DraftTest(Base):
         drafts = self.ok("draft.list", {"id": self.id})["drafts"]
         self.assertEqual(sorted(d["draft"] for d in drafts), sorted([SESSION, OTHER]))
         self.assertEqual(self.agent_ok("file.list", {"id": self.id})["files"],
-                         [{"path": "a.yml", "size": 2}])
+                         [{"path": "a.yml", "size": 2, "executable": False}])
         # Another session's draft can be read by naming it, not written.
         self.assertEqual(self.agent_ok("file.read", {"id": self.id, "path": "b.yml",
                                                      "draft": OTHER})["content"], "b\n")

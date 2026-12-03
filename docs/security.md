@@ -259,6 +259,10 @@ The known limits, of security and of every other area, are in
 - Review what a project's code does before a template uses it with a
   powerful credential; a project of the interface keeps its history, with
   who changed what.
+- A tool extracted from a project (`fleet project extract`) runs with your
+  own privileges, outside the sandbox of the runs: read what
+  `fleet project extracted --diff` shows before `--update`, which never
+  takes a change by itself.
 - Leave agents off unless their use is understood: what they read goes to
   the provider of their model.
 

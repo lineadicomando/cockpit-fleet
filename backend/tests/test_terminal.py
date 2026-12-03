@@ -9,9 +9,11 @@ import tempfile
 import unittest
 from unittest import mock
 
+from test_files import Managed
 from test_phase2 import Base
 
-from cockpit_fleet import cli, schedules, terminal
+from cockpit_fleet import cli, extract, schedules, terminal
+from cockpit_fleet.config import Config
 from cockpit_fleet.mcp import Unreachable
 from cockpit_fleet.terminal import Failure, Terminal, Usage
 
@@ -409,16 +411,18 @@ class ErrorsTest(unittest.TestCase):
         topics = [[name] for name in terminal.SHORTCUTS if name != "help"]
         topics += [name.split(".") for name in COMMANDS]
         topics += [[name.split(".")[0]] for name in COMMANDS if name not in terminal._UNLISTED]
-        topics += [[area, verb] for area in terminal.LOCAL_AREAS for verb in terminal.LOCAL_VERBS]
+        topics += [[area, verb] for area in terminal.LOCAL_AREAS
+                   for verb in terminal.local_verbs(area)]
         for words in topics:
             with self.subTest(words=words):
                 self.assertTrue(terminal.help_text(COMMANDS, words).strip())
         for words in ([], ["nothing"], ["run", "fly"], ["run", "list", "more"], ["terminal"],
-                      ["launch", "more"], ["project", "clone", "more"]):
+                      ["launch", "more"], ["project", "clone", "more"],
+                      ["inventory", "extract"]):
             with self.subTest(words=words):
                 self.assertIsNone(terminal.help_text(COMMANDS, words))
         self.assertEqual(set(terminal._PARSERS), set(terminal.SHORTCUTS) - {"help"})
-        self.assertEqual(set(terminal._LOCAL_PARSERS), set(terminal.LOCAL_VERBS))
+        self.assertEqual(set(terminal._LOCAL_PARSERS), set(terminal.local_verbs("project")))
 
     def test_help_of_a_shortcut_and_of_an_area(self):
         for words, said in ((["launch"], "--answer NAME=VALUE"), (["project", "push"], "commits"),
@@ -703,6 +707,163 @@ class BackendTest(Base):
         t.as_json = True
         terminal.run(t, COMMANDS, ["whoami"])
         self.assertEqual(json.loads(t.out.getvalue())["role"], "viewer")
+
+
+@unittest.skipUnless(os.path.exists("/usr/bin/git"), "needs git")
+class ExtractTest(Managed):
+    """Files of a project in a home: extracted, then kept up to date when asked."""
+
+    def setUp(self):
+        super().setUp()
+        self.here = tempfile.TemporaryDirectory()
+        self.home = terminal.Path(self.here.name)
+        self.write("tools/run.sh", "#!/bin/sh\necho one\n")
+        (self.tree / "tools/run.sh").chmod(0o700)
+        self.write("tools/lib/notes.txt", "notes\n")
+        self.write("site.yml", "- hosts: all\n  tasks: []\n")
+
+    def tearDown(self):
+        self.here.cleanup()
+        super().tearDown()
+
+    def fleet(self, *words, interactive=False, asked=(), as_json=False):
+        def call(name, params):
+            return cli.dispatch(name, json.dumps(params).encode(), self.ctx("admin"))
+        replies = list(asked)
+        t = Terminal(call=call, out=io.StringIO(), err=io.StringIO(), stdin=io.StringIO(),
+                     home=self.home, settings=lambda: Config(), interactive=interactive,
+                     ask=lambda text, secret: replies.pop(0), as_json=as_json)
+        code = terminal.run(t, COMMANDS, list(words))
+        return code, (json.loads(t.out.getvalue()) if as_json else t.out.getvalue())
+
+    def target(self, path):
+        return self.home / "fleet/edited" / path
+
+    def states(self, *words):
+        _code, data = self.fleet("project", "extracted", *words, as_json=True)
+        return {extract.shown(row["target"], self.home): row["state"] for row in data["files"]}
+
+    def change(self, path, content):
+        before = self.ok("file.read", {"id": self.id, "path": path})["sha256"]
+        self.write(path, content, expected=before)
+
+    def test_a_file_goes_into_the_home_with_its_path_and_its_mode(self):
+        code, said = self.fleet("project", "extract", "edited", "tools/run.sh")
+        self.assertEqual(code, terminal.OK)
+        self.assertIn("~/fleet/edited/tools/run.sh  (executable)", said)
+        target = self.target("tools/run.sh")
+        self.assertEqual((target.read_text(), target.stat().st_mode & 0o777),
+                         ("#!/bin/sh\necho one\n", 0o700))
+        self.assertEqual(self.target("tools").stat().st_mode & 0o777, 0o700)
+        self.assertEqual((self.home / extract.EXTRACTED).stat().st_mode & 0o777, 0o600)
+        row = self.ctx().conn.execute("SELECT command, via FROM audit ORDER BY id DESC").fetchone()
+        self.assertEqual(tuple(row), ("file.download", "cli"))
+        self.assertEqual(self.states(), {"~/fleet/edited/tools/run.sh": "up to date"})
+
+    def test_a_directory_goes_whole_and_nothing_is_written_over_what_is_in_the_way(self):
+        self.target("tools/lib").mkdir(parents=True)
+        self.target("tools/lib/notes.txt").write_text("mine\n")
+        with self.assertRaises(Failure) as caught:
+            self.fleet("project", "extract", "edited", "tools")
+        self.assertIn("~/fleet/edited/tools/lib/notes.txt", str(caught.exception))
+        self.assertFalse(self.target("tools/run.sh").exists())
+        _code, plan = self.fleet("project", "extract", "edited", "tools", "--dry-run",
+                                 as_json=True)
+        self.assertEqual({item["path"]: item["state"] for item in plan["files"]},
+                         {"tools/run.sh": "new", "tools/lib/notes.txt": "in the way"})
+        self.target("tools/lib/notes.txt").write_text("notes\n")  # the same: taken as it is
+        self.fleet("project", "extract", "edited", "tools")
+        self.assertEqual(self.target("tools/lib/notes.txt").stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.target("tools/run.sh").stat().st_mode & 0o777, 0o700)
+        # Extracted again over what it wrote and nobody changed: fine.
+        self.fleet("project", "extract", "edited", "tools/run.sh")
+        self.assertEqual(set(self.states("edited")),
+                         {"~/fleet/edited/tools/run.sh", "~/fleet/edited/tools/lib/notes.txt"})
+
+    def test_a_change_of_the_project_is_shown_then_taken_when_asked(self):
+        self.fleet("project", "extract", "edited", "tools")
+        self.change("tools/run.sh", "#!/bin/sh\necho two\n")
+        self.change("tools/lib/notes.txt", "more notes\n")
+        self.target("tools/lib/notes.txt").write_text("changed here\n")
+        self.assertEqual(self.states(), {"~/fleet/edited/tools/run.sh": "behind",
+                                         "~/fleet/edited/tools/lib/notes.txt": "changed here"})
+        _code, data = self.fleet("project", "extracted", "--diff", as_json=True)
+        shown = {row["path"]: row.get("diff", "") for row in data["files"]}
+        self.assertIn("-echo one\n+echo two\n", shown["tools/run.sh"])
+        self.assertEqual(shown["tools/lib/notes.txt"], "")
+        with self.assertRaises(Usage):
+            self.fleet("project", "extracted", "--update")
+        _code, said = self.fleet("project", "extracted", "--update", interactive=True,
+                                 asked=["n"])
+        self.assertIn("+echo two", said)
+        self.assertIn("nothing updated", said)
+        self.assertEqual(self.target("tools/run.sh").read_text(), "#!/bin/sh\necho one\n")
+        _code, said = self.fleet("project", "extracted", "--update", interactive=True,
+                                 asked=["y"])
+        self.assertEqual(self.target("tools/run.sh").read_text(), "#!/bin/sh\necho two\n")
+        self.assertEqual(self.target("tools/run.sh").stat().st_mode & 0o777, 0o700)
+        self.assertEqual(self.target("tools/lib/notes.txt").read_text(), "changed here\n")
+        self.assertEqual(self.states()["~/fleet/edited/tools/run.sh"], "up to date")
+
+    def test_missing_gone_forgotten_and_what_a_new_revision_leaves_alone(self):
+        self.fleet("project", "extract", "edited", "tools")
+        self.change("site.yml", "- hosts: all\n  tasks: [] # x\n")
+        self.assertEqual(set(self.states().values()), {"up to date"})
+        record = extract.load(self.home)[0]
+        self.assertEqual(record["revision"], self.ok("project.list")["projects"][0]["revision"])
+        self.target("tools/run.sh").unlink()
+        self.assertEqual(self.states()["~/fleet/edited/tools/run.sh"], "missing")
+        _code, data = self.fleet("project", "extracted", "--update", "--yes", as_json=True)
+        self.assertEqual(data["updated"], [str(self.target("tools/run.sh"))])
+        self.assertTrue(self.target("tools/run.sh").exists())
+        self.ok("file.delete", {"id": self.id, "path": "tools/lib/notes.txt"})
+        self.assertEqual(self.states()["~/fleet/edited/tools/lib/notes.txt"],
+                         "gone from the project")
+        with self.assertRaises(Usage):
+            self.fleet("project", "extracted", "--forget")
+        self.fleet("project", "extracted", "edited", "tools/lib", "--forget")
+        self.assertEqual(list(self.states()), ["~/fleet/edited/tools/run.sh"])
+        self.assertTrue(self.target("tools/lib/notes.txt").exists())
+
+    def test_a_terminal_is_told_what_is_behind(self):
+        t = Terminal(call=lambda name, params: cli.dispatch(
+            name, json.dumps(params).encode(), self.ctx("admin")), home=self.home)
+        self.assertEqual(terminal.behind(t), 0)
+        self.fleet("project", "extract", "edited", "tools/run.sh")
+        self.assertEqual(terminal.behind(t), 0)
+        self.change("tools/run.sh", "#!/bin/sh\necho two\n")
+        self.assertEqual(terminal.behind(t), 1)
+
+    def test_where_it_goes(self):
+        for args, path in (((), "fleet/edited/site.yml"),
+                           (("--to", "~/tools"), "tools/edited/site.yml")):
+            self.fleet("project", "extract", "edited", "site.yml", *args)
+            self.assertTrue((self.home / path).is_file(), args)
+        for wrong in ("../x", "/etc/passwd", "a/../b", ""):
+            with self.subTest(path=wrong), self.assertRaises(Usage):
+                self.fleet("project", "extract", "edited", wrong)
+
+
+class ExtractArchiveTest(unittest.TestCase):
+    def archive(self, *names):
+        import base64
+        import tarfile
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+            for name in names:
+                info = tarfile.TarInfo(name)
+                info.size, info.mode = 2, 0o755
+                tar.addfile(info, io.BytesIO(b"x\n"))
+        return {"archive": True, "name": "tools.tar.gz",
+                "data": base64.b64encode(buffer.getvalue()).decode()}
+
+    def test_no_name_leaves_the_directory_asked_for(self):
+        found, _skipped = extract.pieces(self.archive("tools/a.sh"), "lib/tools")
+        self.assertEqual([(piece.path, piece.executable) for piece in found],
+                         [("lib/tools/a.sh", True)])
+        for name in ("tools/../../x", "/etc/x", "other/x"):
+            with self.subTest(name=name), self.assertRaises(extract.ExtractError):
+                extract.pieces(self.archive(name), "lib/tools")
 
 
 if __name__ == "__main__":
