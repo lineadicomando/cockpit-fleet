@@ -15,7 +15,7 @@ BROWSER_LAB=deb13 test/browser/browser.sh setup|test NAME   # on a VM of the lab
 | Scenario | Setup | Where | Shows |
 |---|---|---|---|
 | `checks-cycles` | `checks` | container | overview, checks, "Check now", a cycle's page, a check's page and back from a host, cycles among runs |
-| `overview-links` | `checks` | container | the open problems, the failed runs and a template that fails most, each figure of the overview found again as the total of the list its link opens, the filter shown |
+| `overview-links` | `checks` | container | the open problems, the failed runs and a template that fails most, each figure of the overview found again as the total of the list its link opens, the filter shown; come to Hosts from the menu, the counts of a filter chosen there add up to the figure |
 | `checks-off` | `checks` | container | the checks of an inventory turned off as a group until a time and on again from the notice, one from its menu until turned on, a maintenance window that pauses the checks |
 | `files-elsewhere` | `files` | container | a file open in the editor and changed by a second page: followed, compared, kept, taken and undone; one a draft of an agent changes, merged over a text not saved |
 | `chat-attachments` | `chat` | container | a screenshot of almost 5 MB pasted, files chosen and dropped, a PDF refused, sent whole to the agent of the tests and shown again after a reload, under Cockpit's own policy (the others bypass it) |

@@ -28,7 +28,7 @@ way): [history/](https://github.com/lineadicomando/cockpit-fleet/tree/main/docs/
 | [time-series.md](architecture/time-series.md) | Metrics and their aggregates |
 | [maintenance.md](architecture/maintenance.md) | Retention and `maintenance.tidy` |
 | [health.md](architecture/health.md) | `system.health` |
-| [overview-page.md](architecture/overview-page.md) | The Overview page: `overview.get`, what it sums and how fast |
+| [overview-page.md](architecture/overview-page.md) | The Overview page: `overview.get`, what it sums, each figure found again in its list |
 | [export.md](architecture/export.md) | Export and import of the configuration |
 | [agents.md](architecture/agents.md) | `fleet-mcp`, classes of commands, profiles, questions by profile, autonomy, drafts, skills |
 | [terminal.md](architecture/terminal.md) | The command `fleet`, projects at a terminal |
@@ -37,7 +37,7 @@ way): [history/](https://github.com/lineadicomando/cockpit-fleet/tree/main/docs/
 | [events.md](architecture/events.md) | The callback and `events.jsonl` |
 | [windows.md](architecture/windows.md) | Windows nodes over SSH |
 | [packaging.md](architecture/packaging.md) | `.deb`, `.rpm`, versions, other distributions |
-| [interface.md](architecture/interface.md) | Language, accessibility, navigation, long lists |
+| [interface.md](architecture/interface.md) | Language, accessibility, navigation, long lists and their bar of filters |
 | [tests.md](architecture/tests.md) | Unit, frontend and integration tests, containers and the lab |
 | [browser-tests.md](architecture/browser-tests.md) | Tests in a browser: scenarios driven by Playwright |
 | [acceptance.md](architecture/acceptance.md) | What each closed phase had to show, and how it was shown |
