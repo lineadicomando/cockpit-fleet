@@ -325,6 +325,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Assistant: a conversation left for another, or for a new one, is closed
+  in the agent, which kept a program of Claude and a `fleet-mcp` running
+  for each conversation opened until the page was closed.
 - Drafts: a merge refused no longer chooses again the files left out of
   it, which a second click would have merged.
 - Store: a file uploaded over SFTP, downloaded, or left by a run is no

@@ -654,6 +654,31 @@ test("each conversation has a session of fleet-mcp of its own", async () => {
     assert.equal(agent.last("session/new").params.mcpServers[0].args.at(-1), second);
 });
 
+test("a conversation left is closed in the agent, when the agent can close one", async () => {
+    const agent = new Agent();
+    agent.answers.initialize = { protocolVersion: 1, agentCapabilities: { loadSession: true, sessionCapabilities: { list: {}, close: {} } } };
+    agent.answers["session/close"] = {};
+    agent.answers["session/prompt"] = { stopReason: "end_turn" };
+    await agent.ready();
+    await agent.chat.send("one");
+    agent.chat.fresh();
+    assert.equal(JSON.stringify(agent.last("session/close").params), JSON.stringify({ sessionId: "s1" }));
+    agent.answers["session/new"] = { sessionId: "s2" };
+    await agent.chat.send("two");
+    await agent.chat.open("s1");
+    assert.equal(agent.last("session/close").params.sessionId, "s2");
+    // The one open now, opened again, stays.
+    await agent.chat.open("s1");
+    assert.equal(agent.received.filter(message => message.method === "session/close").length, 2);
+    // An agent that does not say it can is not asked.
+    const other = new Agent();
+    other.answers["session/prompt"] = { stopReason: "end_turn" };
+    await other.ready();
+    await other.chat.send("one");
+    other.chat.fresh();
+    assert.equal(other.methods().includes("session/close"), false);
+});
+
 test("a conversation opened again, after a reload too, goes on in its session of fleet-mcp, not acting without asking", async () => {
     const agent = new Agent();
     await agent.ready("administrator");

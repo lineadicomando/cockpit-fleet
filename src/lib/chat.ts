@@ -223,6 +223,7 @@ export class Chat {
     // fleetctl composed for it, added to the agent's own.
     private setup: { cwd: string; mcp: unknown; instructions: string; web: WebMode; webDomains: string[] } | null = null;
     private canList = false;
+    private canClose = false;
     // The agent's own name of the tool of each call, as its updates said it: a
     // request for a permission does not say it of a tool that is not a server's.
     private named = new Map<string, string>();
@@ -441,6 +442,7 @@ export class Chat {
         });
         const capabilities = isObject(answer?.agentCapabilities) ? answer.agentCapabilities : {};
         this.canList = isObject(capabilities.sessionCapabilities) && "list" in capabilities.sessionCapabilities;
+        this.canClose = isObject(capabilities.sessionCapabilities) && "close" in capabilities.sessionCapabilities;
         const prompts = isObject(capabilities.promptCapabilities) ? capabilities.promptCapabilities : {};
         this.set({ phase: "ready", images: prompts.image === true });
         await this.list();
@@ -527,9 +529,18 @@ export class Chat {
         await this.reloadTools();
     }
 
+    // A conversation left: the agent ends what it holds for it (its program,
+    // the session of fleet-mcp), which it would otherwise keep until the page
+    // goes. Opened again, the agent loads it from what it wrote.
+    private release(sessionId: string): void {
+        if (!this.canClose || !this.connection || !sessionId) return;
+        this.connection.request("session/close", { sessionId }).catch(() => undefined);
+    }
+
     // A new conversation: the agent is told when the first message is sent.
     fresh(): void {
         if (this.state.busy || this.state.loading) return;
+        this.release(this.state.sessionId);
         this.always.clear();
         this.unwatch();
         this.set({ sessionId: "", items: [], fleetSession: "", sessionRuns: null, runsError: "" });
@@ -542,6 +553,7 @@ export class Chat {
     // backend cannot tell, has a new one.
     async open(sessionId: string): Promise<void> {
         if (!this.connection || this.state.busy || this.state.loading) return;
+        if (sessionId !== this.state.sessionId) this.release(this.state.sessionId);
         this.always.clear();
         this.unwatch();
         this.set({ sessionId, items: [], loading: true, fleetSession: "", sessionRuns: null, runsError: "" });
