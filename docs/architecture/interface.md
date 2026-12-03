@@ -151,7 +151,12 @@ the browser's clock and rendered again at each poll.
 outcome from `stats` (`recapSummary` in `src/lib/runs.ts`): each host
 once, by the worst of what it did (unreachable, failed, changed, ok), the
 hosts that went wrong by name (five, then how many more); the table of
-every host's counters stays above the output.
+every host's counters stays above the output. A host that neither failed
+nor was unreachable but had a failure taken by a rescue block, or by
+`ignore_errors`, is also named, in yellow ("rescued", "with errors
+ignored"), and comes in the table right after those that failed: a
+playbook that carries on without a broken host passes, and the run would
+otherwise look as if every host had done everything.
 
 **Pages that follow changes.** Nothing tells a page that something
 changed: it asks again with `usePolling` (`src/lib/hooks.ts`), which waits

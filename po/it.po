@@ -5426,3 +5426,25 @@ msgstr "Ogni passo li usa in quest'ordine, dopo le variabili del suo template e 
 
 msgid "A JSON object, for every step: it wins over its job template's variables; the answers of a step and what earlier steps pass on win over it. Launched on its own, a job template has none of these. Not for secrets: they go among the secret variables of a set."
 msgstr "Un oggetto JSON, per ogni passo: prevale sulle variabili del suo template; le risposte di un passo e ciò che trasmettono i passi precedenti prevalgono su di esso. Lanciato da solo, un template non le ha. Non inserire segreti: vanno tra le variabili segrete di un insieme."
+
+msgid "recap_rescued_count"
+msgid_plural "recap_rescued_count_plural"
+msgstr[0] "{{count}} in rescue"
+msgstr[1] "{{count}} in rescue"
+
+msgid "recap_ignored_count"
+msgid_plural "recap_ignored_count_plural"
+msgstr[0] "{{count}} con errori ignorati"
+msgstr[1] "{{count}} con errori ignorati"
+
+msgid "Rescued"
+msgstr "Rescue"
+
+msgid "Ignored"
+msgstr "Ignorati"
+
+msgid "A task failed on these hosts and a rescue block took it: the run may pass while they did not do everything."
+msgstr "Un task è fallito su questi host e un blocco rescue l'ha gestito: la run può risultare riuscita anche se non hanno fatto tutto."
+
+msgid "A task failed on these hosts and its error was ignored (ignore_errors)."
+msgstr "Un task è fallito su questi host e il suo errore è stato ignorato (ignore_errors)."
