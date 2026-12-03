@@ -46,7 +46,7 @@ logins over SSH.
 | `mcp.sh` | fleet-mcp: tools by role, ceiling, profiles, autonomy, an agent's ad-hoc confirmed, the help of `fleet`, via in the audit, forced-command key | yes |
 | `chat.sh` | fleet-chat with `fake-agent.py`: start, limit on sessions, tools by role; `fleet assistant` with `fake-terminal.py` | yes |
 | `cli.sh` | `fleet` at a terminal: setup, launch, exit statuses, roles, secrets on stdin, completion | yes |
-| `workflows.sh` | an approval by another user, a confirmation by who launched it, set_stats passed on, a failure step, resume, cancel | yes |
+| `workflows.sh` | an approval by another user, a confirmation by who launched it, set_stats passed on, a failure step, resume, the variables of a workflow, cancel | yes |
 | `schedules.sh` | the timer, ten schedules on one minute, a workflow, missed times, overlap (about 3 min) | yes |
 | `notify.sh` | stand-ins of the four channels (`notify-sinks.py`), a retry by the tick (about 3 min) | yes |
 | `checks.sh` | checks on container nodes, a playbook of the user, a full disk told about, a cycle falling behind (IT_KEEP; about 10 min) | yes |

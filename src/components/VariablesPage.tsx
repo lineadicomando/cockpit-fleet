@@ -26,7 +26,7 @@ interface SecretRow {
     value: string;
 }
 
-const usedBy = (set: VariableSet) => [...set.templates, ...(set.inventories ?? [])].map(one => one.name);
+const usedBy = (set: VariableSet) => [...set.templates, ...(set.inventories ?? []), ...(set.workflows ?? [])].map(one => one.name);
 
 function SecretVariables({ rows, onChange }: { rows: SecretRow[]; onChange: (rows: SecretRow[]) => void }) {
     const { t } = useTranslation();
@@ -147,7 +147,7 @@ export function VariablesPage() {
             </SectionHeader>
             <ListState loaded={list} isEmpty={data => data.variable_sets.length === 0}
                 emptyTitle={t("No sets of variables")}
-                emptyBody={t("A set of variables holds extra variables, secret ones too, that job templates and inventories take, so that a value common to many of them is written once. A run takes its inventory's sets, then its template's, in order, then the template's own variables; a later one wins. Variables that depend on the hosts belong in the group_vars of an inventory instead.")}>
+                emptyBody={t("A set of variables holds extra variables, secret ones too, that job templates, inventories and workflows take, so that a value common to many of them is written once. A run takes its inventory's sets, then its template's, in order, then the template's own variables, then, for a step of a workflow, the workflow's sets and variables; a later one wins. Variables that depend on the hosts belong in the group_vars of an inventory instead.")}>
                 {data => (
                     <Table variant="compact" aria-label={t("Sets of variables")}>
                         <Thead>
@@ -181,7 +181,7 @@ export function VariablesPage() {
                                                 { title: t("Edit"), onClick: () => setEditing(set) },
                                                 {
                                                     title: t("Delete"), onClick: () => setDeleting(set), isAriaDisabled: usedBy(set).length > 0,
-                                                    tooltipProps: usedBy(set).length > 0 ? { content: t("Job templates or inventories use it") } : undefined,
+                                                    tooltipProps: usedBy(set).length > 0 ? { content: t("Job templates, inventories or workflows use it") } : undefined,
                                                 },
                                             ]} />
                                         )}
@@ -320,7 +320,7 @@ export function VariableSetsField({ sets, ids, onChange, own, inventoryIds }: {
                             ))}
                         </Tbody>
                     </Table>
-                    <Content component="small">{t("A survey's answer, and what earlier steps of a workflow pass on, win over these.")}</Content>
+                    <Content component="small">{t("A survey's answer wins over these, as do, in a workflow, its own variables and what earlier steps pass on.")}</Content>
                 </ExpandableSection>
             )}
         </>

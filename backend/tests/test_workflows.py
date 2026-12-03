@@ -483,6 +483,127 @@ class WorkflowTest(WorkflowBase):
         self.assertEqual(self.steps(run["id"])["b"][0], "active")
 
 
+class WorkflowVariablesTest(WorkflowBase):
+    def spec_of(self, run_id):
+        return json.loads((paths.RUNS_DIR / run_id / "spec.json").read_text())
+
+    def two_steps(self, **params):
+        return self.ok("workflow.create", {"name": "maint", "nodes": [
+            {"id": "a", "template_id": self.first["id"]},
+            {"id": "b", "template_id": self.second["id"], "answers": {"colour": "blue"}},
+        ], "edges": [{"from": "a", "to": "b", "condition": "success"}], **params})
+
+    def test_every_step_takes_them_after_its_template_s(self):
+        template_set = self.ok("varset.create", {"name": "tpl", "variables": {
+            "wf_tolerant": False, "from_template_set": 1}})
+        tolerant = self.ok("varset.create", {"name": "tolerant", "variables": {
+            "wf_tolerant": True, "colour": "set", "version": "set"}})
+        project_id, inventory_id = self.first["project_id"], self.first["inventory_id"]
+        self.second = self.ok("template.update", {
+            "id": self.second["id"], "name": "migrate", "project_id": project_id,
+            "playbook": "site.yml", "inventory_id": inventory_id,
+            "variable_set_ids": [template_set["id"]],
+            "extra_vars": {"wf_tolerant": False, "own": "template"},
+            "survey": [{"name": "colour", "type": "text", "required": True}]})
+        workflow = self.two_steps(variable_set_ids=[tolerant["id"]],
+                                  extra_vars={"version": "workflow"})
+        self.assertEqual((workflow["variable_set_ids"], workflow["extra_vars"]),
+                         ([tolerant["id"]], {"version": "workflow"}))
+        listed = {one["name"]: one for one in self.ok("varset.list")["variable_sets"]}
+        self.assertEqual(listed["tolerant"]["workflows"],
+                         [{"id": workflow["id"], "name": "maint"}])
+
+        run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
+        self.end(self.steps(run["id"])["a"][1], artifacts={"version": "passed on"})
+        step = self.steps(run["id"])["b"][1]
+        spec = self.spec_of(step)
+        # Above the template's sets and its own variables; the workflow's own above its sets.
+        self.assertEqual(spec["extra_vars"], {"wf_tolerant": True, "from_template_set": 1,
+                                              "own": "template", "colour": "set",
+                                              "version": "workflow"})
+        # The answer of the step and what was passed on win, in files after these.
+        self.assertEqual(spec["survey_vars"], {"colour": "blue"})
+        self.assertEqual(spec["workflow_vars"], {"version": "passed on"})
+        self.assertEqual(self.ok("run.get", {"id": step})["options"]["variable_sets"],
+                         [{"id": template_set["id"], "name": "tpl"},
+                          {"id": tolerant["id"], "name": "tolerant"}])
+        # Launched on its own, the template has none of them.
+        alone = self.ok("run.start", {"template_id": self.second["id"],
+                                      "answers": {"colour": "red"}}, role="operator")
+        self.assertFalse(self.spec_of(alone["id"])["extra_vars"]["wf_tolerant"])
+
+    def test_kept_when_left_out_and_checked_as_a_template_s(self):
+        used = self.ok("varset.create", {"name": "used"})
+        workflow = self.two_steps(variable_set_ids=[used["id"]], extra_vars={"n": 1})
+        update = {"id": workflow["id"], "name": "maint", "nodes": workflow["nodes"],
+                  "edges": workflow["edges"]}
+        kept = self.ok("workflow.update", update)
+        self.assertEqual((kept["variable_set_ids"], kept["extra_vars"]), ([used["id"]], {"n": 1}))
+        self.assertEqual(self.code("varset.delete", {"id": used["id"]}), "conflict")
+        for bad in ({"extra_vars": {"a-b": 1}}, {"extra_vars": {"big": "x" * (64 * 1024)}},
+                    {"variable_set_ids": [used["id"]] * 2}):
+            self.assertEqual(self.code("workflow.update", {**update, **bad}), "bad_request", bad)
+        self.assertEqual(self.code("workflow.update", {**update,
+                                                       "variable_set_ids": ["v000000000000"]}),
+                         "not_found")
+        self.assertEqual(self.code("workflow.update", {**update, "extra_vars": {"n": 2}},
+                                   role="operator"), "forbidden")
+        cleared = self.ok("workflow.update", {**update, "variable_set_ids": [], "extra_vars": {}})
+        self.assertEqual((cleared["variable_set_ids"], cleared["extra_vars"]), ([], {}))
+        self.ok("varset.delete", {"id": used["id"]})
+        # Deleting a workflow frees its sets.
+        again = self.ok("varset.create", {"name": "again"})
+        self.ok("workflow.update", {**update, "variable_set_ids": [again["id"]]})
+        self.ok("workflow.delete", {"id": workflow["id"]})
+        self.ok("varset.delete", {"id": again["id"]})
+
+    def test_a_run_keeps_them_as_they_were_and_a_resume_too(self):
+        values = self.ok("varset.create", {"name": "values", "variables": {"from_set": 1}})
+        workflow = self.two_steps(variable_set_ids=[values["id"]], extra_vars={"n": 1})
+        run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
+        update = {"id": workflow["id"], "name": "maint", "nodes": workflow["nodes"],
+                  "edges": workflow["edges"]}
+        self.ok("workflow.update", {**update, "extra_vars": {"n": 2}, "variable_set_ids": []})
+        # A set's values are read as each step starts.
+        self.ok("varset.update", {"id": values["id"], "name": "values",
+                                  "variables": {"from_set": 2}})
+        self.end(self.steps(run["id"])["a"][1])
+        step = self.steps(run["id"])["b"][1]
+        self.assertEqual(self.spec_of(step)["extra_vars"], {"from_set": 2, "n": 1})
+        self.end(step, rc=2)
+        self.assertEqual(self.ok("run.get", {"id": run["id"]})["status"], "failed")
+        again = self.ok("workflow.resume", {"id": run["id"]}, role="operator")
+        step = self.steps(again["id"])["b"][1]
+        self.assertEqual(self.spec_of(step)["extra_vars"], {"from_set": 2, "n": 1})
+
+    def test_a_set_gone_meanwhile_stops_the_step(self):
+        gone = self.ok("varset.create", {"name": "gone"})
+        workflow = self.two_steps(variable_set_ids=[gone["id"]])
+        run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
+        self.ok("workflow.update", {"id": workflow["id"], "name": "maint",
+                                    "nodes": workflow["nodes"], "edges": workflow["edges"],
+                                    "variable_set_ids": []})
+        self.ok("varset.delete", {"id": gone["id"]})
+        self.end(self.steps(run["id"])["a"][1])
+        nodes = {node["id"]: node for node in
+                 self.ok("workflow.progress", {"id": run["id"]})["nodes"]}
+        self.assertEqual(nodes["b"]["state"], "failure")
+        self.assertIn("set of variables", nodes["b"]["error"])
+        self.assertEqual(self.ok("run.get", {"id": run["id"]})["status"], "failed")
+
+    def test_a_secret_of_its_set_reaches_every_step_as_a_credential(self):
+        held = self.ok("varset.create", {"name": "held", "secrets": ["token"]})
+        workflow = self.two_steps(variable_set_ids=[held["id"]])
+        name = held["secrets"][0]["secret_name"]
+        (paths.SECRETS_DIR / f"{name}.cred").write_text("XYZ")
+        run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
+        step = self.steps(run["id"])["a"][1]
+        spec = self.spec_of(step)
+        self.assertEqual(spec["secret_vars"], {"token": "secret_var_0"})
+        self.assertEqual((paths.RUNS_DIR / step / "creds" / "secret_var_0").read_text(), "XYZ")
+        self.assertNotIn("XYZ", json.dumps(self.ok("run.get", {"id": run["id"]})))
+
+
 class ScheduledWorkflowTest(WorkflowBase):
     def setUp(self):
         super().setUp()
@@ -589,6 +710,22 @@ class WorkflowTransferTest(WorkflowBase):
         self.assertEqual(result["failed"], 0, result)
         again = self.ok("config.export")
         self.assertEqual(again["workflows"], document["workflows"])
+
+    def test_a_workflow_is_exported_with_its_variables(self):
+        values = self.ok("varset.create", {"name": "values", "variables": {"x": 1}})
+        self.ok("workflow.create", {"name": "w", "extra_vars": {"wf_tolerant": True},
+                                    "variable_set_ids": [values["id"]],
+                                    "nodes": [{"id": "a", "template_id": self.first["id"]}],
+                                    "edges": []})
+        document = self.ok("config.export")
+        exported = document["workflows"][0]
+        self.assertEqual((exported["extra_vars"], exported["variable_sets"]),
+                         ({"wf_tolerant": True}, ["values"]))
+        self.ok("workflow.delete", {"id": self.ok("workflow.list")["workflows"][0]["id"]})
+        self.assertEqual(self.ok("config.import", {"document": document})["failed"], 0)
+        again = self.ok("workflow.list")["workflows"][0]
+        self.assertEqual((again["extra_vars"], again["variable_set_ids"]),
+                         ({"wf_tolerant": True}, [values["id"]]))
 
     def test_a_workflow_is_exported_with_where_its_steps_are_from(self):
         self.ok("workflow.create", {

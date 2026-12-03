@@ -1068,6 +1068,20 @@ MIGRATIONS: list[list[str]] = [
         )
         """,
     ],
+    [
+        # A workflow's own extra variables and sets of variables, which every
+        # step takes after its template's; a set in use cannot be deleted.
+        "ALTER TABLE workflows ADD COLUMN extra_vars TEXT NOT NULL DEFAULT '{}'",
+        """
+        CREATE TABLE workflow_variable_sets (
+            workflow_id  TEXT NOT NULL REFERENCES workflows (id) ON DELETE CASCADE,
+            set_id       TEXT NOT NULL REFERENCES variable_sets (id),
+            position     INTEGER NOT NULL,
+            PRIMARY KEY (workflow_id, set_id)
+        )
+        """,
+        "CREATE INDEX workflow_variable_sets_of ON workflow_variable_sets (set_id)",
+    ],
 ]
 
 

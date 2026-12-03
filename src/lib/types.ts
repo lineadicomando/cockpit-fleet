@@ -312,9 +312,10 @@ export interface VariableSet {
     variables: Record<string, unknown>;
     // Its secret variables: whether each has a value, never the value.
     secrets: VariableSecret[];
-    // The job templates and the inventories that take it.
+    // The job templates, the inventories and the workflows that take it.
     templates: { id: string; name: string }[];
     inventories: { id: string; name: string }[];
+    workflows?: { id: string; name: string }[];
     updated_at: number;
 }
 
@@ -411,6 +412,9 @@ export interface Workflow {
     needs_inventory: boolean;
     nodes: WorkflowNode[];
     edges: WorkflowEdge[];
+    // Taken by every step after its template's: its own extra variables, its sets in order.
+    extra_vars: Record<string, unknown>;
+    variable_set_ids: string[];
     created_at: number;
     updated_at: number;
     last_run: WorkflowRun | null;
