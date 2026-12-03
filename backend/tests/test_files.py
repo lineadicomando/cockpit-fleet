@@ -212,6 +212,14 @@ class ManagedProjectTest(Managed):
         self.assertEqual(sorted(f["path"] for f in self.ok("file.list", {"id": self.id})["files"]),
                          ["files/.gitkeep", "files/other"])
 
+    def test_a_file_of_any_name_is_not_taken_for_a_temporary_one(self):
+        self.write("files/.fleet-tmp", "mine\n")
+        self.write("files/other", "x\n")
+        self.assertEqual((self.tree / "files" / ".fleet-tmp").read_text(), "mine\n")
+        self.assertEqual(sorted(self.git("ls-files").split()), ["files/.fleet-tmp", "files/other"])
+        self.assertEqual(sorted(p.name for p in (self.tree / "files").iterdir()),
+                         [".fleet-tmp", "other"])
+
     def test_a_name_is_never_a_pattern(self):
         self.write("a.yml", "a\n")
         self.write("*.yml", "star\n")

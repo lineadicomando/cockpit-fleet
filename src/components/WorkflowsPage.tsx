@@ -638,8 +638,9 @@ export function WorkflowSteps({ id }: { id: string }) {
     const can = useCan();
     const conditions = useConditions();
     const progress = useLoad(() => call<WorkflowProgress>("workflow.progress", { id }));
-    const running = progress.data?.run.status === "running";
-    usePolling(progress.reload, 2000, running ?? true);
+    // Asked again until it answers, then while the run goes on.
+    const running = progress.data ? progress.data.run.status === "running" : true;
+    usePolling(progress.reload, 2000, running);
     const [error, setError] = useState<string | null>(null);
 
     if (progress.error && !progress.data) return <Alert variant="danger" isInline title={progress.error.message} />;

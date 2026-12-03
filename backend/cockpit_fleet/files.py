@@ -727,11 +727,18 @@ def _write_file(target: Path, data: bytes, executable: bool | None = None) -> No
     if executable is None:
         executable = _executable(target)
     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    # A name of its own whatever the length of TARGET's, which may be the longest.
-    temporary = target.parent / ".fleet-tmp"
-    temporary.write_bytes(data)
-    temporary.chmod(0o700 if executable else 0o600)
-    temporary.replace(target)
+    # A short name whatever the length of TARGET's, which may be the longest,
+    # and one of its own: the tree may hold a file of any name.
+    fd, name = tempfile.mkstemp(prefix=".fleet-", suffix=".tmp", dir=target.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        temporary.chmod(0o700 if executable else 0o600)
+        temporary.replace(target)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def _apply(tree: Path, operation: dict, changed: list[bool]) -> tuple[str, list[str]]:

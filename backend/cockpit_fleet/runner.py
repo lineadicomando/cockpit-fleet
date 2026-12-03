@@ -866,6 +866,7 @@ def build_sync(
 
     env = {"PATH": "/usr/bin:/bin", "HOME": str(home), "LANG": "C.UTF-8", **_GIT_ENV}
     ssh = f"ssh -o BatchMode=yes {_ssh_options(run_dir)}"
+    git = ["/usr/bin/git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.file.allow=never"]
     if credentials_dir is not None:
         key = credentials_dir / "fleet_git_private_key"
         token = credentials_dir / "fleet_git_token"
@@ -877,11 +878,13 @@ def build_sync(
             env["GIT_ASKPASS"] = ASKPASS
             env["FLEET_ASKPASS_USER"] = check_user(spec.get("user") or "git")
             env["FLEET_ASKPASS_FILE"] = str(token)
+            # The helper gives the token to whichever host asks: not to one
+            # the server sends git on to.
+            git += ["-c", "http.followRedirects=false"]
     env["GIT_SSH_COMMAND"] = ssh
     if spec.get("proxy"):
         env["https_proxy"] = str(spec["proxy"])
 
-    git = ["/usr/bin/git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.file.allow=never"]
     commands = [
         [*git, "init", "--quiet", checkout],
         [*git, "-C", checkout, "fetch", "--quiet", "--depth", "1", "--no-tags",

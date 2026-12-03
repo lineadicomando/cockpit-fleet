@@ -209,6 +209,29 @@ class StoreTest(StoreBase):
         # Taken up when there is room: nothing more to send.
         self.assertTrue(self.put("late.bin", b"0123456789", sent=b"", offset=10)["ok"])
 
+    def test_a_copy_to_a_store_of_its_own_that_fails_leaves_nothing_in_it(self):
+        rename = os.rename
+
+        def across(source, target, **fds):
+            if source.endswith(".part"):
+                raise OSError(errno.EXDEV, "Invalid cross-device link")
+            rename(source, target, **fds)
+
+        def full(src, dst, length=0):
+            dst.write(b"half")
+            raise OSError(errno.ENOSPC, "No space left on device")
+        # The second, 254 bytes, is too long for its temporary name uncut.
+        for name in ("a.iso", "ü" * 125 + ".iso"):
+            with mock.patch.object(storage.os, "rename", across), \
+                    mock.patch.object(storage.shutil, "copyfileobj", full):
+                self.assertEqual(self.put(name, b"0123456789")["ok"], False, name)
+            self.assertEqual([p.name for p in paths.STORE_DIR.iterdir()
+                              if p.name.startswith(".") and p.is_file()], [], name)
+            with mock.patch.object(storage.os, "rename", across):
+                answer = self.put(name, b"0123456789", sent=b"", offset=10)
+            self.assertTrue(answer["ok"], (name, answer))
+            self.assertEqual((paths.STORE_DIR / name).read_bytes(), b"0123456789")
+
     def test_a_full_disk_or_the_limit_refuses_a_file(self):
         Usage = namedtuple("Usage", "total used free")
         with mock.patch.object(storage.shutil, "disk_usage",

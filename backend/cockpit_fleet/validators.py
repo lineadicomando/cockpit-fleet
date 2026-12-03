@@ -8,7 +8,7 @@ import re
 import unicodedata
 from pathlib import Path, PurePosixPath
 
-from .errors import BadRequest
+from .errors import BadRequest, hiding
 
 # Host patterns: names, groups, wildcards, unions, intersections, exclusions.
 _LIMIT_RE = re.compile(r"[A-Za-z0-9_.*\[\]:,&!~-]{1,512}")
@@ -53,7 +53,13 @@ def check_git_ref(value: object) -> str:
 
 def check_git_url(value: object) -> str:
     if not isinstance(value, str) or len(value) > 500:
-        raise BadRequest(f"invalid repository URL: {value!r}")
+        raise BadRequest("invalid repository URL")
+    scheme, _, rest = value.partition("://")
+    if scheme.lower() in ("http", "https") and "@" in rest.split("/", 1)[0]:
+        # A token pasted there by mistake: neither said back nor recorded.
+        raise hiding(BadRequest("a repository URL must not carry a user or a token:"
+                                " give it as the project's credential"),
+                     rest.split("/", 1)[0].rpartition("@")[0])
     return _match(_GIT_URL_RE, value, "repository URL (use https:// or ssh)")
 
 

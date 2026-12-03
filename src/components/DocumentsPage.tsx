@@ -470,12 +470,17 @@ function DocumentEditor({ path, fresh, onDone, onCancel }: { path: string; fresh
         return () => window.removeEventListener("beforeunload", warn);
     }, [dirty]);
 
+    // Only the latest text's: a slow answer for an older one is dropped.
     useEffect(() => {
         if (!base) return;
+        let latest = true;
         const timer = setTimeout(() => {
-            call<Rendered>("doc.render", { path, content: current }).then(setPreview, () => null);
+            call<Rendered>("doc.render", { path, content: current }).then(rendered => { if (latest) setPreview(rendered); }, () => null);
         }, 400);
-        return () => clearTimeout(timer);
+        return () => {
+            latest = false;
+            clearTimeout(timer);
+        };
     }, [current, base, path]);
 
     async function store() {
