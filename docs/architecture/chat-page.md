@@ -42,7 +42,11 @@ no call) and calls `chat.limit_runs` before `chat.unattended`: at once for
 the open conversation, and whenever it draws a session, before
 `session/new` or `session/load`; a failure stops the sending, with the
 error in the conversation, rather than let the agent go on under another
-limit. The backend side: [Agents](agents.md), "The person beside an agent
+limit. The calls of `chat.unattended` go one after another
+(`writeUnattended`), each a `fleetctl` of its own: an "on" for a session
+drawn is written only if the page still has the questions off when its
+turn comes, so turning them on while a conversation opens is not undone.
+The backend side: [Agents](agents.md), "The person beside an agent
 acting without asking".
 
 **The output beside the conversation** (`ChatRunPanel.tsx`). "Output of the

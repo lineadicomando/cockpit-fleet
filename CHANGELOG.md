@@ -492,6 +492,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Security
 
+- Assistant: "Without questions" turned off while a conversation was
+  opening, or its first message was being sent, could stay on in the
+  backend while the page showed it off: in the profile administrator the
+  assistant's ad-hoc commands then started with no confirmation.
 - The ticket of a secret answer to a survey no longer appears in the
   journal, nor in the audit trail of a launch that fails: a reader of the
   journal could launch a run with it, and somebody else's secret, before
