@@ -144,6 +144,8 @@ class Agent {
     listed: string[] = [];
     // What chat.unattended was asked, and the sessions it holds for.
     unattendedCalls: [string, boolean, string][] = [];
+    // What turning the questions off, and setting runs, wait for, when given.
+    holdOn: Promise<void> | null = null;
     unattendedSessions: Set<string>;
     // The sessions of fleet-mcp of the conversations (chat.conversation), as the
     // backend keeps them over a reload; the calls, with the methods sent by then.
@@ -202,6 +204,7 @@ class Agent {
         },
         async (session, runs) => {
             if (this.limitFails) throw new Error(this.limitFails);
+            if (this.holdOn) await this.holdOn;
             this.limits.push({ session, runs, before: this.received.length });
         }, watch ? {
             load: async session => { this.watched.push(session); return structuredClone(this.sessionRuns); },
@@ -210,6 +213,7 @@ class Agent {
             if (this.consentFails) throw new Error(this.consentFails);
             this.consents.push({ session, command, input, before: this.received.length });
         }, async (session, on, profile) => {
+            if (on && this.holdOn) await this.holdOn;
             this.unattendedCalls.push([session, on, profile]);
             if (on) this.unattendedSessions.add(session); else this.unattendedSessions.delete(session);
         }, async (session, kind, value) => {
@@ -751,6 +755,27 @@ test("the runs chosen in a conversation under way are set before the questions a
     assert.deepEqual(agent.limits.map(limit => [limit.session, limit.runs]), [[session, 7]]);
     assert.deepEqual(agent.unattendedCalls, [[session, true, "assisted"]]);
     assert.equal(agent.chat.getState().runs, 7);
+});
+
+test("the questions turned on while a conversation opens stay on in the backend", async () => {
+    for (const runs of [0, 5]) {
+        const agent = new Agent();
+        await agent.ready("administrator");
+        await agent.chat.unattend(true, runs);
+        let release = () => undefined as void;
+        agent.holdOn = new Promise(resolve => { release = resolve; });
+        // Turned on in the page while what limit() writes waits: runs first, or acting without asking.
+        const opening = agent.chat.open("old");
+        await tick();
+        const off = agent.chat.unattend(false);
+        await tick();
+        release();
+        await Promise.all([opening, off]);
+        const session = agent.chat.getState().fleetSession;
+        assert.equal(agent.chat.getState().unattended, false, String(runs));
+        assert.equal(agent.unattendedSessions.has(session), false, String(runs));
+        assert.equal(JSON.stringify(agent.unattendedCalls.slice(-1)[0]), JSON.stringify([session, false, "administrator"]), String(runs));
+    }
 });
 
 test("runs that cannot be set leave the conversation unopened, and say why", async () => {

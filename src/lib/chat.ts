@@ -224,6 +224,9 @@ export class Chat {
     private setup: { cwd: string; mcp: unknown; instructions: string; web: WebMode; webDomains: string[] } | null = null;
     private canList = false;
     private canClose = false;
+    // The writes of acting without asking, one after another: each is a
+    // fleetctl of its own, which could otherwise end in another order.
+    private unattendedWrites: Promise<void> = Promise.resolve();
     // The agent's own name of the tool of each call, as its updates said it: a
     // request for a permission does not say it of a tool that is not a server's.
     private named = new Map<string, string>();
@@ -500,12 +503,22 @@ export class Chat {
     // The questions turned off, and the runs chosen then, set for the
     // conversation's session of fleet-mcp before the agent can launch
     // anything in it.
+    // The person may turn them on again meanwhile: asked again after each
+    // wait, and written after what was written before.
     private async limit(): Promise<void> {
-        if (this.state.unattended && this.setUnattended) {
-            if (this.state.runs > 0) await this.limitRuns(this.state.fleetSession, this.state.runs);
-            await this.setUnattended(this.state.fleetSession, true, this.state.profile);
-            await this.reloadTools();
-        }
+        if (!this.state.unattended || !this.setUnattended) return;
+        const session = this.state.fleetSession;
+        if (this.state.runs > 0) await this.limitRuns(session, this.state.runs);
+        if (!this.state.unattended) return;
+        await this.writeUnattended(session, true, this.state.profile, () => this.state.unattended);
+        await this.reloadTools();
+    }
+
+    // WANTED, asked when its turn comes: whether it is still to be written.
+    private writeUnattended(session: string, on: boolean, profile: string, wanted = () => true): Promise<void> {
+        const write = this.unattendedWrites.then(() => wanted() ? this.setUnattended!(session, on, profile) : undefined);
+        this.unattendedWrites = write.catch(() => undefined);
+        return write;
     }
 
     // Lets the agent act without asking, or asks again, from now on in this
@@ -520,11 +533,11 @@ export class Chat {
         if (!on) {
             this.set({ unattended: false });
             await this.reloadTools();
-            if (session) await this.setUnattended(session, false, profile);
+            if (session) await this.writeUnattended(session, false, profile);
             return;
         }
         if (session && runs > 0) await this.limitRuns(session, runs);
-        if (session) await this.setUnattended(session, true, profile);
+        if (session) await this.writeUnattended(session, true, profile);
         this.set({ unattended: true, runs });
         await this.reloadTools();
     }
