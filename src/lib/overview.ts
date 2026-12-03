@@ -2,15 +2,17 @@
 // figures and chart data, apart from the page so that it can be tested.
 
 import { runFilterOptions } from "./runs.ts";
-import type { RunStatus, StateCounts, StateName } from "./types.ts";
+import type { RunStatus, StateName } from "./types.ts";
 
 export const WINDOWS = [7, 14, 30] as const;
 export type Window = typeof WINDOWS[number];
 export const DEFAULT_WINDOW: Window = 14;
 
-// A state, or a check not run yet on a host.
-export type CountName = StateName | "pending";
-export const STATE_ORDER: CountName[] = ["critical", "warning", "unknown", "pending", "ok"];
+// A hard state, a check not run yet on a host, or one on a host that cannot
+// be reached: expected, apart from the states.
+export type CountName = StateName | "pending" | "unreachable";
+export const STATE_ORDER: CountName[] = ["critical", "warning", "unknown", "pending", "ok", "unreachable"];
+export type CheckCounts = Record<CountName, number>;
 
 export interface RunDay { start: number; successful: number; failed: number; stopped: number }
 export interface AlertDay { start: number; problems: number; recoveries: number }
@@ -26,7 +28,13 @@ export interface Problem {
     acknowledged: boolean;
     flapping: boolean;
     in_maintenance: boolean;
+    paused: boolean;
 }
+
+// The open problems, each in one part: of a host whose checks a maintenance
+// window pauses, of one in maintenance, acknowledged, or to handle.
+export const PROBLEM_PARTS = ["to_handle", "acknowledged", "in_maintenance", "paused"] as const;
+export type ProblemPart = typeof PROBLEM_PARTS[number];
 
 export interface Overview {
     now: number;
@@ -40,8 +48,9 @@ export interface Overview {
         systems: { name: string; hosts: number }[];
         uptime: { days: number; known: number; longer: number };
     };
-    states: StateCounts;
-    problems: { open: number; unacknowledged: number; top: Problem[] };
+    // The checks turned on, one per host, by hard state, and on how many hosts.
+    checks: { states: CheckCounts; hosts: number };
+    problems: { open: number; unacknowledged: number; top: Problem[] } & Record<ProblemPart, number>;
     runs: {
         days: RunDay[];
         successful: number;
@@ -91,12 +100,24 @@ export function formatRate(rate: number | null, language: string): string {
 }
 
 // The slices of the states, worst first, without the empty ones.
-export function stateSlices(states: StateCounts): { state: CountName; count: number }[] {
+export function stateSlices(states: CheckCounts): { state: CountName; count: number }[] {
     return STATE_ORDER.map(state => ({ state, count: states[state] ?? 0 })).filter(slice => slice.count > 0);
 }
 
-export function totalOf(states: StateCounts): number {
+export function totalOf(states: CheckCounts): number {
     return STATE_ORDER.reduce((sum, state) => sum + (states[state] ?? 0), 0);
+}
+
+// The one state every check is in, said in a sentence rather than drawn as
+// a ring of one colour; null when there are more, or none.
+export function onlyState(states: CheckCounts): CountName | null {
+    const slices = stateSlices(states);
+    return slices.length === 1 ? slices[0].state : null;
+}
+
+// The parts of the open problems that are not empty, those to handle first.
+export function problemParts(problems: Record<ProblemPart, number>): { part: ProblemPart; count: number }[] {
+    return PROBLEM_PARTS.map(part => ({ part, count: problems[part] })).filter(item => item.count > 0);
 }
 
 // "16 nov", in the language of the page, for the day starting at a time.

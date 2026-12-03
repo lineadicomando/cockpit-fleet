@@ -5,6 +5,7 @@ import {
 } from "@patternfly/react-charts/victory";
 import chart_color_black_200 from "@patternfly/react-tokens/dist/esm/chart_color_black_200";
 import chart_color_black_300 from "@patternfly/react-tokens/dist/esm/chart_color_black_300";
+import chart_color_black_400 from "@patternfly/react-tokens/dist/esm/chart_color_black_400";
 import chart_color_purple_300 from "@patternfly/react-tokens/dist/esm/chart_color_purple_300";
 import t_global_color_status_danger_default from "@patternfly/react-tokens/dist/esm/t_global_color_status_danger_default";
 import t_global_color_status_success_default from "@patternfly/react-tokens/dist/esm/t_global_color_status_success_default";
@@ -13,8 +14,7 @@ import { useWidth } from "../lib/hooks.ts";
 import { useStateNames } from "./ChecksPage.tsx";
 import { AXIS, LEGEND, SUBTLE, TEXT } from "./chartText.tsx";
 import { countTicks, dayLabel, dayTicks, stateSlices, totalOf } from "../lib/overview.ts";
-import type { AlertDay, CountName, RunDay } from "../lib/overview.ts";
-import type { StateCounts } from "../lib/types.ts";
+import type { AlertDay, CheckCounts, CountName, RunDay } from "../lib/overview.ts";
 
 // The colours of the states are those of their labels elsewhere in the page.
 const STATE_COLOR: Record<CountName, string> = {
@@ -23,6 +23,7 @@ const STATE_COLOR: Record<CountName, string> = {
     critical: t_global_color_status_danger_default.var,
     unknown: chart_color_purple_300.var,
     pending: chart_color_black_200.var,
+    unreachable: chart_color_black_400.var,
 };
 
 const GOOD = t_global_color_status_success_default.var;
@@ -32,9 +33,9 @@ const HEIGHT = 200;
 const PADDING = { top: 10, bottom: 70, left: 45, right: 15 };
 
 // The checks on the hosts by state, as a ring with the total inside.
-export function StatesDonut({ states }: { states: StateCounts }) {
+export function StatesDonut({ states }: { states: CheckCounts }) {
     const { t } = useTranslation();
-    const names = useStateNames();
+    const names: Record<CountName, string> = { ...useStateNames(), unreachable: t("Cannot be reached") };
     const slices = stateSlices(states);
     const total = totalOf(states);
     const legend = slices.map(slice => ({ name: `${names[slice.state]}: ${slice.count}` }));
