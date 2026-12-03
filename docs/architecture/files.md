@@ -39,7 +39,8 @@ change becomes a commit: [projects.md](projects.md).
 or directory back as it was at a revision, exactly (files added since are
 removed), as a new commit; only a revision in the history of `main` is
 taken, since a refused push leaves its objects in the repository and they
-must not reach the tree. `file.download` gives a file in base64, or a
+must not reach the tree. `file.download` gives a file in base64 with its
+executable bit (as `file.list` does each file's), or a
 directory as a gzipped tar built by `fleetctl` (each directory opened from
 its parent, links left out), for any kind of project; like `file.bundle`
 it is audited as a copy of the files.
