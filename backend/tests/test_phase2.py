@@ -479,6 +479,25 @@ class RunTest(Base):
                                 (jobs._START_GRACE + 1, lost["id"]))
         self.assertEqual(self.ok("run.get", {"id": lost["id"]})["status"], "error")
 
+    def test_a_start_that_does_not_answer_in_time_is_left_to_systemd(self):
+        template = self.template()
+
+        def slow(verb, run_id):
+            self.active.add(run_id)  # its start queued, waiting for the network
+            raise jobs._StillStarting("cannot start the run unit: timed out")
+
+        with mock.patch.object(jobs, "_fleet_unit", slow):
+            run = self.ok("run.start", {"template_id": template["id"]})
+        directory = paths.RUNS_DIR / run["id"]
+        self.assertEqual(self.ok("run.get", {"id": run["id"]})["status"], "running")
+        self.assertTrue((directory / "project").exists())
+        # Still waiting past the grace: the run's, not lost.
+        self.ctx().conn.execute("UPDATE runs SET started_at = started_at - ? WHERE id = ?",
+                                (jobs._START_GRACE + 1, run["id"]))
+        self.assertEqual(self.ok("run.get", {"id": run["id"]})["status"], "running")
+        self.finish(run["id"])
+        self.assertEqual(self.ok("run.get", {"id": run["id"]})["status"], "successful")
+
     def test_what_fails_after_a_run_is_recorded_does_not_change_its_outcome(self):
         template = self.template()
         # A playbook that made a directory of a name the backend removes as a file.
@@ -538,11 +557,14 @@ class RunTest(Base):
         self.assertEqual(rows[second["id"]]["started_at"], clock[0])
 
     def test_a_unit_starting_or_stopping_is_still_the_run_s(self):
-        for state, live in (("active", True), ("activating", True), ("deactivating", True),
-                            ("inactive", False), ("failed", False), ("", False)):
-            done = subprocess.CompletedProcess([], 0 if state == "active" else 3, f"{state}\n")
+        for state, job, live in (("active", "", True), ("activating", "", True),
+                                 ("deactivating", "", True), ("inactive", "", False),
+                                 ("failed", "", False), ("", "", False),
+                                 # A start waiting for the network: inactive, a job queued.
+                                 ("inactive", "1698", True)):
+            done = subprocess.CompletedProcess([], 0, f"ActiveState={state}\nJob={job}\n")
             with mock.patch.object(jobs.subprocess, "run", return_value=done):
-                self.assertIs(_UNIT_ACTIVE("r-x"), live, state)
+                self.assertIs(_UNIT_ACTIVE("r-x"), live, (state, job))
 
     def test_templates_tell_their_last_run(self):
         template = self.template()

@@ -325,6 +325,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- A run whose unit took more than 30 s to start (a scheduled run soon
+  after a boot, waiting for the network) is no longer recorded as an error
+  and its directory removed while systemd still starts it: it is left to
+  start, and one waiting to start is no longer taken for lost.
 - Assistant: a conversation left for another, or for a new one, is closed
   in the agent, which kept a program of Claude and a `fleet-mcp` running
   for each conversation opened until the page was closed.
