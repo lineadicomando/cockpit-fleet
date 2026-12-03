@@ -51,10 +51,11 @@ acting without asking".
 
 **The output beside the conversation** (`ChatRunPanel.tsx`). "Output of the
 runs", in the header, opens an inline drawer of PatternFly with the output
-of one run of `chat.session`: the one launched last, until another is
-chosen (`launchedLast` in `runs.ts`: the answer does not say the order
-across runs ended and not, so the newest is the last not seen before, and
-stays once it has ended). `useRunOutput` (`lib/run-output.ts`), shared with
+of one run of `chat.session`: the newest running, else the newest ended,
+else the newest queued or awaiting approval, until another is chosen
+(`runFollowed` in `runs.ts`; each list of the answer is in the order of
+launch). A run the assistant queued behind another is not shown before it
+starts. `useRunOutput` (`lib/run-output.ts`), shared with
 the page of a run, reads `run.log` alone every 1.5 s while the run goes on;
 closed, or in a hidden tab, nothing is asked. The panel has no title: the
 button, filled while it is open, names it and says its state. A workflow shows its steps.

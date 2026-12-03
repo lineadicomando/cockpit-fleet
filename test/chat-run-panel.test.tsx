@@ -7,7 +7,7 @@ import cockpit, { calls, setSpawnHandler, type SpawnCall } from "./mocks/cockpit
 import { RunPanelToggle, WithRunPanel, useRunPanel } from "../src/components/ChatRunPanel.tsx";
 import { SessionRuns } from "../src/components/ChatPage.tsx";
 import type { ChatState } from "../src/lib/chat.ts";
-import { launchedLast } from "../src/lib/runs.ts";
+import { runFollowed } from "../src/lib/runs.ts";
 import { SessionContext } from "../src/lib/session.tsx";
 import type { ChatInfo, ChatSessionRuns } from "../src/lib/types.ts";
 
@@ -34,8 +34,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const run = (id: string, status = "running") => ({ id, title: `Run ${id}`, status });
+// A run not ended is running, or queued when its name says so.
 const runs = (not_ended: string[], ended: string[] = []): ChatSessionRuns => ({
-    launched: 1, allowed: 5, granted: 0, not_ended: not_ended.map(id => run(id)), ended: ended.map(id => run(id, "successful")),
+    launched: 1, allowed: 5, granted: 0, not_ended: not_ended.map(id => run(id, id.startsWith("q") ? "queued" : "running")),
+    ended: ended.map(id => run(id, "successful")),
 });
 
 let mounts = 0;
@@ -172,24 +174,28 @@ test("the runs not ended open the output beside the conversation, or link each r
     assert.equal(screen.queryAllByRole("button", { name: "1 run it launched has not ended" }).length, 0);
 });
 
-test("it follows the run launched last, until one is chosen", async () => {
+test("it follows the newest run running, else the newest ended, until one is chosen", async () => {
     const shown = await open(runs(["r1"]));
-    shown.rerender(page(runs(["r1", "r2"])));
+    // One queued behind it is not shown before it starts.
+    shown.rerender(page(runs(["r1", "q2"])));
     await settle();
-    assert.equal(output(), "output of r2");
-    // It ends before the one launched earlier: it stays.
-    shown.rerender(page(runs(["r1"], ["r2"])));
+    assert.equal(output(), "output of r1");
+    shown.rerender(page(runs(["r2", "r3"], ["r1"])));
+    await settle();
+    assert.equal(output(), "output of r3");
+    // Once the newest has ended, another still running is shown.
+    shown.rerender(page(runs(["r2"], ["r1", "r3"])));
     await settle();
     assert.equal(output(), "output of r2");
     await act(async () => fireEvent.change(screen.getByRole("combobox", { name: "Run shown" }), { target: { value: "r1" } }));
     await settle();
     assert.equal(output(), "output of r1");
-    shown.rerender(page(runs(["r1", "r3"], ["r2"])));
+    shown.rerender(page(runs(["r4"], ["r1", "r3", "r2"])));
     await settle();
     assert.equal(output(), "output of r1");
     await act(async () => fireEvent.change(screen.getByRole("combobox", { name: "Run shown" }), { target: { value: "" } }));
     await settle();
-    assert.equal(output(), "output of r3");
+    assert.equal(output(), "output of r4");
 });
 
 test("with no run, an output deleted or not for this role, and a workflow, it says so and reads none", async () => {
@@ -223,12 +229,10 @@ test("the run opens on its page, which goes back to the chat", async () => {
     }
 });
 
-test("the run launched last is the newest of those not seen before", () => {
-    const none = { known: new Set<string>(), last: "" };
-    assert.equal(launchedLast(none, null).last, "");
-    const first = launchedLast(none, runs([], ["a", "b"]));
-    assert.equal(first.last, "b");
-    const second = launchedLast(first, runs(["c", "d"], ["a", "b"]));
-    assert.equal(second.last, "d");
-    assert.equal(launchedLast(second, runs(["c"], ["a", "b", "d"])).last, "d");
+test("the run followed is the newest running, else the newest ended, else the newest launched", () => {
+    assert.equal(runFollowed(null), "");
+    assert.equal(runFollowed(runs([])), "");
+    assert.equal(runFollowed(runs(["q1", "q2"])), "q2");
+    assert.equal(runFollowed(runs(["q3"], ["a", "b"])), "b");
+    assert.equal(runFollowed(runs(["r1", "r2", "q3"], ["a"])), "r2");
 });

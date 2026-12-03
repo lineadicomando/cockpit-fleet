@@ -34,17 +34,12 @@ export function recapSummary(stats: Record<string, HostStats>): RecapSummary {
     return summary;
 }
 
-// Which run of a conversation was launched last. Its runs come as those not
-// ended and those ended, each in the order of their launch: the last of those
-// not seen before is the newest, also once it has ended before another.
-export interface LaunchedLast {
-    known: Set<string>;
-    last: string;
-}
-
-export function launchedLast(before: LaunchedLast, runs: ChatSessionRuns | null): LaunchedLast {
-    const all = runs ? [...runs.ended, ...runs.not_ended] : [];
-    const fresh = all.filter(run => !before.known.has(run.id));
-    if (fresh.length === 0) return before;
-    return { known: new Set([...before.known, ...fresh.map(run => run.id)]), last: fresh[fresh.length - 1].id };
+// The run of a conversation shown unless another is chosen: the newest of
+// those running (one queued after another, or awaiting approval, is not
+// yet), else the newest of those ended, else the newest launched. Each list
+// comes in the order of launch.
+export function runFollowed(runs: ChatSessionRuns | null): string {
+    if (!runs) return "";
+    const newest = (list: { id: string }[]) => list[list.length - 1]?.id;
+    return newest(runs.not_ended.filter(run => run.status === "running")) ?? newest(runs.ended) ?? newest(runs.not_ended) ?? "";
 }

@@ -24,7 +24,7 @@ import { call } from "../lib/fleet.ts";
 import { formatTime, runDuration } from "../lib/format.ts";
 import { useLoad, useMedia, usePolling, useStoredState } from "../lib/hooks.ts";
 import { useRunOutput } from "../lib/run-output.ts";
-import { launchedLast } from "../lib/runs.ts";
+import { runFollowed } from "../lib/runs.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import type { ChatSessionRun, ChatSessionRuns, Run } from "../lib/types.ts";
 import { RunStatusLabel, StaleAlert, isActiveRun, openRun } from "./common.tsx";
@@ -108,21 +108,20 @@ function RunOutput({ id, listed }: { id: string; listed: string }) {
     );
 }
 
-// The run shown: the one launched last, also as others are launched, until
-// another is chosen. Beside the choice, what closes the panel.
+// The run shown: the newest running, else the newest ended, as the runs go
+// on, until another is chosen. Beside the choice, what closes the panel.
 export function RunPanelBody({ runs, onClose }: { runs: ChatSessionRuns | null; onClose: () => void }) {
     const { t } = useTranslation();
     const [chosen, setChosen] = useState("");
-    const seen = useRef({ known: new Set<string>(), last: "" });
     const all: ChatSessionRun[] = runs ? [...runs.not_ended, ...[...runs.ended].reverse()] : [];
-    seen.current = launchedLast(seen.current, runs);
+    const followed = runFollowed(runs);
     const picked = all.some(run => run.id === chosen) ? chosen : "";
-    const shown = all.find(run => run.id === (picked || seen.current.last));
+    const shown = all.find(run => run.id === (picked || followed));
 
     const name = (run: ChatSessionRun) => run.title || run.id;
     const choice = shown && (
         <FormSelect value={picked} onChange={(_event, value) => setChosen(value)} aria-label={t("Run shown")}>
-            <FormSelectOption value="" label={t("The last one launched: {{title}}", { title: name(all.find(run => run.id === seen.current.last) ?? shown) })} />
+            <FormSelectOption value="" label={t("Running, or the last ended: {{title}}", { title: name(all.find(run => run.id === followed) ?? shown) })} />
             {all.map(run => <FormSelectOption key={run.id} value={run.id} label={name(run)} />)}
         </FormSelect>
     );
