@@ -946,7 +946,8 @@ def file_list(ctx: Context, params: Values) -> dict:
             except (OSError, UnicodeEncodeError):
                 continue
             if stat.S_ISREG(status.st_mode) and not (name == KEEP and status.st_size == 0):
-                found.append({"path": relative, "size": status.st_size})
+                found.append({"path": relative, "size": status.st_size,
+                              "executable": bool(status.st_mode & stat.S_IXUSR)})
         if len(found) > MAX_LISTED:
             break
     return {"files": found[:MAX_LISTED], "directories": folders[:MAX_LISTED],
@@ -1184,14 +1185,16 @@ def _pack(directory_fd: int, prefix: str, archive: tarfile.TarFile, budget: list
                          default="", max_length=1024),
          })
 def file_download(ctx: Context, params: Values) -> dict:
-    """A file of a project in base64, or a directory as a gzipped tar;
-    recorded in the audit trail, as a copy of the files is."""
+    """A file of a project in base64, and whether it is executable, or a
+    directory as a gzipped tar; recorded in the audit trail, as a copy of the
+    files is."""
     project = _project(ctx, params)
     tree = container_tree(ctx, project)
     path = check_file_path(params["path"]) if params["path"] else None
     if path is not None and not _entry(tree, path):
         data = _read(tree / path)
-        return {"name": path.name, "archive": False, "data": base64.b64encode(data).decode()}
+        return {"name": path.name, "archive": False, "data": base64.b64encode(data).decode(),
+                "executable": _executable(tree / path)}
     try:
         fd = jobs.open_tree(tree)
         for part in path.parts if path else ():
