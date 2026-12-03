@@ -12,8 +12,8 @@ use in production asks for refinements and features, toward 1.0.0.
 Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (933
-backend, 372 frontend tests; passed on 3 December, CI too).
+To resume: `git status`, `git log origin/main..`; `make check` (945
+backend, 385 frontend tests; passed on 3 December; CI not yet).
 
 ## Next
 
@@ -21,12 +21,10 @@ backend, 372 frontend tests; passed on 3 December, CI too).
   that can be found again"). Field use: no figure of the page could be
   found again in the section its link opens. A (each figure leads to the
   list whose total it is; a host that cannot be reached is no open
-  problem) done 3 December: `architecture/overview-page.md`. Then, in
-  order, a commit each:
-  - B. Figures that count the right thing: open problems split into
-    those acknowledged, in maintenance or paused; the hosts that cannot be
-    reached in grey on the Overview too; the ring by hard state,
-    "checks on N hosts", a sentence when one state is all of it.
+  problem) and B (open problems in parts, the ring by hard state with
+  the unreachable in grey, a sentence when one state is all of it) done
+  3 December: `architecture/overview-page.md`. Then, in order, a commit
+  each:
   - C. The page: a card "To do" first (as Cockpit's Health card:
     sentences with links, the worst first); a definition on each figure,
     the window named where it counts and its toggle beside those cards;

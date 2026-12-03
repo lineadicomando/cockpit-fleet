@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 
 from . import jobs, store
 from .catalog import STATE_NAMES
-from .checks import OPEN_PROBLEM, in_maintenance, state_counts
+from .checks import OPEN_PROBLEM, in_maintenance, paused_hosts
 from .cli import Context, Int, Values, command
 from .runs import OUTCOMES
 
@@ -74,29 +74,59 @@ def _hosts(ctx: Context, now: float) -> dict:
     }
 
 
+def _checks(ctx: Context) -> dict:
+    """The checks turned on, one per host, by hard state: a problem not
+    confirmed yet counts as what it was, so that the problems of the ring
+    are the open ones. Those of a host that cannot be reached are counted
+    apart, as expected; those that never ran are pending."""
+    counts = dict.fromkeys(("ok", "warning", "critical", "unknown", "pending", "unreachable"), 0)
+    hosts = set()
+    for host_id, state, hard, reachable in ctx.conn.execute(
+            "SELECT s.host_id, s.state, s.hard_state, h.reachable FROM check_states s"
+            " JOIN checks c ON c.id = s.check_id JOIN hosts h ON h.id = s.host_id"
+            " WHERE c.enabled = 1"):
+        hosts.add(host_id)
+        key = ("unreachable" if reachable == 0 else "pending" if state is None
+               else STATE_NAMES[hard])
+        counts[key] += 1
+    return {"states": counts, "hosts": len(hosts)}
+
+
 def _problems(ctx: Context, now: float) -> dict:
     """The open problems (checks.OPEN_PROBLEM, as the list of problems has
-    them), the worst and oldest first, those nobody took in hand before the
-    others."""
+    them), each in one part: of a host whose checks a maintenance window
+    pauses, of one in maintenance, acknowledged, or to handle. Those to
+    handle first, then the worst and oldest."""
     rows = ctx.conn.execute(
         "SELECT s.host_id, s.check_id, s.hard_state, s.summary, s.changed_at, s.ack_by,"  # noqa: S608
         " s.flapping, h.name AS host, h.inventory_id, h.groups,"
         " c.name AS check_name FROM check_states s JOIN checks c ON c.id = s.check_id"
         f" JOIN hosts h ON h.id = s.host_id WHERE {OPEN_PROBLEM}").fetchall()
-    rows.sort(key=lambda row: (row["ack_by"] != "", _RANK.get(row["hard_state"], 3),
-                               row["changed_at"] or now))
-    top = []
-    for row in rows[:TOP]:
-        top.append({
-            "host_id": row["host_id"], "host": row["host"], "check_id": row["check_id"],
-            "check": row["check_name"], "state": STATE_NAMES[row["hard_state"]],
-            "summary": row["summary"], "since": row["changed_at"],
-            "acknowledged": bool(row["ack_by"]), "flapping": bool(row["flapping"]),
-            "in_maintenance": in_maintenance(ctx, {"id": row["host_id"],
-                                                   "inventory_id": row["inventory_id"],
-                                                   "groups": row["groups"]}, now),
-        })
+    paused = paused_hosts(ctx, now) if rows else set()
+    windows: dict[str, bool] = {}
+    parts = Counter()
+    problems = []
+    for row in rows:
+        host_id = row["host_id"]
+        if host_id not in windows:
+            host = {"id": host_id, "inventory_id": row["inventory_id"], "groups": row["groups"]}
+            windows[host_id] = in_maintenance(ctx, host, now)
+        part = ("paused" if host_id in paused else "in_maintenance" if windows[host_id]
+                else "acknowledged" if row["ack_by"] else "to_handle")
+        parts[part] += 1
+        problems.append((part, row))
+    problems.sort(key=lambda item: (item[0] != "to_handle", _RANK.get(item[1]["hard_state"], 3),
+                                    item[1]["changed_at"] or now))
+    top = [{
+        "host_id": row["host_id"], "host": row["host"], "check_id": row["check_id"],
+        "check": row["check_name"], "state": STATE_NAMES[row["hard_state"]],
+        "summary": row["summary"], "since": row["changed_at"],
+        "acknowledged": bool(row["ack_by"]), "flapping": bool(row["flapping"]),
+        "in_maintenance": windows[row["host_id"]], "paused": part == "paused",
+    } for part, row in problems[:TOP]]
     return {"open": len(rows), "unacknowledged": sum(1 for row in rows if not row["ack_by"]),
+            **{part: parts[part] for part in ("to_handle", "acknowledged", "in_maintenance",
+                                              "paused")},
             "top": top}
 
 
@@ -291,7 +321,9 @@ def _controller(ctx: Context, since: float) -> dict:
 def overview_get(ctx: Context, params: Values) -> dict:
     """The state of the fleet at a glance. The hosts: how many, reachable,
     in maintenance, by system, not started again for a month. The checks by
-    state, and the open problems, the worst and oldest first. The runs of
+    hard state, those of hosts that cannot be reached apart, and the open
+    problems: how many to handle, acknowledged, in maintenance or paused,
+    those to handle first. The runs of
     the last days (check cycles apart) by day and outcome, their success
     rate and durations, the latest that failed, the job templates and hosts
     that fail most, and what waits in the queue. Problems and recoveries by
@@ -305,7 +337,7 @@ def overview_get(ctx: Context, params: Values) -> dict:
         "now": now,
         "since": days.since,
         "hosts": _hosts(ctx, now),
-        "states": state_counts(ctx, "1 = 1", ()),
+        "checks": _checks(ctx),
         "problems": _problems(ctx, now),
         "runs": _runs(ctx, days),
         "alerts": _alerts(ctx, days),

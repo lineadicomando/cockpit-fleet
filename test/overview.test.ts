@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    anyDay, controllerTrouble, countTicks, dayTicks, figureLinks, formatRate, queueTotal, readWindow, stateSlices, topSystems, totalOf, tzOffset,
+    anyDay, controllerTrouble, countTicks, dayTicks, figureLinks, formatRate, onlyState, problemParts, queueTotal, readWindow, stateSlices, topSystems, totalOf, tzOffset,
 } from "../src/lib/overview.ts";
 import type { Overview } from "../src/lib/overview.ts";
 import { readRunFilters } from "../src/lib/runs.ts";
@@ -28,10 +28,24 @@ test("a rate below one never shows as all", () => {
 });
 
 test("slices go worst first and leave out the empty states", () => {
-    const states = { ok: 10, warning: 2, critical: 1, unknown: 0, pending: 3 };
-    assert.deepEqual(stateSlices(states).map(slice => slice.state), ["critical", "warning", "pending", "ok"]);
-    assert.equal(totalOf(states), 16);
-    assert.deepEqual(stateSlices({ ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0 }), []);
+    const states = { ok: 10, warning: 2, critical: 1, unknown: 0, pending: 3, unreachable: 4 };
+    assert.deepEqual(stateSlices(states).map(slice => slice.state), ["critical", "warning", "pending", "ok", "unreachable"]);
+    assert.equal(totalOf(states), 20);
+    assert.deepEqual(stateSlices({ ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0, unreachable: 0 }), []);
+});
+
+test("one state that is all of it is said, not drawn", () => {
+    const none = { ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0, unreachable: 0 };
+    assert.equal(onlyState({ ...none, unreachable: 340 }), "unreachable");
+    assert.equal(onlyState({ ...none, ok: 3, unreachable: 1 }), null);
+    assert.equal(onlyState(none), null);
+});
+
+test("the parts of the open problems, those to handle first, none empty", () => {
+    assert.deepEqual(problemParts({ to_handle: 0, acknowledged: 2, in_maintenance: 0, paused: 1 }),
+        [{ part: "acknowledged", count: 2 }, { part: "paused", count: 1 }]);
+    assert.deepEqual(problemParts({ to_handle: 1, acknowledged: 0, in_maintenance: 0, paused: 0 }),
+        [{ part: "to_handle", count: 1 }]);
 });
 
 test("an empty window has nothing to draw", () => {

@@ -16,7 +16,11 @@ class OverviewTest(CheckBase):
         found = self.overview()
         self.assertEqual(len(found["runs"]["days"]), 14)
         self.assertEqual(found["hosts"]["total"], 0)
-        self.assertEqual(found["problems"], {"open": 0, "unacknowledged": 0, "top": []})
+        self.assertEqual(found["problems"], {"open": 0, "unacknowledged": 0, "to_handle": 0, "acknowledged": 0,
+                                             "in_maintenance": 0, "paused": 0, "top": []})
+        self.assertEqual(found["checks"], {"states": {"ok": 0, "warning": 0, "critical": 0,
+                                                      "unknown": 0, "pending": 0,
+                                                      "unreachable": 0}, "hosts": 0})
         self.assertIsNone(found["runs"]["success_rate"])
         self.assertIsNone(found["alerts"]["time_to_recover"])
         self.assertEqual(found["runs"]["queue"],
@@ -64,7 +68,7 @@ class OverviewTest(CheckBase):
         self.assertEqual(found["hosts"]["total"], 3)
         self.assertEqual(found["hosts"]["reachable"], 2)
         self.assertEqual(found["hosts"]["systems"][0], {"name": "Debian 13", "hosts": 2})
-        self.assertEqual((found["states"]["critical"], found["states"]["ok"]), (1, 1))
+        self.assertEqual((found["checks"]["states"]["critical"], found["checks"]["states"]["ok"]), (1, 1))
         self.assertEqual((found["problems"]["open"], found["problems"]["unacknowledged"]), (1, 1))
         [top] = found["problems"]["top"]
         self.assertEqual((top["host"], top["check"], top["state"], top["since"]),
@@ -123,6 +127,46 @@ class OverviewTest(CheckBase):
         problems = self.overview()["problems"]
         self.assertEqual([p["host"] for p in problems["top"]], ["web02", "web01"])
         self.assertEqual((problems["open"], problems["unacknowledged"]), (2, 1))
+        self.assertEqual((problems["to_handle"], problems["acknowledged"]), (1, 1))
+
+    def test_open_problems_in_parts_those_to_handle_first(self):
+        inventory = self.inventory()
+        self.check(inventory, group="web", max_attempts=1)
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": {"disk": disk(99)}, "web02": {"disk": disk(99)}})
+        hosts = {h["name"]: h["id"] for h in self.ok("host.list")["hosts"]}
+        self.ok("maintenance.create", {"inventory_id": inventory["id"], "host_id": hosts["web01"],
+                                       "ends_at": int(self.clock + 3600)}, role="operator")
+        problems = self.overview()["problems"]
+        self.assertEqual([(p["host"], p["in_maintenance"]) for p in problems["top"]],
+                         [("web02", False), ("web01", True)])
+        self.assertEqual((problems["to_handle"], problems["in_maintenance"], problems["paused"]),
+                         (1, 1, 0))
+        self.ok("maintenance.create", {"inventory_id": inventory["id"], "host_id": hosts["web02"],
+                                       "ends_at": int(self.clock + 3600), "pause_checks": True},
+                role="operator")
+        problems = self.overview()["problems"]
+        self.assertEqual((problems["open"], problems["to_handle"], problems["in_maintenance"],
+                          problems["paused"]), (2, 0, 1, 1))
+        self.assertTrue([p["paused"] for p in problems["top"] if p["host"] == "web02"][0])
+
+    def test_the_ring_counts_hard_states_on_how_many_hosts(self):
+        inventory = self.inventory()
+        self.check(inventory, group="web", max_attempts=2)
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": {"disk": disk(99)}, "web02": {"disk": disk(10)}})
+        # A problem not confirmed yet is still ok in the ring, as in the figure.
+        found = self.overview()
+        self.assertEqual(found["checks"]["hosts"], 2)
+        self.assertEqual((found["checks"]["states"]["ok"], found["checks"]["states"]["critical"]),
+                         (2, 0))
+        run_id = self.tick(self.clock + 3600)["queued"][0]
+        self.answer(run_id, {"web01": {"disk": disk(99)}, "web02": {"disk": disk(10)}})
+        found = self.overview()
+        states = found["checks"]["states"]
+        self.assertEqual((states["ok"], states["critical"]), (1, 1))
+        self.assertEqual(states["critical"] + states["warning"] + states["unknown"],
+                         found["problems"]["open"])
 
     def test_what_is_due_and_what_the_hosts_lack(self):
         inventory = self.inventory()
@@ -157,8 +201,12 @@ class OverviewTest(CheckBase):
         self.answer(run_id, {"web01": "unreachable", "web02": {"disk": disk(10)}})
         self.assertEqual(self.states()[("web01", "disk")]["hard_state"], "critical")
         found = self.overview()
-        self.assertEqual(found["problems"], {"open": 0, "unacknowledged": 0, "top": []})
+        self.assertEqual(found["problems"]["open"], 0)
+        self.assertEqual(found["problems"]["top"], [])
         self.assertEqual(found["hosts"]["unreachable"], 1)
+        # In grey in the ring, apart from the states.
+        self.assertEqual(found["checks"]["states"]["unreachable"], 1)
+        self.assertEqual(found["checks"]["states"]["critical"], 0)
         self.assertEqual(self.ok("state.list", {"problems": True}, role="viewer")["states"], [])
 
 

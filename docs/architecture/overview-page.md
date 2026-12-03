@@ -12,11 +12,15 @@ today included, each day beginning at the browser's midnight, `tz_offset`):
 - hosts: how many, reachable or not, in a maintenance window now, by system
   (`hosts.os`, else the platform), and how many of those with a boot time
   in the CMDB have not restarted for 30 days (`UPTIME_DAYS`);
-- checks by state (`checks.state_counts`, as `state.list` counts them) and
-  the open problems (`OPEN_PROBLEM`: hard, not ok, of a check on, on a host
-  not known to be unreachable): how many, how many not acknowledged,
-  and five of them (`TOP`): not acknowledged first, then the worst
-  (critical, unknown, warning), then the oldest;
+- the checks turned on, one per host, by hard state (`checks`: a problem
+  not confirmed yet counts as what it was, so that the problems of the
+  ring are the open ones), those of a host that cannot be reached apart
+  (`unreachable`), those never run pending, and on how many hosts;
+- the open problems (`OPEN_PROBLEM`: hard, not ok, of a check on, on a host
+  not known to be unreachable): how many, each in one part (of a host
+  whose checks a maintenance window pauses, of one in maintenance,
+  acknowledged, else to handle), and five of them (`TOP`): those to handle
+  first, then the worst (critical, unknown, warning), then the oldest;
 - runs created in the window, every kind but check cycles, as the Runs page
   lists them: by day and outcome (successful; failed or error; stopped:
   canceled, rejected, expired), the success rate of those that ended
@@ -63,9 +67,13 @@ so a link opens the same runs while the page is open.
 
 **The page** (`OverviewPage.tsx`; the window kept in the browser,
 `fleet-overview-days`): a row of figures, each leading to its list:
-hosts, open problems and how many are not acknowledged, successful runs
-and how many failed, the queue, security updates. Then cards: checks by
-state as a ring with the open problems under it; runs by day as stacked
+hosts, open problems in their parts (red only when some are to handle),
+successful runs and how many failed, the queue, security updates. Then
+cards: the checks by state as a ring, those of hosts that cannot be
+reached a grey slice, "N checks on M hosts" above it and, when one state
+is all of it, a sentence instead of a ring of one colour ("All on hosts
+that cannot be reached: expected, no problem."), the open problems under
+it; runs by day as stacked
 bars with durations and latest failures; problems and recoveries by day
 with the time to recover; what fails most; what is coming up; what the
 hosts are. At the bottom one card: the user's access, the version, the

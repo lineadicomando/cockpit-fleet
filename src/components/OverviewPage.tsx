@@ -27,12 +27,12 @@ import { call } from "../lib/fleet.ts";
 import { formatAge, formatDuration, formatTime } from "../lib/format.ts";
 import { useLoad, usePolling, useStoredState } from "../lib/hooks.ts";
 import {
-    WINDOWS, anyDay, controllerTrouble, dayLabel, figureLinks, formatRate, queueTotal, readWindow, topSystems, totalOf, tzOffset,
+    WINDOWS, anyDay, controllerTrouble, dayLabel, figureLinks, formatRate, onlyState, problemParts, queueTotal, readWindow, topSystems, totalOf, tzOffset,
 } from "../lib/overview.ts";
-import type { AlertDay, Link, Overview, RunDay, Window } from "../lib/overview.ts";
+import type { AlertDay, CountName, Link, Overview, ProblemPart, RunDay, Window } from "../lib/overview.ts";
 import type { Check, Session } from "../lib/types.ts";
 import { RunStatusLabel, openHost, openRun, When } from "./common.tsx";
-import { StateLabel } from "./ChecksPage.tsx";
+import { StateLabel, useStateNames } from "./ChecksPage.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
 import { Alert, Button, Spinner } from "./pf.tsx";
 
@@ -115,16 +115,35 @@ function Empty({ children }: { children: React.ReactNode }) {
     return <Content component="p" style={{ color: "var(--pf-t--global--text--color--subtle)" }}>{children}</Content>;
 }
 
+// What a sentence says in place of a ring of one colour.
+function OnlyState({ state }: { state: CountName }) {
+    const { t } = useTranslation();
+    const names = useStateNames();
+    if (state === "ok") return <>{t("All OK")}</>;
+    if (state === "pending") return <>{t("None has run yet.")}</>;
+    if (state === "unreachable") return <>{t("All on hosts that cannot be reached: expected, no problem.")}</>;
+    return <>{t("All: {{state}}.", { state: names[state] })}</>;
+}
+
 function ChecksCard({ data }: { data: Overview }) {
     const { t, i18n } = useTranslation();
-    const total = totalOf(data.states);
+    const states = data.checks.states;
+    const total = totalOf(states);
+    const only = onlyState(states);
     return (
         <Card isFullHeight>
             <CardTitle component="h2">{t("State of the checks")}</CardTitle>
             <CardBody>
+                {total > 0 && (
+                    <Content component="small">
+                        {t("checks_count", { count: total })} {t("on_hosts_count", { count: data.checks.hosts })}
+                    </Content>
+                )}
                 {total === 0
                     ? <Empty>{t("No check runs on the hosts yet.")}</Empty>
-                    : <Suspense fallback={<Spinner size="lg" aria-label={t("Loading")} />}><StatesDonut states={data.states} /></Suspense>}
+                    : only
+                        ? <Content component="p" style={{ marginBlockStart: "0.5rem" }}><OnlyState state={only} /></Content>
+                        : <Suspense fallback={<Spinner size="lg" aria-label={t("Loading")} />}><StatesDonut states={states} /></Suspense>}
                 {data.problems.top.length > 0 && (
                     <>
                         <Title headingLevel="h3" size="md" style={{ marginBlock: "1rem 0.5rem" }}>
@@ -138,7 +157,9 @@ function ChecksCard({ data }: { data: Overview }) {
                                         <Button variant="link" isInline onClick={() => openHost(problem.host_id)}>{problem.host}</Button>
                                         <span>{problem.check}</span>
                                         {problem.acknowledged && <Label isCompact color="blue">{t("Acknowledged")}</Label>}
-                                        {problem.in_maintenance && <Label isCompact color="blue">{t("In maintenance")}</Label>}
+                                        {problem.paused
+                                            ? <Label isCompact color="grey">{t("Checks paused")}</Label>
+                                            : problem.in_maintenance && <Label isCompact color="blue">{t("In maintenance")}</Label>}
                                         {problem.since && (
                                             <Content component="small">
                                                 <span title={formatTime(problem.since, i18n.language)}>{t("for {{duration}}", { duration: formatAge(Date.now() / 1000 - problem.since) })}</span>
@@ -493,6 +514,12 @@ export function OverviewPage({ session }: { session: Session }) {
     usePolling(overview.reload, POLL, true);
     const data = overview.data;
     const links = data && figureLinks(data);
+    const partText = (part: ProblemPart, count: number) => ({
+        to_handle: t("to_handle_count", { count }),
+        acknowledged: t("acknowledged_count", { count }),
+        in_maintenance: t("in_maintenance_count", { count }),
+        paused: t("checks_paused_count", { count }),
+    })[part];
 
     return (
         <Flex direction={{ default: "column" }} gap={{ default: "gapMd" }}>
@@ -525,9 +552,10 @@ export function OverviewPage({ session }: { session: Session }) {
                                     </>
                                 )}
                         </Figure>
+                        {/* Red only for what nobody has taken in hand yet. */}
                         <Figure title={t("Open problems")} value={String(data.problems.open)} link={links.problems}
-                            tone={data.problems.unacknowledged > 0 ? "bad" : data.problems.open > 0 ? "warning" : undefined}>
-                            {data.problems.open === 0 ? t("none") : t("not_acknowledged_count", { count: data.problems.unacknowledged })}
+                            tone={data.problems.to_handle > 0 ? "bad" : undefined}>
+                            {data.problems.open === 0 ? t("none") : problemParts(data.problems).map(({ part, count }) => partText(part, count)).join(" · ")}
                         </Figure>
                         <Figure title={t("Successful runs")} value={formatRate(data.runs.success_rate, i18n.language)} link={links.runs}
                             tone={data.runs.failed > 0 ? "warning" : undefined}>

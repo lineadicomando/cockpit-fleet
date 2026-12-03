@@ -4285,11 +4285,6 @@ msgid_plural "no_alerts_in_days_plural"
 msgstr[0] "Nessun problema aperto o risolto nell'ultimo giorno."
 msgstr[1] "Nessun problema aperto o risolto negli ultimi {{count}} giorni."
 
-msgid "not_acknowledged_count"
-msgid_plural "not_acknowledged_count_plural"
-msgstr[0] "{{count}} non preso in carico"
-msgstr[1] "{{count}} non presi in carico"
-
 msgid "notifications_failed_count"
 msgid_plural "notifications_failed_count_plural"
 msgstr[0] "{{count}} notifica non consegnata"
@@ -5573,3 +5568,27 @@ msgid "unreachable_hosts_count"
 msgid_plural "unreachable_hosts_count_plural"
 msgstr[0] "{{count}} host irraggiungibile"
 msgstr[1] "{{count}} host irraggiungibili"
+
+msgid "None has run yet."
+msgstr "Nessuno è ancora stato eseguito."
+
+msgid "All on hosts that cannot be reached: expected, no problem."
+msgstr "Tutti su host irraggiungibili: atteso, nessun problema."
+
+msgid "All: {{state}}."
+msgstr "Tutti: {{state}}."
+
+msgid "to_handle_count"
+msgid_plural "to_handle_count_plural"
+msgstr[0] "{{count}} da gestire"
+msgstr[1] "{{count}} da gestire"
+
+msgid "acknowledged_count"
+msgid_plural "acknowledged_count_plural"
+msgstr[0] "{{count}} preso in carico"
+msgstr[1] "{{count}} presi in carico"
+
+msgid "checks_paused_count"
+msgid_plural "checks_paused_count_plural"
+msgstr[0] "{{count}} con check sospesi"
+msgstr[1] "{{count}} con check sospesi"

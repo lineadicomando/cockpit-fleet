@@ -1462,9 +1462,6 @@
   "no_alerts_in_days_one": "Nessun problema aperto o risolto nell'ultimo giorno.",
   "no_alerts_in_days_many": "Nessun problema aperto o risolto negli ultimi {{count}} giorni.",
   "no_alerts_in_days_other": "Nessun problema aperto o risolto negli ultimi {{count}} giorni.",
-  "not_acknowledged_count_one": "{{count}} non preso in carico",
-  "not_acknowledged_count_many": "{{count}} non presi in carico",
-  "not_acknowledged_count_other": "{{count}} non presi in carico",
   "notifications_failed_count_one": "{{count}} notifica non consegnata",
   "notifications_failed_count_many": "{{count}} notifiche non consegnate",
   "notifications_failed_count_other": "{{count}} notifiche non consegnate",
@@ -1939,5 +1936,17 @@
   "runs_in_days_other": "{{count}} run in {{days}} giorni",
   "unreachable_hosts_count_one": "{{count}} host irraggiungibile",
   "unreachable_hosts_count_many": "{{count}} host irraggiungibili",
-  "unreachable_hosts_count_other": "{{count}} host irraggiungibili"
+  "unreachable_hosts_count_other": "{{count}} host irraggiungibili",
+  "None has run yet.": "Nessuno è ancora stato eseguito.",
+  "All on hosts that cannot be reached: expected, no problem.": "Tutti su host irraggiungibili: atteso, nessun problema.",
+  "All: {{state}}.": "Tutti: {{state}}.",
+  "to_handle_count_one": "{{count}} da gestire",
+  "to_handle_count_many": "{{count}} da gestire",
+  "to_handle_count_other": "{{count}} da gestire",
+  "acknowledged_count_one": "{{count}} preso in carico",
+  "acknowledged_count_many": "{{count}} presi in carico",
+  "acknowledged_count_other": "{{count}} presi in carico",
+  "checks_paused_count_one": "{{count}} con check sospesi",
+  "checks_paused_count_many": "{{count}} con check sospesi",
+  "checks_paused_count_other": "{{count}} con check sospesi"
 }

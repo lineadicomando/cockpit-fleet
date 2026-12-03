@@ -202,7 +202,13 @@ entries go under `[Unreleased]`, under the heading of their kind.
   hosts, those that cannot be reached, the open problems, the runs of the
   window, those that failed, the queue (runs waiting for approval now
   counted in it), the hosts lacking security updates; a job template or a
-  host that fails most leads to its failed runs.
+  host that fails most leads to its failed runs. The open problems say how
+  many are to handle, acknowledged, in maintenance or with their checks
+  paused, red only for those to handle. The state of the checks is drawn
+  by hard state (a problem not confirmed yet as what it was), those of
+  hosts that cannot be reached in grey apart, "N checks on M hosts"; when
+  one state is all of it, a sentence says so instead. In `fleet overview
+  get`, `states` became `checks` (`states`, `hosts`).
 - Hosts: a host that cannot be reached is expected (a PC switched off): it
   is no longer an open problem, nor are the checks it could not run, nor a
   problem it had before; the list of problems says how many are open, how
