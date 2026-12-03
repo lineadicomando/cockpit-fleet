@@ -43,3 +43,57 @@ export function runFollowed(runs: ChatSessionRuns | null): string {
     const newest = (list: { id: string }[]) => list[list.length - 1]?.id;
     return newest(runs.not_ended.filter(run => run.status === "running")) ?? newest(runs.ended) ?? newest(runs.not_ended) ?? "";
 }
+
+// The statuses by outcome, as run.list takes them (OUTCOMES of runs.py).
+export const RUN_OUTCOMES = ["successful", "failed", "stopped", "waiting"] as const;
+export type RunOutcome = typeof RUN_OUTCOMES[number];
+
+// The filters of the list of runs, kept in its address (#/runs?outcome=failed&since=…)
+// so that a link of the Overview opens the list its figure counts.
+export interface RunFilters {
+    kind: string;
+    status: string;
+    outcome: RunOutcome | "";
+    // Created at this time (seconds) or after.
+    since: number | null;
+    template_id: string;
+    host: string;
+}
+
+export const NO_RUN_FILTERS: RunFilters = { kind: "", status: "", outcome: "", since: null, template_id: "", host: "" };
+
+function word(value: unknown): string {
+    return typeof value === "string" && /^[a-z_]{1,20}$/.test(value) ? value : "";
+}
+
+export function readRunFilters(options: Record<string, unknown>): RunFilters {
+    const since = Number(options.since);
+    const outcome = RUN_OUTCOMES.find(one => one === options.outcome) ?? "";
+    return {
+        kind: word(options.kind),
+        // One or the other: an outcome is a group of statuses.
+        status: outcome ? "" : word(options.status),
+        outcome,
+        since: typeof options.since === "string" && Number.isInteger(since) && since >= 0 ? since : null,
+        template_id: typeof options.template_id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(options.template_id) ? options.template_id : "",
+        host: typeof options.host === "string" ? options.host.slice(0, 255) : "",
+    };
+}
+
+// The options of the address for these filters, those not in use left out.
+export function runFilterOptions(filters: Partial<RunFilters>): Record<string, string> {
+    const options: Record<string, string> = {};
+    for (const [key, value] of Object.entries(filters)) {
+        if (value !== "" && value !== null && value !== undefined) options[key] = String(key === "since" ? Math.floor(value as number) : value);
+    }
+    return options;
+}
+
+// What run.list is asked for these filters.
+export function runListParams(filters: RunFilters): Record<string, string | number> {
+    const params: Record<string, string | number> = {};
+    for (const [key, value] of Object.entries(filters)) {
+        if (value !== "" && value !== null) params[key] = value as string | number;
+    }
+    return params;
+}

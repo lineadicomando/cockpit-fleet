@@ -11,17 +11,18 @@ from collections import Counter, defaultdict
 
 from . import jobs, store
 from .catalog import STATE_NAMES
-from .checks import in_maintenance, state_counts
+from .checks import OPEN_PROBLEM, in_maintenance, state_counts
 from .cli import Context, Int, Values, command
+from .runs import OUTCOMES
 
 DAY = 86400
 # How many rows each list of the overview holds.
 TOP = 5
 # A host not started again for this long is counted apart.
 UPTIME_DAYS = 30
-FAILED = ("failed", "error")
-STOPPED = ("canceled", "rejected", "expired")
-WAITING = ("pending_approval", "queued", "running")
+FAILED = OUTCOMES["failed"]
+STOPPED = OUTCOMES["stopped"]
+WAITING = OUTCOMES["waiting"]
 # Problems first by how bad: critical, then unknown, then warning.
 _RANK = {2: 0, 3: 1, 1: 2}
 
@@ -74,14 +75,14 @@ def _hosts(ctx: Context, now: float) -> dict:
 
 
 def _problems(ctx: Context, now: float) -> dict:
-    """The problems as hard states, the worst and oldest first, those nobody
-    took in hand before the others."""
+    """The open problems (checks.OPEN_PROBLEM, as the list of problems has
+    them), the worst and oldest first, those nobody took in hand before the
+    others."""
     rows = ctx.conn.execute(
-        "SELECT s.host_id, s.check_id, s.hard_state, s.summary, s.changed_at, s.ack_by,"
-        " s.flapping, h.name AS host, h.inventory_id, h.groups, h.reachable,"
-        " c.name AS check_name, c.kind FROM check_states s JOIN checks c ON c.id = s.check_id"
-        " JOIN hosts h ON h.id = s.host_id"
-        " WHERE c.enabled = 1 AND s.state_type = 'hard' AND s.hard_state != 0").fetchall()
+        "SELECT s.host_id, s.check_id, s.hard_state, s.summary, s.changed_at, s.ack_by,"  # noqa: S608
+        " s.flapping, h.name AS host, h.inventory_id, h.groups,"
+        " c.name AS check_name FROM check_states s JOIN checks c ON c.id = s.check_id"
+        f" JOIN hosts h ON h.id = s.host_id WHERE {OPEN_PROBLEM}").fetchall()
     rows.sort(key=lambda row: (row["ack_by"] != "", _RANK.get(row["hard_state"], 3),
                                row["changed_at"] or now))
     top = []
@@ -94,7 +95,6 @@ def _problems(ctx: Context, now: float) -> dict:
             "in_maintenance": in_maintenance(ctx, {"id": row["host_id"],
                                                    "inventory_id": row["inventory_id"],
                                                    "groups": row["groups"]}, now),
-            "suppressed": row["kind"] != "reachability" and row["reachable"] == 0,
         })
     return {"open": len(rows), "unacknowledged": sum(1 for row in rows if not row["ack_by"]),
             "top": top}
@@ -109,6 +109,7 @@ def _runs(ctx: Context, days: _Days) -> dict:
     by_day = [{"start": start, "successful": 0, "failed": 0, "stopped": 0}
               for start in days.starts]
     totals = Counter()
+    created = 0
     durations = []
     templates: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     hosts: Counter = Counter()
@@ -117,6 +118,7 @@ def _runs(ctx: Context, days: _Days) -> dict:
     for status, template_id, created_at, started_at, finished_at in cursor.execute(
             "SELECT status, template_id, created_at, started_at, finished_at FROM runs"
             " WHERE created_at >= ? AND kind != 'check'", (days.since,)):
+        created += 1
         outcome = ("successful" if status == "successful" else "failed" if status in FAILED
                    else "stopped" if status in STOPPED else "")
         if not outcome:
@@ -157,7 +159,7 @@ def _runs(ctx: Context, days: _Days) -> dict:
     return {
         "days": by_day,
         "successful": totals["successful"], "failed": totals["failed"],
-        "stopped": totals["stopped"],
+        "stopped": totals["stopped"], "created": created,
         "success_rate": round(totals["successful"] / decided, 4) if decided else None,
         "duration_median": round(statistics.median(durations), 1) if durations else None,
         "duration_max": round(max(durations), 1) if durations else None,

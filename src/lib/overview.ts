@@ -1,6 +1,7 @@
 // What overview.get answers, and how the Overview page turns it into
 // figures and chart data, apart from the page so that it can be tested.
 
+import { runFilterOptions } from "./runs.ts";
 import type { RunStatus, StateCounts, StateName } from "./types.ts";
 
 export const WINDOWS = [7, 14, 30] as const;
@@ -25,7 +26,6 @@ export interface Problem {
     acknowledged: boolean;
     flapping: boolean;
     in_maintenance: boolean;
-    suppressed: boolean;
 }
 
 export interface Overview {
@@ -47,6 +47,8 @@ export interface Overview {
         successful: number;
         failed: number;
         stopped: number;
+        // Every run created in the window, whatever its status.
+        created: number;
         success_rate: number | null;
         duration_median: number | null;
         duration_max: number | null;
@@ -141,4 +143,32 @@ export function topSystems(systems: { name: string; hosts: number }[], keep = 5)
 // not be prepared, notifications that could not be delivered.
 export function controllerTrouble(controller: Overview["controller"]): boolean {
     return controller.behind > 0 || controller.unprepared > 0 || controller.notifications.failed > 0;
+}
+
+// A place of the interface: a path and the options of its address.
+export interface Link { path: string[]; options: Record<string, string> }
+
+// Where each figure leads: the list whose total it is, filtered by the same
+// predicate as overview.get counts it (backend/tests/test_overview.py).
+export function figureLinks(data: Overview) {
+    const since = Math.floor(data.since);
+    const runs = (filters: Parameters<typeof runFilterOptions>[0]): Link => ({ path: ["runs"], options: runFilterOptions(filters) });
+    return {
+        hosts: { path: ["hosts"], options: { show: "hosts" } } as Link,
+        unreachable: { path: ["hosts"], options: { show: "hosts", reach: "unreachable" } } as Link,
+        problems: { path: ["hosts"], options: { show: "problems" } } as Link,
+        runs: runs({ since }),
+        failed: runs({ outcome: "failed", since }),
+        queue: runs({ outcome: "waiting" }),
+        security: { path: ["assets"], options: { updates: "security" } } as Link,
+        updates: { path: ["assets"], options: { updates: "any" } } as Link,
+        template: (id: string) => runs({ template_id: id, outcome: "failed", since }),
+        host: (name: string) => runs({ host: name, outcome: "failed", since }),
+    };
+}
+
+// The runs that have not ended: running, queued, or waiting for approval.
+export function queueTotal(data: Overview): number {
+    const queue = data.runs.queue;
+    return queue.running + queue.queued + queue.pending_approval;
 }

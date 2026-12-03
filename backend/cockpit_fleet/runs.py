@@ -7,7 +7,7 @@ import shutil
 
 from . import approvals, consent, jobs, profiles, store, survey
 from . import variables as varsets
-from .cli import Bool, Context, Id, Int, Obj, Str, Strs, Values, command, is_agent
+from .cli import Bool, Choice, Context, Id, Int, Obj, Str, Strs, Values, command, is_agent
 from .errors import BadRequest, Conflict, Forbidden
 from .resources import (
     credential_of_kind,
@@ -29,6 +29,13 @@ _MATCH_LINE = 500
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 STATUSES = ("pending_approval", "queued", "running", "successful", "failed", "canceled", "error",
             "rejected", "expired")
+# The statuses by outcome, as the Overview counts them and run.list filters them.
+OUTCOMES = {
+    "successful": ("successful",),
+    "failed": ("failed", "error"),
+    "stopped": ("canceled", "rejected", "expired"),
+    "waiting": ("pending_approval", "queued", "running"),
+}
 
 
 # What a launch may set in place of its template's values. One left out keeps
@@ -358,13 +365,20 @@ def run_cancel(ctx: Context, params: Values) -> dict:
              "limit": Int(1, 200, default=50),
              "before": Int(0, 2**62),
              "status": Str(default="", max_length=20),
+             "outcome": Choice(("", *OUTCOMES), "Only the runs of this outcome: successful;"
+                               " failed (or error); stopped (canceled, rejected, expired);"
+                               " waiting (for approval, queued or running)", default=""),
              "kind": Str(default="", max_length=20),
+             "since": Int(0, 2**62, "Only the runs created at this time or after"),
+             "template_id": Id("Only the runs of this job template", required=False),
+             "host": Str("Only the runs that failed on this host, or could not reach it",
+                         default="", max_length=255),
              "check_id": Id("Only the check cycles that held this check", required=False),
          })
 def run_list(ctx: Context, params: Values) -> dict:
-    """The runs, newest first, with their status and outcome per host. Check
-    cycles are listed only when asked for by their kind, check, or by a
-    check they held (check_id)."""
+    """The runs, newest first, with their status and outcome per host, and
+    how many runs the filters select (total, but by check_id). Check cycles are listed only
+    when asked for by their kind, check, or by a check they held (check_id)."""
     limit = params["limit"]
     before = params["before"]
     status = params["status"]
@@ -374,18 +388,40 @@ def run_list(ctx: Context, params: Values) -> dict:
         kind = "check"
     if status and status not in STATUSES:
         raise BadRequest(f"status must be one of: {', '.join(STATUSES)}")
+    statuses = list(OUTCOMES.get(params["outcome"], ()))
     jobs.reconcile(ctx)
+    where = ["(? = '' OR status = ?)", "(? = '' AND kind != 'check' OR kind = ?)"]
+    args: list = [status, status, kind, kind]
+    if statuses:
+        where.append(f"status IN ({', '.join('?' * len(statuses))})")
+        args += statuses
+    if params["since"] is not None:
+        where.append("created_at >= ?")
+        args.append(params["since"])
+    if params["template_id"]:
+        where.append("template_id = ?")
+        args.append(params["template_id"])
+    if params["host"]:
+        # As the Overview counts the hosts that fail most.
+        where.append("EXISTS (SELECT 1 FROM json_each(runs.stats) WHERE key = ?"
+                     " AND (coalesce(json_extract(value, '$.failures'), 0) > 0"
+                     " OR coalesce(json_extract(value, '$.unreachable'), 0) > 0))")
+        args.append(params["host"])
+    if check_id:
+        where.append("EXISTS (SELECT 1 FROM json_each(runs.options, '$.check_ids')"
+                     " WHERE value = ?)")
+        args.append(check_id)
+    selection = " AND ".join(where)
     rows = ctx.conn.execute(
-        "SELECT rowid, * FROM runs WHERE (? IS NULL OR rowid < ?) AND (? = '' OR status = ?)"
-        " AND (? = '' AND kind != 'check' OR kind = ?)"
-        " AND (? IS NULL OR EXISTS (SELECT 1 FROM json_each(runs.options, '$.check_ids')"
-        " WHERE value = ?)) ORDER BY rowid DESC LIMIT ?",
-        (before, before, status, status, kind, kind, check_id, check_id, limit),
-    ).fetchall()
+        f"SELECT rowid, * FROM runs WHERE (? IS NULL OR rowid < ?) AND {selection}"  # noqa: S608
+        " ORDER BY rowid DESC LIMIT ?", (before, before, *args, limit)).fetchall()
+    # Not of the check cycles of a check: the JSON of every cycle read.
+    total = None if check_id else ctx.conn.execute(
+        f"SELECT count(*) FROM runs WHERE {selection}", args).fetchone()[0]  # noqa: S608
     return {"runs": [{**run_row(row), "cursor": row["rowid"],
                       "waiting_for": jobs.waiting_for(ctx.conn, row["id"])
                       if row["status"] == "queued" else None} for row in rows],
-            "more": len(rows) == limit}
+            "more": len(rows) == limit, "total": total}
 
 
 @command("run.get", role="viewer",

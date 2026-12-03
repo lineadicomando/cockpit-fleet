@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    anyDay, controllerTrouble, countTicks, dayTicks, formatRate, readWindow, stateSlices, topSystems, totalOf, tzOffset,
+    anyDay, controllerTrouble, countTicks, dayTicks, figureLinks, formatRate, queueTotal, readWindow, stateSlices, topSystems, totalOf, tzOffset,
 } from "../src/lib/overview.ts";
+import type { Overview } from "../src/lib/overview.ts";
+import { readRunFilters } from "../src/lib/runs.ts";
 
 test("the window is one of those offered", () => {
     assert.equal(readWindow("7"), 7);
@@ -75,4 +77,18 @@ test("a count axis has whole steps and reaches the highest value", () => {
     assert.deepEqual(countTicks(8), [0, 2, 4, 6, 8]);
     assert.deepEqual(countTicks(9), [0, 3, 6, 9]);
     assert.deepEqual(countTicks(41), [0, 11, 22, 33, 44]);
+});
+
+test("each figure leads to the list filtered as overview.get counts it", () => {
+    const data = { since: 1700000000.25, runs: { queue: { running: 1, queued: 2, pending_approval: 3 } } } as unknown as Overview;
+    const links = figureLinks(data);
+    assert.deepEqual(links.failed, { path: ["runs"], options: { outcome: "failed", since: "1700000000" } });
+    assert.deepEqual(links.runs.options, { since: "1700000000" });
+    assert.deepEqual(links.queue.options, { outcome: "waiting" });
+    assert.deepEqual(links.template("t1").options, { outcome: "failed", since: "1700000000", template_id: "t1" });
+    assert.deepEqual(readRunFilters(links.host("pc 01").options).host, "pc 01");
+    assert.deepEqual(links.unreachable, { path: ["hosts"], options: { show: "hosts", reach: "unreachable" } });
+    assert.deepEqual(links.security, { path: ["assets"], options: { updates: "security" } });
+    // The queue counts what its list shows: runs waiting for approval too.
+    assert.equal(queueTotal(data), 6);
 });

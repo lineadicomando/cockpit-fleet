@@ -103,7 +103,7 @@ const cockpit = {
         };
         return p;
     },
-    location: { path: [] as string[], options: {}, go() { /* no-op */ } },
+    location: { path: [] as string[], options: {} as Record<string, unknown>, go(..._args: unknown[]) { /* no-op */ } },
     jump(path: string) { jumps.push(path); },
     addEventListener() { /* no-op */ },
     removeEventListener() { /* no-op */ },

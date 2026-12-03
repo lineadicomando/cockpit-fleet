@@ -17,7 +17,7 @@ const state = (host_id: string, host: string, value: CheckState["state"], summar
     host_id, check_id: "c1", host, check: "disco-dati", kind: "disk", inventory_id: "i1", state: value,
     hard_state: value ?? "ok", state_type: "hard", attempt: 0, max_attempts: 3, summary, metrics: [], details: {},
     checked_at: 1_700_000_000, changed_at: null, next_at: null, running: false, flapping: false,
-    acknowledged: false, ack_by: "", ack_at: null, ack_comment: "", in_maintenance: false, paused: false, suppressed: false, stale,
+    acknowledged: false, ack_by: "", ack_at: null, ack_comment: "", in_maintenance: false, paused: false, suppressed: false, open_problem: (value ?? "ok") !== "ok", stale,
 }) as CheckState;
 
 const CHECK = {

@@ -788,6 +788,9 @@ export interface CheckState {
     paused: boolean;
     // Unknown because the host could not be reached: not told about.
     suppressed: boolean;
+    // Confirmed (hard), not ok, on a host not known to be unreachable: what the
+    // Overview counts as an open problem.
+    open_problem: boolean;
     // Due again for longer than its interval (at least 5 minutes): its cycles
     // are late, cannot start or fail, and the result may no longer hold.
     stale: boolean;

@@ -6,9 +6,9 @@ What is left. How each closed phase was shown:
 
 ## Status (3 December 2026)
 
-Phases 0–24 closed. 21–24 were the last to add features (`decisions.md`,
-"Freeze of features"): since then fixes, refinements of what exists and
-field use, toward 1.0.0; the assistant is where field use asks for most.
+Phases 0–24 closed. After 21–24 features were frozen (`decisions.md`,
+"Freeze of features"), then the freeze was suspended (3 December): field
+use in production asks for refinements and features, toward 1.0.0.
 Last release 0.4.0 (18 November); since then `[Unreleased]` of
 `CHANGELOG.md`. `make release` only when asked.
 
@@ -16,6 +16,24 @@ To resume: `git status`, `git log origin/main..`; `make check` (933
 backend, 372 frontend tests; passed on 3 December, CI too).
 
 ## Next
+
+- Review of the Overview (3 December, `decisions.md`, "Overview: figures
+  that can be found again"). Field use: no figure of the page could be
+  found again in the section its link opens. A (each figure leads to the
+  list whose total it is; a host that cannot be reached is no open
+  problem) done 3 December: `architecture/overview-page.md`. Then, in
+  order, a commit each:
+  - B. Figures that count the right thing: open problems split into
+    those acknowledged, in maintenance or paused; the hosts that cannot be
+    reached in grey on the Overview too; the ring by hard state,
+    "checks on N hosts", a sentence when one state is all of it.
+  - C. The page: a card "To do" first (as Cockpit's Health card:
+    sentences with links, the worst first); a definition on each figure,
+    the window named where it counts and its toggle beside those cards;
+    "failed in 7 of 28 runs" for a host that fails most.
+  - D. Assets: the filter by updates came with A, the column and a host's
+    updates were there; what field use still asks for, if anything.
+  - E. Seen in production with the lab's PCs off.
 
 - `README.md` reviewed, the assistant given more room (last but one of the
   list today, in no screenshot), and the screenshots of `docs/screenshots/`

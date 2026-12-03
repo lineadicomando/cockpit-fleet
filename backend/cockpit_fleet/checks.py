@@ -1373,8 +1373,24 @@ def _state(row, now: float, maintenance: bool, paused: bool = False) -> dict:
         "acknowledged": bool(row["ack_by"]), "ack_by": row["ack_by"], "ack_at": row["ack_at"],
         "ack_comment": row["ack_comment"], "in_maintenance": maintenance, "paused": paused,
         "suppressed": row["kind"] != "reachability" and row["reachable"] == 0,
+        "open_problem": is_open_problem(row),
         "stale": is_stale(row["checked_at"], row["next_at"], row["check_interval"], now),
     }
+
+
+# An open problem: a confirmed (hard) state that is not ok, of a check that is
+# on, on a host not known to be unreachable. A host that cannot be reached is
+# expected (a PC switched off): it is counted apart, never as a problem, nor
+# are the checks it could not run. Over check_states s, checks c, hosts h.
+OPEN_PROBLEM = "c.enabled = 1 AND coalesce(h.reachable, 1) != 0 AND s.hard_state != 0"
+# What the list of problems shows: the open ones, and those not confirmed yet.
+LISTED_PROBLEM = ("c.enabled = 1 AND coalesce(h.reachable, 1) != 0"
+                  " AND (coalesce(s.state, 0) != 0 OR s.hard_state != 0)")
+
+
+def is_open_problem(row) -> bool:
+    """OPEN_PROBLEM, of a row of _STATES_QUERY (whose checks are on)."""
+    return row["hard_state"] != 0 and row["reachable"] != 0
 
 
 _STATES_QUERY = (
@@ -1403,7 +1419,8 @@ def _states(ctx: Context, where: str = "", args: tuple = ()) -> list[dict]:
 
 @command("state.list", role="viewer",
          params={
-             "problems": Bool("Only what is not ok"),
+             "problems": Bool("Only the problems: open (confirmed, open_problem) or not"
+                              " confirmed yet, on hosts not known to be unreachable"),
              "inventory_id": Id(required=False),
              "check_id": Id(required=False),
              "host_id": Id(required=False),
@@ -1422,7 +1439,7 @@ def state_list(ctx: Context, params: Values) -> dict:
     # The counters are those of the whole selection, problems or not.
     counts = state_counts(ctx, " AND ".join(where) or "1 = 1", tuple(args))
     if params["problems"]:
-        where.append("s.state IS NOT NULL AND s.state != 0")
+        where.append(LISTED_PROBLEM)
     states = _states(ctx, "".join(f" AND {part}" for part in where), tuple(args))
     return {"states": states, "counts": counts}
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { recapSummary } from "../src/lib/runs.ts";
+import { NO_RUN_FILTERS, readRunFilters, recapSummary, runFilterOptions, runListParams } from "../src/lib/runs.ts";
 
 test("recapSummary puts each host once, the worst of what it did, names in order", () => {
     const summary = recapSummary({
@@ -38,4 +38,21 @@ test("recapSummary names the hosts a rescue or ignore_errors let pass, also coun
         rescued: ["pc1", "pc3"],
         ignored: ["pc2", "pc3"],
     });
+});
+
+test("the filters of the runs come from the address, each checked", () => {
+    assert.deepEqual(readRunFilters({}), NO_RUN_FILTERS);
+    const read = readRunFilters({ outcome: "failed", since: "1700000000", template_id: "t-1", host: "pc01", status: "queued", kind: "playbook" });
+    // An outcome is a group of statuses: a status beside it is dropped.
+    assert.deepEqual(read, { kind: "playbook", status: "", outcome: "failed", since: 1700000000, template_id: "t-1", host: "pc01" });
+    assert.deepEqual(readRunFilters({ outcome: "lost", since: "-3", status: "Bad Status", template_id: "a/b", kind: "x".repeat(30) }), NO_RUN_FILTERS);
+    assert.equal(readRunFilters({ since: "1.5" }).since, null);
+});
+
+test("the filters go to the address and to run.list as they are, those not in use left out", () => {
+    const filters = { ...NO_RUN_FILTERS, outcome: "failed" as const, since: 1700000000 };
+    assert.deepEqual(runFilterOptions(filters), { outcome: "failed", since: "1700000000" });
+    assert.deepEqual(runFilterOptions({ since: 1700000000.7 }), { since: "1700000000" });
+    assert.deepEqual(runListParams(filters), { outcome: "failed", since: 1700000000 });
+    assert.deepEqual(readRunFilters(runFilterOptions(filters)), filters);
 });

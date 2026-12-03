@@ -94,7 +94,15 @@ cannot be translated.
   than one inventory. A host of two inventories is a row of each. The
   inventory chosen in the header stays a parameter of `host.list`,
   `state.list` and `cmdb.list`, so a large fleet's grid loads only one
-  inventory's states.
+  inventory's states. A link may name a filter of its own, shown as a
+  removable label beside the text's and not stored
+  (`#/hosts?reach=unreachable`, `#/assets?updates=security`): the
+  Overview's ([overview-page.md](overview-page.md)).
+- Runs are paged by the backend, so their filters are parameters of
+  `run.list` (type, status or outcome, `since`, template, a host they
+  failed on), kept in the address rather than in the browser
+  (`readRunFilters` of `src/lib/runs.ts`): a link opens the list it names,
+  and the list says how many runs they select (`total`).
 - Job templates are grouped by inventory (the default), project, last
   run's outcome or not at all, every group open at first; filtered by text
   (name, playbook, project, inventory, tags), project, inventory, a feature
