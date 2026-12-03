@@ -20,7 +20,7 @@ import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import type { Check, CheckStatus, Health, HealthGroup, HealthLane, ImportReport } from "../lib/types.ts";
 import { useKindNames } from "./ChecksPage.tsx";
-import { message } from "./common.tsx";
+import { message, SectionHeader } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { Alert, Button, Spinner } from "./pf.tsx";
 
@@ -57,21 +57,14 @@ function HealthSection() {
 
     return (
         <>
-            <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
-                <FlexItem>
-                    <Title headingLevel="h2" size="lg">{t("Health")}</Title>
-                </FlexItem>
-                <FlexItem>
-                    <Button variant="secondary" onClick={reload} isLoading={loading} isDisabled={loading}>{t("Refresh")}</Button>
-                </FlexItem>
-            </Flex>
+            <SectionHeader title={t("Health")}
+                help={data && t("Check cycles of the last day. A cycle should end within half the shortest interval of what it checks: one still running when its checks are due again makes them skip, and a group that skips {{times}} times in a row is falling behind, which the rules of notifications can tell about.", { times: data.late_after })}>
+                <Button variant="secondary" onClick={reload} isLoading={loading} isDisabled={loading}>{t("Refresh")}</Button>
+            </SectionHeader>
             {error && <Alert variant="danger" isInline title={error.message} />}
             {!data && loading && <Spinner aria-label={t("Loading")} />}
             {data && (
                 <>
-                    <Content component="p">
-                        {t("Check cycles of the last day. A cycle should end within half the shortest interval of what it checks: one still running when its checks are due again makes them skip, and a group that skips {{times}} times in a row is falling behind, which the rules of notifications can tell about.", { times: data.late_after })}
-                    </Content>
                     {data.groups.length === 0
                         ? <Content component="p">{t("No check is turned on.")}</Content>
                         : (
