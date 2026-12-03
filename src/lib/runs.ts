@@ -2,6 +2,7 @@
 // changed, how many went well, and which passed only because a failure of
 // theirs was rescued or ignored.
 
+import type { Selection } from "./filters.ts";
 import type { ChatSessionRuns, HostStats } from "./types.ts";
 
 export interface RecapSummary {
@@ -96,4 +97,30 @@ export function runListParams(filters: RunFilters): Record<string, string | numb
         if (value !== "" && value !== null) params[key] = value as string | number;
     }
     return params;
+}
+
+// The filters as the bar of filters shows them, one value of each facet:
+// the status, or a group of statuses ("@failed"), in one menu.
+export function runSelection(filters: RunFilters): Selection {
+    const one = (value: string) => value ? [value] : [];
+    return {
+        kind: one(filters.kind),
+        status: one(filters.outcome ? `@${filters.outcome}` : filters.status),
+        since: one(filters.since === null ? "" : String(Math.floor(filters.since))),
+        template_id: one(filters.template_id),
+        host: one(filters.host),
+    };
+}
+
+// The filters a choice in the bar makes, read as from the address.
+export function selectionFilters(selection: Selection): RunFilters {
+    const first = (key: string) => selection[key]?.[0] ?? "";
+    const status = first("status");
+    return readRunFilters({
+        kind: first("kind"),
+        ...(status.startsWith("@") ? { outcome: status.slice(1) } : { status }),
+        since: first("since"),
+        template_id: first("template_id"),
+        host: first("host"),
+    });
 }

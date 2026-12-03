@@ -4,6 +4,8 @@
 // Data: 'browser.sh setup checks' (two weeks of runs and problems).
 
 const card = (s, title) => s.app.locator(".pf-v6-c-card").filter({ has: s.app.getByRole("heading", { name: s.t(title), exact: true }) });
+// A filter in use: a label under the name of its menu.
+const chosen = (s, menu, value) => s.app.locator(".pf-v6-c-label-group").filter({ hasText: s.t(menu) }).getByText(value, { exact: true });
 const number = (text) => Number((text ?? "").match(/\d+/)?.[0] ?? NaN);
 // A count of the list said in a line: "3 problemi aperti", "3 open problems".
 const counted = (count, words) => new RegExp(`(^|\\D)${count} (${words})`);
@@ -31,7 +33,7 @@ export default {
                 const link = card(s, "Successful runs").getByRole("button", { name: /fallit|failed/ });
                 const failed = number(await link.first().textContent());
                 await s.click(link);
-                await s.see(s.app.getByText(s.t("Status: {{status}}", { status: s.t("Failed or error") })));
+                await s.see(chosen(s, "Status", s.t("Failed or error")));
                 await s.see(s.app.getByText(s.t("Shown: {{shown}} of {{total}}", { shown: Math.min(failed, 50), total: failed })));
                 await s.page.screenshot({ path: "/out/runs.png" });
             },
@@ -44,8 +46,26 @@ export default {
                 const name = (await item.getByRole("button").textContent()).trim();
                 const failed = number(await item.locator("small").textContent());
                 await s.click(item.getByRole("button"));
-                await s.see(s.app.getByText(s.t("Job template: {{name}}", { name })));
+                await s.see(chosen(s, "Job template", name));
                 await s.see(s.app.getByText(s.t("Shown: {{shown}} of {{total}}", { shown: Math.min(failed, 50), total: failed })));
+            },
+        },
+        {
+            name: "come from the menu, a filter chosen on the page finds the same figure",
+            run: async (s) => {
+                await s.open("#/overview");
+                const hosts = number(await card(s, "Hosts").locator(".pf-v6-c-card__body > div").first().textContent());
+                await s.open("#/hosts");
+                await s.click(s.app.getByRole("button", { name: s.t("Hosts"), exact: true }));
+                await s.click(s.app.getByRole("button", { name: new RegExp(`^${s.t("Reachability")}`) }));
+                // Every host is reachable, unreachable or not verified yet: the three are all of them.
+                const counts = await s.app.getByRole("menuitem").allTextContents();
+                const sum = counts.map(number).reduce((a, b) => a + b, 0);
+                if (sum !== hosts) throw new Error(`reachability counts ${counts.join(", ")}: ${sum}, not ${hosts}`);
+                await s.click(s.app.getByRole("menuitem", { name: new RegExp(s.t("Can be reached")) }).getByRole("checkbox"));
+                await s.page.keyboard.press("Escape");
+                await s.see(chosen(s, "Reachability", s.t("Can be reached")));
+                await s.page.screenshot({ path: "/out/hosts-filter.png" });
             },
         },
     ],

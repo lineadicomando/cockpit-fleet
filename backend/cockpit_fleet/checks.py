@@ -1049,6 +1049,25 @@ def state_counts(ctx: Context, where: str, args: tuple) -> dict:
     return counts
 
 
+def hard_counts(ctx: Context, where: str, args: tuple) -> tuple[dict, int]:
+    """The checks turned on, one per host, by hard state: a problem not
+    confirmed yet counts as what it was, so that the problems counted are
+    the open ones (OPEN_PROBLEM). Those of a host that cannot be reached are
+    counted apart, as expected; those that never ran are pending. With how
+    many hosts they are on."""
+    counts = dict.fromkeys(("ok", "warning", "critical", "unknown", "pending", "unreachable"), 0)
+    hosts = set()
+    for host_id, state, hard, reachable in ctx.conn.execute(
+            "SELECT s.host_id, s.state, s.hard_state, h.reachable FROM check_states s"  # noqa: S608
+            " JOIN checks c ON c.id = s.check_id JOIN hosts h ON h.id = s.host_id"
+            f" WHERE c.enabled = 1 AND {where}", args):
+        hosts.add(host_id)
+        key = ("unreachable" if reachable == 0 else "pending" if state is None
+               else STATE_NAMES[hard])
+        counts[key] += 1
+    return counts, len(hosts)
+
+
 def _cycles(conn) -> tuple[dict, set]:
     """The last cycle of each check, by its id, and the checks a cycle holds now."""
     last: dict[str, dict] = {}
@@ -1426,7 +1445,8 @@ def _states(ctx: Context, where: str = "", args: tuple = ()) -> list[dict]:
              "host_id": Id(required=False),
          })
 def state_list(ctx: Context, params: Values) -> dict:
-    """The state of each check on each host, with counters by state; stale
+    """The state of each check on each host, with counters by hard state
+    (those of hosts that cannot be reached apart, as the Overview); stale
     when it is due again for longer than its interval (at least 5 minutes):
     its cycles are late, cannot start or fail."""
     jobs.reconcile(ctx)  # a cycle that ended has results to show
@@ -1436,8 +1456,9 @@ def state_list(ctx: Context, params: Values) -> dict:
         if params[name]:
             where.append(f"{column} = ?")
             args.append(params[name])
-    # The counters are those of the whole selection, problems or not.
-    counts = state_counts(ctx, " AND ".join(where) or "1 = 1", tuple(args))
+    # The counters are those of the whole selection, problems or not, as the
+    # Overview counts them: by hard state, those of unreachable hosts apart.
+    counts, _hosts = hard_counts(ctx, " AND ".join(where) or "1 = 1", tuple(args))
     if params["problems"]:
         where.append(LISTED_PROBLEM)
     states = _states(ctx, "".join(f" AND {part}" for part in where), tuple(args))

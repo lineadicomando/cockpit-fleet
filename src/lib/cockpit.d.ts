@@ -1,8 +1,8 @@
 declare module "cockpit" {
     interface CockpitLocation {
         readonly path: string[];
-        readonly options: Record<string, string>;
-        go(path: string | string[], options?: Record<string, string>): void;
+        readonly options: Record<string, string | string[]>;
+        go(path: string | string[], options?: Record<string, string | string[]>): void;
     }
 
     interface CockpitSpawnOptions {

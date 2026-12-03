@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 
 from . import jobs, store
 from .catalog import STATE_NAMES
-from .checks import OPEN_PROBLEM, in_maintenance, paused_hosts
+from .checks import OPEN_PROBLEM, hard_counts, in_maintenance, paused_hosts
 from .cli import Context, Int, Values, command
 from .runs import OUTCOMES
 
@@ -76,21 +76,9 @@ def _hosts(ctx: Context, now: float) -> dict:
 
 
 def _checks(ctx: Context) -> dict:
-    """The checks turned on, one per host, by hard state: a problem not
-    confirmed yet counts as what it was, so that the problems of the ring
-    are the open ones. Those of a host that cannot be reached are counted
-    apart, as expected; those that never ran are pending."""
-    counts = dict.fromkeys(("ok", "warning", "critical", "unknown", "pending", "unreachable"), 0)
-    hosts = set()
-    for host_id, state, hard, reachable in ctx.conn.execute(
-            "SELECT s.host_id, s.state, s.hard_state, h.reachable FROM check_states s"
-            " JOIN checks c ON c.id = s.check_id JOIN hosts h ON h.id = s.host_id"
-            " WHERE c.enabled = 1"):
-        hosts.add(host_id)
-        key = ("unreachable" if reachable == 0 else "pending" if state is None
-               else STATE_NAMES[hard])
-        counts[key] += 1
-    return {"states": counts, "hosts": len(hosts)}
+    """The checks by hard state, as the counters of the list of hosts."""
+    counts, hosts = hard_counts(ctx, "1 = 1", ())
+    return {"states": counts, "hosts": hosts}
 
 
 def _problems(ctx: Context, now: float) -> dict:

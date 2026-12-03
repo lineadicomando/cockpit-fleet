@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NO_RUN_FILTERS, readRunFilters, recapSummary, runFilterOptions, runListParams } from "../src/lib/runs.ts";
+import { NO_RUN_FILTERS, readRunFilters, recapSummary, runFilterOptions, runListParams, runSelection, selectionFilters } from "../src/lib/runs.ts";
 
 test("recapSummary puts each host once, the worst of what it did, names in order", () => {
     const summary = recapSummary({
@@ -55,4 +55,13 @@ test("the filters go to the address and to run.list as they are, those not in us
     assert.deepEqual(runFilterOptions({ since: 1700000000.7 }), { since: "1700000000" });
     assert.deepEqual(runListParams(filters), { outcome: "failed", since: 1700000000 });
     assert.deepEqual(readRunFilters(runFilterOptions(filters)), filters);
+});
+
+test("the filters of the runs go through the bar of filters unchanged", () => {
+    const filters = readRunFilters({ outcome: "failed", since: "1700000000", template_id: "t1", host: "pc01", kind: "playbook" });
+    assert.deepEqual(runSelection(filters), { kind: ["playbook"], status: ["@failed"], since: ["1700000000"], template_id: ["t1"], host: ["pc01"] });
+    assert.deepEqual(selectionFilters(runSelection(filters)), filters);
+    // A status chosen in place of a group, and a filter removed.
+    assert.deepEqual(selectionFilters({ ...runSelection(filters), status: ["queued"], host: [] }),
+        { ...filters, outcome: "", status: "queued", host: "" });
 });

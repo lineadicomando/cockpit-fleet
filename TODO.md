@@ -26,7 +26,9 @@ backend, 386 frontend tests; passed on 3 December; CI not yet).
   card "To do" first, a definition on each figure, the window beside the
   cards it counts in, "failed in 7 of 28 runs") and D (Assets: the total
   of the updates filtered, a filter of the hosts not compliant) done 3
-  December: `architecture/overview-page.md`. Then:
+  December: `architecture/overview-page.md`. Then one bar of filters for
+  Hosts, Assets and Runs (`decisions.md`, "Filters of Hosts, Assets and
+  Runs"), done 3 December. Then:
   - E. Seen in production with the lab's PCs off.
 
 - `README.md` reviewed, the assistant given more room (last but one of the

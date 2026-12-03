@@ -77,7 +77,7 @@ workflows also sorted) in the browser, from what their `list` command
 returns: none is paged, and at the sizes measured (hundreds of each)
 asking the backend again for each filter is not worth it. Shared pieces:
 `src/lib/listview.ts` (groups, the stored view read back defensively) and
-`src/components/ListView.tsx` (filters in use as removable labels, the
+`src/components/ListView.tsx` (the bar of filters, filters in use as removable labels, the
 choice of grouping with a button that opens or closes every group, a
 group's head row, nothing matching). The user's choices, the order and
 the groups opened or closed by hand are kept in `localStorage` under
@@ -87,22 +87,39 @@ stored value not understood falls back to the default. PatternFly's
 toolbar filters are not used: their labels ("Show Filters", "Close …")
 cannot be translated.
 
-- Hosts (its three views) and Assets share `src/lib/hosts.ts` and, in
-  `ListView.tsx`, a toolbar (`HostListToolbar`) and table bodies grouped
-  or not (`GroupedRows`): a text of which every word must be found, and
-  groups by inventory (the default), open at first, offered only with more
-  than one inventory. A host of two inventories is a row of each. The
-  inventory chosen in the header stays a parameter of `host.list`,
-  `state.list` and `cmdb.list`, so a large fleet's grid loads only one
-  inventory's states. A link may name a filter of its own, shown as a
-  removable label beside the text's and not stored
-  (`#/hosts?reach=unreachable`, `#/assets?updates=security`,
-  `?compliance=drifted`): the
-  Overview's ([overview-page.md](overview-page.md)).
-- Runs are paged by the backend, so their filters are parameters of
-  `run.list` (type, status or outcome, `since`, template, a host they
-  failed on), kept in the address rather than in the browser
-  (`readRunFilters` of `src/lib/runs.ts`): a link opens the list it names,
+- Hosts (its three views), Assets and Runs share a bar of filters
+  (`FilterBar` of `ListView.tsx`, logic in `src/lib/filters.ts`): a text
+  (not for Runs), then a menu for each facet, its choices ticked, several
+  at once, each with how many items it would leave given the other
+  facets (`facetCounts`; none for Runs, filtered on the backend), and,
+  under the bar, what is chosen as labels under the menu's name, each
+  removed on its own, with "Shown: x of N". The facets are in the address
+  (a facet chosen twice is its key repeated, as Cockpit's location does),
+  not in the browser: a link of the Overview and a choice made on the
+  page are the same thing, and Back undoes one.
+  - Hosts (`hostFacets`, `problemFacets` of `src/lib/hosts.ts`):
+    inventory, reachability (reachable, not, not verified yet), the worst
+    state of a host's checks (those of a host that cannot be reached apart:
+    not run), group, system; the problems by the state they count as (hard
+    once confirmed), how they are in hand (to handle, acknowledged, in
+    maintenance, checks paused), confirmed or not, check; the grid by
+    check, its columns too. A view keeps the facets it has. The counters
+    above are `state.list`'s, by hard state with the checks of hosts that
+    cannot be reached apart (`hard_counts` of `checks.py`, the Overview's
+    ring); one of problems lists the open problems of its state
+    (`?state=warning&confirmed=yes`).
+  - Assets (`assetFacets` of `src/lib/cmdb.ts`): inventory, system,
+    updates (security ones, others only, none, not collected; `any` of a
+    link is the first two), compliance (compliant, drifted, no check),
+    data collected or not. What is exported is what is shown.
+  - The inventory stays a parameter of `host.list`, `state.list` and
+    `cmdb.list`, one at a time, so a large fleet's grid loads only one
+    inventory's states. Text and grouping by inventory (the default, open
+    at first, offered only with more than one inventory) stay in the
+    browser; a host of two inventories is a row of each (`GroupedRows`).
+- Runs are paged by the backend, so their facets are parameters of
+  `run.list` (type, status or a group of them, `since`, template, a host
+  they failed on: one value each, `runSelection` of `src/lib/runs.ts`),
   and the list says how many runs they select (`total`).
 - Job templates are grouped by inventory (the default), project, last
   run's outcome or not at all, every group open at first; filtered by text

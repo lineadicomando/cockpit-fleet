@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assetFilterOptions, bySystem, csvCell, hostRows, keptByFilters, lacksUpdates, matches, readAssetFilters, readUpdatesFilter, toCsv, updatesOf } from "../src/lib/cmdb.ts";
+import { assetFacets, csvCell, hostRows, matches, readAssetSelection, toCsv, updatesOf } from "../src/lib/cmdb.ts";
+import { facetCounts, foundValues, passes } from "../src/lib/filters.ts";
 import type { CmdbHost } from "../src/lib/types.ts";
 
 function host(name: string, os: string, extra: Partial<CmdbHost> = {}): CmdbHost {
@@ -27,9 +28,10 @@ test("the filter looks at every word in what a host is", () => {
     assert.equal(matches(host("pc01", "", { hardware: {} }), "pc"), true);
 });
 
-test("hosts are counted by system, the most common first", () => {
+test("the systems of the filter, the most common first, each with its hosts", () => {
     const hosts = [host("a", "Debian 13"), host("b", "Windows 11"), host("c", "Debian 13"), host("d", "")];
-    assert.deepEqual(bySystem(hosts), [["Debian 13", 2], ["", 1], ["Windows 11", 1]]);
+    assert.deepEqual(foundValues(hosts, assetFacets[0]), ["Debian 13", "", "Windows 11"]);
+    assert.deepEqual([...facetCounts(hosts, assetFacets, {}, "system")], [["Debian 13", 2], ["Windows 11", 1], ["", 1]]);
 });
 
 test("a cell of CSV is quoted when it must be and never starts a formula", () => {
@@ -55,28 +57,22 @@ test("the export has a row per host under a heading", () => {
     assert.equal(row.collected_at, "2023-11-14T22:13:20.000Z");
 });
 
-test("a link to the hosts that lack updates, or security ones, lists them alone", () => {
-    const hosts = [host("a", "Debian", { updates: 2, security_updates: 1 }), host("b", "Debian", { updates: 3, security_updates: 0 }), host("c", "Debian", { updates: 0, security_updates: 0 })];
-    const names = (filter: unknown) => hosts.filter(one => lacksUpdates(one, readUpdatesFilter(filter))).map(one => one.name);
-    assert.deepEqual(names("security"), ["a"]);
-    assert.deepEqual(names("any"), ["a", "b"]);
-    assert.deepEqual(names(undefined), ["a", "b", "c"]);
-    assert.deepEqual(names("bogus"), ["a", "b", "c"]);
-});
-
 test("the filters of the address: updates, drifted hosts, both at once", () => {
+    const collected = (extra: Partial<CmdbHost>) => ({ ...extra, hardware: { ...host("x", "").hardware, updates_at: 1 } });
     const hosts = [
-        host("a", "Debian", { updates: 2, security_updates: 1, compliant: false }),
-        host("b", "Debian", { updates: 3, security_updates: 2, compliant: true }),
+        host("a", "Debian", { updates: 2, security_updates: 1, compliant: false, ...collected({}) }),
+        host("b", "Debian", { updates: 3, security_updates: 0, compliant: true, ...collected({}) }),
         host("c", "Debian", { updates: 0, security_updates: 0, compliant: null }),
     ];
-    const names = (options: Record<string, unknown>) => hosts.filter(one => keptByFilters(one, readAssetFilters(options))).map(one => one.name);
+    const names = (options: Record<string, unknown>) => hosts.filter(one => passes(one, assetFacets, readAssetSelection(options))).map(one => one.name);
     assert.deepEqual(names({ compliance: "drifted" }), ["a"]);
-    assert.deepEqual(names({ compliance: "drifted", updates: "security" }), ["a"]);
-    assert.deepEqual(names({ updates: "security" }), ["a", "b"]);
-    assert.deepEqual(names({ compliance: "bogus" }), ["a", "b", "c"]);
-    assert.deepEqual(assetFilterOptions(readAssetFilters({ updates: "any" })), { updates: "any" });
+    assert.deepEqual(names({ compliance: ["drifted", "compliant"], updates: "security" }), ["a"]);
+    assert.deepEqual(names({ updates: "security" }), ["a"]);
+    // As the Overview links the hosts lacking updates of any kind.
+    assert.deepEqual(names({ updates: "any" }), ["a", "b"]);
+    assert.deepEqual(names({ updates: "unknown" }), ["c"]);
+    assert.deepEqual(names({ compliance: "bogus" }), []);
     // The total the Overview shows, found again.
-    assert.deepEqual(updatesOf(hosts, true), { updates: 3, hosts: 2 });
+    assert.deepEqual(updatesOf(hosts, true), { updates: 1, hosts: 1 });
     assert.deepEqual(updatesOf(hosts, false), { updates: 5, hosts: 2 });
 });

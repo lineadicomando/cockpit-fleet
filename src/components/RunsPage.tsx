@@ -11,9 +11,6 @@ import {
     ExpandableSection,
     Flex,
     FlexItem,
-    FormSelect,
-    FormSelectOption,
-    FormSelectOptionGroup,
     Label,
     ModalVariant,
     Tab,
@@ -23,21 +20,22 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
 import { changesByHost, countOutcomes, diffLines, type HostChanges, type TaskView } from "../lib/events.ts";
 import { call } from "../lib/fleet.ts";
-import { RUN_OUTCOMES, readRunFilters, recapSummary, runFilterOptions, runListParams, type RunFilters, type RunOutcome } from "../lib/runs.ts";
+import { RUN_OUTCOMES, readRunFilters, recapSummary, runFilterOptions, runListParams, runSelection, selectionFilters, type RunOutcome } from "../lib/runs.ts";
+import { anyChosen, type Selection } from "../lib/filters.ts";
 import { useRunOutput } from "../lib/run-output.ts";
 import { formatTime, runDuration } from "../lib/format.ts";
 import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
 import { originPath } from "../lib/sections.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import { chat } from "../lib/chat-agent.ts";
-import type { HostStats, Overrides, Run, RunStatus, Template } from "../lib/types.ts";
+import type { HostStats, Overrides, Run, Template } from "../lib/types.ts";
 import { AtTerminal, FormModal, ListState, PageNav, RunStatusLabel, SectionHeader, StaleAlert, isActiveRun, openRun, When } from "./common.tsx";
 import { runCommand } from "../lib/terminal.ts";
 import { AdhocModal } from "./AdhocModal.tsx";
 import { DecideButtons, PendingApprovals } from "./ApprovalsPage.tsx";
 import { WorkflowSteps } from "./WorkflowsPage.tsx";
 import { CycleOutcomeTable } from "./ChecksPage.tsx";
-import { FilterChips, type Chip } from "./ListView.tsx";
+import { FilterBar, type FacetMenu } from "./ListView.tsx";
 import { Output } from "./Output.tsx";
 import { Answered } from "./SurveyEditor.tsx";
 import { Alert, Button, TabPanel, Tabs } from "./pf.tsx";
@@ -55,13 +53,11 @@ export function RunsPage() {
     // The filters are in the address: a link of the Overview opens the list its figure counts.
     const location = useCockpitLocation();
     const filters = readRunFilters(location.options);
-    const { status, kind, outcome } = filters;
-    const filter = (changed: Partial<RunFilters>) => cockpit.location.go(["runs"], runFilterOptions({ ...filters, ...changed }));
     const [commanding, setCommanding] = useState(false);
     const [limit, setLimit] = useState(50);
     const key = JSON.stringify(runListParams(filters));
     const list = useLoad(() => call<{ runs: Run[]; more: boolean; total: number | null }>("run.list", { limit, ...runListParams(filters) }), [key, limit]);
-    const templates = useLoad(async () => filters.template_id ? (await call<{ templates: Template[] }>("template.list")).templates : [], [filters.template_id]);
+    const templates = useLoad(async () => (await call<{ templates: Template[] }>("template.list")).templates);
     const anyActive = list.data?.runs.some(run => isActive(run.status)) ?? false;
     usePolling(list.reload, 3000, anyActive);
     const now = Date.now() / 1000;
@@ -75,40 +71,49 @@ export function RunsPage() {
     const outcomes: Record<RunOutcome, string> = {
         successful: t("Successful"), failed: t("Failed or error"), stopped: t("Stopped"), waiting: t("Not ended yet"),
     };
-    const chosen = outcome ? `@${outcome}` : status;
-    const templateName = templates.data?.find(item => item.id === filters.template_id)?.name ?? filters.template_id;
-    const chips: Chip[] = [
-        kind && { key: "kind", text: t("Type: {{type}}", { type: kinds[kind as Run["kind"]] ?? kind }), onClear: () => filter({ kind: "" }) },
-        chosen && { key: "status", text: t("Status: {{status}}", { status: outcome ? outcomes[outcome] : statuses[status] ?? status }), onClear: () => filter({ status: "", outcome: "" }) },
-        filters.since !== null && { key: "since", text: t("Since {{time}}", { time: formatTime(filters.since, i18n.language) }), onClear: () => filter({ since: null }) },
-        filters.template_id && { key: "template", text: t("Job template: {{name}}", { name: templateName }), onClear: () => filter({ template_id: "" }) },
-        filters.host && { key: "host", text: t("Failed on {{host}}", { host: filters.host }), onClear: () => filter({ host: "" }) },
-    ].filter((chip): chip is Chip => Boolean(chip));
+    const selection = runSelection(filters);
+    const choose = (next: Selection) => cockpit.location.go(["runs"], runFilterOptions(selectionFilters(next)));
+    const filtered = anyChosen(selection);
+    // Times to start from; one a link brought is among them.
+    const minute = Math.floor(now / 60) * 60;
+    const sinceOptions = [[1, t("Last 24 hours")], [7, t("Last 7 days")], [30, t("Last 30 days")]]
+        .map(([days, label]) => ({ value: String(minute - (days as number) * 86400), label: label as string }));
+    if (filters.since !== null && !sinceOptions.some(option => option.value === String(filters.since)))
+        sinceOptions.push({ value: String(filters.since), label: formatTime(filters.since, i18n.language) });
+    const menus: FacetMenu[] = [
+        {
+            key: "kind", name: t("Type"), single: true,
+            options: Object.entries(kinds).sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label })),
+        },
+        {
+            key: "status", name: t("Status"), single: true,
+            options: [
+                ...RUN_OUTCOMES.filter(one => one !== "successful").map(one => ({ value: `@${one}`, label: outcomes[one] })),
+                ...Object.entries(statuses).filter(([value]) => value).map(([value, label]) => ({ value, label })),
+            ],
+        },
+        { key: "since", name: t("Since"), single: true, options: sinceOptions },
+        {
+            key: "template_id", name: t("Job template"), single: true,
+            options: (templates.data ?? []).map(item => ({ value: item.id, label: item.name }))
+                .concat(filters.template_id && !templates.data?.some(item => item.id === filters.template_id) ? [{ value: filters.template_id, label: filters.template_id }] : []),
+        },
+        // A host comes from a link of the Overview only: its menu holds it alone.
+        ...(filters.host ? [{ key: "host", name: t("Failed on"), single: true, options: [{ value: filters.host, label: filters.host }] }] : []),
+    ];
 
     return (
         <>
             {can("approval.list") && <PendingApprovals />}
             <SectionHeader title={t("Runs")}>
-                <FormSelect value={kind} onChange={(_e, value) => filter({ kind: value })} aria-label={t("Filter by type")} style={{ width: "14rem" }}>
-                    <FormSelectOption value="" label={t("Any type but check cycles")} />
-                    {Object.entries(kinds).sort((a, b) => a[1].localeCompare(b[1]))
-                        .map(([value, label]) => <FormSelectOption key={value} value={value} label={label} />)}
-                </FormSelect>
-                <FormSelect value={chosen} aria-label={t("Filter by status")} style={{ width: "12rem" }}
-                    onChange={(_e, value) => filter(value.startsWith("@") ? { status: "", outcome: value.slice(1) as RunOutcome } : { status: value, outcome: "" })}>
-                    {Object.entries(statuses).map(([value, label]) => <FormSelectOption key={value} value={value} label={label} />)}
-                    <FormSelectOptionGroup label={t("Grouped")}>
-                        {RUN_OUTCOMES.filter(one => one !== "successful").map(one => <FormSelectOption key={one} value={`@${one}`} label={outcomes[one]} />)}
-                    </FormSelectOptionGroup>
-                </FormSelect>
                 <Button variant="secondary" onClick={list.reload}>{t("Refresh")}</Button>
                 {can("run.adhoc") && <Button variant="primary" onClick={() => setCommanding(true)}>{t("Run a command")}</Button>}
             </SectionHeader>
-            <FilterChips chips={chips} onClearAll={() => cockpit.location.go(["runs"])}
+            <FilterBar menus={menus} selection={selection} onSelection={choose}
                 shown={list.data?.runs.length ?? 0} total={list.data?.total ?? list.data?.runs.length ?? 0} />
             <ListState loaded={list} isEmpty={data => data.runs.length === 0}
-                emptyTitle={chips.length > 0 ? t("No runs match the filters") : t("No runs yet")}
-                emptyBody={chips.length > 0 ? t("Remove a filter to see more.") : t("Launch a job template to see its run here.")}>
+                emptyTitle={filtered ? t("No runs match the filters") : t("No runs yet")}
+                emptyBody={filtered ? t("Remove a filter to see more.") : t("Launch a job template to see its run here.")}>
                 {data => (
                     <>
                         <Table variant="compact" aria-label={t("Runs")}>

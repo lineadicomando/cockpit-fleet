@@ -8,6 +8,7 @@ import {
     DescriptionListGroup,
     DescriptionListTerm,
     Flex,
+    FlexItem,
     FormSelect,
     FormSelectOption,
     Label,
@@ -19,8 +20,8 @@ import {
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
 import { formatBytes } from "../lib/checks.ts";
-import { assetFilterOptions, bySystem, download, hostRows, keptByFilters, matches, readAssetFilters, toCsv, updatesOf } from "../lib/cmdb.ts";
-import type { AssetFilters } from "../lib/cmdb.ts";
+import { assetFacets, download, hostRows, matches, readAssetSelection, toCsv, updatesOf } from "../lib/cmdb.ts";
+import { facetCounts, foundValues, passes, selectionOptions, type Selection } from "../lib/filters.ts";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useCockpitLocation, useLoad } from "../lib/hooks.ts";
@@ -28,7 +29,7 @@ import { hostGroups, isHostGroupOpen, readHostListView, withHostGroupsOpen } fro
 import { useCan } from "../lib/session.tsx";
 import type { CmdbChange, CmdbDetail, CmdbHost, Drift, Inventory, PackageHit, Template } from "../lib/types.ts";
 import { ListState, SectionHeader, message, openHost, When } from "./common.tsx";
-import { GroupedRows, HostListToolbar, NothingMatches, useStoredView, type Chip } from "./ListView.tsx";
+import { FilterBar, GroupByChoice, GroupedRows, NothingMatches, useStoredView, type FacetMenu } from "./ListView.tsx";
 import { LaunchModal } from "./TemplatesPage.tsx";
 import { Alert, SearchInput, TabPanel, Tabs } from "./pf.tsx";
 
@@ -119,49 +120,51 @@ function PackageSearch({ inventoryId }: { inventoryId: string }) {
 }
 
 export function AssetsPage() {
-    const { t, i18n } = useTranslation();
-    const [inventoryId, setInventoryId] = useState("");
+    const { t } = useTranslation();
     const [view, setView] = useStoredView("assets-view", readHostListView);
     const [tab, setTab] = useState<string | number>("hosts");
+    // The filters are in the address: a link of the Overview is a choice made here.
+    const selection = readAssetSelection(useCockpitLocation().options);
+    const choose = (next: Selection) => cockpit.location.go(["assets"], selectionOptions(next));
+    const inventoryId = selection.inventory?.[0] ?? "";
     const inventories = useLoad(() => call<{ inventories: Inventory[] }>("inventory.list"));
     const data = useLoad(() => call<{ hosts: CmdbHost[] }>("cmdb.list", inventoryId ? { inventory_id: inventoryId } : {}), [inventoryId]);
 
-    const filters = readAssetFilters(useCockpitLocation().options);
-    const setFilters = (changed: Partial<AssetFilters>) => cockpit.location.go(["assets"], assetFilterOptions({ ...filters, ...changed }));
-    const clearFilters = () => { if (filters.updates || filters.compliance) cockpit.location.go(["assets"]); };
-    const chips: Chip[] = [
-        ...(filters.updates
-            ? [{ key: "updates", text: filters.updates === "security" ? t("With security updates") : t("With updates"), onClear: () => setFilters({ updates: "" }) }]
-            : []),
-        ...(filters.compliance ? [{ key: "compliance", text: t("Drifted"), onClear: () => setFilters({ compliance: "" }) }] : []),
-    ];
-    const shown = (data.data?.hosts ?? []).filter(host => matches(host, view.search) && keptByFilters(host, filters));
-    const lacking = filters.updates && updatesOf(shown, filters.updates === "security");
+    const all = data.data?.hosts ?? [];
+    const shown = all.filter(host => passes(host, assetFacets, selection) && matches(host, view.search));
+    // The updates the hosts shown lack: the Overview's figure when it led here.
+    const kinds = selection.updates ?? [];
+    const lacking = kinds.length > 0 && kinds.every(kind => kind === "security" || kind === "other")
+        ? { security: !kinds.includes("other"), ...updatesOf(shown, !kinds.includes("other")) }
+        : null;
     const many = (inventories.data?.inventories.length ?? 0) > 1;
     const grouped = many && view.groupBy === "inventory";
     const groups = hostGroups(shown, grouped, host => host.inventory);
     const allOpen = groups.every(group => isHostGroupOpen(view, group));
     const stamp = new Date().toISOString().slice(0, 10);
 
+    const counts = (key: string) => facetCounts(all, assetFacets, selection, key);
+    const menu = (key: string, name: string, values: string[], label: (value: string) => string): FacetMenu => {
+        const found = counts(key);
+        return { key, name, options: values.map(value => ({ value, label: label(value), count: found.get(value) ?? 0 })) };
+    };
+    const updateNames: Record<string, string> = {
+        security: t("With security updates"), other: t("Other updates only"), none: t("Up to date"), unknown: t("Not collected yet"),
+    };
+    const complianceNames: Record<string, string> = { compliant: t("Compliant"), drifted: t("Drifted"), none: t("No compliance check") };
+    const menus: FacetMenu[] = [
+        ...(many
+            ? [{ key: "inventory", name: t("Inventory"), single: true, options: (inventories.data?.inventories ?? []).map(item => ({ value: item.id, label: item.name })) }]
+            : []),
+        menu("system", t("System"), foundValues(all, assetFacets[0]), value => value || t("Not known yet")),
+        menu("updates", t("Updates"), ["security", "other", "none", "unknown"], value => updateNames[value]),
+        menu("compliance", t("Compliance"), ["compliant", "drifted", "none"], value => complianceNames[value]),
+        menu("collected", t("Data collected"), ["yes", "no"], value => value === "yes" ? t("Yes") : t("Not collected yet")),
+    ];
+
     return (
         <>
-            <SectionHeader title={t("Assets")}>
-                {many && (
-                    <FormSelect aria-label={t("Inventory")} value={inventoryId} style={{ minWidth: "12rem" }}
-                        onChange={(_e, value) => setInventoryId(value)}>
-                        <FormSelectOption value="" label={t("Every inventory")} />
-                        {inventories.data!.inventories.map(item => <FormSelectOption key={item.id} value={item.id} label={item.name} />)}
-                    </FormSelect>
-                )}
-                <Button variant="secondary" isDisabled={shown.length === 0}
-                    onClick={() => download(toCsv(hostRows(shown)), `cockpit-fleet-assets-${stamp}.csv`, "text/csv")}>
-                    {t("Export CSV")}
-                </Button>
-                <Button variant="secondary" isDisabled={shown.length === 0}
-                    onClick={() => download(JSON.stringify(shown, null, 2) + "\n", `cockpit-fleet-assets-${stamp}.json`, "application/json")}>
-                    {t("Export JSON")}
-                </Button>
-            </SectionHeader>
+            <SectionHeader title={t("Assets")} />
             <Tabs panelId="assets-view" activeKey={tab} onSelect={(_e, key) => setTab(key)} isSubtab style={{ marginBlockEnd: "1rem" }}>
                 <Tab eventKey="hosts" title={<TabTitleText>{t("Hosts")}</TabTitleText>} />
                 <Tab eventKey="packages" title={<TabTitleText>{t("Find a package")}</TabTitleText>} />
@@ -174,31 +177,47 @@ export function AssetsPage() {
                         emptyBody={t("The hosts of an inventory are listed here once it has been read. What they are made of comes from a check of the kind Hardware and software, their updates from one of the kind Updates.")}>
                         {loaded => (
                             <>
-                                <HostListToolbar view={view} onChange={setView} placeholder={t("Name, system, model, address…")}
-                                    canGroup={many} groups={grouped ? groups : []} allOpen={allOpen}
-                                    onToggleAll={() => setView(withHostGroupsOpen(view, groups, !allOpen))}
-                                    shown={shown.length} total={loaded.hosts.length} chips={chips} onClearAll={clearFilters} />
+                                <FilterBar search={view.search} onSearch={search => setView({ ...view, search })}
+                                    placeholder={t("Name, system, model, address…")} label={t("Filter hosts")}
+                                    menus={menus} selection={selection} onSelection={choose}
+                                    shown={shown.length} total={loaded.hosts.length}
+                                    end={(
+                                        <>
+                                            {many && (
+                                                <GroupByChoice id="assets-group-by" value={view.groupBy} onChange={groupBy => setView({ ...view, groupBy })}
+                                                    options={[["inventory", t("Inventory")], ["none", t("No grouping")]]}
+                                                    groups={grouped ? groups.length : 0} allOpen={allOpen}
+                                                    onToggleAll={() => setView(withHostGroupsOpen(view, groups, !allOpen))} />
+                                            )}
+                                            {/* What is exported is what is shown. */}
+                                            <FlexItem align={many ? undefined : { default: "alignRight" }}>
+                                                <Flex gap={{ default: "gapSm" }}>
+                                                    <Button variant="secondary" isDisabled={shown.length === 0}
+                                                        onClick={() => download(toCsv(hostRows(shown)), `cockpit-fleet-assets-${stamp}.csv`, "text/csv")}>
+                                                        {t("Export CSV")}
+                                                    </Button>
+                                                    <Button variant="secondary" isDisabled={shown.length === 0}
+                                                        onClick={() => download(JSON.stringify(shown, null, 2) + "\n", `cockpit-fleet-assets-${stamp}.json`, "application/json")}>
+                                                        {t("Export JSON")}
+                                                    </Button>
+                                                </Flex>
+                                            </FlexItem>
+                                        </>
+                                    )} />
                                 {/* The figure of the Overview that leads here, found again. */}
                                 {lacking && (
                                     <Content component="p" style={{ marginBlockEnd: "1rem" }}>
-                                        {filters.updates === "security"
+                                        {lacking.security
                                             ? t("security_updates_on_hosts", { count: lacking.updates, hosts: lacking.hosts })
                                             : t("updates_on_hosts", { count: lacking.updates, hosts: lacking.hosts })}
                                     </Content>
                                 )}
-                                <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlockEnd: "1rem" }}>
-                                    {bySystem(loaded.hosts).map(([system, count]) => (
-                                        <Label key={system} isCompact color={system ? "blue" : "grey"} onClick={() => setView({ ...view, search: system })}>
-                                            {`${system || t("Not known yet")}: ${count}`}
-                                        </Label>
-                                    ))}
-                                </Flex>
                                 {!loaded.hosts.some(host => host.hardware.collected_at) && (
                                     <Alert variant="info" isInline isPlain style={{ marginBlockEnd: "1rem" }}
                                         title={t("Nothing collected yet: apply a check of the kind Hardware and software to the hosts, in Checks.")} />
                                 )}
                                 {shown.length === 0 ? (
-                                    <NothingMatches title={t("No host matches the filters")} onClearAll={() => { setView({ ...view, search: "" }); clearFilters(); }} />
+                                    <NothingMatches title={t("No host matches the filters")} onClearAll={() => { setView({ ...view, search: "" }); choose({}); }} />
                                 ) : (
                                     <Table variant="compact" aria-label={t("Assets")}>
                                         <Thead>
