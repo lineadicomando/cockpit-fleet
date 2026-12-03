@@ -245,6 +245,16 @@ def _room(ctx: Context, adding: int, replacing: int = 0) -> None:
         raise Conflict("not enough free space on the disk of the store")
 
 
+def _room_for_held(ctx: Context, status: os.stat_result, replacing: int = 0) -> None:
+    """_room for a file already written, of STATUS: on the disk of the store
+    it is moved there by a rename and takes no more of it, only of the limit."""
+    _mkdirs()
+    if status.st_dev == os.stat(paths.STORE_DIR).st_dev:
+        _within_limit(ctx, status.st_size, replacing)
+    else:
+        _room(ctx, status.st_size, replacing)
+
+
 def _row(row) -> dict:
     return {"path": row["path"], "size": row["size"], "sha256": row["sha256"],
             "origin": row["origin"], "source": row["source"],
@@ -1327,7 +1337,7 @@ def take_download(ctx: Context, run, directory, result: dict) -> None:
             raise Conflict("the download left no file")
         row = ctx.conn.execute("SELECT size, sha256 FROM store_files WHERE path = ?",
                                (str(path),)).fetchone()
-        _room(ctx, status.st_size, row["size"] if row is not None else 0)
+        _room_for_held(ctx, status, row["size"] if row is not None else 0)
         fd = os.open(fetch.TARGET.name, _FILE_FLAGS, dir_fd=parent)
         try:
             os.fchmod(fd, 0o640)
@@ -1536,7 +1546,7 @@ def _take(ctx: Context, run, farm: int, store: int, prefix: str, manifest: dict,
             taken["skipped"].append(f"{path}: a directory of the store has this name")
             continue
         try:
-            _room(ctx, status.st_size, existing.st_size if existing is not None else 0)
+            _room_for_held(ctx, status, existing.st_size if existing is not None else 0)
         except Conflict as error:
             taken["skipped"].append(f"{path}: {error}")
             continue

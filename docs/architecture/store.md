@@ -49,6 +49,11 @@ output says so. When the run ends, `_collect` calls `take_farm`:
 | a path that was given and is gone | nothing: a run does not delete from the store |
 | a file with other links, a symbolic link, a device, a name the store does not take, a file beyond the limit | left out, counted |
 
+A file already written when it is taken (from a farm, a download, an
+upload over SFTP) is checked against `[store] max_gb` alone when it is on
+the disk of the store, which a rename does not fill more
+(`_room_for_held`); elsewhere, against the free space too.
+
 A file replaced in the store during the run is not taken back from the
 farm (its inode is not the one noted); of two runs replacing the same
 file, the last to end wins. What was taken is in the run's options

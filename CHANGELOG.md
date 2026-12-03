@@ -325,6 +325,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Store: a file uploaded over SFTP, downloaded, or left by a run is no
+  longer refused, and an upload no longer lost, when the disk has room for
+  it once but not twice: its size was taken off the free space although
+  it was already on the disk.
 - Assistant: a conversation opened again, after a reload or a change of
   profile too, shows the runs the assistant launched in it, which "Stop
   everything" reaches and the assistant is told the end of; its count of

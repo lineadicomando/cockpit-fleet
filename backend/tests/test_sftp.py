@@ -2,12 +2,15 @@
 
 import dataclasses
 import os
+import shutil
 import struct
 import threading
+from collections import namedtuple
+from unittest import mock
 
 from test_storage import StoreBase
 
-from cockpit_fleet import cli, paths, sftp
+from cockpit_fleet import cli, paths, sftp, storage
 from cockpit_fleet.sftp import (
     FXF_CREAT,
     FXF_EXCL,
@@ -248,6 +251,19 @@ class SftpTest(StoreBase):
         self.assertEqual(int((paths.STORE_DIR / "big.iso").stat().st_mtime), later)
         client.end()
         self.assertEqual(self.listed()["big.iso"]["origin"], "upload")
+
+    def test_a_file_written_is_not_counted_twice_against_the_free_space(self):
+        # The disk has room for the file once: it is already on it at the close.
+        Usage = namedtuple("Usage", "total used free")
+        client = self.session()
+        with mock.patch.object(shutil, "disk_usage",
+                               lambda path: Usage(10, 0, storage.MIN_FREE + 60_000)):
+            handle = client.open("/image.iso", WRITE_NEW)
+            client.write(handle, 0, b"x" * 50_000)
+            client.write(handle, 50_000, b"x" * 50_000)
+            self.assertEqual(client.close(handle), sftp.OK)
+        self.assertEqual((paths.STORE_DIR / "image.iso").stat().st_size, 100_000)
+        client.end()
 
     def test_a_session_that_ends_before_the_close_leaves_nothing_in_the_store(self):
         client = self.session()
