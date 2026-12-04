@@ -390,7 +390,7 @@ def run_list(ctx: Context, params: Values) -> dict:
         raise BadRequest(f"status must be one of: {', '.join(STATUSES)}")
     statuses = list(OUTCOMES.get(params["outcome"], ()))
     jobs.reconcile(ctx)
-    where = ["(? = '' OR status = ?)", "(? = '' AND kind != 'check' OR kind = ?)"]
+    where = ["(? = '' OR status = ?)", "(? = '' AND kind NOT IN ('check', 'remote') OR kind = ?)"]
     args: list = [status, status, kind, kind]
     if statuses:
         where.append(f"status IN ({', '.join('?' * len(statuses))})")

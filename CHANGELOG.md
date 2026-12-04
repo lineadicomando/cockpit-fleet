@@ -10,6 +10,13 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Projects: the URL of a git repository fetched over https links to its
+  web page (GitHub, GitLab, Gitea), where its documentation is.
+- Projects: whether the server of a git project has moved on is checked
+  without fetching it, every `[projects] check_updates_hours` (6 by
+  default, 0 for only when asked) and with "Check for updates" (`fleet
+  project check`); the page then shows "Update available", which "Update
+  from git" takes.
 - Projects: administrators copy a file or a directory of a project into
   their home, to run a tool of the project at the terminal, with its path
   and its executable bit: `fleet project extract PROJECT PATH`, under

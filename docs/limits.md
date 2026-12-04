@@ -33,6 +33,10 @@ timeout; one vault credential per inventory; inventory plugins get no
 credential; the address shown for a host is its own `ansible_host`, not one
 its groups set (the listing is `--export`ed); a file inventory of another
 project gets the job's project's collections only.
+A repository reached over ssh is not linked to its web page; whether an
+update is available is known only as of the last check (`[projects]
+check_updates_hours`, or "Check for updates"), and a check that fails is
+tried again only then.
 
 ## Editor
 

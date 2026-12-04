@@ -20,8 +20,10 @@ built in [architecture.md](architecture.md).
   come from a project's requirements file. `ansible-lint`, when installed,
   checks the playbooks written in the interface.
 - No port of its own. People reach it through Cockpit (9090/tcp); the
-  controller reaches the nodes over SSH, and the internet for git,
-  `ansible-galaxy` and notifications, through `[network] proxy` if needed.
+  controller reaches the nodes over SSH, and the internet for git (also
+  by itself: the server of each git project is asked every `[projects]
+  check_updates_hours` whether it moved on), `ansible-galaxy` and
+  notifications, through `[network] proxy` if needed.
 - Memory: about 1 GB beside the system for runs; a check cycle of 50 hosts
   takes some 700 MB at its peak. 2 vCPUs and 4 GB watched 500 hosts with
   ten checks every 10 minutes ([architecture/checks.md](architecture/checks.md), "At scale").

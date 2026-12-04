@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Content, FormGroup, FormHelperText, FormSelect, FormSelectOption, HelperText, HelperTextItem, ModalVariant, Radio, TextInput } from "@patternfly/react-core";
+import { Content, FormGroup, Label, FormHelperText, FormSelect, FormSelectOption, HelperText, HelperTextItem, ModalVariant, Radio, TextInput } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
+import { checksForUpdates, repositoryPage, updateAvailable } from "../lib/projects.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import type { Credential, Project, Starter } from "../lib/types.ts";
@@ -13,6 +14,20 @@ import { AtTerminal, ConfirmDelete, DuplicateModal, FormModal, StarterLabel, Sta
 import { uploadCommand } from "../lib/terminal.ts";
 import { ActionsColumn, Alert, Button, FileUpload } from "./pf.tsx";
 import { StarterSelect } from "./StarterSelect.tsx";
+
+// A repository fetched over http(s) links to its web page, where its
+// documentation is; the page opens in a tab of its own, out of Cockpit.
+function GitSource({ project }: { project: Project }) {
+    const page = repositoryPage(project.url);
+    return (
+        <>
+            {page
+                ? <a href={page} target="_blank" rel="noopener noreferrer">{project.url}</a>
+                : project.url}
+            {` (${project.ref})`}
+        </>
+    );
+}
 
 interface ProjectList {
     projects: Project[];
@@ -176,6 +191,41 @@ export function ProjectsPage() {
         }
     }
 
+    // Each project asked about is a job that is not listed among the runs:
+    // the list is read again until their answers are in.
+    async function checkUpdates(project?: Project) {
+        setError(null);
+        try {
+            const { projects } = await call<{ projects: string[] }>("project.check", project ? { id: project.id } : {});
+            if (projects.length > 0) setWaiting(10);
+            list.reload();
+        } catch (ex) {
+            setError(message(ex));
+        }
+    }
+
+    function remote(project: Project) {
+        if (project.kind !== "git" || project.sync_error) return null;
+        if (project.remote.error) {
+            return (
+                <Label isCompact color="orange" style={{ marginInlineStart: "0.5rem" }} title={project.remote.error}>
+                    {t("Check failed")}
+                </Label>
+            );
+        }
+        if (!updateAvailable(project)) return null;
+        const title = t("{{revision}} on the server, seen {{time}}", {
+            revision: project.remote.revision.slice(0, 10),
+            time: formatTime(project.remote.checked_at, i18n.language),
+        });
+        return (
+            <Label isCompact color="blue" style={{ marginInlineStart: "0.5rem" }} title={title}
+                onClick={can("project.sync") ? () => start("project.sync", project) : undefined}>
+                {t("Update available")}
+            </Label>
+        );
+    }
+
     function collections({ collections }: Project) {
         if (collections.state === "none") return "";
         if (collections.error) return <span title={collections.error}>{t("Installation failed")}</span>;
@@ -186,6 +236,9 @@ export function ProjectsPage() {
     return (
         <>
             <SectionHeader title={t("Projects")}>
+                {can("project.check") && list.data?.projects.some(checksForUpdates) && (
+                    <Button variant="secondary" onClick={() => checkUpdates()}>{t("Check for updates")}</Button>
+                )}
                 {can("project.create") && <Button variant="primary" onClick={() => setCreating(true)}>{t("New project")}</Button>}
             </SectionHeader>
             {error && <Alert variant="danger" isInline title={error} style={{ marginBottom: "1rem" }} />}
@@ -207,7 +260,7 @@ export function ProjectsPage() {
                                         {project.starter && <StarterLabel />}
                                     </Td>
                                     <Td dataLabel={t("Source")}>
-                                        {project.kind === "git" ? `${project.url} (${project.ref})` : project.kind === "local" ? project.path : project.kind === "archive" ? t("Uploaded archive") : t("Written here")}
+                                        {project.kind === "git" ? <GitSource project={project} /> : project.kind === "local" ? project.path : project.kind === "archive" ? t("Uploaded archive") : t("Written here")}
                                     </Td>
                                     <Td dataLabel={t("Revision")}>
                                         {project.sync_error
@@ -217,6 +270,7 @@ export function ProjectsPage() {
                                                 : project.revision
                                                     ? <code>{project.revision.slice(0, 10)}</code>
                                                     : project.kind === "git" ? t("Not fetched yet") : project.kind === "archive" ? t("No archive yet") : t("No changes yet")}
+                                        {remote(project)}
                                     </Td>
                                     <Td dataLabel={t("Updated")}>{formatTime(project.synced_at, i18n.language)}</Td>
                                     <Td dataLabel={t("Collections")}>{collections(project)}</Td>
@@ -224,6 +278,7 @@ export function ProjectsPage() {
                                         {can("project.delete") && (
                                             <ActionsColumn items={[
                                                 ...(project.kind === "git" ? [{ title: t("Update from git"), onClick: () => start("project.sync", project) }] : []),
+                                                ...(checksForUpdates(project) && can("project.check") ? [{ title: t("Check for updates"), onClick: () => checkUpdates(project) }] : []),
                                                 ...(project.collections.file ? [{ title: t("Install collections"), onClick: () => start("project.collections", project) }] : []),
                                                 ...(project.kind === "archive" ? [{ title: t("Upload an archive"), onClick: () => setUploading(project) }] : []),
                                                 { title: t("Files"), onClick: () => cockpit.location.go(["projects", project.id]) },

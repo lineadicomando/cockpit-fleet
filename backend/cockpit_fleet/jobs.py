@@ -21,7 +21,7 @@ from pathlib import Path
 from . import journal, notify, paths, store
 from .errors import BadRequest, Conflict, FleetError, Unavailable
 from .names import check_id
-from .runner import CHECK_RCS
+from .runner import CHECK_RCS, is_commit
 from .validators import check_key_type, check_known_host
 
 MAX_PROJECT_FILES = 20_000
@@ -459,6 +459,67 @@ def enqueue(ctx, run: dict, spec: dict, directory: Path) -> None:
     dispatch(ctx)
 
 
+def queue_git(ctx, project, kind: str, start: bool = True) -> str:
+    """Queue a job that reaches the server of a git project: "sync", which
+    fetches its reference, or "remote", which only asks where it stands."""
+    run_id = store.new_id("r")
+    directory = create_dir(run_id)
+    credential = None
+    if project["credential_id"]:
+        credential = store.fetch(ctx.conn, "credentials", project["credential_id"], "credential")
+        add_secret(directory, credential["id"], "private_key", "git_private_key")
+        add_secret(directory, credential["id"], "key_passphrase", "git_key_passphrase")
+        add_secret(directory, credential["id"], "token", "git_token")
+    write_known_hosts(ctx.conn, directory)
+    spec = {"kind": kind, "url": project["url"], "ref": project["ref"],
+            "user": credential["username"] if credential else "", "proxy": ctx.config.proxy}
+    run = {"id": run_id, "kind": kind, "title": project["name"], "project_id": project["id"]}
+    if kind == "remote":
+        # What it asked about: an answer about a URL or reference changed
+        # meanwhile is not taken.
+        run["options"] = json.dumps({"url": project["url"], "ref": project["ref"]})
+    queue(ctx, run, spec, directory)
+    if start:
+        dispatch(ctx)
+    return run_id
+
+
+# A git project whose server is being reached already.
+_GIT_UNDER_WAY = ("SELECT 1 FROM runs WHERE project_id = ? AND kind IN ('sync', 'remote')"
+                  " AND status IN ('queued', 'running')")
+
+
+def check_remote(ctx, project, start: bool = True) -> str | None:
+    """Queue a "remote" job for a git project, unless its reference is a
+    commit (it never moves) or a sync or another such job is under way."""
+    if project["kind"] != "git" or is_commit(project["ref"]):
+        return None
+    if ctx.conn.execute(_GIT_UNDER_WAY, (project["id"],)).fetchone():
+        return None
+    return queue_git(ctx, project, "remote", start=start)
+
+
+def check_remotes(ctx) -> int:
+    """What the tick does for git projects: ask the server of each one not
+    asked for [projects] check_updates_hours where its reference stands."""
+    hours = ctx.config.check_updates_hours
+    if not hours:
+        return 0
+    rows = ctx.conn.execute(
+        "SELECT * FROM projects WHERE kind = 'git'"
+        " AND (remote_checked_at IS NULL OR remote_checked_at < ?)",
+        (store.now() - hours * 3600,)).fetchall()
+    queued = 0
+    for row in rows:
+        try:
+            queued += check_remote(ctx, row, start=False) is not None
+        except (FleetError, OSError) as failure:
+            journal.send(f"project {row['id']}: cannot ask its server: {failure}", 4)
+    if queued:
+        dispatch(ctx)
+    return queued
+
+
 # How long systemctl, and fleet-unit, may take to answer.
 _UNIT_TIMEOUT = 30
 
@@ -751,6 +812,9 @@ def _collect(ctx, run) -> None:
         _tidy(directory, run["kind"], "error")
         from . import storage  # it builds on this module
         storage.drop_farm(run_id)
+        if run["kind"] == "remote":
+            _store_remote(ctx, run, {}, "error", "the job ended without a result", directory)
+            _forget(ctx, run_id, directory)
         return
 
     rc = result.get("rc")
@@ -781,6 +845,12 @@ def _collect(ctx, run) -> None:
         if status == "successful" and run["kind"] == "sync":
             revision = str(result.get("revision", ""))
             extra["revision"] = _store_checkout(ctx, run, directory, revision)
+            # Just fetched: no update is waiting.
+            store.update(ctx.conn, "projects", run["project_id"],
+                         {"remote_revision": revision, "remote_checked_at": store.now(),
+                          "remote_error": ""}, "project")
+        elif run["kind"] == "remote":
+            _store_remote(ctx, run, result, status, error, directory)
         elif run["kind"] == "unpack" and status == "successful" and imported:
             from . import files  # it builds on this module
             extra["revision"] = files.take_import(ctx, run, directory)
@@ -830,6 +900,8 @@ def _collect(ctx, run) -> None:
         from . import checks
         checks.record_cycle(ctx, run, result, status)
     _tidy(directory, run["kind"], status)
+    if run["kind"] == "remote":
+        _forget(ctx, run_id, directory)
 
     if status == "successful" and run["kind"] in ("sync", "unpack", "galaxy") and not imported:
         # New files may ask for collections that are not here: reconcile()
@@ -934,6 +1006,33 @@ def _store_checkout(ctx, run, directory: Path, revision: str) -> str:
     store.update(ctx.conn, "projects", run["project_id"],
                  {"revision": revision, "synced_at": store.now(), "sync_error": ""}, "project")
     return revision
+
+
+def _store_remote(ctx, run, result: dict, status: str, error: str, directory: Path) -> None:
+    """Keep where a "remote" job found the project's reference on its server:
+    the time whatever the outcome (the tick asks again only hours later), the
+    revision if it found one, else why not."""
+    if not run["project_id"]:
+        return
+    project = ctx.conn.execute("SELECT * FROM projects WHERE id = ?",
+                               (run["project_id"],)).fetchone()
+    asked = store.loads(run["options"], {})
+    if project is None or (project["url"], project["ref"]) != (asked.get("url"), asked.get("ref")):
+        return  # changed meanwhile: the answer is about something else
+    values: dict = {"remote_checked_at": store.now()}
+    revision = str(result.get("revision", ""))
+    if status == "successful" and is_commit(revision):
+        values.update(remote_revision=revision, remote_error="")
+    else:
+        values["remote_error"] = error or _log_tail(directory)
+    store.update(ctx.conn, "projects", project["id"], values, "project")
+
+
+def _forget(ctx, run_id: str, directory: Path) -> None:
+    """A "remote" job is not a run anybody follows: what it found is the
+    project's, its output in the journal."""
+    shutil.rmtree(directory, ignore_errors=True)
+    ctx.conn.execute("DELETE FROM runs WHERE id = ?", (run_id,))
 
 
 def _store_collections(ctx, run, directory: Path) -> None:

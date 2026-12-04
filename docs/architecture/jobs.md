@@ -10,6 +10,7 @@ A run unit executes one job described by `spec.json` in its directory;
 | `inventory` | `ansible-inventory --list`, to learn hosts and groups |
 | `syntax` | check a playbook without running it (then ansible-lint, when installed), or an inventory written in the interface |
 | `sync` | fetch a git project |
+| `remote` | ask where a git project's reference stands, fetching nothing; not listed among the runs ([projects.md](projects.md), "Updates") |
 | `unpack` | extract an uploaded archive |
 | `galaxy` | install the collections a project asks for |
 | `check` | a cycle of checks ([Checks](checks.md)) |

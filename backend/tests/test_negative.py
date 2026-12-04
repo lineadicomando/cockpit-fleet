@@ -68,7 +68,8 @@ inventory.parse operator M    inventory.update admin M      maintenance.create o
 maintenance.delete operator M maintenance.list viewer -     mcp.tools viewer -
 metric.query viewer -         module.doc admin -            module.help admin -
 module.list admin -           notification.deliver admin -  notification.list viewer -
-notification.retry admin M    project.collections admin M   project.create admin M
+notification.retry admin M    project.check admin M         project.collections admin M
+project.create admin M
 project.delete admin M        project.files admin -         project.list viewer -
 project.sync admin M          project.update admin M        project.upload admin M
 rule.create admin M           rule.delete admin M           rule.list viewer -
@@ -370,6 +371,7 @@ class Fixture(CheckBase):
         "project.upload": lambda fx: {"id": fx["archive"], "filename": "site.tar.gz",
                                       "data": TARBALL},
         "project.sync": lambda fx: {"id": fx["git"]},
+        "project.check": lambda fx: {"id": fx["git"]},
         "inventory.create": lambda fx: {"name": "new", "kind": "managed",
                                         "content": "all:\n  hosts:\n    a:\n"},
         "inventory.update": lambda fx: {"content": "all:\n"},
