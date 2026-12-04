@@ -17,7 +17,8 @@ the others.
 | What a download that ended short brought | 7 days | deleted (`storage.refresh_due`) |
 | CMDB changes | 365 days | deleted |
 | Metrics | `[metrics]` (14, 90, 730 days) | deleted, see [Time series](time-series.md) |
-| Runs, state changes, audit | always | a network scan until an administrator deletes it (`netscan.delete`, [The network](network.md)) |
+| Runs, state changes, audit | `[archive]` (365 days; 0 keeps them) | archived, then deleted (below; being designed) |
+| A network scan | until an administrator deletes it | `netscan.delete`, [The network](network.md) |
 
 A run whose output was deleted says so in its page, in `fleet log` and in
 `fleet result`: its status, rc and outcome per host stay in its row.
@@ -31,6 +32,49 @@ a quarter of the file (and 256 pages), so as not to shrink a file that will
 grow again at once. A database made before is rewritten once by `VACUUM`
 if below 64 MB; a larger one is left as it is. The scheduler's unit has a
 private `/tmp`, where `VACUUM` writes its copy.
+
+## The archive (being designed)
+
+Rows of runs, state changes and the audit trail grow without end: on a
+controller in use for 40 days (4 December) about 5 MB, against 7.6 MB of check cycles that their own retention keeps
+steady. Space is not the reason yet; a filter of the audit scanning it
+whole, and larger fleets, are. Deleting the audit trail is not acceptable;
+moving its old rows out of the database is.
+
+**Where.** `/var/lib/cockpit-fleet/archive/`, written by the tick alone,
+read by administrators alone. Not the store: every viewer reads it and
+every run gets it (`fleet_store`), while the audit trail is an
+administrator's (`audit.list`); an operator could move or delete an
+archive there. Inside the state directory, it is hidden from runs by the
+tmpfs over it like the database.
+
+**What, when.** `[archive] audit_days`, `state_changes_days`, `runs_days`
+(365 each; 0 keeps the rows, as before; `runs_days` not below `[runs]
+keep_days` unless 0). A month is archived once all of it is older than
+its retention, so each file is written once and never changed: rows stay
+in the database up to a month past their retention. Runs: those ended,
+not checks (their own retention) nor network scans (kept until deleted,
+their hosts cascade); a run's approval goes into its record, the
+directory of its output (already gone after `[runs] keep_days`) with it.
+
+**Format.** One file per table and month,
+`audit-2026-10.jsonl.gz`: a JSON object per row, read with `zcat | jq`,
+independent of the schema (which migrations change). The ids a row holds
+are joined to names where they would mean nothing once deleted (a state
+change's host and check, a run's template and inventory). Written to a
+temporary name, synced, read back and counted, renamed; only then the
+rows are deleted, in one transaction, with an audit record naming the
+file, its rows, the last time it covers, its sha256. A month that fails
+is left whole in the database and tried at the next tick. Its size per
+tick is bounded like the deletion of run output.
+
+**Seen and deleted by administrators.** The System tab shows the archive
+under the database: per table, the months archived, the oldest, the
+files and their size; each file downloaded (`archive.read`, streamed like
+`store.read`) or deleted (`archive.delete`, confirmed, audited). There is
+no limit and nothing deletes an archive by itself. `fleet archive ls |
+get | rm` for the same from a shell. Backups include the directory
+([backup.md](../backup.md)).
 
 Not to be confused with maintenance windows (`maintenance.*` commands,
 table `maintenances`), which belong to [Checks](checks.md).

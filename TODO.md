@@ -16,6 +16,11 @@ backend, 401 frontend tests; passed on 4 December, CI at `4f5b456`).
 
 ## Next
 
+- The database's upkeep (asked 4 December), one at a time: the archive
+  of old runs, state changes and audit (`architecture/maintenance.md`,
+  "The archive", designed); then an integrity check (`quick_check`) with a
+  warning in the system's health, a backup by the controller itself, a
+  `VACUUM` on request.
 - Production, during the user's maintenance of 4 December (lab PCs off,
   their checks turned off): the review of the Overview
   (`architecture/overview-page.md`) and the bar of filters of Hosts,
