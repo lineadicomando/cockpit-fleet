@@ -22,8 +22,8 @@ built in [architecture.md](architecture.md).
 - No port of its own. People reach it through Cockpit (9090/tcp); the
   controller reaches the nodes over SSH, and the internet for git (also
   by itself: the server of each git project is asked every `[projects]
-  check_updates_hours` whether it moved on), `ansible-galaxy` and
-  notifications, through `[network] proxy` if needed.
+  check_updates_hours` whether it moved on), `ansible-galaxy`, downloads
+  into the store and notifications, through `[network] proxy` if needed.
 - Memory: about 1 GB beside the system for runs; a check cycle of 50 hosts
   takes some 700 MB at its peak. 2 vCPUs and 4 GB watched 500 hosts with
   ten checks every 10 minutes ([architecture/checks.md](architecture/checks.md), "At scale").
@@ -53,7 +53,8 @@ It installs:
 - the account `cockpit-fleet`, which owns the data and runs Ansible, and
   the groups of the next section;
 - `/var/lib/cockpit-fleet` (the database, projects, inventories, runs, the
-  store, the documents) and `/etc/cockpit-fleet` (`config.toml`, and
+  store, the documents, and in time `archive/`, the old runs, state changes
+  and audit records) and `/etc/cockpit-fleet` (`config.toml`, and
   `secrets/`, encrypted);
 - the templates of the unit each run is and of the one that records its
   outcome, a timer that wakes the scheduler every minute, and a path unit
@@ -73,8 +74,8 @@ domain); what they may do in Fleet comes from the groups of that account:
 | Group | May |
 |---|---|
 | `cockpit-fleet-viewer` | see projects, inventories, templates, schedules, the outcome of runs, hosts and the states of their checks; read the documents and download the files of the store; talk to the assistant, when it is on; not read the output of runs |
-| `cockpit-fleet-operator` | also launch templates (narrowing the hosts, a dry run, answering the survey, other tags, forks or output detail for that run) and workflows, read the output of runs, cancel them, acknowledge problems, open maintenance windows, run a check or a schedule now, switch schedules on and off, probe the hosts of an inventory, put files in the store, write and arrange the documents, approve the skills the assistant wrote |
-| `cockpit-fleet-admin` | everything: projects, inventories, credentials and their secrets, sets of variables and their secret variables, host keys, templates, schedules, checks, notifications, ad-hoc commands, scans of the network, the assistant's drafts, the audit log, export and import |
+| `cockpit-fleet-operator` | also launch templates (narrowing the hosts, a dry run, answering the survey, other tags, forks or output detail for that run) and workflows, read the output of runs, cancel them, acknowledge problems, open maintenance windows, run a check or a schedule now, turn checks off for a while and on again, switch schedules on and off, probe the hosts of an inventory, put files in the store, write and arrange the documents, approve the skills the assistant wrote |
+| `cockpit-fleet-admin` | everything: projects, inventories, credentials and their secrets, sets of variables and their secret variables, host keys, templates, schedules, checks, notifications, ad-hoc commands, scans of the network, the assistant's drafts, the audit log, the archive of old runs, state changes and audit records, export and import |
 | `cockpit-fleet-approver` | approve or reject the runs of templates that ask for it, beside any role or alone |
 
 The highest of the three roles wins; the approver group adds to it. A
@@ -101,6 +102,14 @@ and `fleet selfcheck` show. The backend reads it at each call: nothing
 needs restarting. The parts most often changed:
 
 - `[runs] max_concurrent`: runs at the same time; the rest wait in a queue.
+- `[archive] runs_days`, `state_changes_days`, `audit_days`: how many days
+  runs, state changes and audit records stay in the database (365 each; 0
+  keeps them there). Then each month of them goes to a gzipped JSON Lines
+  file in `/var/lib/cockpit-fleet/archive/`, which administrators download
+  and delete in System (`fleet archive list`, `read`, `delete`); nothing
+  deletes those files by itself. A run is archived only once its output is
+  gone (`[runs] keep_days`; 0 keeps it). Back them up
+  ([backup.md](backup.md)).
 - `[projects] local_roots`: directories of the machine that may be a
   project as they are; empty, as installed, means none (projects then come
   from git, the editor of the interface or an uploaded archive). `man
@@ -120,6 +129,9 @@ needs restarting. The parts most often changed:
 
   then `systemctl daemon-reload`. A run works on a copy, made outside the
   sandbox, so it still gets its own project.
+- `[projects] extract_dir`: where `fleet project extract` ("Extract" in
+  the page) copies files of a project for an administrator, a folder per
+  project; `~/fleet` as installed, or an absolute path.
 - `[network] proxy`, and `[notifications] url`, where people reach Cockpit:
   set, each message has a link to its run, host or page; unset (as
   installed), none, and a run is named by its id.
@@ -176,7 +188,8 @@ As an administrator, in the page:
    A secret is written, never read back. Vault passwords and the token or
    key of a private git repository are credentials too.
 4. **Projects**: a git repository, a project written in the interface
-   (empty, or from a starter: see below), or an archive.
+   (empty, or from a starter: see below), or an archive. What a project
+   can use of the controller: [projects.md](projects.md).
 5. **Inventories**: a file or directory of a project, or one written in the
    interface (empty, or from a starter), with the machine credential its
    hosts take when a template or a check names none.

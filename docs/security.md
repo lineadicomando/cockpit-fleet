@@ -16,10 +16,13 @@ they can reach. The groups and what each may do: [install.md](install.md).
 |---|---|---|
 | An administrator of Fleet (`cockpit-fleet-admin`) | decide what runs where: projects, inventories, credentials, templates, checks, ad-hoc commands | become root on the controller, read a secret back, or reach the database outside the backend's commands |
 | Whoever writes a project | write code that runs, in the sandbox of a run, with the credentials of the templates that use it | reach other projects (but see local projects below), other runs, their secrets, or the controller beyond the sandbox |
-| An operator | launch what administrators defined, on fewer hosts than the template says, with answers to its survey; put files in the store, which playbooks may install on nodes; write, move and delete documents | widen a template's hosts, change what it runs, or have an answer read as code |
+| An operator | launch what administrators defined, on fewer hosts than the template says, with answers to its survey; put files in the store, which playbooks may install on nodes; write, move and delete documents; acknowledge problems, open maintenance windows and turn checks off for up to 90 days, which keeps problems from being told | widen a template's hosts, change what it runs, or have an answer read as code |
 | A viewer | see what exists and how runs ended; download the files of the store; read the documents | read the output of runs, which may hold data of the nodes |
 | An approver | let a run that waits for approval start, or refuse it | approve their own launch where another person is asked for |
 | A node | answer what it is asked | report for another host or another check, or have its answers read as code |
+
+An administrator may approve their own run that waits for another person,
+unless `[approvals] admins_exempt = false`.
 
 An administrator of Fleet is not an administrator of the machine: their
 group reaches the backend through sudo as the service account and nothing
@@ -145,8 +148,12 @@ limit on agents, or by the command itself), is in the audit log (the tab
 `FLEET_OUTCOME`): who, through what (the page, `fleet` at a terminal, an
 agent), and the parameters, secrets left out. The tab names the objects of
 each record and filters by user, action, outcome, object and what agents
-did (`fleet audit list --object ID`). The database is the record; the
-journal is a copy for convenience, and any local account can send it a
+did (`fleet audit list --object ID`). The database is the record; after
+`[archive] audit_days` (365 as installed; 0 keeps them there) its records
+move, a month at a time, to files of `/var/lib/cockpit-fleet/archive/`
+that only administrators of Fleet read and delete (`fleet archive`, each
+read and deletion audited), and nothing deletes by itself. The journal is a
+copy for convenience, and any local account can send it a
 record with the same identifier, so when reading it add
 `_UID=$(id -u cockpit-fleet)`, a field the journal sets itself.
 
@@ -170,8 +177,11 @@ are off as installed. How to turn them on, and what each profile allows:
   installed) launches at most `[chat] autonomous_runs` runs in a session
   (more only when its person allows them on the page: `chat.limit_runs`,
   `chat.grant_runs`, which no agent may call), nothing on an inventory in
-  maintenance, and cannot silence a problem (acknowledge, put in
-  maintenance, turn checks off or on); it may still cancel runs and turn schedules off, unasked
+  maintenance, never turns a schedule on, and with `[chat]
+  autonomous_dry_run` launches templates only as dry runs and no workflow
+  or schedule; and cannot silence a problem (acknowledge, put in
+  maintenance, turn checks off or on); it may still cancel runs and turn
+  schedules off, unasked
   and uncounted ([limits.md](limits.md), "Agents"); a run that needs
   approval still waits for a person.
 - An ad-hoc command of a module that may change something, or with a

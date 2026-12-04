@@ -136,8 +136,9 @@ and not counted against its limits.
 ## Skills
 
 A `SKILL.md`'s frontmatter is read for name and description only, not as
-YAML; only `.md` and `.txt` files beside it, none in subdirectories; read
-when a session starts, so a change waits for the next; a collection's only
+YAML; only `.md` and `.txt` files beside it, none in subdirectories; the
+index made when a session starts, so a new skill or description waits for
+the next (a text is read when asked for); a collection's only
 when installed for the project's present requirements; at most 100 skills a
 source, 50 files a skill; no page of their own beyond the chat's
 instructions.

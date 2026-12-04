@@ -15,9 +15,10 @@ command here runs as root.
 | Old runs, state changes and audit records, out of the database after `[archive]` (a gzipped JSON Lines file per table and month) | `/var/lib/cockpit-fleet/archive/` | yes: nothing else holds them |
 | The output and events of runs | `/var/lib/cockpit-fleet/runs/` | if the output of past runs matters; it is deleted after `[runs] keep_days` anyway (check cycles after `[checks] keep_days`) |
 | The configuration | `/etc/cockpit-fleet/config.toml` | yes |
-| Starters of your own: projects and inventories offered when one is created | `/etc/cockpit-fleet/starters/` | yes, if you made some |
+| Starters of your own: projects, inventories and playbooks offered when one is created | `/etc/cockpit-fleet/starters/` | yes, if you made some |
 | What the assistant is told on this controller: its instructions and skills ([chat.md](chat.md)) | `/etc/cockpit-fleet/assistant.md`, `/etc/cockpit-fleet/skills/` | yes, if you wrote them |
 | Local projects | the directories of `[projects] local_roots` | with the rest of the machine's data |
+| Files of projects extracted by administrators, and the record of them | `[projects] extract_dir` (`~/fleet`) and `~/.local/state/cockpit-fleet/extracted.json` in each home | with the homes; they can be extracted again |
 | Secrets, encrypted | `/etc/cockpit-fleet/secrets/` | only for this same machine (below) |
 
 The rest of `/var/lib/cockpit-fleet` (`cache/`, locks, stamps) is made

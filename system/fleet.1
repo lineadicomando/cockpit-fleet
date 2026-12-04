@@ -115,8 +115,8 @@ from the standard input with
 .BR @\- ;
 .B @@
 is a plain @. A command that takes an id also takes it alone, and the id of
-a template, project, inventory, credential, check, host, schedule, channel,
-rule or set of variables may be given by its name.
+a template, project, inventory, credential, check, host, schedule, workflow,
+channel, rule or set of variables may be given by its name.
 .B project upload
 takes the archive from a file with
 .BI \-\-archive " path"\fR,
@@ -198,8 +198,9 @@ git clone https://git.example.org/site.git /srv/ansible/site
 fleet project create \-\-name site \-\-kind local \-\-path /srv/ansible/site
 .fi
 .PP
-A root, or a project, under /home, /root, /run/user, /tmp or /var/tmp is
-refused: the scheduler does not see them. To keep a project in a home, where
+A project under /home, /root, /run/user, /tmp or /var/tmp is refused, and
+the self-check fails for such a root: the scheduler does not see them.
+To keep a project in a home, where
 an editor or a synchronised folder has it, bind-mount it under the root,
 and give the service account read access to the project itself:
 .PP
@@ -298,7 +299,8 @@ Prints the answer as the backend gives it, for a program.
 0 when the command succeeded and, for a run that was followed, when the run
 succeeded; 1 when that run failed, was canceled or ended in error; 2 for a
 mistake in the command line; 3 when the backend refused the command or could
-not be reached.
+not be reached; 130 when interrupted (Ctrl-C), a run that was followed going
+on.
 .SH EXAMPLES
 .nf
 fleet run list \-\-status failed

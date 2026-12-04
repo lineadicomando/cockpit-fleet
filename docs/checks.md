@@ -1,7 +1,8 @@
 # Writing a check
 
 A check runs on the hosts of a group of an inventory, every so often, and
-gives each host a state: ok, warning, critical or unknown. Nothing is
+gives each host a state: ok, warning, critical or unknown (from the least
+to the most severe: ok, warning, unknown, critical). Nothing is
 installed on the nodes: Ansible reaches them as for a run. How cycles are
 planned, sized and recorded: [architecture/checks.md](architecture/checks.md).
 
@@ -15,7 +16,8 @@ In **Checks**, "New check":
   groups. The hosts are those of the inventory as Fleet last read it; it
   reads again, every hour, the inventories that checks use.
 - **Every**: how often a host is checked (1 minute to 7 days; 5 minutes by
-  default, 6 hours for `cmdb` and `updates`, 1 hour for compliance).
+  default, 6 hours for `cmdb` and `updates`, 1 hour for compliance; at a
+  terminal `--interval`, in seconds, is 300 for every kind unless given).
   **Attempts before a problem** (3) and **Meanwhile, every** (60 s): a
   problem is *soft* until it has been seen that many times in a row,
   checked again at that pace meanwhile; then it is *hard*, and only a hard
@@ -47,7 +49,8 @@ metrics; the summary says in a line what it found.
 | `cmdb` | hardware, packages and services, kept in **Assets** with their changes | | warning for one cycle when the hardware changed |
 | `updates` | updates available (apt, dnf, zypper, Windows Update searched without installing) | `refresh` (needs become) | `security_updates` 1 / –, `updates` – / – |
 
-A list parameter takes at most 100 entries.
+A list parameter takes at most 100 entries, each a line of at most 512
+characters not beginning with `-`.
 
 `cmdb`, `updates` and compliance checks are *slow*: they run in cycles of
 their own, with `[checks] slow_timeout` (900 s) as their limit, so that a
@@ -62,7 +65,9 @@ those that differ from the defaults, and a threshold applies to every
 metric of its name (every filesystem, for `used_pct`). A critical below
 the warning means lower is worse (`days_left`). An empty value is no
 threshold of that level: with one value alone, a metric whose defaults say
-lower is worse keeps that direction, any other is worse when higher. Thresholds are per check, not per host.
+lower is worse keeps that direction, any other is worse when higher. A
+value equal to a threshold crosses it. Thresholds are per check, not per
+host, for at most 50 metrics.
 
 ## A check as a playbook
 
@@ -109,7 +114,8 @@ for Linux and Windows hosts. What becomes of it:
   thresholds of the check make of the metrics. A playbook may decide the
   state itself, set thresholds in the check, or both.
 - A task that fails, and is not ignored, makes the state unknown, with the
-  task's message as the summary. A playbook that ends without
+  task's message as the summary, even if `fleet_result` ran on that host.
+  A playbook that ends without
   `fleet_result` gives unknown, "the playbook gave no result".
 - When `fleet_result` runs more than once on a host, the last one counts.
 - At most 200 metrics are kept per result. The values are kept as a time
@@ -161,6 +167,13 @@ modules support check mode; the playbook needs no `fleet_result`.
   checks do not run either, nor are their results called not updated: for
   hosts switched off, a closure planned ahead. They are checked again as
   soon as the window ends or is ended.
+- A result is *not updated* when its check is due again for longer than its
+  interval, and at least 5 minutes: its cycles are late, cannot start or
+  fail (**System** says which). It is marked so on the pages, faded in the
+  grid and counted in **Checks**: an OK not updated may no longer hold.
+  Nothing is told about it; the delays of the cycles are, to the rules
+  that ask for `late` or `unprepared`, and their end to those that ask for
+  `caught_up` or `prepared`.
 
 ## Turning checks off
 
@@ -173,15 +186,10 @@ ahead, then they turn on by themselves; or until someone turns them on.
 A check turned off is not run, its states are neither shown nor told
 about, and it says until when, by whom and why. A notice above the list
 counts the checks off for a while and turns them on at once. Turned on,
-a check is due at once. An exported configuration has them as enabled: a
-pause is not how a check is configured. An agent acting without asking
+a check is due at once. An exported configuration has a check turned off
+until a time as enabled (a pause is not how a check is configured), and one
+turned off until someone turns it on as off. An agent acting without asking
 does neither.
-- A result is *not updated* when its check is due again for longer than its
-  interval, and at least 5 minutes: its cycles are late, cannot start or
-  fail (**System** says which). It is marked so on the pages, faded in the
-  grid and counted in **Checks**: an OK not updated may no longer hold.
-  Nothing is told about it; the delays of the cycles are, to the rules
-  that ask for `late` or `unprepared`.
 
 ## Following the cycles
 
@@ -200,7 +208,9 @@ with every check due on each. A cycle is a run like the others, of the type
   has a line for each host that did not go well.
 - A cycle is kept `[checks] keep_days` (7) after it ends, then deleted with
   its output: what the checks found stays in their states and their
-  history. What the checks measure is kept as it came `[metrics] raw_days`
+  history (the changes of state leave the database after `[archive]
+  state_changes_days`, 365, for the archive of **System**). What the
+  checks measure is kept as it came `[metrics] raw_days`
   (14), then as hourly aggregates `hourly_days` (90) and daily ones
   `daily_days` (730).
 - `[checks]` sizes the cycles, each value a ceiling the last cycles may

@@ -14,7 +14,7 @@ managed nodes through Ansible alone (agentless).
 | `docs/limits.md` | known limits left as they are, by area; add when a change leaves something undone, remove when done | the section of the area (`## AREA`) |
 | `docs/history/*.md` | archive per area: trials, measurements, how things were found | only when asked, or to know why a figure is what it is |
 | `CHANGELOG.md` | for users: a line under `[Unreleased]`, in the commit that makes the change | the headings of `[Unreleased]` when adding a line; never whole |
-| `docs/install.md`, `security.md`, `checks.md`, `backup.md`, `chat.md` | for the administrator of a controller: keep them in step with roles, `config.toml`, the catalog, `fleet_result`, the files kept, `[chat]` | when that changes |
+| `docs/install.md`, `security.md`, `checks.md`, `backup.md`, `chat.md`, `projects.md` | for the administrator of a controller: keep them in step with roles, `config.toml`, the catalog, `fleet_result`, the files kept, `[chat]`, what a run gives a project (variables, `fleet_store`, artifacts, skills) | when that changes |
 
 The packages install `docs/` but not `decisions.md` nor `history/`: an
 installed document links to those, and to `TODO.md`, by their GitHub URL.

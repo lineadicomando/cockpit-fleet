@@ -26,6 +26,8 @@ nodes through Ansible alone, without installing an agent on them.
   what it does not
 - [docs/checks.md](docs/checks.md): watching nodes, and writing a check as a
   playbook
+- [docs/projects.md](docs/projects.md): writing a project that uses what
+  the controller adds: variables, the store, workflows, skills
 - [docs/backup.md](docs/backup.md): what to back up and how to restore it
 - [docs/chat.md](docs/chat.md): turning on the assistant
 - `man fleet`: the command for a terminal

@@ -66,6 +66,8 @@ nothing: this does, when an administrator runs it.
   `registry.npmjs.org` with `npm ci`: a lockfile in the package names each
   of its 114 packages with its hash, so nothing else can be installed, and
   no install script of a package is run. It brings its own `claude` binary.
+- **`xz`** (`xz-utils` on Debian), from the distribution's repositories,
+  to unpack Node.js; removing the agent leaves it.
 - **Two commands** in `/opt/cockpit-fleet-agent/bin`: `claude-agent-acp`,
   the agent, and `claude`, for the login.
 - With `-e chat_agent_configure=true`, the agent in `config.toml`, between
@@ -112,9 +114,15 @@ comments of `config.toml`, say what each does):
 #[chat.agents.NAME]          # command, label, login, terminal
 ```
 
+`autonomous` is `true` only while `profiles` is left out: a `profiles`
+written without `autonomous = true` beside it turns "Without questions"
+off. At most 8 agents, each named with lower case letters, digits, `-` and
+`_` (32 at most); `command` and `terminal` are lists whose first item is
+an absolute path; `label` one line of 60 characters at most.
+
 `[mcp] adhoc_modules` lists the modules of the ad-hoc commands of
 `diagnostic` (by default `ping`, `setup`, `service_facts`,
-`package_facts`, their Windows counterparts and
+`package_facts`, `ansible.windows.win_ping`, `ansible.windows.setup` and
 `lineadicomando.fleet.net_probe`, less those `[adhoc] modules` leaves
 out). An agent is any program that speaks the Agent Client Protocol on its
 stdio: another one can be named in the same way, installed by other means.
@@ -263,8 +271,10 @@ in, open Fleet again from Cockpit's menu and send the message again.
   PDF: a screenshot of its page. They are kept by the agent with the
   conversation, in the user's home, not by Fleet nor in its audit log.
 - The agent runs while the page is open and ends when it is closed or
-  reloaded. Conversations are kept by the agent in the user's home and can
-  be continued from the page, with the runs the assistant launched in them
+  reloaded, or with "End the session" in the menu of the header, which
+  goes back to the start of the page. Conversations are kept by the agent
+  in the user's home and can be continued from the page, with the runs
+  the assistant launched in them
   (Fleet keeps which session of its own each conversation had).
 
 ## Help with the command `fleet`
@@ -278,7 +288,8 @@ the ceiling or the profile of the assistant, so read it first.
 ## What the assistant is told
 
 Before the first message, the agent is given instructions in layers: a base
-and a part for its profile, which come with the package and cannot be
+and a part for its profile, and where `[chat] web` allows the web a part
+on how to use it, which come with the package and cannot be
 removed, then the controller's own, if there is a file
 `/etc/cockpit-fleet/assistant.md`, and last the index of the skills
 ("Skills" below). Write there what every assistant of this controller
@@ -299,7 +310,10 @@ that should not leave the controller.
 What a project, its collections and this controller know of their own work
 (how a role is driven, the conventions of the labs, how a report is
 written) reaches the assistant as *skills*, in Claude's format: a directory
-with a `SKILL.md` whose frontmatter names it and says when to use it.
+with a `SKILL.md` whose frontmatter says when to use it (`description`)
+and may repeat its name (`name`).
+How a project is written for the assistant (its skills, its templates as
+tools): [projects.md](projects.md), "For the assistant".
 
 ```
 .fleet/skills/lab-maintenance/SKILL.md     in the tree of a project
@@ -319,18 +333,25 @@ description: Maintaining a lab: wake the PCs, update them, shut them down,
 ...
 ```
 
-- The name is the directory's: lower case letters, digits and hyphens, 64
-  at most; a frontmatter that says another name, or no description, leaves
-  the directory out. The description is what the assistant chooses by: say
+- The name is the directory's: lower case letters, digits and hyphens
+  (not first or last), 64 at most; a frontmatter that says another name,
+  or no description, leaves the directory out, and so does a `SKILL.md`
+  over 64 kB or not in UTF-8. The frontmatter is read for `name` and
+  `description` only. The description is what the assistant chooses by: say
   *when* to use the skill, in a sentence or two (past 1024 characters it is
   cut).
 - Each session is told the index, names and descriptions, after the
   controller's instructions; it reads a skill's text, and the `.md` or
-  `.txt` files beside it that the text points to, with `skill_read` when
-  the work at hand is what the description says. A text is 64 kB at most;
-  the index, past 16 kB, says that the rest is in `skill_list`.
-- They are read as the project is now, when a session starts: a change
-  reaches the next one. A link is never followed, on the way or at the end.
+  `.txt` files beside it (not in a subdirectory; 50 at most) that the
+  text points to, with `skill_read` when the work at hand is what the
+  description says. A text is 64 kB at most; the index (the controller's,
+  the documents', then each project's by name, with its collections),
+  past 16 kB, says that the rest is in `skill_list`. At most 100 skills
+  per source; a starter's are left out.
+- The index is made when a session starts: a new skill or a changed
+  description reaches the next session. A text is read when the assistant
+  asks for it, as the project is then. A link is never followed, on the
+  way or at the end.
 - Every role reads them, viewers included, and they go to the provider like
   the instructions: no password, address or name that should not leave the
   controller. They guide the assistant; what it may do is held by its role
@@ -364,7 +385,8 @@ Each call is asked about, showing the search or the whole address, with
 the sites of `web_domains`, and of the names under them, are never asked
 about; searches are not while "Without questions" is on, pages of other
 sites still are. An address that is not a site's name, or a name that
-resolves to the controller or to a private network, is refused. Every call
+resolves on the controller to an address of its own or of a private
+network, is refused (one that does not resolve there is let through). Every call
 let through is in the audit log (`chat.web`), and one that cannot be
 recorded is refused.
 
