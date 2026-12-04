@@ -29,6 +29,15 @@ controller in UTC no schedule was ever due.
 
 ## Runs of the integration scripts
 
+- 4 December, containers, the three: `cli` and `files` after the
+  extraction of a project's files into a home (`cli.sh` extracts a tool
+  of a local project).
+- 3 December, after the review of the Overview: all 22 on Fedora
+  (`checks` included); on Debian `runs` and `checks`, all 22 earlier that
+  day; on AlmaLinux 18, the four that need the nodes (`checks`, `cmdb`,
+  `multihost`, `store`) failing because the nested podman of its container
+  no longer builds the nodes' image (overlay with `userxattr`: invalid
+  argument, kernel 7.3.6).
 - 29 November, containers, the three distributions, after the fixes of the
   general review: the 22 scripts of `make ct-test` (all but `windows`,
   `measure-events`, `load`) passed; `checks` on Fedora failed at times

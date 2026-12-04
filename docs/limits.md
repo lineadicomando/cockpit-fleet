@@ -307,9 +307,9 @@ backend); the text of a list is kept in the browser, not in the address.
 Per check on a host's page and per host on a check's page, and the
 Overview's; no zoom, no chosen dates, no thresholds drawn.
 
-## Interface (audit of 25 October)
+## Interface
 
-A check's summary written by a node is English ("accounts 2 (warning 2)"),
+From the audit of 25 October: A check's summary written by a node is English ("accounts 2 (warning 2)"),
 as are the backend's messages; the counts of states on the hosts page are
 headings; pages as a viewer or an operator, and the chat, not in that audit;
 the header "Which check" of the tables of states cut short at 1440 px beside
@@ -387,9 +387,9 @@ and reaches Fleet through administrative access gets fleet's refusal, not a
 copy in root's home. Not tried yet with the package installed nor in a
 browser.
 
-## Security review (24 October)
+## Security
 
-A run directory swapped for a link between `fleet-unit`'s check and the
+From the review of 24 October: a run directory swapped for a link between `fleet-unit`'s check and the
 start binds another directory (needs the account itself); the backend shares
 the runs' uid, so anything of a run it followed would reach their
 credentials through `/proc/PID/root` (a run's files are read without
@@ -405,26 +405,22 @@ administrator not audited; an operator can fill the 500 waiting secret
 answers for an hour; `fleet` shows run output with its colours raw (escape
 sequences of nodes); unpack jobs have no time limit.
 
-## Review (1 November)
-
-`fleetctl` without `SUDO_UID` is an administrator and a playbook can run it
+From the review of 1 November: `fleetctl` without `SUDO_UID` is an administrator and a playbook can run it
 (gaining nothing while the database is hidden by the tmpfs);
 `ct-lifecycle.sh` picks a package with `ls`. The readable `[projects]
 local_roots` and the journal's forgeable records:
 [security.md](security.md).
 
-## Review (3 December)
-
-`netscan.probe` (operator) and `hostkey.scan` (administrator) are of the
+From the review of 3 December: `netscan.probe` (operator) and `hostkey.scan` (administrator) are of the
 class "read" for agents, though they send packets: an agent in a profile
 that reads only may probe up to 256 hosts or connect to any `host:port`.
 An approval that expires (at the tick, or sooner when `approval.list` is
 read, by a viewer too) is recorded as decided by "system" in its row only,
 with no record in the audit trail.
 
-## Negative tests (25 October)
+## Validation
 
-A value typed in clear for a secret is masked in the audit wherever it
+From the negative tests of 25 October: a value typed in clear for a secret is masked in the audit wherever it
 appears, so a short one masks other text of that record too; the fuzzer
 gives one hostile value at a time, never two together; `chat.start`,
 `state.ack`, `workflow.resume` and the deletes of things in use stop before
