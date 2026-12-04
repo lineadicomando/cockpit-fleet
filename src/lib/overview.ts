@@ -109,8 +109,8 @@ export function totalOf(states: CheckCounts): number {
     return STATE_ORDER.reduce((sum, state) => sum + (states[state] ?? 0), 0);
 }
 
-// The one state every check is in, said in a sentence rather than drawn as
-// a ring of one colour; null when there are more, or none.
+// The one state every check is in, said in a sentence above a ring of one
+// colour; null when there are more, or none.
 export function onlyState(states: CheckCounts): CountName | null {
     const slices = stateSlices(states);
     return slices.length === 1 ? slices[0].state : null;

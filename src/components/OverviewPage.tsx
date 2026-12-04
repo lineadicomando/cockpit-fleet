@@ -129,7 +129,8 @@ function Empty({ children }: { children: React.ReactNode }) {
     return <Content component="p" style={{ color: "var(--pf-t--global--text--color--subtle)" }}>{children}</Content>;
 }
 
-// What a sentence says in place of a ring of one colour.
+// What a sentence says above a ring of one colour, which alone reads as
+// nothing to see.
 function OnlyState({ state }: { state: CountName }) {
     const { t } = useTranslation();
     const names = useStateNames();
@@ -197,9 +198,17 @@ function ChecksCard({ data }: { data: Overview }) {
                 )}
                 {total === 0
                     ? <Empty>{t("No check runs on the hosts yet.")}</Empty>
-                    : only
-                        ? <Content component="p" style={{ marginBlockStart: "0.5rem" }}><OnlyState state={only} /></Content>
-                        : <Suspense fallback={<Spinner size="lg" aria-label={t("Loading")} />}><StatesDonut states={states} /></Suspense>}
+                    : (
+                        <>
+                            {only && (
+                                <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlock: "0.5rem" }}>
+                                    {only === "ok" && <Icon status="success"><CheckCircleIcon /></Icon>}
+                                    <span><OnlyState state={only} /></span>
+                                </Flex>
+                            )}
+                            <Suspense fallback={<Spinner size="lg" aria-label={t("Loading")} />}><StatesDonut states={states} /></Suspense>
+                        </>
+                    )}
                 {data.problems.top.length > 0 && (
                     <>
                         <Title headingLevel="h4" size="md" style={{ marginBlock: "1rem 0.5rem" }}>
