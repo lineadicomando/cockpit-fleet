@@ -11,8 +11,8 @@ Phases 0–24 closed; the freeze of features that followed is suspended
 refinements, toward 1.0.0. Last release 0.4.0 (18 November); since then
 `[Unreleased]` of `CHANGELOG.md`. `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (945
-backend, 395 frontend tests; passed on 3 December, CI too at `a796cb9`).
+To resume: `git status`, `git log origin/main..`; `make check` (953
+backend, 400 frontend tests; passed on 4 December, CI too at `4f5b456`).
 
 ## Next
 
