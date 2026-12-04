@@ -19,6 +19,7 @@ import { keeping, keepingTone, share, type Keeping } from "../lib/health.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import type { Check, CheckStatus, Health, HealthGroup, HealthLane, ImportReport } from "../lib/types.ts";
+import { ArchiveSection } from "./ArchiveSection.tsx";
 import { useKindNames } from "./ChecksPage.tsx";
 import { message, SectionHeader } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
@@ -277,6 +278,7 @@ export function SystemPage() {
     return (
         <>
             <HealthSection />
+            {can("archive.list") && <ArchiveSection />}
             <Flex justifyContent={{ default: "justifyContentSpaceBetween" }} style={{ marginBlockStart: "2rem" }}>
                 <FlexItem>
                     <Title headingLevel="h2" size="lg">{t("Installation checks")}</Title>

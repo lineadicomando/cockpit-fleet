@@ -998,6 +998,24 @@ export interface Health {
     database: { bytes: number; free_bytes: number; wal_bytes: number; incremental: boolean };
 }
 
+// archive.list: the files of old runs, state changes and audit records, and
+// the days each table keeps its rows before archiving them (0: never).
+export type ArchiveTable = "audit" | "state_changes" | "runs";
+
+export interface ArchiveFile {
+    path: string;
+    table: ArchiveTable;
+    month: string;
+    bytes: number;
+    modified: number;
+}
+
+export interface ArchiveList {
+    files: ArchiveFile[];
+    bytes: number;
+    days: Record<ArchiveTable, number>;
+}
+
 // Ready-made content a new managed project, managed inventory or playbook
 // begins with: the package's ("package") or the administrator's ("local").
 export interface Starter {

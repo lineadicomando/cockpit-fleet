@@ -17,6 +17,7 @@ its stdin: never on a command line.
     fleet store read --path PATH [--output FILE | -]
     fleet store sftp                     the store over SFTP, for a client
                                          at the other end of an SSH login
+    fleet archive read --path NAME [--output FILE | -]
     fleet doc put --file FILE --path PATH [--replace]
     fleet doc get --path PATH [--output FILE | -]
     fleet project clone PROJECT [DIR] | pull [DIR] | push [DIR]
@@ -97,6 +98,8 @@ _STREAM_HELP = {
                   " the program it starts as its server (sftp -s, sshfs -o sftp_server=), not a"
                   " command to type. Viewers read; operators and administrators also write,"
                   " each change in the audit trail.",
+    "archive.read": "Copy a file of the archive of old runs, state changes and audit records"
+                    " here; in the audit trail, as a copy of the file.",
     "doc.put": "Put a file among the documents. A text (.md) goes into the history; any other"
                " file is an attachment, out of it.",
     "doc.get": "Copy a file of the documents here; in the audit trail, as a copy of the file.",

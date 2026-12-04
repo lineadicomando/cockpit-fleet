@@ -5739,3 +5739,44 @@ msgstr "Almeno uno attivo"
 
 msgid "None turned on"
 msgstr "Nessuno attivo"
+
+msgid "{{days}} days"
+msgstr "{{days}} giorni"
+
+msgid "always, never archived"
+msgstr "sempre, mai archiviati"
+
+msgid "Archived"
+msgstr "Archiviati"
+
+msgid "Audit records"
+msgstr "Record di audit"
+
+msgid "Content"
+msgstr "Contenuto"
+
+msgid "Delete {{name}}"
+msgstr "Elimina {{name}}"
+
+msgid "Download {{name}}"
+msgstr "Scarica {{name}}"
+
+msgid "Kept in the database"
+msgstr "Nel database per"
+
+msgid "Nothing yet"
+msgstr "Ancora niente"
+
+msgid "Runs, state changes and audit records stay in the database for the days config.toml says ([archive]); then each month of them leaves it for one file here (JSON Lines, compressed with gzip). A run whose output is kept for ever stays, check cycles and network scans are never archived. Nothing deletes these files by itself."
+msgstr "Run, cambi di stato e record di audit restano nel database per i giorni indicati in config.toml ([archive]); poi ogni loro mese passa in un file qui (JSON Lines compresso con gzip). Un run il cui output è conservato per sempre resta; i cicli dei check e le scansioni di rete non vengono mai archiviati. Nessuno cancella questi file da solo."
+
+msgid "State changes"
+msgstr "Cambi di stato"
+
+msgid "The rows it holds are no longer anywhere else: they are lost with it."
+msgstr "Le righe che contiene non sono in nessun altro posto: si perdono con il file."
+
+msgid "archived_files_count"
+msgid_plural "archived_files_count_plural"
+msgstr[0] "{{size}} in {{count}} file"
+msgstr[1] "{{size}} in {{count}} file"
