@@ -125,12 +125,30 @@ _ID_PARAMS = {
     "vault_credential_id": "credential", "check_id": "check", "host_id": "host",
     "schedule_id": "schedule", "channel_id": "channel", "workflow_id": "workflow",
 }
-_ID_OF_AREA = {"file": "project"}
+_ID_OF_AREA = {"file": "container"}
+# Commands whose id is a run's, which has no name, not one of their area.
+_ID_OF_COMMAND = {"check.cycle": "run", "workflow.progress": "run", "workflow.resume": "run"}
+
+
+_CONTAINERS = ("draft", "container")
+
+
+def _containers(lookup: Callable, area: str) -> list[dict]:
+    """What an id of AREA may name: a draft is of a project or an inventory
+    written in the interface; files are of a project of any kind or of such
+    an inventory."""
+    projects = lookup("project.list", {})["projects"]
+    if area == "draft":
+        projects = [row for row in projects if row.get("kind") == "managed"]
+    inventories = lookup("inventory.list", {})["inventories"]
+    return [*projects, *[row for row in inventories if row.get("kind") == "managed"]]
 
 
 def id_area(command: Command, param: str) -> str | None:
     """The area whose id a parameter of a command holds, if it is known."""
     if param == "id":
+        if command.name in _ID_OF_COMMAND:
+            return _ID_OF_COMMAND[command.name]
         area = command.name.split(".")[0]
         return _ID_OF_AREA.get(area, area)
     return _ID_PARAMS.get(param)
@@ -474,11 +492,9 @@ def resolve_names(term: "Terminal", command: Command, params: dict) -> dict:
                             if isinstance(item, str) else item for item in value]
             continue
         area = id_area(command, key) if spec is not None and spec.kind == "id" else None
-        if area == "draft" and isinstance(value, str):
-            # A draft is of a project or an inventory written in the interface.
-            rows = [*term("project.list")["projects"], *term("inventory.list")["inventories"]]
-            out[key] = _one([row for row in rows if row.get("kind") == "managed"], value,
-                            "project or inventory", "fleet project list")["id"]
+        if area in _CONTAINERS and isinstance(value, str):
+            out[key] = _one(_containers(term, area), value, "project or inventory",
+                            "fleet project list")["id"]
             continue
         if area not in _NAMED or not isinstance(value, str):
             continue
@@ -581,7 +597,7 @@ def describe(command: Command) -> str:
             lines.append(f"  {option}" + (f"  {'; '.join(notes)}" if notes else ""))
         if "id" in command.params:
             lines += ["", "The id may also be given alone, without --id."]
-        if any(spec.kind == "id" and id_area(command, name) in _NAMED
+        if any(spec.kind == "id" and id_area(command, name) in (*_NAMED, *_CONTAINERS)
                for name, spec in command.params.items()):
             lines += ["An id may be given by the name of what it names."]
         if command.name == "project.upload":
@@ -624,6 +640,8 @@ def _names(lookup: Callable[[str, dict], dict] | None, area: str | None) -> list
         if area in _NAMED:
             lister, listed = _NAMED[area]
             return sorted({row["name"] for row in lookup(lister, {})[listed]})
+        if area in _CONTAINERS:
+            return sorted({row["name"] for row in _containers(lookup, area)})
     except (Failure, KeyError, TypeError):
         pass
     return []

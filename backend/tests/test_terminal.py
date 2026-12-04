@@ -553,6 +553,30 @@ class DraftTest(unittest.TestCase):
             terminal.run(term(fake), COMMANDS, ["draft", "diff", "--id", "git", "--draft", "x"])
 
 
+class IdsTest(unittest.TestCase):
+    """The id of a command is not always a thing of its own area."""
+
+    def test_a_run_is_given_by_its_id_not_looked_up_by_name(self):
+        for args, name in ((["check", "cycle", "r1"], "check.cycle"),
+                           (["workflow", "progress", "r1"], "workflow.progress"),
+                           (["workflow", "resume", "r1"], "workflow.resume")):
+            fake = Fake({name: {}})
+            self.assertEqual(terminal.run(term(fake), COMMANDS, args), terminal.OK, args)
+            self.assertEqual(fake.calls, [(name, {"id": "r1", "via": "cli"})])
+
+    def test_the_files_of_an_inventory_are_named_as_a_project_is(self):
+        fake = Fake({"project.list": {"projects": [{"id": "p1", "name": "site", "kind": "git"}]},
+                     "inventory.list": {"inventories": [
+                         {"id": "i1", "name": "lab", "kind": "managed"},
+                         {"id": "i2", "name": "file", "kind": "file"}]},
+                     "file.list": {"files": [], "directories": []}})
+        for given, wanted in (("lab", "i1"), ("i1", "i1"), ("site", "p1")):
+            terminal.run(term(fake), COMMANDS, ["file", "list", given])
+            self.assertEqual(fake.calls[-1], ("file.list", {"id": wanted, "via": "cli"}))
+        with self.assertRaisesRegex(Failure, "no project or inventory 'file'"):
+            terminal.run(term(fake), COMMANDS, ["file", "list", "file"])
+
+
 class BackendTest(Base):
     """Through the real dispatch, as the caller would reach it through sudo."""
 

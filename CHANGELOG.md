@@ -413,6 +413,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Terminal: `fleet check cycle`, `fleet workflow progress` and `fleet
+  workflow resume` take the id of a run, instead of looking it up as
+  the name of a check or a workflow; the `fleet file` commands take an
+  inventory written in the interface, by id or name, as well as a project.
 - Runs: choosing a filter no longer adds an empty "Since" filter that
   could not be removed.
 - Interface: an alert says again to a screen reader what kind it is
