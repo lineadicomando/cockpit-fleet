@@ -123,7 +123,7 @@ entries go under `[Unreleased]`, under the heading of their kind.
   holds its images. Links lead to other documents and to runs and hosts
   (`fleet:run/ID`, `fleet:host/ID`); images come only from the
   documents, and raw HTML is shown as text. The assistant's writes have
-  "Open the document" in the chat.
+  a link to the document, with its name, in the chat.
 - Assistant: in every profile it reads, searches and writes the
   documents, a change asked about as launches are and a deletion every
   time; in `autonomous` it changes them unasked, at most

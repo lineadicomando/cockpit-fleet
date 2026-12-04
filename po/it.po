@@ -4740,8 +4740,8 @@ msgstr "Nome non utilizzabile."
 msgid "Nothing changed in {{path}}."
 msgstr "Nessuna modifica a {{path}}."
 
-msgid "Open the document"
-msgstr "Apri il documento"
+msgid "Open {{name}}"
+msgstr "Apri {{name}}"
 
 msgid "Preview"
 msgstr "Anteprima"
