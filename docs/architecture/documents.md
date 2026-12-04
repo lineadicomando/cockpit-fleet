@@ -142,7 +142,8 @@ clicked in the shell's document, `saveBlob`: Firefox refuses it from the
 page's frame). The frame's theme follows Cockpit's by a class on its
 root; a saved page follows `prefers-color-scheme`; paper is always light.
 In the chat, an agent's write that went through (`doc_write`,
-`doc_restore`, a copy or move to a text) has "Open the document".
+`doc_restore`, a copy or move to a text) has a link "Open NAME", NAME
+the text's file name (its path on hover).
 
 **Files of any size** come in and go out as the store's do
 ([store.md](store.md)): `doc.put` takes the parameters on one line and the

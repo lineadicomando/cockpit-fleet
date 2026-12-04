@@ -1628,7 +1628,7 @@
   "No documents yet": "Ancora nessun documento",
   "Not a usable name.": "Nome non utilizzabile.",
   "Nothing changed in {{path}}.": "Nessuna modifica a {{path}}.",
-  "Open the document": "Apri il documento",
+  "Open {{name}}": "Apri {{name}}",
   "Preview": "Anteprima",
   "Print or save as PDF": "Stampa o salva in PDF",
   "Reports of interventions, studies and analyses, written here or by the assistant, with their images and attached files. Every change to a text is kept with the name of who made it, and an earlier version can be restored. Runs never see them.": "Rapporti di intervento, studi e analisi, scritti qui o dall'assistente, con le immagini e i file allegati. Ogni modifica a un testo resta registrata con il nome di chi l'ha fatta e si può tornare a una versione precedente. Le run non li vedono.",

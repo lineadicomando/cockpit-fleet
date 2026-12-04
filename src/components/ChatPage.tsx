@@ -266,7 +266,9 @@ function ToolCall({ item }: { item: ToolItem }) {
                 <FlexItem>{status[item.status]}</FlexItem>
                 {written && (
                     <FlexItem>
-                        <Button variant="link" isInline onClick={() => cockpit.location.go(documentLocation(written))}>{t("Open the document")}</Button>
+                        <Button variant="link" isInline title={written} onClick={() => cockpit.location.go(documentLocation(written))}>
+                            {t("Open {{name}}", { name: written.split("/").pop() })}
+                        </Button>
                     </FlexItem>
                 )}
                 <FlexItem>
