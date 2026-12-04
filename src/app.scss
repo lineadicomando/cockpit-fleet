@@ -343,7 +343,14 @@
 .fleet-header {
     padding-inline: var(--pf-v6-c-page__main-section--PaddingInlineStart, var(--pf-t--global--spacer--lg))
         var(--pf-v6-c-page__main-section--PaddingInlineEnd, var(--pf-t--global--spacer--lg));
-    min-block-size: 3.5rem;
+    // One line under the whole row, title included, as wide as the one under
+    // the subtabs; the tabs draw none of their own.
+    border-block-end: var(--pf-t--global--border--width--divider--default, 1px) solid var(--pf-t--global--border--color--default);
 }
 // The tabs scroll within what the title leaves them, rather than widen the row.
 .fleet-header-tabs { min-inline-size: 0; }
+.fleet-header-tabs > .pf-v6-c-tabs { --pf-v6-c-tabs--before--BorderBlockEndWidth: 0; }
+// The text of the first subtab under the title's.
+.pf-v6-c-tabs.fleet-subtabs {
+    --pf-v6-c-tabs--inset: calc(var(--pf-v6-c-page__main-section--PaddingInlineStart) - var(--pf-t--global--spacer--md));
+}
