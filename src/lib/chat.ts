@@ -356,15 +356,17 @@ export class Chat {
         transport.close();
     }
 
-    // Ends the agent. The conversation stays where the agent keeps it.
+    // Ends the agent. The conversation stays where the agent keeps it; the page
+    // goes back to its start, as an agent that dies does not.
     stop(): void {
         this.change = null;
         const transport = this.transport;
         if (!transport) {
-            if (this.state.changing) this.set({ phase: this.state.items.length ? "ended" : "idle", changing: "" });
+            if (this.state.changing) this.set({ phase: "idle", changing: "" });
             return;
         }
         this.ended(transport, "");
+        if (this.state.phase === "ended" && !this.state.error) this.set({ phase: "idle" });
         transport.close();
     }
 
