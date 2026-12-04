@@ -723,7 +723,14 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                     ? { label: t("All inventories"), onClick: () => leave(["inventories"]) }
                     : { label: t("All projects"), onClick: () => leave(["projects"]) },
             ]} />
-            <SectionHeader title={project ? (draft ? t("{{name}}: a draft", { name: project.name }) : project.name) : t("Files")}>
+            <SectionHeader title={project ? (draft ? t("{{name}}: a draft", { name: project.name }) : project.name) : t("Files")}
+                help={project && !ofInventory && project.kind !== "managed"
+                    ? (project.kind === "git"
+                        ? t("These files come from a git repository: they are changed there, and fetched again with “Update from git”.")
+                        : project.kind === "archive"
+                            ? t("These files come from an uploaded archive: to change them, upload another one.")
+                            : t("These files are a directory of this server: they are changed there."))
+                    : undefined}>
                 {draft && <Button variant="primary" onClick={() => setReviewing(draft)}>{t("Review and merge")}</Button>}
                 {editable && <Button variant={draft ? "secondary" : "primary"} onClick={() => setDialog({ kind: "new-file", in: currentDirectory })}>{t("New file")}</Button>}
                 {editable && <Button variant="secondary" onClick={() => setDialog({ kind: "new-folder", in: currentDirectory })}>{t("New folder")}</Button>}
@@ -735,14 +742,6 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
             </SectionHeader>
             <input ref={uploader} type="file" multiple hidden aria-hidden tabIndex={-1}
                 onChange={event => { startUpload([...(event.target.files ?? [])], uploadInto); event.target.value = ""; }} />
-            {project && !ofInventory && project.kind !== "managed" && (
-                <Alert variant="info" isInline isPlain style={{ marginBottom: "1rem" }}
-                    title={project.kind === "git"
-                        ? t("These files come from a git repository: they are changed there, and fetched again with “Update from git”.")
-                        : project.kind === "archive"
-                            ? t("These files come from an uploaded archive: to change them, upload another one.")
-                            : t("These files are a directory of this server: they are changed there.")} />
-            )}
             {draft && (
                 <Alert variant="info" isInline style={{ marginBottom: "1rem" }}
                     title={t("This is a draft the assistant wrote: no run uses it until it is merged into main.")}>
