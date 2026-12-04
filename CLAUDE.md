@@ -87,7 +87,8 @@ translated string, read `docs/architecture/adding.md` (which files, which
 tables of tests). Always: a schema change is appended to `MIGRATIONS` in
 `db.py`, a released entry is never edited; error codes (`errors.py`) are
 added, never renamed; the frontend calls the backend only through
-`call("area.verb", params)` (`src/lib/fleet.ts`) and takes what `pf.tsx`
+`call("area.verb", params)` (`src/lib/fleet.ts`; the one exception,
+`src/lib/extract.ts`, spawns `fleet` as the user) and takes what `pf.tsx`
 wraps from there, not from PatternFly; a string goes through `t()`, with
 its Italian in `po/it.po`, then `make pot && make po-compile`. A component
 test asserts on booleans and strings, never on an element (a failing

@@ -31,7 +31,7 @@ way): [history/](https://github.com/lineadicomando/cockpit-fleet/tree/main/docs/
 | [overview-page.md](architecture/overview-page.md) | The Overview page: `overview.get`, what it sums, each figure found again in its list |
 | [export.md](architecture/export.md) | Export and import of the configuration |
 | [agents.md](architecture/agents.md) | `fleet-mcp`, classes of commands, profiles, questions by profile, autonomy, drafts, skills |
-| [terminal.md](architecture/terminal.md) | The command `fleet`, projects at a terminal |
+| [terminal.md](architecture/terminal.md) | The command `fleet`, projects at a terminal, a project's tools extracted into a home |
 | [chat.md](architecture/chat.md) | `fleet-chat`, ACP, sessions, the web, instructions, profile of a session, questions, one consent per ad-hoc command, "Without questions"; at a terminal |
 | [chat-page.md](architecture/chat-page.md) | The page of the assistant: the runs of a conversation and their output beside it, conversations, attachments, help with a run or a check |
 | [events.md](architecture/events.md) | The callback and `events.jsonl` |
