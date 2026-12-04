@@ -108,3 +108,10 @@ test("only an administrator, and only a project's files, are extracted", async (
     assert.equal(has("Extract"), false);
     assert.equal(has("Download"), true);
 });
+
+test("where the files of a project come from is behind the icon beside its name", async () => {
+    await show();
+    assert.equal(document.body.textContent?.includes("These files come from a git repository"), false);
+    await press("About this page");
+    assert.equal(document.body.textContent?.includes("These files come from a git repository"), true);
+});
