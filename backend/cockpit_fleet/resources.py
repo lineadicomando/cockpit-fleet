@@ -10,7 +10,7 @@ import subprocess
 import unicodedata
 from pathlib import Path, PurePosixPath
 
-from . import approvals, files, jobs, paths, starters, store, survey, variables
+from . import approvals, files, jobs, paths, runner, starters, store, survey, variables
 from .cli import Bool, Choice, Context, Id, Int, Obj, Objs, Str, Strs, Values, command, is_agent
 from .config import MAX_UPLOAD_MB
 from .errors import BadRequest, Conflict, Forbidden, NotFound, Unavailable
@@ -157,6 +157,9 @@ def _project(ctx: Context, row) -> dict:
     data = {key: row[key] for key in ("id", "name", "kind", "path", "url", "ref", "credential_id",
                                       "revision", "synced_at", "sync_error")}
     data["starter"] = bool(row["starter"])
+    # Where its reference stands on its server, when last asked (project.check).
+    data["remote"] = {"revision": row["remote_revision"], "checked_at": row["remote_checked_at"],
+                      "error": row["remote_error"]}
     # What its requirements file asks for, if it has one.
     data["collections"] = {**jobs.collections_state(row, ctx.config),
                            "installed_at": row["collections_at"],
@@ -238,6 +241,9 @@ def project_update(ctx: Context, params: Values) -> dict:
     project_id = params["id"]
     row = store.fetch(ctx.conn, "projects", project_id, "project")
     values = _project_values(ctx, params, row["kind"])
+    if row["kind"] == "git" and (values["url"], values["ref"]) != (row["url"], row["ref"]):
+        # What its server said was about another repository or reference.
+        values.update(remote_revision="", remote_checked_at=None, remote_error="")
     store.update(ctx.conn, "projects", project_id, values, "project")
     return _project(ctx, store.fetch(ctx.conn, "projects", project_id, "project"))
 
@@ -321,24 +327,36 @@ def project_starter(ctx: Context, params: Values) -> dict:
          })
 def project_sync(ctx: Context, params: Values) -> dict:
     """Queue a job that fetches a git project again; returns the run to follow."""
-    project_id = params["id"]
-    project = store.fetch(ctx.conn, "projects", project_id, "project")
+    project = store.fetch(ctx.conn, "projects", params["id"], "project")
     if project["kind"] != "git":
         raise BadRequest("only git projects are synchronised")
-    run_id = store.new_id("r")
-    directory = jobs.create_dir(run_id)
-    credential = None
-    if project["credential_id"]:
-        credential = store.fetch(ctx.conn, "credentials", project["credential_id"], "credential")
-        jobs.add_secret(directory, credential["id"], "private_key", "git_private_key")
-        jobs.add_secret(directory, credential["id"], "key_passphrase", "git_key_passphrase")
-        jobs.add_secret(directory, credential["id"], "token", "git_token")
-    jobs.write_known_hosts(ctx.conn, directory)
-    spec = {"kind": "sync", "url": project["url"], "ref": project["ref"],
-            "user": credential["username"] if credential else "", "proxy": ctx.config.proxy}
-    jobs.enqueue(ctx, {"id": run_id, "kind": "sync", "title": project["name"],
-                       "project_id": project_id}, spec, directory)
-    return {"run_id": run_id}
+    return {"run_id": jobs.queue_git(ctx, project, "sync")}
+
+
+@command("project.check", role="admin", mutating=True, agent="run",
+         params={
+             "id": Id("The git project; none: every one", required=False),
+         })
+def project_check(ctx: Context, params: Values) -> dict:
+    """Ask the server of a git project, or of every one, where its reference
+    stands now, fetching nothing: a job each, not listed among the runs;
+    project.list then says whether an update is available (remote). Left
+    out: a project whose reference is a commit, or that a sync or such a
+    job is under way for. Returns the projects asked about."""
+    jobs.reconcile(ctx)  # one that ended is no longer under way
+    if params["id"]:
+        project = store.fetch(ctx.conn, "projects", params["id"], "project")
+        if project["kind"] != "git":
+            raise BadRequest("only git projects have a server to ask")
+        if runner.is_commit(project["ref"]):
+            raise BadRequest("the reference is a commit: it never moves")
+        rows = [project]
+    else:
+        rows = ctx.conn.execute("SELECT * FROM projects WHERE kind = 'git'").fetchall()
+    queued = [row["id"] for row in rows if jobs.check_remote(ctx, row, start=False)]
+    if queued:
+        jobs.dispatch(ctx)
+    return {"projects": queued}
 
 
 @command("project.collections", role="admin", mutating=True, agent="code",

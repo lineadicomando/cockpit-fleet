@@ -142,7 +142,7 @@ def _runs(ctx: Context, days: _Days) -> dict:
     cursor.row_factory = None
     for status, template_id, created_at, started_at, finished_at in cursor.execute(
             "SELECT status, template_id, created_at, started_at, finished_at FROM runs"
-            " WHERE created_at >= ? AND kind != 'check'", (days.since,)):
+            " WHERE created_at >= ? AND kind NOT IN ('check', 'remote')", (days.since,)):
         created += 1
         outcome = ("successful" if status == "successful" else "failed" if status in FAILED
                    else "stopped" if status in STOPPED else "")
@@ -160,7 +160,7 @@ def _runs(ctx: Context, days: _Days) -> dict:
             templates[template_id][0] += 1
             templates[template_id][1] += outcome == "failed"
     for (stats,) in cursor.execute(
-            "SELECT stats FROM runs WHERE created_at >= ? AND kind != 'check'"
+            "SELECT stats FROM runs WHERE created_at >= ? AND kind NOT IN ('check', 'remote')"
             " AND status IN ('failed', 'error')", (days.since,)):
         stats = store.loads(stats, {})
         for host, counts in stats.items() if isinstance(stats, dict) else ():
@@ -174,11 +174,13 @@ def _runs(ctx: Context, days: _Days) -> dict:
     failing_hosts = sorted(hosts.items(), key=lambda item: (-item[1], item[0]))[:TOP]
     reached = _runs_on(cursor, days.since, [host for host, _failed in failing_hosts])
     recent = conn.execute(
-        "SELECT id, title, status, created_by, finished_at FROM runs WHERE kind != 'check'"
-        " AND status IN ('failed', 'error') AND created_at >= ?"
+        "SELECT id, title, status, created_by, finished_at FROM runs"
+        " WHERE kind NOT IN ('check', 'remote') AND status IN ('failed', 'error')"
+        " AND created_at >= ?"
         " ORDER BY finished_at DESC, rowid DESC LIMIT ?", (days.since, TOP)).fetchall()
     waiting = dict.fromkeys(WAITING, 0)
-    for row in conn.execute("SELECT status, count(*) AS n FROM runs WHERE kind != 'check'"
+    for row in conn.execute("SELECT status, count(*) AS n FROM runs"
+                            " WHERE kind NOT IN ('check', 'remote')"
                             " AND status IN ('pending_approval', 'queued', 'running')"
                             " GROUP BY status"):
         waiting[row["status"]] = row["n"]
@@ -208,7 +210,7 @@ def _runs_on(cursor, since: float, names: list[str]) -> Counter:
         return found
     keys = {name: (json.dumps(name) + ": {", json.dumps(name) + ":{") for name in names}
     for (stats,) in cursor.execute(
-            "SELECT stats FROM runs WHERE created_at >= ? AND kind != 'check'"
+            "SELECT stats FROM runs WHERE created_at >= ? AND kind NOT IN ('check', 'remote')"
             " AND status IN ('successful', 'failed', 'error')", (since,)):
         for name, (spaced, tight) in keys.items():
             if spaced in stats or tight in stats:

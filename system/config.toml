@@ -35,6 +35,11 @@
 # files of a project) puts what it takes out of a project, in a folder per
 # project: in the home of whoever runs it (~), or an absolute path.
 #extract_dir = "~/fleet"
+# Every so many hours each git project asks its server, fetching nothing,
+# whether its reference moved: the Projects page then shows that an update
+# is available. 0: only when asked ("Check for updates", fleet project
+# check). At most 720.
+#check_updates_hours = 6
 
 [network]
 # Proxy for outgoing connections (git, ansible-galaxy, notifications over

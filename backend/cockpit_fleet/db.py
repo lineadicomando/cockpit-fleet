@@ -1092,6 +1092,14 @@ MIGRATIONS: list[list[str]] = [
         # A maintenance window that also keeps the checks of its hosts from running.
         "ALTER TABLE maintenances ADD COLUMN pause_checks INTEGER NOT NULL DEFAULT 0",
     ],
+    [
+        # Where the reference of a git project stands on its server, as a job
+        # of kind "remote" last found it (jobs.queue_git): an update is
+        # available while it differs from the revision fetched.
+        "ALTER TABLE projects ADD COLUMN remote_revision TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE projects ADD COLUMN remote_checked_at REAL",
+        "ALTER TABLE projects ADD COLUMN remote_error TEXT NOT NULL DEFAULT ''",
+    ],
 ]
 
 

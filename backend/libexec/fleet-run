@@ -41,8 +41,9 @@ def on_term(signum, frame):
         current.terminate()
 
 
-def execute(command: list[str], env: dict, cwd: Path, log) -> int:
-    """Run one command, copying its output to the log and to the journal."""
+def execute(command: list[str], env: dict, cwd: Path, log, kept: list[bytes] | None = None) -> int:
+    """Run one command, copying its output to the log and to the journal
+    (and to KEPT, when given)."""
     global current
     current = subprocess.Popen(
         command, env=env, cwd=cwd,
@@ -50,6 +51,8 @@ def execute(command: list[str], env: dict, cwd: Path, log) -> int:
     )
     for line in current.stdout:
         line = runner.mask(line, secrets)
+        if kept is not None:
+            kept.append(line)
         log.write(line)
         log.flush()
         sys.stdout.buffer.write(line)
@@ -144,6 +147,21 @@ def run_job(spec: dict, run_dir: Path, runtime_dir: Path, credentials: Path | No
         ).stdout.strip()
         # Only the files are kept: nothing outside the sandbox runs git on them.
         shutil.rmtree(checkout / ".git")
+        return {"rc": 0, "revision": revision}
+
+    if kind == "remote":
+        command, env = runner.build_remote(spec, run_dir, runtime_dir, credentials)
+        socket = start_agent(credentials, runtime_dir, "git_", log)
+        if socket:
+            env["SSH_AUTH_SOCK"] = socket
+        listing: list[bytes] = []
+        rc = execute(command, env, run_dir, log, listing)
+        if rc != 0:
+            return {"rc": rc}
+        ref = spec["ref"]
+        revision = runner.remote_revision(b"".join(listing).decode(errors="replace"), ref)
+        if not revision:
+            return {"rc": 1, "error": f"the server has no reference {ref}"}
         return {"rc": 0, "revision": revision}
 
     if kind == "unpack":

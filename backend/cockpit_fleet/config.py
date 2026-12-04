@@ -76,6 +76,9 @@ class Config:
     # Where fleet project extract puts the files of a project, in the home of
     # whoever runs it (~), each project in a folder of its own.
     extract_dir: str = "~/fleet"
+    # Hours between two asks of the server of each git project for where its
+    # reference stands (the tick queues a job of kind "remote"); 0: never.
+    check_updates_hours: int = 6
     proxy: str = ""
     # The scan of a subnet: whether those the controller is attached to may
     # be scanned, which others may, the ports tried and how many addresses
@@ -262,7 +265,8 @@ def parse(text: str) -> Config:
     if default_forks > max_forks:
         raise ConfigError("runs.default_forks cannot exceed runs.max_forks")
 
-    projects = _section(data, "projects", {"local_roots", "max_upload_mb", "extract_dir"})
+    projects = _section(data, "projects", {"local_roots", "max_upload_mb", "extract_dir",
+                                           "check_updates_hours"})
     roots = projects.get("local_roots", [])
     if not isinstance(roots, list):
         raise ConfigError("projects.local_roots must be a list")
@@ -387,6 +391,8 @@ def parse(text: str) -> Config:
         max_upload_mb=_int(projects, "projects", "max_upload_mb", Config.max_upload_mb,
                            1, MAX_UPLOAD_MB),
         extract_dir=check_extract_dir(projects.get("extract_dir", Config.extract_dir)),
+        check_updates_hours=_int(projects, "projects", "check_updates_hours",
+                                 Config.check_updates_hours, 0, 24 * 30),
         proxy=proxy,
         scan_connected=scan_connected,
         scan_subnets=tuple(dict.fromkeys(_subnet(subnet) for subnet in scan_subnets)),

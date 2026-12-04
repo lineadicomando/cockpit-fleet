@@ -15,6 +15,7 @@ import os
 import re
 import secrets
 import subprocess
+import traceback
 import unicodedata
 import zoneinfo
 from datetime import UTC, datetime
@@ -537,9 +538,20 @@ def tick(ctx: Context) -> dict:
             " ORDER BY priority DESC, next_at", (now,)).fetchall()
         fired = [_fire(ctx, row, now) for row in due]
         return {"busy": False, "schedules": fired, "checks": checks.cycle(ctx),
-                "maintenance": maintenance.tidy(ctx)}
+                "remotes": _remotes(ctx), "maintenance": maintenance.tidy(ctx)}
     finally:
         os.close(descriptor)
+
+
+def _remotes(ctx: Context) -> int | str:
+    """Ask the servers of the git projects due where their references stand;
+    a failure must not keep the tick from the rest."""
+    try:
+        return jobs.check_remotes(ctx)
+    except Exception as failure:  # noqa: BLE001
+        journal.send(f"git projects not asked about updates: {failure}", 3,
+                     FLEET_TRACEBACK=traceback.format_exc())
+        return str(failure)
 
 
 @command("scheduler.tick", role="admin", tool=False)

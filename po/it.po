@@ -757,6 +757,18 @@ msgstr "Irraggiungibili"
 msgid "Update from git"
 msgstr "Aggiorna da git"
 
+msgid "Update available"
+msgstr "Aggiornamento disponibile"
+
+msgid "Check for updates"
+msgstr "Controlla aggiornamenti"
+
+msgid "Check failed"
+msgstr "Controllo fallito"
+
+msgid "{{revision}} on the server, seen {{time}}"
+msgstr "{{revision}} sul server, visto {{time}}"
+
 msgid "Updated"
 msgstr "Aggiornato"
 

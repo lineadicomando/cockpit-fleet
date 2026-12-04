@@ -361,6 +361,19 @@ if [ -n "${IT_GIT_URL:-}" ]; then
         "$(get "$(admin run.log "{\"id\": \"$sync_id\"}")" 'a["data"]["text"].splitlines()[0]')" \
         "Fetched ${IT_GIT_REF:-main}: revision $revision"
     expect_ok "fetched tree has files and no .git" sh -c "ls /var/lib/cockpit-fleet/projects/$git_id/tree | grep -q . && ! test -e /var/lib/cockpit-fleet/projects/$git_id/tree/.git"
+    # Whether the server moved on: a job that fetches nothing and is not a run.
+    remote='[p for p in a["data"]["projects"] if p["id"]=="'"$git_id"'"][0]["remote"]'
+    synced=$(get "$(admin project.list)" "$remote[\"checked_at\"]")
+    expect_eq "a sync leaves no update waiting" "$(get "$(admin project.list)" "$remote[\"revision\"]")" "$revision"
+    expect_eq "a check of updates is queued for it" \
+        "$(get "$(admin project.check "{\"id\": \"$git_id\"}")" 'a["data"]["projects"]')" "['$git_id']"
+    for _ in $(seq 120); do
+        [ "$(get "$(admin project.list)" "$remote[\"checked_at\"] > $synced")" = True ] && break
+        sleep 1
+    done
+    expect_eq "the server's reference stands where it was fetched" \
+        "$(get "$(admin project.list)" "$remote[\"checked_at\"] > $synced, $remote[\"revision\"], $remote[\"error\"] or '-'")" "True $revision -"
+    expect_eq "the check is not among the runs, nor kept" "$(db "SELECT count(*) FROM runs WHERE kind = 'remote'")" 0
     expect_eq "file URLs are refused" "$(get "$(admin project.create '{"name": "f", "kind": "git", "url": "file:///etc"}')" 'a["error"]["code"]')" bad_request
 else
     echo "SKIP  git project checks (IT_GIT_URL not set)"

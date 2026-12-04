@@ -18,7 +18,7 @@ from cockpit_fleet import agents, autonomy, cli, consent, mcp, paths, profiles, 
 # assistant are made of these classes.
 CLASS_TABLE = {
     "run": """check.disable check.enable check.run file.check inventory.parse maintenance.create maintenance.delete
-        notification.retry run.cancel run.start schedule.disable schedule.enable schedule.run
+        notification.retry project.check run.cancel run.start schedule.disable schedule.enable schedule.run
         state.ack state.unack workflow.launch workflow.resume""",
     "scan": "netscan.start",
     "adhoc": "run.adhoc",

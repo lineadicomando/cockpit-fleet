@@ -1,8 +1,9 @@
 """Turn a stored job specification into the commands a run unit executes.
 
-A job is one of eleven kinds: "playbook" (ansible-playbook), "adhoc" (one
+A job is one of twelve kinds: "playbook" (ansible-playbook), "adhoc" (one
 module, as a playbook written for the job), "inventory" (ansible-inventory, to
-list hosts and groups), "sync" (fetch a git project), "syntax" (check a
+list hosts and groups), "sync" (fetch a git project), "remote" (ask where
+the reference of a git project stands, fetching nothing), "syntax" (check a
 playbook without running it, or read an inventory strictly), "unpack"
 (extract an uploaded archive, which runs no command: see archive.py),
 "galaxy" (install the collections a project asks for), "check" (a
@@ -36,7 +37,7 @@ from .validators import (
     resolve_inside,
 )
 
-KINDS = ("playbook", "adhoc", "inventory", "sync", "syntax", "unpack", "galaxy", "check",
+KINDS = ("playbook", "adhoc", "inventory", "sync", "remote", "syntax", "unpack", "galaxy", "check",
          "download", "copy", "netscan")
 
 # Optional: when it is installed, a syntax job runs it after the check.
@@ -861,6 +862,59 @@ def build_sync(
     url = check_git_url(spec.get("url"))
     ref = check_git_ref(spec.get("ref"))
     checkout = str(run_dir / "checkout")
+    git, env = _git(spec, run_dir, runtime_dir, credentials_dir)
+    commands = [
+        [*git, "init", "--quiet", checkout],
+        [*git, "-C", checkout, "fetch", "--quiet", "--depth", "1", "--no-tags",
+         "--no-recurse-submodules", "--", url, ref],
+        [*git, "-C", checkout, "checkout", "--quiet", "--detach", "FETCH_HEAD"],
+    ]
+    return commands, env
+
+
+def build_remote(
+    spec: dict, run_dir: Path, runtime_dir: Path, credentials_dir: Path | None
+) -> tuple[list[str], dict[str, str]]:
+    """git ls-remote for a "remote" job, and its environment: the references
+    of the server that end as the project's does, with the commits they
+    stand at. Nothing is fetched; remote_revision() picks the one a sync
+    would take."""
+    url = check_git_url(spec.get("url"))
+    ref = check_git_ref(spec.get("ref"))
+    git, env = _git(spec, run_dir, runtime_dir, credentials_dir)
+    return [*git, "ls-remote", "--", url, ref], env
+
+
+def remote_revision(listing: str, ref: str) -> str:
+    """The commit a fetch of REF would take, from the lines of git ls-remote
+    ("<sha>\t<name>"); empty when the server has no such reference. git
+    fetch tries REF as it is, then under refs/, refs/tags/ and refs/heads/;
+    an annotated tag stands at the commit it points to (its "^{}" line)."""
+    found: dict[str, str] = {}
+    for line in listing.splitlines():
+        sha, _, name = line.partition("\t")
+        if _SHA_RE.fullmatch(sha) and name:
+            found[name] = sha
+    for name in (ref, f"refs/{ref}", f"refs/tags/{ref}", f"refs/heads/{ref}"):
+        if f"{name}^{{}}" in found:
+            return found[f"{name}^{{}}"]
+        if name in found:
+            return found[name]
+    return ""
+
+
+def is_commit(ref: str) -> bool:
+    """A reference that names a commit itself: it never moves."""
+    return bool(_SHA_RE.fullmatch(ref))
+
+
+_SHA_RE = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+
+
+def _git(spec: dict, run_dir: Path, runtime_dir: Path,
+         credentials_dir: Path | None) -> tuple[list[str], dict[str, str]]:
+    """git and its environment for a job that reaches the project's server:
+    hooks off, only https and ssh, the credential through a file."""
     home = runtime_dir / "home"
     home.mkdir(mode=0o700, exist_ok=True)
 
@@ -884,14 +938,7 @@ def build_sync(
     env["GIT_SSH_COMMAND"] = ssh
     if spec.get("proxy"):
         env["https_proxy"] = str(spec["proxy"])
-
-    commands = [
-        [*git, "init", "--quiet", checkout],
-        [*git, "-C", checkout, "fetch", "--quiet", "--depth", "1", "--no-tags",
-         "--no-recurse-submodules", "--", url, ref],
-        [*git, "-C", checkout, "checkout", "--quiet", "--detach", "FETCH_HEAD"],
-    ]
-    return commands, env
+    return git, env
 
 
 def build_sync_report(spec: dict, run_dir: Path) -> list[str]:

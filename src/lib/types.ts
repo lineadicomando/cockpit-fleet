@@ -188,6 +188,8 @@ export interface Project {
     revision: string;
     synced_at: number | null;
     sync_error: string;
+    // Where its reference stands on its server, when last asked (project.check).
+    remote: { revision: string; checked_at: number | null; error: string };
     // What its requirements file asks for: "none" when it has no such file,
     // "missing" until a job has installed what the file lists now.
     collections: { file: string; state: "none" | "installed" | "missing"; installed_at: number | null; error: string };

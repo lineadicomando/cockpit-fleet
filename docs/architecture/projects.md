@@ -18,6 +18,29 @@ userinfo masked in the audit trail and the journal (`errors.hiding`), as
 `store.fetch` does for its URL. The job ends by writing the
 reference, revision, date and subject it fetched, so a sync that succeeded
 has output.
+The page links an http(s) URL to the repository's web page (the URL
+without `.git`, `repositoryPage` of `lib/projects.ts`), in a tab of its
+own; an ssh URL is not linked, its host need not serve the pages.
+
+**Updates.** `project.check` (admin; one project, or every git one) queues
+a job of kind `remote`: `git ls-remote` of the reference, with the same
+git, environment and credential as a sync, in the sandbox, fetching
+nothing. `runner.remote_revision` picks from its lines the commit a fetch
+would take (the reference as it is, then under `refs/`, `refs/tags/`,
+`refs/heads/`, as `git fetch` tries them; an annotated tag at the commit
+it points to). The project keeps it (`remote_revision`,
+`remote_checked_at`, `remote_error`), with the time also when it failed;
+an answer about a URL or reference changed meanwhile is dropped (the run's
+`options` say what was asked), and a change of either clears it. The
+page shows "Update available" while it differs from the revision fetched;
+a sync sets it to what it fetched. The tick asks the server of each git
+project not asked for `[projects] check_updates_hours` (6; 0: never), so
+an answer, or a failure, holds for that long. Left out: a reference that
+is a commit (never moves), a project a sync or such a job is under way
+for. These jobs are not runs anybody follows: kept out of `run.list` and
+the Overview while they run, then deleted with their directory once read
+(`jobs._forget`); their output is in the journal. Nothing is synced by
+itself: an update changes the files runs use, an administrator takes it.
 
 **Local projects.** A directory of the controller under one of `[projects]
 local_roots` (none by default), refused (when created and at every use, a
