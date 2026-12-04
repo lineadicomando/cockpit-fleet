@@ -176,14 +176,14 @@ export function figureLinks(data: Overview) {
     const since = Math.floor(data.since);
     const runs = (filters: Parameters<typeof runFilterOptions>[0]): Link => ({ path: ["runs"], options: runFilterOptions(filters) });
     return {
-        hosts: { path: ["hosts"], options: { show: "hosts" } } as Link,
-        unreachable: { path: ["hosts"], options: { show: "hosts", reach: "unreachable" } } as Link,
+        hosts: { path: ["hosts"], options: { show: "hosts", checks: "on" } } as Link,
+        unreachable: { path: ["hosts"], options: { show: "hosts", checks: "on", reach: "unreachable" } } as Link,
         problems: { path: ["hosts"], options: { show: "problems" } } as Link,
         runs: runs({ since }),
         failed: runs({ outcome: "failed", since }),
         queue: runs({ outcome: "waiting" }),
-        security: { path: ["assets"], options: { updates: "security" } } as Link,
-        updates: { path: ["assets"], options: { updates: "any" } } as Link,
+        security: { path: ["assets"], options: { checks: "on", updates: "security" } } as Link,
+        updates: { path: ["assets"], options: { checks: "on", updates: "any" } } as Link,
         drifted: { path: ["assets"], options: { compliance: "drifted" } } as Link,
         template: (id: string) => runs({ template_id: id, outcome: "failed", since }),
         host: (name: string) => runs({ host: name, outcome: "failed", since }),

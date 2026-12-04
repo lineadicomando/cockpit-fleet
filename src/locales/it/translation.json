@@ -1994,5 +1994,7 @@
   "Nothing to change.": "Nulla da cambiare.",
   "The project changed since it was extracted. What the update writes:": "Il progetto è cambiato dall'estrazione. Ecco cosa scrive l'aggiornamento:",
   "Update {{path}} in your home": "Aggiorna {{path}} nella tua home",
-  "Where the projects go, each in a folder of its own: ~/ for your home. Empty: [projects] extract_dir.": "Dove vanno i progetti, ognuno nella sua cartella: ~/ per la tua home. Vuoto: [projects] extract_dir."
+  "Where the projects go, each in a folder of its own: ~/ for your home. Empty: [projects] extract_dir.": "Dove vanno i progetti, ognuno nella sua cartella: ~/ per la tua home. Vuoto: [projects] extract_dir.",
+  "Some turned on": "Almeno uno attivo",
+  "None turned on": "Nessuno attivo"
 }

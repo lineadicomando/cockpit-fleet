@@ -809,6 +809,8 @@ export interface FleetHost {
     facts_at: number | null;
     reachable: boolean | null;
     states: StateCounts;
+    // Whether some check that is on looks after it: the Overview counts it.
+    checked: boolean;
 }
 
 export interface StateChange {
@@ -900,6 +902,8 @@ export interface CmdbHost {
     security_updates: number;
     // Null when no compliance check has a result for it.
     compliant: boolean | null;
+    // Whether some check that is on looks after it: the Overview counts it.
+    checked: boolean;
 }
 
 export interface Package {

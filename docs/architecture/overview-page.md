@@ -9,7 +9,10 @@ it again every 30 s and when the window changes.
 `WINDOWS` of `src/lib/overview.ts`; 1 to 90, default 14, to the command;
 today included, each day beginning at the browser's midnight, `tz_offset`):
 
-- hosts: how many, reachable or not, in a maintenance window now, by system
+- hosts: those some check that is on looks after (`CHECKED_HOST` of
+  `cmdb.py`; one whose checks are all off, a lab closed for a holiday, or
+  that has none, counts nowhere in the overview), how many, reachable or
+  not, in a maintenance window now, by system
   (`hosts.os`, else the platform), and how many of those with a boot time
   in the CMDB have not restarted for 30 days (`UPTIME_DAYS`);
 - the checks turned on, one per host, by hard state (`checks`,
@@ -34,8 +37,8 @@ today included, each day beginning at the browser's midnight, `tz_offset`):
   change kept (`hard_state`), so an unknown suppressed because the host was
   unreachable is no problem; older rows have none and take the state. The mean time to recover is over the problems that ended in
   the window, timed from when they began, before the window if need be;
-- updates the hosts lack (security ones counted apart) and how many hosts
-  were asked; compliance as `cmdb.list` judges it (the worst hard state of
+- updates the hosts checked lack (security ones counted apart) and how
+  many of them were asked; compliance as `cmdb.list` judges it (the worst hard state of
   a host's compliance checks); the next five enabled schedules and the
   maintenance windows open or to come;
 - whether the controller keeps up: groups in `cycle_lag` and
@@ -58,16 +61,17 @@ state changes (read as tuples, not `sqlite3.Row`). Breakdown:
 the same predicate, its filter shown as a removable label and kept in the
 address, its total the figure (`figureLinks` of `src/lib/overview.ts`;
 `FoundAgainTest` of `test_overview.py` holds each figure to its list's
-total): hosts (`#/hosts?show=hosts`), those that cannot be reached
-(`&reach=unreachable`), open problems (`?show=problems`: `OPEN_PROBLEM` of
+total): hosts (`#/hosts?show=hosts&checks=on`: `checked` of `host.list` and
+`cmdb.list`, the filter "Checks" of Hosts and Assets), those that cannot
+be reached (`&reach=unreachable`), open problems (`?show=problems`: `OPEN_PROBLEM` of
 `checks.py`, shared with `state.list`), the runs of the window
 (`#/runs?since=T`), those that failed (`&outcome=failed`: `OUTCOMES` of
 `runs.py`, shared with `run.list`), the queue (`?outcome=waiting`, runs
 waiting for approval included), a template or host that fails most
 (`&template_id=` or `&host=`), security updates
-(`#/assets?updates=security`, the list saying how many updates on how
+(`#/assets?checks=on&updates=security`, the list saying how many updates on how
 many hosts, `updatesOf` of `src/lib/cmdb.ts`), the updates and the hosts
-not compliant of the card of the hosts (`?updates=any`,
+not compliant of the card of the hosts (`?checks=on&updates=any`,
 `?compliance=drifted`). The window starts at `since` of the answer,
 so a link opens the same runs while the page is open.
 

@@ -70,7 +70,8 @@ class OverviewTest(CheckBase):
         run_id = self.tick()["queued"][0]
         self.answer(run_id, {"web01": {"disk": disk(99)}, "web02": {"disk": disk(10)}})
         found = self.overview()
-        self.assertEqual(found["hosts"]["total"], 3)
+        # db01, which no check looks after, is not counted.
+        self.assertEqual(found["hosts"]["total"], 2)
         self.assertEqual(found["hosts"]["reachable"], 2)
         self.assertEqual(found["hosts"]["systems"][0], {"name": "Debian 13", "hosts": 2})
         self.assertEqual((found["checks"]["states"]["critical"], found["checks"]["states"]["ok"]), (1, 1))
@@ -177,6 +178,7 @@ class OverviewTest(CheckBase):
 
     def test_what_is_due_and_what_the_hosts_lack(self):
         inventory = self.inventory()
+        self.check(inventory, group="web")
         host = [h for h in self.ok("host.list")["hosts"] if h["name"] == "web01"][0]
         self.ok("maintenance.create", {"inventory_id": inventory["id"], "host_id": host["id"],
                                        "ends_at": int(self.clock + 3600)}, role="operator")
@@ -192,7 +194,7 @@ class OverviewTest(CheckBase):
         self.assertEqual(found["updates"], {"updates": 2, "security": 1, "hosts": 1,
                                             "security_hosts": 1, "known": 1})
         # Found again in the list its link opens (#/assets?updates=security).
-        listed = self.ok("cmdb.list", role="viewer")["hosts"]
+        listed = [h for h in self.ok("cmdb.list", role="viewer")["hosts"] if h["checked"]]
         self.assertEqual(found["updates"]["security"], sum(h["security_updates"] for h in listed))
         self.assertEqual(found["updates"]["security_hosts"],
                          sum(h["security_updates"] > 0 for h in listed))
@@ -222,6 +224,34 @@ class OverviewTest(CheckBase):
         self.assertEqual(self.ok("state.list", {"problems": True}, role="viewer")["states"], [])
 
 
+    def test_hosts_whose_checks_are_all_off_count_nowhere(self):
+        inventory = self.inventory()
+        check = self.check(inventory, group="web", max_attempts=1)
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": "unreachable", "web02": {"disk": disk(10)}})
+        conn = self.ctx().conn
+        web01 = [h for h in self.ok("host.list")["hosts"] if h["name"] == "web01"][0]
+        conn.execute("INSERT INTO cmdb_hosts (host_id, updates_at, boot_at) VALUES (?, ?, ?)",
+                     (web01["id"], self.clock, self.clock - 40 * DAY))
+        conn.execute("INSERT INTO cmdb_updates (host_id, name, security) VALUES (?, 'ssl', 1)",
+                     (web01["id"],))
+        conn.commit()
+        found = self.overview()
+        self.assertEqual((found["hosts"]["total"], found["hosts"]["unreachable"]), (2, 1))
+        self.assertEqual(found["updates"]["security_hosts"], 1)
+        # Switched off for a holiday: neither its hosts nor what they lack count.
+        self.ok("check.disable", {"ids": [check["id"]]}, role="operator")
+        found = self.overview()
+        self.assertEqual((found["hosts"]["total"], found["hosts"]["unreachable"]), (0, 0))
+        self.assertEqual(found["hosts"]["systems"], [])
+        self.assertEqual(found["hosts"]["uptime"]["known"], 0)
+        self.assertEqual((found["updates"]["security_hosts"], found["updates"]["known"]), (0, 0))
+        # The lists still have them, told apart.
+        self.assertEqual([h["checked"] for h in self.ok("host.list")["hosts"]], [False] * 3)
+        self.assertFalse(any(h["checked"] for h in self.ok("cmdb.list", role="viewer")["hosts"]))
+        self.assertFalse(self.ok("host.get", {"id": web01["id"]}, role="viewer")["checked"])
+
+
 class FoundAgainTest(CheckBase):
     """Each figure of the Overview is the total of the list its link opens."""
 
@@ -247,6 +277,18 @@ class FoundAgainTest(CheckBase):
         self.assertEqual(self.overview()["problems"]["open"],
                          sum(s["open_problem"] for s in listed))
         self.assertEqual(self.overview()["problems"]["open"], 2)
+
+    def test_the_figures_of_hosts_are_those_of_the_hosts_checked(self):
+        inventory = self.inventory()
+        self.check(inventory, group="web", max_attempts=1)
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": "unreachable", "web02": {"disk": disk(10)}})
+        hosts = self.overview()["hosts"]
+        # #/hosts?show=hosts&checks=on, and &reach=unreachable.
+        listed = [h for h in self.ok("host.list", role="viewer")["hosts"] if h["checked"]]
+        self.assertEqual(hosts["total"], len(listed))
+        self.assertEqual(hosts["unreachable"], sum(h["reachable"] is False for h in listed))
+        self.assertEqual((hosts["total"], hosts["unreachable"]), (2, 1))
 
     def test_the_figures_of_runs_are_the_totals_of_their_lists(self):
         template = self.template()

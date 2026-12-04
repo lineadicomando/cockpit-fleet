@@ -42,7 +42,7 @@ async function page(options: Record<string, string | string[]> = {}, inventories
             "state.list": { states: STATES, counts: { ok: 1, warning: 1, critical: 0, unknown: 0, pending: 0, unreachable: 3 } },
             "host.list": {
                 hosts: [["pc1", false], ["srv", true]].map(([id, reachable]) => ({
-                    id, name: id, inventory_id: "i1", inventory: "lab", groups: [], facts: {}, states: {}, reachable,
+                    id, name: id, inventory_id: "i1", inventory: "lab", groups: [], facts: {}, states: {}, reachable, checked: true,
                 })),
             },
         };

@@ -1470,7 +1470,7 @@ def _host(row, counts: dict) -> dict:
                                       "facts_at", "created_at")}
     data.update(groups=store.loads(row["groups"], []), facts=store.loads(row["facts"], {}),
                 reachable=None if row["reachable"] is None else bool(row["reachable"]),
-                inventory=row["inventory"], states=counts)
+                inventory=row["inventory"], states=counts, checked=bool(row["checked"]))
     return data
 
 
@@ -1479,9 +1479,11 @@ def _host(row, counts: dict) -> dict:
              "inventory_id": Id(required=False),
          })
 def host_list(ctx: Context, params: Values) -> dict:
-    """The hosts of the inventories, with what they are and their checks by state."""
+    """The hosts of the inventories, with what they are and their checks by
+    state; checked when some check that is on looks after it."""
     rows = ctx.conn.execute(
-        "SELECT h.*, i.name AS inventory FROM hosts h JOIN inventories i ON i.id = h.inventory_id"
+        f"SELECT h.*, i.name AS inventory, {cmdb.CHECKED_HOST} AS checked FROM hosts h"  # noqa: S608
+        " JOIN inventories i ON i.id = h.inventory_id"
         " WHERE (? IS NULL OR h.inventory_id = ?) ORDER BY h.name COLLATE NOCASE, i.name",
         (params["inventory_id"], params["inventory_id"])).fetchall()
     counts: dict[str, dict] = defaultdict(lambda: {"ok": 0, "warning": 0, "critical": 0,
@@ -1502,8 +1504,8 @@ def host_get(ctx: Context, params: Values) -> dict:
     """One host: what it is, the state of each of its checks, the last changes."""
     jobs.reconcile(ctx)
     row = ctx.conn.execute(
-        "SELECT h.*, i.name AS inventory FROM hosts h JOIN inventories i ON i.id = h.inventory_id"
-        " WHERE h.id = ?", (params["id"],)).fetchone()
+        f"SELECT h.*, i.name AS inventory, {cmdb.CHECKED_HOST} AS checked FROM hosts h"  # noqa: S608
+        " JOIN inventories i ON i.id = h.inventory_id WHERE h.id = ?", (params["id"],)).fetchone()
     if row is None:
         store.fetch(ctx.conn, "hosts", params["id"], "host")
     states = _states(ctx, " AND s.host_id = ?", (row["id"],))

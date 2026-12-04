@@ -14,6 +14,7 @@ from . import jobs, store
 from .catalog import STATE_NAMES
 from .checks import OPEN_PROBLEM, hard_counts, in_maintenance, paused_hosts
 from .cli import Context, Int, Values, command
+from .cmdb import CHECKED_HOST
 from .runs import OUTCOMES
 
 DAY = 86400
@@ -48,23 +49,28 @@ class _Days:
 
 
 def _hosts(ctx: Context, now: float) -> dict:
+    """The hosts some check that is on looks after (CHECKED_HOST): those whose
+    checks are all off are not watched, and count nowhere here."""
     conn = ctx.conn
     row = conn.execute(
-        "SELECT count(*) AS total, coalesce(sum(reachable = 1), 0) AS reachable,"
-        " coalesce(sum(reachable = 0), 0) AS unreachable FROM hosts").fetchone()
+        "SELECT count(*) AS total, coalesce(sum(reachable = 1), 0) AS reachable,"  # noqa: S608
+        f" coalesce(sum(reachable = 0), 0) AS unreachable FROM hosts h WHERE {CHECKED_HOST}"
+    ).fetchone()
     maintained = sum(
         1 for host in conn.execute(
-            "SELECT h.id, h.inventory_id, h.groups FROM hosts h WHERE h.inventory_id IN"
-            " (SELECT inventory_id FROM maintenances WHERE starts_at <= ? AND ends_at > ?)",
-            (now, now))
+            "SELECT h.id, h.inventory_id, h.groups FROM hosts h WHERE h.inventory_id IN"  # noqa: S608
+            " (SELECT inventory_id FROM maintenances WHERE starts_at <= ? AND ends_at > ?)"
+            f" AND {CHECKED_HOST}", (now, now))
         if in_maintenance(ctx, host, now))
     systems = Counter()
     for found in conn.execute(
-            "SELECT os, platform, count(*) AS n FROM hosts GROUP BY os, platform"):
+            "SELECT os, platform, count(*) AS n FROM hosts h"  # noqa: S608
+            f" WHERE {CHECKED_HOST} GROUP BY os, platform"):
         systems[found["os"] or found["platform"] or ""] += found["n"]
     boots = conn.execute(
-        "SELECT count(*) AS known, coalesce(sum(boot_at < ?), 0) AS long FROM cmdb_hosts"
-        " WHERE boot_at IS NOT NULL", (now - UPTIME_DAYS * DAY,)).fetchone()
+        "SELECT count(*) AS known, coalesce(sum(c.boot_at < ?), 0) AS long FROM cmdb_hosts c"  # noqa: S608
+        f" JOIN hosts h ON h.id = c.host_id WHERE c.boot_at IS NOT NULL AND {CHECKED_HOST}",
+        (now - UPTIME_DAYS * DAY,)).fetchone()
     return {
         "total": row["total"], "reachable": row["reachable"], "unreachable": row["unreachable"],
         "unknown": row["total"] - row["reachable"] - row["unreachable"],
@@ -267,13 +273,15 @@ def _alerts(ctx: Context, days: _Days) -> dict:
 
 
 def _updates(ctx: Context) -> dict:
+    """What the hosts some check that is on looks after lack (CHECKED_HOST)."""
     row = ctx.conn.execute(
-        "SELECT count(*) AS updates, coalesce(sum(security), 0) AS security,"
-        " count(DISTINCT host_id) AS hosts,"
-        " count(DISTINCT CASE WHEN security = 1 THEN host_id END) AS security_hosts"
-        " FROM cmdb_updates").fetchone()
+        "SELECT count(*) AS updates, coalesce(sum(u.security), 0) AS security,"  # noqa: S608
+        " count(DISTINCT u.host_id) AS hosts,"
+        " count(DISTINCT CASE WHEN u.security = 1 THEN u.host_id END) AS security_hosts"
+        f" FROM cmdb_updates u JOIN hosts h ON h.id = u.host_id WHERE {CHECKED_HOST}").fetchone()
     known = ctx.conn.execute(
-        "SELECT count(*) FROM cmdb_hosts WHERE updates_at IS NOT NULL").fetchone()[0]
+        "SELECT count(*) FROM cmdb_hosts c JOIN hosts h ON h.id = c.host_id"  # noqa: S608
+        f" WHERE c.updates_at IS NOT NULL AND {CHECKED_HOST}").fetchone()[0]
     return {**dict(row), "known": known}
 
 

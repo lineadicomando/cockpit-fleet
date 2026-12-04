@@ -101,8 +101,8 @@ test("each figure leads to the list filtered as overview.get counts it", () => {
     assert.deepEqual(links.queue.options, { outcome: "waiting" });
     assert.deepEqual(links.template("t1").options, { outcome: "failed", since: "1700000000", template_id: "t1" });
     assert.deepEqual(readRunFilters(links.host("pc 01").options).host, "pc 01");
-    assert.deepEqual(links.unreachable, { path: ["hosts"], options: { show: "hosts", reach: "unreachable" } });
-    assert.deepEqual(links.security, { path: ["assets"], options: { updates: "security" } });
+    assert.deepEqual(links.unreachable, { path: ["hosts"], options: { show: "hosts", checks: "on", reach: "unreachable" } });
+    assert.deepEqual(links.security, { path: ["assets"], options: { checks: "on", updates: "security" } });
     assert.deepEqual(links.drifted, { path: ["assets"], options: { compliance: "drifted" } });
     // The queue counts what its list shows: runs waiting for approval too.
     assert.equal(queueTotal(data), 6);

@@ -5721,3 +5721,9 @@ msgstr "Aggiorna {{path}} nella tua home"
 
 msgid "Where the projects go, each in a folder of its own: ~/ for your home. Empty: [projects] extract_dir."
 msgstr "Dove vanno i progetti, ognuno nella sua cartella: ~/ per la tua home. Vuoto: [projects] extract_dir."
+
+msgid "Some turned on"
+msgstr "Almeno uno attivo"
+
+msgid "None turned on"
+msgstr "Nessuno attivo"

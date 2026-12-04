@@ -8,7 +8,7 @@ import type { CmdbHost } from "./types.ts";
 // The facets of the list of assets, kept in the address
 // (#/assets?updates=security, ?compliance=drifted, from the Overview): the
 // inventory is asked of the backend, the others filter what it sent.
-export const ASSET_FACETS = ["inventory", "system", "updates", "compliance", "collected"] as const;
+export const ASSET_FACETS = ["inventory", "checks", "system", "updates", "compliance", "collected"] as const;
 
 // What a host lacks: security updates (others too, maybe), other updates
 // only, nothing, or not known: no updates check found its updates yet.
@@ -24,6 +24,8 @@ export const assetFacets: Facet<CmdbHost>[] = [
     { key: "updates", values: host => [updatesOfHost(host)] },
     { key: "compliance", values: host => [host.compliant === null ? "none" : host.compliant ? "compliant" : "drifted"] },
     { key: "collected", values: host => [host.hardware.collected_at ? "yes" : "no"] },
+    // Whether some check that is on looks after it, as the Overview counts hosts.
+    { key: "checks", values: host => [host.checked ? "on" : "off"] },
 ];
 
 // The selection of the address; "any", the updates of every kind as the

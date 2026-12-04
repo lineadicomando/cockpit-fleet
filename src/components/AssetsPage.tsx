@@ -160,6 +160,7 @@ export function AssetsPage() {
         menu("updates", t("Updates"), ["security", "other", "none", "unknown"], value => updateNames[value]),
         menu("compliance", t("Compliance"), ["compliant", "drifted", "none"], value => complianceNames[value]),
         menu("collected", t("Data collected"), ["yes", "no"], value => value === "yes" ? t("Yes") : t("Not collected yet")),
+        menu("checks", t("Checks"), ["on", "off"], value => value === "on" ? t("Some turned on") : t("None turned on")),
     ];
 
     return (
