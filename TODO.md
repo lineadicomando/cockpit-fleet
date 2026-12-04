@@ -11,17 +11,26 @@ Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
 release 0.4.0 (18 November), then `[Unreleased]` of `CHANGELOG.md`;
 `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (953
-backend, 401 frontend tests; passed on 4 December, CI at `4f5b456`).
+To resume: `git status`, `git log origin/main..`; `make check` (974
+backend, 409 frontend tests; passed on 4 December, CI at `4f5b456`).
 
 ## Next
 
-- The database's upkeep (asked 4 December), one at a time: the archive
-  of old runs, state changes and audit (`architecture/maintenance.md`,
-  "The archive", done, `archive.sh` passed in containers on the three;
-  left: seen in a browser, and SELinux on a VM); then an integrity check (`quick_check`) with a
-  warning in the system's health, a backup by the controller itself, a
-  `VACUUM` on request.
+- The database's upkeep (asked 4 December), one step at a time, each
+  designed in `architecture/maintenance.md` first, then a commit:
+  1. The archive of old runs, state changes and audit ("The archive";
+     done, `archive.sh` passed in containers on the three, not pushed).
+     Left: the section "Archive" of the System tab seen in a browser (a
+     scenario of `test/browser/`, or a throwaway one with screenshots:
+     size, retention per table, download, delete confirmed, Italian); the
+     tick's archive under SELinux on `alma10` or `fed44` (`archive.sh`).
+  2. An integrity check: `PRAGMA quick_check` at a pace that a large
+     database bears (not each tick), its last outcome kept and shown in
+     the system's health with a warning, `integrity_check` on request.
+  3. A backup made by the controller itself (SQLite's backup API, as
+     `docs/backup.md` does by hand): where, how often, how many kept.
+  4. A `VACUUM` on request, for an administrator (the tick only gives
+     pages back a few at a time).
 - Production, during the user's maintenance of 4 December (lab PCs off,
   their checks turned off): the review of the Overview
   (`architecture/overview-page.md`) and the bar of filters of Hosts,
