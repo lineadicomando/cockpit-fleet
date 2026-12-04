@@ -37,6 +37,7 @@ logins over SSH.
 | `runs.sh` | a whole run through fleetctl (IT_SSH_USER, IT_SSH_PASSWORD; IT_GIT_URL, IT_GIT_REF for a git project) | yes |
 | `files.sh` | a project written in the interface, syntax checks, starters | yes |
 | `upload.sh` | a project uploaded as an archive, hostile archives | yes |
+| `archive.sh` | old audit records and a run archived by the installed tick, the directory's owner and mode, `archive.*` and `fleet archive` by role | yes |
 | `store.sh` | put, read, a run's files taken in, downloads, copies, archives, `fleet store sftp` | yes |
 | `documents.sh` | repository, roles, writes as commits, attachments, rendering, `fleet doc`, hidden from runs | yes |
 | `galaxy.sh` | collections from a requirements file (IT_GALAXY_NET=yes for git) | yes |
