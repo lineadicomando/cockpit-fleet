@@ -338,3 +338,12 @@
     border: 1px dashed var(--pf-t--global--border--color--default);
     border-radius: var(--pf-t--global--border--radius--small);
 }
+
+// The title of the plugin on the row of the main tabs (app.tsx, header()).
+.fleet-header {
+    padding-inline: var(--pf-v6-c-page__main-section--PaddingInlineStart, var(--pf-t--global--spacer--lg))
+        var(--pf-v6-c-page__main-section--PaddingInlineEnd, var(--pf-t--global--spacer--lg));
+    min-block-size: 3.5rem;
+}
+// The tabs scroll within what the title leaves them, rather than widen the row.
+.fleet-header-tabs { min-inline-size: 0; }
