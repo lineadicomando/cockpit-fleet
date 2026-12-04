@@ -29,6 +29,9 @@ controller in UTC no schedule was ever due.
 
 ## Runs of the integration scripts
 
+- 4 December, containers, after the archive of old rows: the new
+  `archive` on the three; on AlmaLinux `roles`, `negative`, `cli`, `runs`,
+  `schedules`; on Debian `roles`, `cli`. All passed.
 - 4 December, containers, the three: `cli` and `files` after the
   extraction of a project's files into a home (`cli.sh` extracts a tool
   of a local project).
