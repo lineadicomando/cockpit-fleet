@@ -204,6 +204,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Overview: when every check is in one state ("All OK"), the ring is still
+  drawn under the sentence, of that state's colour.
 - Overview: a host whose checks are all turned off (or that has none) counts
   nowhere: not among the hosts, those that cannot be reached, their
   systems, nor the updates they lack. Hosts and Assets tell them apart with

@@ -90,8 +90,10 @@ so a link opens the same runs while the page is open.
   updates.
 - "Right now": the checks by state as a ring, those of hosts that cannot
   be reached a grey slice, "N checks on M hosts" above it and, when one
-  state is all of it, a sentence instead of a ring of one colour ("All on
-  hosts that cannot be reached: expected, no problem."), the open problems
+  state is all of it, a sentence above the ring of one colour ("All OK"
+  with the success icon; "All on hosts that cannot be reached: expected,
+  no problem."), so that the card is not empty when all is well (4
+  December), the open problems
   under it; what is coming up; what the hosts are.
 - "In the last" with the toggle of the window (7, 14, 30 days) beside it,
   the only cards it counts in: runs by day as stacked bars with durations
