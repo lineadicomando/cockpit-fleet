@@ -47,6 +47,9 @@ test("the filters of the runs come from the address, each checked", () => {
     assert.deepEqual(read, { kind: "playbook", status: "", outcome: "failed", since: 1700000000, template_id: "t-1", host: "pc01" });
     assert.deepEqual(readRunFilters({ outcome: "lost", since: "-3", status: "Bad Status", template_id: "a/b", kind: "x".repeat(30) }), NO_RUN_FILTERS);
     assert.equal(readRunFilters({ since: "1.5" }).since, null);
+    // An empty value is no time at all, not 1970.
+    assert.equal(readRunFilters({ since: "" }).since, null);
+    assert.equal(readRunFilters({ since: "0" }).since, null);
 });
 
 test("the filters go to the address and to run.list as they are, those not in use left out", () => {
@@ -64,4 +67,7 @@ test("the filters of the runs go through the bar of filters unchanged", () => {
     // A status chosen in place of a group, and a filter removed.
     assert.deepEqual(selectionFilters({ ...runSelection(filters), status: ["queued"], host: [] }),
         { ...filters, outcome: "", status: "queued", host: "" });
+    // The time removed, or never chosen, stays out of the filters.
+    assert.equal(selectionFilters({ ...runSelection(filters), since: [] }).since, null);
+    assert.equal(selectionFilters({ status: ["queued"] }).since, null);
 });

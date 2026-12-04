@@ -403,6 +403,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Runs: choosing a filter no longer adds an empty "Since" filter that
+  could not be removed.
 - Interface: an alert says again to a screen reader what kind it is
   ("Warning:", "Error:" and the others, in English and Italian): the
   label was empty.
