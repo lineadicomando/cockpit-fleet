@@ -211,6 +211,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Assistant: "End the session" goes back to the start of the page instead
+  of leaving the conversation above it (it is still kept, to continue
+  later); an assistant that ends by itself still shows where it stopped.
 - The title "Fleet" sits on the row of the main tabs, which spares a row
   of height on every page.
 - Overview: when every check is in one state ("All OK"), the ring is still

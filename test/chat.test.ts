@@ -854,6 +854,16 @@ test("ending the chat closes the channel, and so the agent", async () => {
     assert.equal(agent.chat.getState().error, "");
 });
 
+test("ending the chat after a conversation goes back to the start, not to the conversation", async () => {
+    const agent = new Agent();
+    await agent.ready();
+    agent.answers["session/prompt"] = { stopReason: "end_turn" };
+    await agent.chat.send("hello");
+    agent.chat.stop();
+    const state = agent.chat.getState();
+    assert.deepEqual([state.phase, state.error], ["idle", ""]);
+});
+
 test("a prepared message waits for the session and is never sent by itself", async () => {
     const agent = new Agent();
     agent.chat.prepare("examine the run r1", "diagnostic");
