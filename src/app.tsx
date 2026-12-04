@@ -118,7 +118,7 @@ export function App() {
                     )}
                     {group.sections.length > 1 && (
                         <TabPanel panelId="fleet-group" active={group.key}>
-                            <Tabs panelId="fleet-section" activeKey={section} isSubtab aria-label={groupTitles[group.key]}
+                            <Tabs panelId="fleet-section" activeKey={section} isSubtab className="fleet-subtabs" aria-label={groupTitles[group.key]}
                                 onSelect={(_event, key) => go(String(key))}>
                                 {group.sections.map(tab => (
                                     <Tab key={tab} eventKey={tab} title={<TabTitleText>{titles[tab]}</TabTitleText>} />
@@ -171,11 +171,11 @@ export function App() {
     // until there are tabs (loading, an error, an approver only) it stands alone.
     function header(tabs?: React.ReactNode) {
         return (
-            <Flex className="fleet-header" flexWrap={{ default: "nowrap" }} alignItems={{ default: "alignItemsCenter" }}
+            <Flex className="fleet-header" flexWrap={{ default: "nowrap" }} alignItems={{ default: "alignItemsStretch" }}
                 columnGap={{ default: "columnGapLg" }}>
-                <FlexItem><Title headingLevel="h1" size="2xl">Fleet</Title></FlexItem>
+                <FlexItem alignSelf={{ default: "alignSelfCenter" }}><Title headingLevel="h1" size="2xl">Fleet</Title></FlexItem>
                 <FlexItem flex={{ default: "flex_1" }} className="fleet-header-tabs">{tabs}</FlexItem>
-                <FlexItem><UploadsElsewhere /></FlexItem>
+                <FlexItem alignSelf={{ default: "alignSelfCenter" }}><UploadsElsewhere /></FlexItem>
             </Flex>
         );
     }
