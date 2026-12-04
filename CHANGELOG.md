@@ -204,6 +204,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- The title "Fleet" sits on the row of the main tabs, which spares a row
+  of height on every page.
 - Overview: when every check is in one state ("All OK"), the ring is still
   drawn under the sentence, of that state's colour.
 - Overview: a host whose checks are all turned off (or that has none) counts

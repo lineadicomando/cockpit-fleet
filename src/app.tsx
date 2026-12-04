@@ -108,12 +108,14 @@ export function App() {
         return (
             <SessionContext.Provider value={data}>
                 <PageSection type="tabs" padding={{ default: "noPadding" }}>
-                    <Tabs panelId={group.sections.length > 1 ? "fleet-group" : "fleet-section"} activeKey={group.key}
-                        onSelect={(_event, key) => go(groups.find(item => item.key === key)?.sections[0] ?? "overview")}>
-                        {groups.map(item => (
-                            <Tab key={item.key} eventKey={item.key} title={<TabTitleText>{groupTitles[item.key]}</TabTitleText>} />
-                        ))}
-                    </Tabs>
+                    {header(
+                        <Tabs panelId={group.sections.length > 1 ? "fleet-group" : "fleet-section"} activeKey={group.key}
+                            onSelect={(_event, key) => go(groups.find(item => item.key === key)?.sections[0] ?? "overview")}>
+                            {groups.map(item => (
+                                <Tab key={item.key} eventKey={item.key} title={<TabTitleText>{groupTitles[item.key]}</TabTitleText>} />
+                            ))}
+                        </Tabs>,
+                    )}
                     {group.sections.length > 1 && (
                         <TabPanel panelId="fleet-group" active={group.key}>
                             <Tabs panelId="fleet-section" activeKey={section} isSubtab aria-label={groupTitles[group.key]}
@@ -165,16 +167,25 @@ export function App() {
         );
     }
 
+    // The title shares its row with the main tabs, to spare a row of height;
+    // until there are tabs (loading, an error, an approver only) it stands alone.
+    function header(tabs?: React.ReactNode) {
+        return (
+            <Flex className="fleet-header" flexWrap={{ default: "nowrap" }} alignItems={{ default: "alignItemsCenter" }}
+                columnGap={{ default: "columnGapLg" }}>
+                <FlexItem><Title headingLevel="h1" size="2xl">Fleet</Title></FlexItem>
+                <FlexItem flex={{ default: "flex_1" }} className="fleet-header-tabs">{tabs}</FlexItem>
+                <FlexItem><UploadsElsewhere /></FlexItem>
+            </Flex>
+        );
+    }
+
     // The chat takes what is left of the window, down to its bottom.
     const filled = location.path[0] === "chat";
+    const tabbed = !!session.data && session.data.role !== null;
     return (
         <Page sidebar={null} isContentFilled={filled}>
-            <PageSection>
-                <Flex justifyContent={{ default: "justifyContentSpaceBetween" }} alignItems={{ default: "alignItemsCenter" }}>
-                    <FlexItem><Title headingLevel="h1" size="2xl">Fleet</Title></FlexItem>
-                    <FlexItem><UploadsElsewhere /></FlexItem>
-                </Flex>
-            </PageSection>
+            {!tabbed && <PageSection padding={{ default: "noPadding" }}>{header()}</PageSection>}
             {body()}
             <StartedRuns />
         </Page>
