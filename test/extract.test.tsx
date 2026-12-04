@@ -74,9 +74,10 @@ test("an administrator extracts a file of a project into the home, as the user",
         "--json project extract --dry-run -- p1 tools/usb.sh",
         "--json project extracted --diff -- p1 tools/usb.sh",
         "--json project extract -- p1 tools/usb.sh",
-        "--json project extracted --diff -- p1 tools/usb.sh",
-        "--json project extract --dry-run -- p1 tools/usb.sh",
     ]);
+    // Done: nothing left busy, only a way out.
+    const buttons = within(screen.getByRole("dialog")).getAllByRole("button").map(button => `${button.textContent}:${(button as HTMLButtonElement).disabled}`);
+    assert.equal(buttons.includes("Close:false") && !buttons.some(text => text.startsWith("Extract")), true);
     // As the user: neither sudo nor Cockpit's administrative access.
     assert.equal(calls.filter(call => call.args[0] === "/usr/bin/fleet").every(call => !call.options.superuser), true);
 });
