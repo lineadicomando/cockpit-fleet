@@ -68,14 +68,16 @@ function word(value: unknown): string {
 }
 
 export function readRunFilters(options: Record<string, unknown>): RunFilters {
-    const since = Number(options.since);
+    // Digits, not 0: Number("") is 0, a filter from 1970 where none was chosen
+    // (and an address saved with it).
+    const since = typeof options.since === "string" && /^[1-9]\d{0,11}$/.test(options.since) ? Number(options.since) : null;
     const outcome = RUN_OUTCOMES.find(one => one === options.outcome) ?? "";
     return {
         kind: word(options.kind),
         // One or the other: an outcome is a group of statuses.
         status: outcome ? "" : word(options.status),
         outcome,
-        since: typeof options.since === "string" && Number.isInteger(since) && since >= 0 ? since : null,
+        since,
         template_id: typeof options.template_id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(options.template_id) ? options.template_id : "",
         host: typeof options.host === "string" ? options.host.slice(0, 255) : "",
     };
