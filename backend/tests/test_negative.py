@@ -41,6 +41,7 @@ cli.load_commands()
 ROLE_TABLE = """
 approval.approve operator M   approval.list viewer -        approval.reject operator M
 audit.list admin -            channel.create admin M        channel.delete admin M
+archive.list admin -          archive.read admin M          archive.delete admin M
 channel.list viewer -         channel.test admin M          channel.update admin M
 chat.accept viewer M          chat.agents viewer -          chat.start viewer M
 chat.cancel_runs operator M   chat.grant_runs operator M    chat.limit_runs operator M

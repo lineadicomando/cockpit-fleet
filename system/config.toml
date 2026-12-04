@@ -94,6 +94,15 @@
 # for a large fleet checked often, whose cycles are many.
 #keep_days = 7
 
+[archive]
+# Days runs, state changes and audit records stay in the database; then each
+# month of them goes to a file of /var/lib/cockpit-fleet/archive/, which only
+# administrators read and delete. 0 keeps them in the database. A run is not
+# archived before its output is deleted ([runs] keep_days; 0 keeps it).
+#runs_days = 365
+#state_changes_days = 365
+#audit_days = 365
+
 [metrics]
 # Days the values the checks measure are kept as they came, then as hourly
 # and daily aggregates (lowest, highest, average). They must not decrease.

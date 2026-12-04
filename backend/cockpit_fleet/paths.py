@@ -19,6 +19,9 @@ DOCUMENTS_DIR = STATE_DIR / "documents"
 DOCUMENTS_REPO = STATE_DIR / "documents.git"
 DOCUMENTS_UPLOADS = STATE_DIR / "documents-uploads"
 DOCUMENTS_LOCK = STATE_DIR / "documents.lock"
+# Old runs, state changes and audit records out of the database
+# (archiving.py): read by administrators alone.
+ARCHIVE_DIR = STATE_DIR / "archive"
 # What can be computed again: the list of the installed modules.
 CACHE_DIR = STATE_DIR / "cache"
 

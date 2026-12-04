@@ -10,6 +10,12 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Maintenance: runs, state changes and audit records older than
+  `[archive]` (365 days each; 0 keeps them) leave the database, a month at
+  a time, for one gzipped JSON Lines file per table and month in
+  `/var/lib/cockpit-fleet/archive/`. The System tab shows how much is
+  archived, and lets administrators download and delete each file
+  (`fleet archive list | read | delete`); nothing deletes them by itself.
 - Projects: the URL of a git repository fetched over https links to its
   web page (GitHub, GitLab, Gitea), where its documentation is.
 - Projects: whether the server of a git project has moved on is checked
@@ -211,6 +217,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Maintenance: runs, state changes and audit records are no longer kept in
+  the database for ever: by default they are archived after 365 days
+  (`[archive]`, above; set its keys to 0 to keep them as before). A run
+  whose output is kept for ever (`[runs] keep_days = 0`) stays.
 - Assistant: "End the session" goes back to the start of the page instead
   of leaving the conversation above it (it is still kept, to continue
   later); an assistant that ends by itself still shows where it stopped.

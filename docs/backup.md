@@ -12,6 +12,7 @@ command here runs as root.
 | Inventories written in the interface (their files, a git repository each, with their history) | `/var/lib/cockpit-fleet/inventories/` | yes |
 | The store: files that playbooks copy to nodes, what runs fetched | `/var/lib/cockpit-fleet/store/` (what each file is and who put it there is in the database) | if its files cannot be downloaded again; it may be large. `store-uploads/` and `store-farms/` beside it are not needed |
 | Documents: texts and their attachments, and the history of the texts | `/var/lib/cockpit-fleet/documents/` and `documents.git/` beside it (where each attachment came from is in the database) | yes, the two together; `documents-uploads/` is not needed |
+| Old runs, state changes and audit records, out of the database after `[archive]` (a gzipped JSON Lines file per table and month) | `/var/lib/cockpit-fleet/archive/` | yes: nothing else holds them |
 | The output and events of runs | `/var/lib/cockpit-fleet/runs/` | if the output of past runs matters; it is deleted after `[runs] keep_days` anyway (check cycles after `[checks] keep_days`) |
 | The configuration | `/etc/cockpit-fleet/config.toml` | yes |
 | Starters of your own: projects and inventories offered when one is created | `/etc/cockpit-fleet/starters/` | yes, if you made some |
@@ -63,6 +64,7 @@ configuration where backups go:
 tar -C / -czf /root/cockpit-fleet-$(date +%F).tar.gz \
     var/backups/cockpit-fleet/fleet.db var/lib/cockpit-fleet/projects \
     var/lib/cockpit-fleet/inventories var/lib/cockpit-fleet/documents \
+    $(test -d /var/lib/cockpit-fleet/archive && echo var/lib/cockpit-fleet/archive) \
     var/lib/cockpit-fleet/documents.git etc/cockpit-fleet/config.toml \
     $(test -d /etc/cockpit-fleet/starters && echo etc/cockpit-fleet/starters) \
     $(test -f /etc/cockpit-fleet/assistant.md && echo etc/cockpit-fleet/assistant.md) \

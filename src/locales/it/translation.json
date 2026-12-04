@@ -2000,5 +2000,20 @@
   "Update {{path}} in your home": "Aggiorna {{path}} nella tua home",
   "Where the projects go, each in a folder of its own: ~/ for your home. Empty: [projects] extract_dir.": "Dove vanno i progetti, ognuno nella sua cartella: ~/ per la tua home. Vuoto: [projects] extract_dir.",
   "Some turned on": "Almeno uno attivo",
-  "None turned on": "Nessuno attivo"
+  "None turned on": "Nessuno attivo",
+  "{{days}} days": "{{days}} giorni",
+  "always, never archived": "sempre, mai archiviati",
+  "Archived": "Archiviati",
+  "Audit records": "Record di audit",
+  "Content": "Contenuto",
+  "Delete {{name}}": "Elimina {{name}}",
+  "Download {{name}}": "Scarica {{name}}",
+  "Kept in the database": "Nel database per",
+  "Nothing yet": "Ancora niente",
+  "Runs, state changes and audit records stay in the database for the days config.toml says ([archive]); then each month of them leaves it for one file here (JSON Lines, compressed with gzip). A run whose output is kept for ever stays, check cycles and network scans are never archived. Nothing deletes these files by itself.": "Run, cambi di stato e record di audit restano nel database per i giorni indicati in config.toml ([archive]); poi ogni loro mese passa in un file qui (JSON Lines compresso con gzip). Un run il cui output è conservato per sempre resta; i cicli dei check e le scansioni di rete non vengono mai archiviati. Nessuno cancella questi file da solo.",
+  "State changes": "Cambi di stato",
+  "The rows it holds are no longer anywhere else: they are lost with it.": "Le righe che contiene non sono in nessun altro posto: si perdono con il file.",
+  "archived_files_count_one": "{{size}} in {{count}} file",
+  "archived_files_count_many": "{{size}} in {{count}} file",
+  "archived_files_count_other": "{{size}} in {{count}} file"
 }

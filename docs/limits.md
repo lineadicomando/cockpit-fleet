@@ -250,11 +250,13 @@ multi-shard cycles on real nodes.
 ## Time series and maintenance
 
 Ingest writes outside a transaction (0.12 s for 5000 values, half in one);
-aggregates by UTC day; rows of runs, state changes and the audit grow
-without end (a filter of the audit by object or user scans it, newest first,
-until a page is full; a creation's record names its object by name, not
-identifier, so it is not among that object's records); deleting run output
-and giving pages back seen in unit tests and containers only.
+aggregates by UTC day; a filter of the audit by object or user scans it,
+newest first, until a page is full, up to `[archive] audit_days` of it (a
+creation's record names its object by name, not identifier, so it is not
+among that object's records); deleting run output, archiving and giving
+pages back seen in unit tests and containers only. An archive is not read
+back by the interface: a file downloaded and read with `zcat | jq`; the
+archive has no limit of its own and is not counted in the system's health.
 
 ## Scale
 
