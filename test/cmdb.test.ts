@@ -14,7 +14,7 @@ function host(name: string, os: string, extra: Partial<CmdbHost> = {}): CmdbHost
             interfaces: [{ name: "eth0", mac: "52:54:00:aa:bb:cc", addresses: ["10.0.0.7/24"] }],
             collected_at: 1_700_000_000,
         },
-        packages: 400, services: 80, updates: 3, security_updates: 1, compliant: null, ...extra,
+        packages: 400, services: 80, updates: 3, security_updates: 1, compliant: null, checked: true, ...extra,
     };
 }
 

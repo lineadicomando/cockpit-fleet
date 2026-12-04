@@ -10,7 +10,7 @@ const COUNTS = { ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0 };
 function host(id: string, name: string, inventoryId: string, inventory: string, more: Partial<FleetHost> = {}): FleetHost {
     return {
         id, name, inventory_id: inventoryId, inventory, address: "", groups: [], platform: "linux", os: "",
-        facts: {}, facts_at: null, reachable: null, states: COUNTS, ...more,
+        facts: {}, facts_at: null, reachable: null, states: COUNTS, checked: true, ...more,
     };
 }
 

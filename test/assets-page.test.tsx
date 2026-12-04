@@ -11,12 +11,13 @@ afterEach(cleanup);
 
 const last = (args: string[]) => args[args.length - 1] ?? "";
 
-// pc1 lacks two security updates, pc2 one other, srv none; pc3 was never asked.
+// pc1 lacks two security updates, pc2 one other, srv none; pc3 was never
+// asked, and no check that is on looks after it.
 const HOSTS = [["pc1", "Windows 11", 3, 2, false], ["pc2", "Windows 11", 1, 0, true], ["srv", "Debian 13", 0, 0, null], ["pc3", "Windows 11", 0, 0, null]]
     .map(([name, os, updates, security, compliant]) => ({
         id: name, name, inventory_id: "i1", inventory: "lab", groups: [], platform: "linux", os, os_id: "", os_version: "", kernel: "",
         arch: "", reachable: true, packages: 0, services: 0, updates, security_updates: security, compliant,
-        hardware: name === "pc3" ? {} : { collected_at: 1, updates_at: 1 },
+        hardware: name === "pc3" ? {} : { collected_at: 1, updates_at: 1 }, checked: name !== "pc3",
     }));
 
 let went: [string[], Record<string, string | string[]>][] = [];
@@ -44,12 +45,18 @@ const names = () => within(screen.getByRole("grid", { name: "Assets" })).getAllB
     .map(row => within(row).getAllByRole("button")[0]?.textContent);
 
 test("the Overview's security updates are found again, the filter one of the page's", async () => {
-    await page({ updates: "security" });
+    await page({ checks: "on", updates: "security" });
     assert.deepEqual(names(), ["pc1"]);
     const text = document.body.textContent ?? "";
     assert.equal(text.includes("2 security updates on 1 hosts"), true);
     assert.equal(text.includes("Shown: 1 of 4"), true);
     assert.equal(text.includes("With security updates"), true);
+});
+
+test("the hosts no check that is on looks after are told apart", async () => {
+    await page({ checks: "off" });
+    assert.deepEqual(names(), ["pc3"]);
+    assert.equal((document.body.textContent ?? "").includes("None turned on"), true);
 });
 
 test("a filter is chosen on the page from what the hosts are, each choice counted", async () => {

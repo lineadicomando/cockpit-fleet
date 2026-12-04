@@ -204,6 +204,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Overview: a host whose checks are all turned off (or that has none) counts
+  nowhere: not among the hosts, those that cannot be reached, their
+  systems, nor the updates they lack. Hosts and Assets tell them apart with
+  a filter "Checks" (some turned on, none), which the Overview's links
+  choose; `host.list`, `host.get` and `cmdb.list` say `checked`.
 - Overview: each figure leads to the list it counts, filtered so that its
   total is the figure; the queue counts runs waiting for approval. Open
   problems in parts (to handle, acknowledged, in maintenance, paused), red

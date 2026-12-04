@@ -504,6 +504,7 @@ export function HostsPage() {
                     value => checkNames.get(value) ?? value, counts("check"))]),
             menu("group", t("Group"), foundValues(rows, facets[3]), value => value, counts("group")),
             menu("system", t("System"), foundValues(rows, facets[4]), value => value || t("Not known yet"), counts("system")),
+            menu("checks", t("Checks"), ["on", "off"], value => value === "on" ? t("Some turned on") : t("None turned on"), counts("checks")),
         ];
         return { total: rows.length, shown: shown.length, states: [], hosts: hostGroups(shown, grouping.grouped, (host: FleetHost) => host.inventory), menus };
     }

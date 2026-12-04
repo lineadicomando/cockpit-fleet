@@ -83,12 +83,12 @@ export function withHostGroupsOpen<V extends HostListView>(view: V, groups: Grou
 // The facets of the lists of the page Hosts, kept in the address
 // (#/hosts?show=hosts&reach=unreachable): the inventory is asked of the
 // backend, the others filter what it sent.
-export const HOSTS_FACETS = ["inventory", "reach", "state", "handling", "confirmed", "check", "group", "system"] as const;
+export const HOSTS_FACETS = ["inventory", "checks", "reach", "state", "handling", "confirmed", "check", "group", "system"] as const;
 // Those of one view alone, left when another view is chosen.
 export const FACETS_OF_VIEW: Record<HostsShow, string[]> = {
     problems: ["inventory", "state", "handling", "confirmed", "check", "group", "system"],
-    hosts: ["inventory", "reach", "state", "group", "system"],
-    grid: ["inventory", "reach", "check", "group", "system"],
+    hosts: ["inventory", "checks", "reach", "state", "group", "system"],
+    grid: ["inventory", "checks", "reach", "check", "group", "system"],
 };
 
 export type Reach = "reachable" | "unreachable" | "unknown";
@@ -126,6 +126,8 @@ export function hostFacets(checksOf: (host: FleetHost) => string[]): Facet<Fleet
         { key: "check", values: checksOf },
         { key: "group", values: host => host.groups },
         { key: "system", values: host => system(host) },
+        // Whether some check that is on looks after it, as the Overview counts hosts.
+        { key: "checks", values: host => [host.checked ? "on" : "off"] },
     ];
 }
 

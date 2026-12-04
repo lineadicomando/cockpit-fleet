@@ -258,6 +258,13 @@ def _hardware(row) -> dict:
     }
 
 
+# A host that some check that is on looks after, over hosts h. One whose
+# checks are all off (PCs switched off for a holiday), or that has none, is
+# left out of the Overview's figures, and the lists they lead to tell it apart.
+CHECKED_HOST = ("EXISTS (SELECT 1 FROM check_states cs JOIN checks cc ON cc.id = cs.check_id"
+                " WHERE cs.host_id = h.id AND cc.enabled = 1)")
+
+
 _LIST_QUERY = """
     SELECT h.id, h.name, h.inventory_id, h.platform, h.os, h.facts, h.groups, h.reachable,
            i.name AS inventory, c.*,
@@ -268,10 +275,11 @@ _LIST_QUERY = """
                AS security_updates,
            (SELECT max(s.hard_state) FROM check_states s JOIN checks k ON k.id = s.check_id
              WHERE s.host_id = h.id AND k.kind = 'compliance' AND k.enabled = 1
-               AND s.state IS NOT NULL) AS compliance
+               AND s.state IS NOT NULL) AS compliance,
+           """ + CHECKED_HOST + """ AS checked
     FROM hosts h JOIN inventories i ON i.id = h.inventory_id
     LEFT JOIN cmdb_hosts c ON c.host_id = h.id
-"""
+"""  # noqa: S608
 
 
 def _summary(row) -> dict:
@@ -289,6 +297,7 @@ def _summary(row) -> dict:
         "security_updates": row["security_updates"],
         # The worst hard state of its compliance checks: 0 compliant.
         "compliant": None if compliance is None else compliance == 0,
+        "checked": bool(row["checked"]),
     }
 
 
