@@ -155,9 +155,15 @@ the panel is the step shown scrolled into sight, not to move a page
 under its reader.
 
 **The graph** (`decisions.md`, "Graph of a workflow"), on the run's page
-(`WorkflowOutput` asks for it; not in the chat's panel), where all its
-layers fit across the box (`graphFits`: 16rem a layer and 3rem a gap, two
-layers at least), else the list above. `graphLayout`, a pure function,
+(`WorkflowOutput` asks for it; not in the chat's panel) and as the preview
+of the workflow's form (`StepsPreview`), where all its layers fit across the
+box (`graphFits`, two layers at least: `GRAPH_SIZE` 16rem a layer and 3rem a
+gap on the page, `PREVIEW_SIZE` 10rem and 2.5rem in the form, whose dialog
+is large, so five layers fit), else the list above, or the form's columns
+of labels. In the form a step's card has its name, how it waits for a
+person and how it is reached; its name leads to the step's fields below,
+scrolled into sight and focused, and the graph follows the fields as they
+change; no link of a form is taken or left. `graphLayout`, a pure function,
 places it: the layers of `layers()`, each a column; a link that skips layers
 goes through a place of its own in each layer between (an empty cell of
 the grid, named by link and layer), so no arrow crosses a card. The places

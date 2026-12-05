@@ -154,14 +154,19 @@ export function graphLayout(nodes: string[], edges: WorkflowEdge[]): GraphLayout
     };
 }
 
-// The graph's columns, in rem: a layer's, at least, and the gap the arrows cross.
-export const GRAPH_LAYER_REM = 16;
-export const GRAPH_GAP_REM = 3;
+// The graph's columns, in rem: a layer's, at least, and the gap the arrows
+// cross; on a run's page, and in the preview of a workflow's form.
+export interface GraphSize {
+    layer: number;
+    gap: number;
+}
+export const GRAPH_SIZE: GraphSize = { layer: 16, gap: 3 };
+export const PREVIEW_SIZE: GraphSize = { layer: 10, gap: 2.5 };
 
 // Whether the graph of this many layers fits a box this wide (px, a rem being
 // rem px); one layer has nothing to draw and is listed.
-export function graphFits(layerCount: number, width: number, rem: number): boolean {
-    return layerCount > 1 && width >= (layerCount * GRAPH_LAYER_REM + (layerCount - 1) * GRAPH_GAP_REM) * rem;
+export function graphFits(layerCount: number, width: number, rem: number, size: GraphSize = GRAPH_SIZE): boolean {
+    return layerCount > 1 && width >= (layerCount * size.layer + (layerCount - 1) * size.gap) * rem;
 }
 
 export interface Point {

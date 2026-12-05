@@ -233,3 +233,26 @@ test("a workflow keeps its variables and sets for every step, in order", async (
     const sent = JSON.parse(updates[updates.length - 1]?.input ?? "{}");
     assert.deepEqual([sent.extra_vars, sent.variable_set_ids], [{ wf_tolerant: true }, ["v1", "v2"]]);
 });
+
+test("the form previews its steps as a graph where it fits, a step's name leading to its fields", async () => {
+    // happy-dom lays nothing out: a box as wide as a large dialog.
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 1000 });
+    try {
+        await page("admin");
+        const row = screen.getAllByRole("row").find(item => within(item).queryByText("maintain"))!;
+        await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Actions" })));
+        await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
+        const dialog = screen.getByRole("dialog");
+        assert.equal(dialog.querySelector(".fleet-wfg") !== null, true);
+        assert.equal(dialog.querySelectorAll(".fleet-wfg-arrows .fleet-wfg-link > path").length, 4);
+        const preview = within(dialog).getByRole("list", { name: "Steps" });
+        // How a step is reached is written on its card too: the arrows are hidden from assistive technology.
+        assert.equal(preview.textContent?.includes("after backup, if it fails"), true);
+        await act(async () => fireEvent.click(within(preview).getByRole("button", { name: "restore" })));
+        assert.equal(document.activeElement?.id, "wf-c-step");
+    } finally {
+        if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
+        else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+    }
+});

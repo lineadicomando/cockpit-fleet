@@ -98,6 +98,9 @@ test("the graph is drawn where all its layers fit, and only with two at least", 
     assert.equal(graphFits(3, 863, 16), false);
     assert.equal(graphFits(3, 1080, 20), true);
     assert.equal(graphFits(1, 5000, 16), false);
+    // The preview of the form: 10rem a layer, 2.5rem a gap; five layers in 60rem.
+    assert.equal(graphFits(5, 960, 16, { layer: 10, gap: 2.5 }), true);
+    assert.equal(graphFits(6, 960, 16, { layer: 10, gap: 2.5 }), false);
 });
 
 test("an arrow curves across a gap and goes straight across a place, its mark halfway across the last gap", () => {

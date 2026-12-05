@@ -240,8 +240,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
   they fit across: a card per step, an arrow per link, solid on success,
   dashed with a cross on failure, dotted with ± either way, explained under
   it; a link that skips steps goes around them. The links the run took are
-  drawn thicker, those it left faded. Where they do not fit, and
-  in the assistant's panel, the steps stay listed layer after layer.
+  drawn thicker, those it left faded. The form of a workflow previews the
+  same graph, larger now, a step's name leading to its fields. Where they
+  do not fit, and in the assistant's panel, the steps stay listed layer
+  after layer.
 
 ### Changed
 

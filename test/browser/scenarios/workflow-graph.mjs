@@ -4,7 +4,8 @@
 // the side of the next, a link three layers long through the places left
 // for it; the conditions told in the legend; links waiting while a step
 // runs, then six taken and one left; in both themes; the list of
-// layers on a frame too narrow for it. Data: 'browser.sh setup workflow-graph'.
+// layers on a frame too narrow for it. Then the same graph as the preview of
+// the workflow's form, whose step's name leads to its fields. Data: 'browser.sh setup workflow-graph'.
 
 const fail = text => { throw new Error(text); };
 const frameOf = s => s.page.frame({ name: "cockpit1:localhost/fleet" });
@@ -21,8 +22,8 @@ async function frameWidth(s, width) {
 }
 
 // The cards and the ends of the arrows, in the graph's own pixels.
-async function geometry(s) {
-    return await graph(s).evaluate(box => {
+async function geometry(s, where = graph(s)) {
+    return await where.evaluate(box => {
         const origin = box.getBoundingClientRect();
         const cards = [...box.querySelectorAll(".fleet-wfg-group > li")].map(item => {
             const rect = item.getBoundingClientRect();
@@ -40,8 +41,9 @@ async function geometry(s) {
     });
 }
 
-function checkShape({ cards, arrows }) {
+function checkShape({ cards, arrows }, width = 0) {
     if (cards.length !== 6) fail(`${cards.length} cards`);
+    if (width && cards.some(card => card.right > width + 1)) fail("a card is cut off");
     for (const [i, a] of cards.entries()) {
         for (const b of cards.slice(i + 1)) {
             if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) fail(`${a.name} is over ${b.name}`);
@@ -124,6 +126,38 @@ export default {
                 await frameWidth(s, 1600);
                 await s.see(graph(s));
                 checkShape(await geometry(s));
+            },
+        },
+        {
+            name: "the form of the workflow previews the same graph, a step's name leading to its fields",
+            run: async (s) => {
+                await s.open("#/workflows");
+                // Listed under its inventory and under each step's own: the first.
+                const row = s.app.getByRole("row").filter({ hasText: "rami" }).first();
+                await s.click(row.getByRole("button", { name: s.t("Actions") }));
+                await s.click(s.app.getByRole("menuitem", { name: s.t("Edit"), exact: true }));
+                const dialog = s.app.getByRole("dialog");
+                const preview = dialog.locator(".fleet-wfg");
+                await s.see(preview);
+                const shape = await geometry(s, preview);
+                checkShape(shape, await preview.evaluate(box => box.clientWidth));
+                for (const label of ["On success", "On failure", "Either way"]) await s.see(dialog.locator(".fleet-wfg-legend").getByText(s.t(label)));
+                if (await dialog.locator(".fleet-wfg-legend").getByText(s.t("Taken")).count()) fail("a form takes no link");
+                await preview.screenshot({ path: "/out/form.png" });
+                await s.click(dialog.getByRole("list", { name: s.t("Steps") }).getByRole("button", { name: "avvisa", exact: true }));
+                const fields = dialog.locator("[id$='-step']").filter({ hasText: s.t("Step {{id}}", { id: "avvisa" }) });
+                await s.page.waitForTimeout(800);
+                if (!await fields.evaluate(card => card === document.activeElement)) fail("the fields of avvisa have not the focus");
+                const box = await fields.boundingBox(), seen = await dialog.boundingBox();
+                if (box.y < seen.y || box.y > seen.y + seen.height) fail("the fields of avvisa are not in sight");
+                await s.page.screenshot({ path: "/out/form-fields.png" });
+                await s.page.emulateMedia({ colorScheme: "dark" });
+                await dialog.locator(".fleet-wf").scrollIntoViewIfNeeded();
+                await s.page.waitForTimeout(1_000);
+                checkShape(await geometry(s, preview));
+                await preview.screenshot({ path: "/out/form-dark.png" });
+                await s.page.emulateMedia({ colorScheme: "light" });
+                await s.click(dialog.getByRole("button", { name: s.t("Cancel"), exact: true }));
             },
         },
     ],
