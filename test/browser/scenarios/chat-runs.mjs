@@ -1,7 +1,8 @@
 // The output of the runs the assistant launched, beside the conversation:
 // closed at first, opened and resized by mouse and by keyboard, the run
 // launched last followed until another is chosen, as it was left after a
-// reload, and not offered on a narrow frame. The agent is that of the tests,
+// reload, and not offered on a narrow frame; a workflow's steps down the
+// panel, with the output of the step running, then of the one that failed. The agent is that of the tests,
 // which launches what it is told. Data: 'browser.sh setup chat-runs'.
 
 const button = (s, name) => s.app.getByRole("button", { name: s.t(name), exact: true });
@@ -41,6 +42,19 @@ async function launch(s, template) {
     await s.page.waitForTimeout(1_000);  // the buttons of a question wait a little
     await s.click(button(s, "Allow once"));
     await s.see(s.app.getByText(`${tool} answered.`));
+}
+
+// The workflow of this name launched by the agent, on its own inventory.
+async function launchWorkflow(s, name) {
+    const id = await frameOf(s).evaluate(async wanted => {
+        const answer = await window.cockpit.spawn(["sudo", "-n", "-u", "cockpit-fleet", "/usr/libexec/cockpit-fleet/fleetctl", "workflow.list"], { err: "message" }).input("{}");
+        return JSON.parse(answer).data.workflows.find(one => one.name === wanted).id;
+    }, name);
+    await box(s).fill(`call workflow_launch {"id": "${id}"}`);
+    await s.page.keyboard.press("Enter");
+    await s.page.waitForTimeout(1_000);
+    await s.click(button(s, "Allow once"));
+    await s.see(s.app.getByText("workflow_launch answered."));
 }
 
 // The button of the open panel is filled, and its text can be read (4.5:1).
@@ -196,6 +210,53 @@ export default {
                 await fits(s);
                 await frameWidth(s, 1600);
                 await s.see(panel(s));
+            },
+        },
+        {
+            name: "a workflow: its steps down the panel, the step running followed, then the one that failed; another chosen in place",
+            run: async (s) => {
+                await launchWorkflow(s, "catena");
+                const steps = panel(s).getByRole("list", { name: s.t("Steps") });
+                const stepButton = name => steps.getByRole("button", { name, exact: true });
+                const heading = name => panel(s).getByText(s.t("Output of {{step}}", { step: name }), { exact: true });
+                await s.see(heading("controlla"), 60_000);
+                await s.see(output(s).getByText(/media passo \d di 8/).first(), 30_000);
+                if (await steps.locator("[aria-current=step]").count() !== 1) fail("no step is marked as running");
+                // Down, as the panel is narrower than four columns: all the steps in its width.
+                const box = await panel(s).boundingBox();
+                for (const name of ["prepara", "controlla", "ripara", "ottimizza"]) {
+                    const card = steps.locator(".pf-v6-c-card").filter({ hasText: name });
+                    const at = await card.boundingBox();
+                    if (at.x < box.x || at.x + at.width > box.x + box.width + 1) fail(`${name} is cut off`);
+                }
+                const across = await steps.evaluate(list => getComputedStyle(list).flexDirection);
+                if (across !== "column") fail(`the layers go ${across}`);
+                await fits(s);
+                await s.page.screenshot({ path: "/out/workflow-running.png" });
+                await s.see(heading("ripara"), 90_000);
+                await s.see(output(s).getByText(/rotta come previsto/).first(), 60_000);
+                await s.see(panel(s).getByText(s.t("Resume from the failed steps")), 30_000);
+                await s.see(heading("ripara"));
+                await s.page.screenshot({ path: "/out/workflow-failed.png" });
+                await s.click(stepButton("prepara"));
+                await s.see(heading("prepara"));
+                await s.see(output(s).getByText(/breve finita/).first());
+                if (!s.page.url().includes("chat")) fail("a step's name left the chat");
+                await s.click(button(s, "Follow the workflow"));
+                await s.see(heading("ripara"));
+                // Wide enough for its four layers, they go across.
+                await frameWidth(s, 2200);
+                const at = await splitter(s).boundingBox();
+                await s.page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+                await s.page.mouse.down();
+                await s.page.mouse.move(at.x - 1200, at.y + at.height / 2, { steps: 8 });
+                await s.page.mouse.up();
+                const wide = await widthOf(panel(s));
+                const wideAcross = await steps.evaluate(list => getComputedStyle(list).flexDirection);
+                console.log(`  panel ${wide} pixels: the layers go ${wideAcross}`);
+                if (wide > 1150 && wideAcross !== "row") fail("wide enough, the layers still go down");
+                await s.page.screenshot({ path: "/out/workflow-wide.png" });
+                await frameWidth(s, 1600);
             },
         },
         {
