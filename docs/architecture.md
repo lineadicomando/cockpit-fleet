@@ -37,7 +37,7 @@ way): [history/](https://github.com/lineadicomando/cockpit-fleet/tree/main/docs/
 | [events.md](architecture/events.md) | The callback and `events.jsonl` |
 | [windows.md](architecture/windows.md) | Windows nodes over SSH |
 | [packaging.md](architecture/packaging.md) | `.deb`, `.rpm`, versions, other distributions |
-| [interface.md](architecture/interface.md) | Language, accessibility, navigation, long lists and their bar of filters |
+| [interface.md](architecture/interface.md) | Language, accessibility, navigation, long lists, their bar of filters and their pages |
 | [tests.md](architecture/tests.md) | Unit, frontend and integration tests, containers and the lab |
 | [browser-tests.md](architecture/browser-tests.md) | Tests in a browser: scenarios driven by Playwright |
 | [acceptance.md](architecture/acceptance.md) | What each closed phase had to show, and how it was shown |

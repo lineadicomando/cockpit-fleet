@@ -29,6 +29,9 @@ controller in UTC no schedule was ever due.
 
 ## Runs of the integration scripts
 
+- 5 December, browser, Debian container: the new scenario `host-lists`
+  (setup `lists`, 120 hosts) passed its 6 steps after each of the two
+  commits of tables a page at a time. Frontend only: no integration script.
 - 5 December, containers, after the integrity check, the backups and
   "Compact": `integrity`, `backup`, `archive`, `sandbox` (runs cannot list
   `/var/backups/cockpit-fleet`: it failed before `InaccessiblePaths`) on
