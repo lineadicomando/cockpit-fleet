@@ -16,6 +16,20 @@ backend, 409 frontend tests; passed on 4 December, CI at `4f5b456`).
 
 ## Next
 
+- The graph of a workflow (`decisions.md`, "Graph of a workflow"), one
+  step at a time, each with its commit, designed in
+  `architecture/workflows.md` first:
+  1. Its layout, a pure function of `workflow.ts`: a layer and a place in
+     it for each step, empty places where a link crosses a layer, places
+     ordered to cross less (barycentres); tests.
+  2. The graph on the run's page, where it fits: cards in a CSS grid,
+     arrows in an SVG over it measured from the cards, a link's condition
+     by its stroke and a mark; the list of layers elsewhere.
+  3. In a run, the links taken, left and still waiting.
+  4. The same graph as the preview of the workflow's form; a step's card
+     leads to its fields. A scenario of `test/browser/` with a branched
+     workflow, both themes; the limit gone from `limits.md`.
+
 - The database's upkeep (asked 4 December), one step at a time, each
   designed in `architecture/maintenance.md` first, then a commit:
   1. The archive of old runs, state changes and audit ("The archive";
@@ -86,6 +100,10 @@ VMs: the fixes of the review of 29 November (`sandbox`, `runs` on
 ## Future
 
 Only if field use asks for one.
+
+- After 1.0.0, if use misses it: editing a workflow by dragging arrows in
+  its graph (`decisions.md`, "Graph of a workflow"); with a way by the
+  keyboard as good.
 
 - Ad-hoc commands: sets of variables chosen for one (today the inventory's).
 - External triggers (git webhooks, auto-remediation); `ansible-pull` for
