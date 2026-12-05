@@ -11,8 +11,8 @@ expandable row's toggle), tooltips, an upload's buttons.
 `src/components/pf.tsx` wraps those with translated text, and pages import
 them from there, never from PatternFly: `Alert`, `AlertActionCloseButton`,
 `Button`, `ClipboardCopy`, `FileUpload`, `Modal`, `NumberInput`,
-`Pagination`, `SearchInput`, `Spinner`, `Tabs`, `TabPanel`,
-`ActionsColumn`, and `ExpandCell` for the cell that opens a row (`Td`'s own
+`Pagination`, `Popover`, `SearchInput`, `Spinner`, `Tabs`, `TabPanel`,
+`ActionsColumn`, `KebabMenu` (a page's actions used seldom), and `ExpandCell` for the cell that opens a row (`Td`'s own
 `expand` takes no label). The wrappers also mend what an audit found:
 
 - a modal's close button is drawn by the wrapper (PatternFly's has no
@@ -87,7 +87,8 @@ the files are: Host keys, Hosts, Assets (`pageGroups`, `usePaging`,
 `ListPagination`), a check's hosts, a run's and a cycle's result per host,
 a scan's and a probe's hosts, the packages found and a host's packages,
 services, updates and changes, the hosts of an inventory opened in
-Inventories, and the lists of Resources (`usePaged`). 50 rows by default, up to 500,
+Inventories, the lists of Resources, schedules and rules of notifications
+(`usePaged`). 50 rows by default, up to 500,
 kept per list and user; a row is an item of an open group or a closed
 group, so a group split between pages leads both with its whole count;
 any change of filters, view or grouping goes back to the first page. In
@@ -117,7 +118,8 @@ cannot be translated.
   - Hosts (`hostFacets`, `problemFacets` of `src/lib/hosts.ts`):
     inventory, reachability (reachable, not, not verified yet), the worst
     state of a host's checks (those of a host that cannot be reached apart:
-    not run), group, system; the problems by the state they count as (hard
+    not run), group, system, whether a check that is on looks after it
+    (also in the grid); the problems by the state they count as (hard
     once confirmed), how they are in hand (to handle, acknowledged, in
     maintenance, checks paused), confirmed or not, check; the grid by
     check, its columns too. A view keeps the facets it has. The grid is of
@@ -132,7 +134,8 @@ cannot be translated.
   - Assets (`assetFacets` of `src/lib/cmdb.ts`): inventory, system,
     updates (security ones, others only, none, not collected; `any` of a
     link is the first two), compliance (compliant, drifted, no check),
-    data collected or not. What is exported is what is shown.
+    data collected or not, a check that is on or not. What is exported is
+    what is shown.
   - The inventory stays a parameter of `host.list`, `state.list` and
     `cmdb.list`, one at a time, so a large fleet's grid loads only one
     inventory's states. Text and grouping by inventory (the default, open

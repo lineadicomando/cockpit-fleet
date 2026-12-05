@@ -16,12 +16,13 @@ Cockpit's directory; the Python package into `/usr/lib/cockpit-fleet`;
 `fleet` into `/usr/bin` with its bash completion and manual; the bundled
 collection and the starters into `/usr/share/cockpit-fleet`; the units, the
 slice, the sudoers file, `config.toml`, and the `sysusers.d` (the account and
-the role groups) and `tmpfiles.d` (state and secret directories) files. Of the
+the role groups) and `tmpfiles.d` (state, backup and secret directories) files. Of the
 units only `cockpit-fleet-scheduler.timer` and `cockpit-fleet-notify.path` are
 enabled and started (on rpm through `system/cockpit-fleet.preset` and `%post`,
 on the first install). rpm 4.19 creates the account and groups from the
 `sysusers.d` file before installing the files that belong to them; the rpm also
-owns the directories `tmpfiles.d` creates, with the same modes.
+owns the directories `tmpfiles.d` creates, with the same modes, but
+`/var/backups/cockpit-fleet`.
 
 Both depend on `cockpit-bridge` ≥ 337, `ansible-core` ≥ 2.16, Python ≥
 3.12, systemd ≥ 257 (`PrivatePIDs`), sudo, git and the OpenSSH client;
@@ -62,9 +63,9 @@ that are empty and saves a changed `config.toml` as `.rpmsave`. On AlmaLinux
 `purge` of the `.deb` also deletes `/var/lib/cockpit-fleet`,
 `/etc/cockpit-fleet` (the secrets with it) and `/run/cockpit-fleet` (a disk
 mounted on one is emptied and stays, with a warning); rpm has no purge
-([install.md](../install.md) says what to delete). The account and groups
-stay on both: files elsewhere (a directory of local projects) may belong to
-them.
+([install.md](../install.md) says what to delete). The controller's backups
+(`/var/backups/cockpit-fleet`) stay on both, and so do the account and
+groups: files elsewhere (a directory of local projects) may belong to them.
 
 `make ct-lifecycle DISTRO=… OLD=…` (`scripts/ct-lifecycle.sh`) checks all of
 it, running `test/integration/lifecycle.sh` in a container where the package

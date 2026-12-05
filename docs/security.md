@@ -16,7 +16,7 @@ they can reach. The groups and what each may do: [install.md](install.md).
 |---|---|---|
 | An administrator of Fleet (`cockpit-fleet-admin`) | decide what runs where: projects, inventories, credentials, templates, checks, ad-hoc commands | become root on the controller, read a secret back, or reach the database outside the backend's commands |
 | Whoever writes a project | write code that runs, in the sandbox of a run, with the credentials of the templates that use it | reach other projects (but see local projects below), other runs, their secrets, or the controller beyond the sandbox |
-| An operator | launch what administrators defined, on fewer hosts than the template says, with answers to its survey; put files in the store, which playbooks may install on nodes; write, move and delete documents; acknowledge problems, open maintenance windows and turn checks off for up to 90 days, which keeps problems from being told | widen a template's hosts, change what it runs, or have an answer read as code |
+| An operator | launch what administrators defined, on fewer hosts than the template says, with answers to its survey; put files in the store, which playbooks may install on nodes; write, move and delete documents; acknowledge problems, open maintenance windows and turn checks off (for up to 90 days, or until turned on again), which keeps problems from being told | widen a template's hosts, change what it runs, or have an answer read as code |
 | A viewer | see what exists and how runs ended; download the files of the store; read the documents | read the output of runs, which may hold data of the nodes |
 | An approver | let a run that waits for approval start, or refuse it | approve their own launch where another person is asked for |
 | A node | answer what it is asked | report for another host or another check, or have its answers read as code |
@@ -141,8 +141,8 @@ from a malicious administrator of Fleet. Backups of secrets: [backup.md](backup.
 
 The backups the controller makes of itself (`/var/backups/cockpit-fleet/`,
 the service account's alone, mode `0700`) hold the whole database, the
-projects and the configuration, never the secrets; administrators of Fleet
-download them (`backup.read`, audited). Wherever they are copied, keep
+projects, inventories, documents and the configuration, never the secrets;
+administrators of Fleet download them (`backup.read`, audited). Wherever they are copied, keep
 them as you keep the controller: what they hold is everything but the
 secrets.
 

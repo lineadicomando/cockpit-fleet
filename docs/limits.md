@@ -117,7 +117,7 @@ it).
 ## Agents
 
 `tools/list` while disabled audits a denial; `run.result` holds a process up
-to 50 s; 219 of 515 parameters have no description (205 of 428 of the
+to 50 s; 219 of 534 parameters have no description (205 of 442 of the
 tools); in the profile diagnostic, `setup` with `fact_path` runs that
 directory's `*.fact` programs on the node; a draft is taken file by file (a
 file changed in main too is a conflict, settled by hand), is not brought up
@@ -410,8 +410,8 @@ seen: `extracted` follows the files that were extracted, not new ones
 (extract the directory again). "Extract" in the page spawns `fleet` as the
 Cockpit user, so an administrator of the machine who is in no role group
 and reaches Fleet through administrative access gets fleet's refusal, not a
-copy in root's home. Not tried yet with the package installed nor in a
-browser.
+copy in root's home. Seen with the package installed (5 December); the
+page's dialog has no scenario of `test/browser/` yet.
 
 ## Security
 

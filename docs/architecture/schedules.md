@@ -44,7 +44,8 @@ unforeseen is not retried every minute) and:
   or `workflows.launch`; the run's `created_by` is `schedule:NAME`, and it
   carries `schedule_id` and the priority.
 
-Then `checks.cycle` ([Checks](checks.md)) and `maintenance.tidy`
+Then `checks.cycle` ([Checks](checks.md)), `jobs.check_remotes` (git
+projects due, [Projects](projects.md)) and `maintenance.tidy`
 ([Maintenance](maintenance.md)).
 
 The outcome is kept with the schedule (`last_outcome`: `launched`,

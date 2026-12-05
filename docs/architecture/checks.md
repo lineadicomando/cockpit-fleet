@@ -236,7 +236,8 @@ the maintenance windows, are silencers for an agent acting without asking
 (`autonomy.SILENCERS`).
 
 **The interface.** "Hosts" has the counters, the problems with what can be
-done about each, the hosts, and a grid of hosts and checks; the page of a
+done about each, the hosts, and a grid of hosts and checks (of one
+inventory, chosen first when there are several); the page of a
 host (`#/hosts/ID`) has what it is, its checks with their metrics and
 `details` (a scalar or a list on a line, anything deeper as JSON), their
 charts ([Time series](time-series.md)) and its last changes. The three

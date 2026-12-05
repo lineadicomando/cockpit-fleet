@@ -86,5 +86,7 @@ goes straight to its server.
 
 **Roles.** An administrator creates channels and rules, sets secrets,
 sends tests and retries; any role sees channels (not their secrets), rules
-and notifications. Channels and rules are exported without secrets
+and notifications. A rule or a channel turned off (`enabled`; a rule also
+from a switch in its row) matches nothing; a channel turned off fails what
+it had pending and takes no test or retry. Channels and rules are exported without secrets
 ([Export](export.md)). Tests: `notify.sh` ([Tests](tests.md)).

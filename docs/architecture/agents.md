@@ -43,10 +43,11 @@ role allows under the ceiling (`run.start` becomes `run_start`): its
 docstring as description, its declared parameters as `inputSchema`. Not
 tools (`tool=False`), and refused by `_through` if named: what moves files
 or archives (`project.upload`, `file.bundle`/`import`/`push`/`download`,
-`store.*` but listing, `doc.put`/`get`), what is too large (`module.list`,
+`store.*` but listing, `doc.put`/`get`, `archive.read`/`delete`,
+`backup.read`), what is too large (`module.list`,
 `run.events`), what only the backend or the page calls (`mcp.tools`,
 `chat.*`, `object.names`, `run.reconcile`, `scheduler.tick`,
-`notification.deliver`, `doc.render`), and a person's decisions
+`notification.deliver`, `doc.render`), `system.vacuum`, and a person's decisions
 (`approval.approve`/`reject`, `draft.merge`/`discard`, `skill.approve`).
 No tool for secrets: `fleet-secret` is not a command of `fleetctl`; an
 agent may create a credential, a person enters its value.
@@ -68,7 +69,8 @@ Guidance, not a control: the person decides what to type.
 (`agent=` in `@command`, `cli.AGENT_CLASSES`), from least to most: `read`;
 `run` (start, stop and follow what is defined: launches, cancels, checks,
 schedules on or off, acknowledgements, maintenance windows, a syntax
-check, an inventory read again, a notification retried); `scan`
+check, an inventory read again, a notification retried, a project's
+updates looked for, a backup, an integrity check); `scan`
 (`netscan.start`, [The network](network.md)); `adhoc` (`run.adhoc`);
 `config` (create and change templates, inventories, schedules, rules,
 channels, checks, sets of variables, workflows, what a scan adds to an

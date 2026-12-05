@@ -19,8 +19,8 @@ One store for the controller, read by every run, not for secrets
 upload, move, copy, delete and download from URLs (`store.uploads`,
 `store.downloads`, `store.discard` are an operator's). Writes are no tools
 for agents (`tool=False`). The tree is on disk; the database keeps what
-the disk cannot say: the digest, the origin (`upload`, `run`, `found` for
-a file put there by hand) and who. `sync()` brings the rows up to date at
+the disk cannot say: the digest, the origin (`upload`, `run`, `url`, `copy`,
+`found` for a file put there by hand) and who. `sync()` brings the rows up to date at
 each listing, without digests (a listing answers at once), of at most
 20 000 entries and twelve levels (`complete` false beyond, said by the
 page). A new or changed file (inode, size or mtime) gets its digest from

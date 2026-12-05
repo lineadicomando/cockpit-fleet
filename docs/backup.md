@@ -111,8 +111,8 @@ The scheduler checks the database once a day (SQLite's `quick_check`); an
 administrator asks for a full check (`integrity_check`, which also
 compares each index with its table) with "Full check" in the System tab,
 or `fleet system integrity`. A damaged one is shown in the System tab
-with what SQLite found, on the Overview, in the journal (`journalctl -u
-cockpit-fleet-scheduler -p crit`), and told to the notification rules for
+with what SQLite found, on the Overview, in the journal (`journalctl -t
+cockpit-fleet -p crit`), and told to the notification rules for
 everything that ask for "Database damaged" (`damaged`).
 
 Then restore the last backup (below). A copy made by SQLite's backup from

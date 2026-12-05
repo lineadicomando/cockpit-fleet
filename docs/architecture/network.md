@@ -161,7 +161,8 @@ and the hosts found, in the shape of a scan's, and changes nothing. It is
 an ad-hoc command, so it needs nothing new in the backend but one check in
 `run.adhoc` (`netscan.check_probe_args`, for whoever calls it): a subnet
 that may be scanned, or addresses each within one or of a host of the
-inventory; no free form; ports among `[network] scan_ports` (all of them
+inventory, at most 1024 whatever `scan_max_addresses`
+(`PROBE_MAX_ADDRESSES`, what the modules take); no free form; ports among `[network] scan_ports` (all of them
 by default), written by the backend into the arguments; `timeout` 0.2 to
 5 s; nothing else. A template in a string fails the check of its type. So
 a node is held to the subnets the controller is, and a subnet beyond a

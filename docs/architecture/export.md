@@ -3,7 +3,7 @@
 `config.export` (`transfer.py`) returns the configuration as one JSON
 document (`format` `cockpit-fleet-config`, `version` 1): credentials,
 projects, inventories and job templates (each with the names of its sets
-of variables), trusted host keys, sets of variables, workflows, schedules,
+of variables), trusted host keys, sets of variables, workflows (with theirs), schedules,
 checks, notification channels and rules (`SECTIONS`). Things refer to each
 other by name, since identifiers differ between installations.
 
@@ -15,7 +15,7 @@ files of a project with no source elsewhere (written in the interface,
 uploaded): it arrives empty. The files of an inventory written in the
 interface (`files`: path, and content, or base64 data for one not text;
 `content` its main file, for an import made before inventories were trees)
-and a template's variables are in it as they are. Not in it: maintenance
+and the variables of a template or a workflow are in it as they are. Not in it: maintenance
 windows, the store, documents, runs, the audit trail, the assistant's
 profiles.
 

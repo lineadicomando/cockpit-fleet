@@ -36,9 +36,11 @@ for a person, with the options `fleet` adds and without those it sets
 `fleet help AREA VERB` needs no call; `fleet help` asks `whoami` which
 commands the role has. Where a command takes the id of something that has a
 name (a template, project, inventory, credential, check, host, schedule,
-channel, rule, set of variables, workflow), the name may be given: `fleet`
-asks the list for it and passes the id, and says so when two have that
-name. The completion for bash offers commands, options and their choices
+channel, rule, set of variables, workflow; for `file.*` and drafts a
+project or an inventory written in the interface), the name may be given:
+`fleet` asks the list for it and passes the id, and says so when two have
+that name; the id of a run (`check cycle`, `workflow progress`, `.resume`)
+is taken as it is. The completion for bash offers commands, options and their choices
 from the registry, and asks the backend, as the user, for the names of what
 an id names, the last runs and the secrets of a credential: nothing to
 whoever has no role. `project upload --archive PATH` reads the archive from

@@ -13,9 +13,9 @@ their own `max_input`: `file.write`, `doc.write`, `doc.render` (about 2 MB),
 `project.upload`, `inventory.create`, `file.change`, `file.import`,
 `file.push`. Commands that move files of any size declare `stream=`
 ([The store](store.md)): `store.put` and `doc.put` read their parameters on
-the first line and the bytes after; `store.read`, `store.archive` and
-`doc.get` write the bytes instead of an answer and take their path(s) in
-argv; `store.sftp` speaks SFTP on its input and output.
+the first line and the bytes after; `store.read`, `store.archive`,
+`doc.get`, `backup.read` and `archive.read` write the bytes instead of an
+answer and take their path(s) in argv; `store.sftp` speaks SFTP on its input and output.
 
 - **Who is calling.** fleetctl runs only as the service account, so it is
   always reached through sudo, which sets `SUDO_UID` beyond the caller's

@@ -136,7 +136,9 @@ needs restarting. The parts most often changed:
 - `[projects] extract_dir`: where `fleet project extract` ("Extract" in
   the page) copies files of a project for an administrator, a folder per
   project; `~/fleet` as installed, or an absolute path.
-- `[network] proxy`, and `[notifications] url`, where people reach Cockpit:
+- `[network] proxy`: for git, `ansible-galaxy`, downloads into the store
+  and notifications over HTTP (mail goes straight to its server).
+- `[notifications] url`, where people reach Cockpit:
   set, each message has a link to its run, host or page; unset (as
   installed), none, and a run is named by its id.
 - `[network] scan_connected`, `scan_subnets`, `scan_ports`,

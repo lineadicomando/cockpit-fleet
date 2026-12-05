@@ -25,7 +25,8 @@ today included, each day beginning at the browser's midnight, `tz_offset`):
   whose checks a maintenance window pauses, of one in maintenance,
   acknowledged, else to handle), and five of them (`TOP`): those to handle
   first, then the worst (critical, unknown, warning), then the oldest;
-- runs created in the window, every kind but check cycles, as the Runs page
+- runs created in the window, every kind but check cycles and asks of a
+  git project's remote (`remote`), as the Runs page
   lists them: by day and outcome (successful; failed or error; stopped:
   canceled, rejected, expired), the success rate of those that ended
   successful or failed, median and longest duration, the five latest
@@ -41,7 +42,8 @@ today included, each day beginning at the browser's midnight, `tz_offset`):
   many of them were asked; compliance as `cmdb.list` judges it (the worst hard state of
   a host's compliance checks); the next five enabled schedules and the
   maintenance windows open or to come;
-- whether the controller keeps up: groups in `cycle_lag` and
+- whether the controller keeps up: the database found damaged by its last
+  integrity check (`damaged`, `integrity.read`), groups in `cycle_lag` and
   `cycle_faults`, notifications failed in the window, those pending.
 
 **How many runs a host that fails most failed in, of how many.** A run
@@ -80,7 +82,7 @@ so a link opens the same runs while the page is open.
 
 - "To do", as Cockpit's health card: a sentence for each thing that asks
   for someone now, the worst first, each a link to the list it counts
-  (`todo` of `src/lib/overview.ts`): problems to handle, check groups
+  (`todo` of `src/lib/overview.ts`): the database damaged, problems to handle, check groups
   behind or not prepared, runs waiting for an approval, runs failed today,
   hosts lacking security updates, notifications not delivered; else
   "Nothing asks for you now.". A host that cannot be reached asks nothing.

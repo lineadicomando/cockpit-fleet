@@ -23,8 +23,8 @@ each test: `node:test` does not.
 
 They run as root on a controller with the package installed. Each
 script's header says in detail what it shows and takes. Those that wipe
-delete the database, the runs and the projects (`documents.sh` the
-documents, `store.sh` the store) and need `IT_WIPE=yes`. `IT_SSH_USER` and
+delete the database, the runs, the projects, the store, the documents,
+the archive and the backups (`wipe` of `lib.sh`) and need `IT_WIPE=yes`. `IT_SSH_USER` and
 `IT_SSH_PASSWORD` name an account of the controller that accepts password
 logins over SSH.
 
