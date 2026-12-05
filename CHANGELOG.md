@@ -61,6 +61,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   what the project changed since and, with `--update`, takes the changes
   after showing them, never over a file changed in the home. The same from
   the files of a project in the page: "Extract", beside "Download".
+- `docs/projects.md`, a guide for whoever writes a project: what a run is
+  given, where each kind of variable belongs, and what the controller adds
+  (the store, workflows that pass data on, checks, the assistant's skills).
 - Checks: operators turn checks off while their hosts stay switched off
   (an office closed for days), from the list: one from its menu, a group
   of the list or every check shown by selecting them, until a time when
@@ -69,13 +72,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
   once. At a terminal, `fleet check disable` and `fleet check enable`.
 - Checks: a maintenance window may pause the checks of its hosts too, so
   that a closure is planned ahead; they are checked again when it ends.
-
 - Runs: the outcome of a run names the hosts whose failures a rescue block
   took, or `ignore_errors`, in yellow, and the table of hosts has their
   "Rescued" and "Ignored" counters, those hosts right after the failed
   ones: a run that passed while some hosts did not do everything is seen
   at a glance.
-
 - Workflows: a workflow takes sets of variables, secret ones too, and
   extra variables of its own, which every step takes after its job
   template's and before the answers of the step and what earlier steps
@@ -85,11 +86,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   longer has to sit in the job template, where it applied when the
   template was launched alone too. A run keeps them as they were at
   launch, and so does its resume.
-
 - Assistant: it helps with the command `fleet`, and writes the line to paste
   at a terminal, from the help of the installed version (command
   `terminal.help`, a tool for agents too; it runs nothing).
-
 - Assistant: "Without questions" in the profile administrator, as the mode
   of Claude Code that bypasses permissions: a switch in the header of the
   session turns every question off for its conversations, but those
@@ -98,10 +97,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
   `[chat] unattended = true` in `config.toml`; each user accepts its risks
   once; files still go to a draft and templates that need approval still
   wait (command `chat.unattended`, which agents cannot call).
-
 - Assistant: "Output of the runs" opens beside the conversation the output
-  of the runs it launched, as they write it. Closed at first, then open or
-  closed and as wide as each user left it; on wide windows only.
+  of the runs it launched, as they write it: the newest running, else the
+  last ended; under a workflow's steps, the output of the step running,
+  else of the one that failed. Closed at first, then open or closed and as
+  wide as each user left it; on wide windows only.
 - Assistant: each run it launched that has not ended is a link to its page
   under the chat, at the start of the row of "Stop everything".
 - Assistant: when runs it launched end after its answer (one confirmed
@@ -170,7 +170,7 @@ entries go under `[Unreleased]`, under the heading of their kind.
   a link to the document, with its name, in the chat.
 - Assistant: in every profile it reads, searches and writes the
   documents, a change asked about as launches are and a deletion every
-  time; in `autonomous` it changes them unasked, at most
+  time; without questions in `assisted` it changes them unasked, at most
   `[chat] autonomous_writes` times in a conversation (20).
 - Schedules: a schedule launches a workflow as well as a job template,
   when none of its steps, nor their templates, asks for an approval
@@ -218,15 +218,15 @@ entries go under `[Unreleased]`, under the heading of their kind.
   of an administrator may scan a subnet, asked every time (a class of
   tools of its own, `scan`).
 - Assistant: above the message box, what the assistant launched in the
-  conversation. In the profile `autonomous`, the runs launched of those
-  it may and, when they are spent, "Allow N more" (`[chat]
+  conversation. Without questions in `assisted`, the runs launched of
+  those it may and, when they are spent, "Allow N more" (`[chat]
   autonomous_runs` more each time) instead of starting again; in any
   profile, while its runs have not ended, "Stop everything" stops the
   answer and cancels them. Commands `chat.session`, `chat.grant_runs` and
   `chat.cancel_runs`, which agents cannot call; `fleet-mcp --session`.
-- Assistant: in the profile `autonomous`, the start of a session (and
-  the change to that profile) has a field for the runs it may launch in
-  each conversation, lower or higher than `[chat] autonomous_runs`
+- Assistant: turning "Without questions" on in `assisted` has a field for
+  the runs it may launch in the conversation, lower or higher than
+  `[chat] autonomous_runs`
   (command `chat.limit_runs`, which agents cannot call).
 - Assistant: the runs it launched in the conversation that wait for a
   confirmation or an approval are shown above the message box, with what
@@ -275,31 +275,20 @@ entries go under `[Unreleased]`, under the heading of their kind.
   check cycle, the hosts a network scan found (the page chosen, then all)
   or a probe tried, the packages found and a host's packages, services,
   updates and changes in Assets, which showed the first 200 alone.
-- Projects: "Check for updates" shows a spinner and stays disabled until
-  the server of every project asked about has answered.
 - Workflows: the steps of a run go down, layer after layer, where they do
   not all fit across, as in the assistant's panel of the runs' output,
   which cut a chain of four steps off; a line joins each layer to the one
   before it. Above them, how many succeeded, failed or did not run; each
   says how long it took, the one running and one that failed framed, and
   "after X, if it succeeds" is left out where the line already says it.
-- Assistant: the panel of the runs' output shows, under a workflow's steps,
-  the output of the step running, else of the one that failed; a step's
-  name shows its output there instead of leaving the chat.
 - Workflows: a run's page shows, under its steps, the output of the step
   running, else of the one that failed, as the assistant's panel does; a
   step's name shows its output there, "Open the step's run" opens its page.
-- Maintenance: runs, state changes and audit records are no longer kept in
-  the database for ever: by default they are archived after 365 days
-  (`[archive]`, above; set its keys to 0 to keep them as before). A run
-  whose output is kept for ever (`[runs] keep_days = 0`) stays.
 - Assistant: "End the session" goes back to the start of the page instead
   of leaving the conversation above it (it is still kept, to continue
   later); an assistant that ends by itself still shows where it stopped.
 - The title "Fleet" sits on the row of the main tabs, which spares a row
   of height on every page.
-- Overview: when every check is in one state ("All OK"), the ring is still
-  drawn under the sentence, of that state's colour.
 - Overview: a host whose checks are all turned off (or that has none) counts
   nowhere: not among the hosts, those that cannot be reached, their
   systems, nor the updates they lack. Hosts and Assets tell them apart with
@@ -309,10 +298,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
   total is the figure; the queue counts runs waiting for approval. Open
   problems in parts (to handle, acknowledged, in maintenance, paused), red
   only for those to handle; the checks by hard state, those of hosts that
-  cannot be reached in grey apart, a sentence when one state is all of
-  them. A card "To do" first, a definition behind each figure, the days'
-  toggle beside the cards it counts in, a host that fails most "in N of M
-  runs". `fleet overview get`: `states` became `checks` (`states`, `hosts`).
+  cannot be reached in grey apart, a sentence above it when one state is
+  all of them. A card "To do" first, a definition behind each figure, the
+  days' toggle beside the cards it counts in, a host that fails most "in N
+  of M runs".
 - Hosts: a host that cannot be reached is expected (a PC switched off):
   neither it, nor the checks it could not run, nor a problem it had before
   is an open problem; the counters count as the Overview (`fleet state
@@ -326,10 +315,6 @@ entries go under `[Unreleased]`, under the heading of their kind.
   on how many hosts), compliance, data collected; it exports what it
   shows. Runs by type, status or a group of them, time, job template; at a
   terminal, `fleet run list --outcome failed --since TIME --host NAME`.
-
-- Assistant: the output beside the conversation shows the newest run
-  running, else the last ended, rather than the last launched: a run
-  queued behind another no longer hides the one that is writing.
 - Documents, Store, the health and the configuration of the System, the
   files of a project from git, an archive or a directory: what the section
   is for, or where the files come from, is behind an icon beside its
@@ -338,10 +323,6 @@ entries go under `[Unreleased]`, under the heading of their kind.
   message box, as in other assistants' chats; the instructions given to the
   assistant and "End the session" in the menu of the header; the runs it
   launched that have not ended open the output of the runs.
-- Notifications: a run is named by its id, with its inventory, start, end
-  and duration; a message has a link only when `[notifications] url` is set in
-  `config.toml` (before, a link to this machine's name always): set it to
-  keep the links.
 - Files of a project or an inventory: an open file says when a draft of
   the assistant changes it, with its review at hand; the review of a draft
   warns of open files with changes not saved (`draft.list` with an id says
@@ -450,7 +431,6 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Store and Documents: a folder, or a search, of more than 50 entries is
   shown a page at a time, 100 entries a page unless another number is
   chosen; selecting all selects the entries of the page.
-
 - Interface: a workflow's Launch, and a schedule's "Run now", always ask
   first, the workflow with its steps in sight; ending the trust of a host
   key asks first; the long forms (templates, workflows, schedules, checks,
@@ -487,24 +467,18 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 - Store and Documents: the column of the checkboxes and that of the
   menus are as narrow as their content, and the name takes the room.
-- Terminal: `fleet check cycle`, `fleet workflow progress` and `fleet
-  workflow resume` take the id of a run, instead of looking it up as
-  the name of a check or a workflow; the `fleet file` commands take an
-  inventory written in the interface, by id or name, as well as a project.
-- Runs: choosing a filter no longer adds an empty "Since" filter that
-  could not be removed.
+- Terminal: `fleet workflow progress` and `fleet workflow resume` take the
+  id of a run, instead of looking it up as the name of a workflow; the
+  `fleet file` commands take an inventory written in the interface, by id
+  or name, as well as a project.
 - Interface: an alert says again to a screen reader what kind it is
   ("Warning:", "Error:" and the others, in English and Italian): the
   label was empty.
-- Documents: a file whose name is long in bytes (accented letters, other
-  alphabets) can be written; it failed with an internal error.
 - Store on a file system of its own: a copy into it that fails half way
   no longer leaves a hidden partial file in the store, given to runs.
 - A file named `.fleet-tmp` in a managed project or inventory is no
   longer overwritten, and deleted from the history, by saving another
   file of its folder.
-- Documents: the preview of the editor no longer shows an older text when
-  its rendering comes after a newer one's.
 - The steps of a workflow run are asked for again when the first reading
   fails, rather than leave the error until the page is opened again.
 - A run whose unit took more than 30 s to start (a scheduled run soon
@@ -552,25 +526,14 @@ entries go under `[Unreleased]`, under the heading of their kind.
   (`unarchive`, `tar`; "Function not implemented"), in the store or in the
   run's own directory: the unit of runs no longer sets `RestrictSUIDSGID`,
   which refuses a system call tar uses.
-- Templates and workflows grouped by inventory: the filter by inventory
-  shows that inventory alone, no longer the others that the templates and
-  workflows found also allow; likewise the filter by project of workflows
-  grouped by project.
-- Templates and workflows filtered by inventory but not grouped by it: the
-  last run, its outcome and Launch are those of the inventory filtered on.
-  Launch opened a template on its default inventory, whichever was chosen
-  in the filter.
 - Lists of templates, workflows, checks, hosts, assets and host keys on a
   narrow screen: each value beside its label, no scroll bar inside a row,
   the buttons of a row no longer one over the other. A last run's date
   stays on one line, the column of schedules is no longer cut, and
   "Group by" offers the inventory first on templates as on workflows.
 - Workflows: a step that waits for a person says whether for a
-  confirmation or for another person's approval; Launch lists the
-  inventories by name.
+  confirmation or for another person's approval.
 - A memory check's details show its sizes in GiB, not in bytes.
-- Documents: a text being edited asks before a reload of the page and
-  before its folders' links, not only before Cancel.
 - Projects and inventories: restoring a version no longer overwrites an
   open file's changes not saved; dropping onto a file in the tree moves
   into its folder, not to the top; the files of an inventory are no longer
@@ -580,11 +543,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
   higher up.
 - System: the result of an import names sets of variables and workflows,
   and the text says what an export holds.
-- Wording: "No grouping" for lists not grouped; a step of a workflow on the
-  inventory chosen at launch; where approvals are decided.
-- `net_probe` on a Windows node always failed ("[System.Object[]] does not
-  contain a method named 'op_Addition'").
-- Documents: "Download as a web page" did nothing in Firefox.
+- Wording: "No grouping" for lists not grouped; where approvals are
+  decided.
 - `fleet store put` failed after sending the file, with Python 3.13 as
   Debian 13 has it ("flush of closed file"), though the file arrived.
 - Assistant: a message written and not sent is still there after a
@@ -594,10 +554,6 @@ entries go under `[Unreleased]`, under the heading of their kind.
   pages go on after a few seconds, the end of a run is recorded by a later
   reading. A change of the documents waits at most 30 seconds for another
   ("try again in a while").
-- Job templates grouped by inventory: "Last run" is the last on that
-  inventory ("Never here" and the last elsewhere when there is none), and
-  so are the order by last run and the filter by outcome; it was the last
-  on any inventory under each of them.
 - Assistant: the tool that creates or changes a job template says what a
   question of its survey is made of, and a field written otherwise is
   refused with the keys it takes; the assistant guessed them before.
@@ -648,7 +604,6 @@ entries go under `[Unreleased]`, under the heading of their kind.
   still starting, its files removed under it; nor is one whose unit is
   being stopped. A run waits for a busy store 30 seconds, then starts
   without it and says so in its output.
-- `fleet launch --inventory` is in the manual page and in completion.
 - Runs: what fails after a run is recorded no longer turns it into an
   error, nor sends a second notification, and what the run needed (the
   ciphertext of its secrets above all) is removed all the same; a
@@ -666,11 +621,6 @@ entries go under `[Unreleased]`, under the heading of their kind.
   place that closed any dialog open on them; a run or a scan that cannot
   be loaded is no longer asked for every second or two; an error reading a
   run's output goes once the output is read again.
-- Documents: a link to `#%` in a document is no longer an error in the
-  page.
-- Network: an ad-hoc `net_probe` over more than 1024 addresses, which the
-  modules refuse on the node, is refused at launch, even with `[network]
-  scan_max_addresses` above 1024.
 - Store: an upload left going by changing section was listed among those
   that had stopped, with "Discard", and could not be canceled.
 - Store and Documents: "Resume" on a canceled upload left it, and those
@@ -684,15 +634,6 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - A git project with a token no longer follows a redirect of its server:
   the token went to whichever host the redirect named. A project whose
   URL redirects (a repository renamed) needs its new URL.
-- Documents: a change of the assistant whose record in the history failed
-  (a full disk, git's time out) was recorded by the next change as made by
-  hand, which counts as a person's: a skill it wrote went into the
-  assistant's instructions with no approval. It is recorded as the
-  assistant's now, and waits.
-- Assistant: "Without questions" turned off while a conversation was
-  opening, or its first message was being sent, could stay on in the
-  backend while the page showed it off: in the profile administrator the
-  assistant's ad-hoc commands then started with no confirmation.
 - The ticket of a secret answer to a survey no longer appears in the
   journal, nor in the audit trail of a launch that fails: a reader of the
   journal could launch a run with it, and somebody else's secret, before
@@ -713,6 +654,18 @@ entries go under `[Unreleased]`, under the heading of their kind.
   runs without become in every case. A project's `ansible.cfg` with
   `become = True`, or an inventory's `ansible_become`, made it run as root
   on the nodes, and an agent could choose that project.
+
+### Breaking
+
+- Maintenance: runs, state changes and audit records are no longer kept in
+  the database for ever: by default they are archived after 365 days
+  (`[archive]`, under Added; set its keys to 0 to keep them as before). A
+  run whose output is kept for ever (`[runs] keep_days = 0`) stays.
+- Notifications: a run is named by its id, with its inventory, start, end
+  and duration; a message has a link only when `[notifications] url` is set in
+  `config.toml` (before, a link to this machine's name always): set it to
+  keep the links.
+- `fleet overview get`: `states` became `checks` (`states`, `hosts`).
 
 ## [0.4.0] - 2026-11-18
 
