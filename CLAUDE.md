@@ -142,8 +142,9 @@ the package installed; what each shows, its variables, whether it wipes:
 - Public on GitHub (`github.com/lineadicomando/cockpit-fleet`), mirrored
   from a private Gitea where CI also runs. Every commit is public: no
   secrets, passwords, details of real (non-test) environments or of a
-  developer's machines, in files or commit messages; nothing that is not
-  the project itself.
+  developer's machines, in files or commit messages (screenshots too: a
+  container shows its host's hardware, so take them on a lab VM); nothing
+  that is not the project itself.
 - License `LGPL-2.1-or-later`. CI: `.gitea/workflows/ci.yml` and
   `.github/workflows/ci.yml` run the same steps, actions pinned by commit:
   keep them in step (`docs/architecture/tests.md`, "CI").

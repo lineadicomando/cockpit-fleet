@@ -4,14 +4,16 @@ What is left. How each closed phase was shown:
 `docs/architecture/acceptance.md`; a developer's workstation and lab VMs:
 `CLAUDE.local.md` (not tracked).
 
-## Status (5 December 2026)
+## Status (6 December 2026)
 
 Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
 "Freeze of features"): refinements from field use, toward 1.0.0. Last
-release 0.4.0 (18 November), then `[Unreleased]` of `CHANGELOG.md`;
-`make release` only when asked. Last done: the filters and pages of
-Resources, Schedules and Notifications (`architecture/interface.md`,
-"Long lists").
+release 0.4.0 (18 November); the next is 0.5.0 (`[Unreleased]` has Added
+and Breaking), `make release` only when asked. Last done, for it: the
+documents checked against the code, the changelog sorted (`autonomous_runs`,
+`[checks] keep_days` and the profiles of `fleet-mcp` judged not Breaking),
+`README.md` reviewed and its screenshots made again (scenarios `readme`,
+`readme-chat`, `architecture/browser-tests.md`).
 
 To resume: `git status`, `git log origin/main..`; `make check` (996
 backend, 474 frontend tests; passed on 5 December, pushed with this file).
@@ -63,8 +65,8 @@ them on the three): under SELinux on `alma10` or `fed44`, `archive`,
 backups; also the fixes of the review of 29 November, with `runs`, on
 `alma10`); `make ct-lifecycle` (a purge leaves the backups). On AlmaLinux
 the nested podman of the container no longer builds the nodes' image
-(kernel 7.3.6): `checks`, `cmdb`, `multihost`, `store` to look into, and
-to run on `alma10`.
+(kernel 7.3.6; again on 6 December): `checks`, `cmdb`, `multihost`,
+`store` to look into, and to run on `alma10`.
 
 ## Future
 
