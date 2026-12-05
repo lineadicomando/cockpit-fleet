@@ -32,11 +32,11 @@ const MAINTAIN: Workflow = {
     last_run: run("r1", "failed"), last_runs: { i2: run("r1", "failed") },
 };
 
-function backend() {
+function backend(workflows = [MAINTAIN]) {
     setSpawnHandler((call: SpawnCall) => {
         const command = last(call.args);
         const data: Record<string, unknown> = {
-            "workflow.list": { workflows: [MAINTAIN] },
+            "workflow.list": { workflows },
             "template.list": { templates: [template("t1", "backup"), template("t2", "update"), template("t3", "restore"), template("t4", "reboot", "confirm")] },
             "schedule.list": { schedules: [{ id: "s1", workflow_id: "w1", template_id: null }] },
             "project.list": { projects: [{ id: "p1", name: "office", starter: false }] },
@@ -55,9 +55,9 @@ const COMMANDS: Record<string, string[]> = {
     admin: ["workflow.list", "workflow.launch", "workflow.create", "workflow.update", "workflow.delete"],
 };
 
-async function page(role: Role) {
+async function page(role: Role, workflows?: Workflow[]) {
     window.localStorage.clear();
-    backend();
+    backend(workflows);
     await act(async () => {
         render(<SessionContext.Provider value={{ user: "anna", role, rights: [], version: "0", commands: COMMANDS[role], chat: false }}>
             <WorkflowsPage />
@@ -251,6 +251,51 @@ test("the form previews its steps as a graph where it fits, a step's name leadin
         assert.equal(preview.textContent?.includes("after backup, if it fails"), true);
         await act(async () => fireEvent.click(within(preview).getByRole("button", { name: "restore" })));
         assert.equal(document.activeElement?.id, "wf-c-step");
+    } finally {
+        if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
+        else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+    }
+});
+
+test("a step of a chain trades places with the one next to it, from the graph or its fields, the links staying where they are", async () => {
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 1000 });
+    // backup → update, update → reboot if it fails.
+    const patch: Workflow = {
+        ...MAINTAIN, id: "w2", name: "patch", extra_vars: {}, variable_set_ids: [],
+        nodes: [node("a", "t1"), node("b", "t2"), node("c", "t4")],
+        edges: [{ from: "a", to: "b", condition: "success" }, { from: "b", to: "c", condition: "failure" }],
+    };
+    try {
+        await page("admin", [patch, MAINTAIN]);
+        const edit = async (name: string) => {
+            const row = screen.getAllByRole("row").find(item => within(item).queryByText(name))!;
+            await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Actions" })));
+            await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
+            return screen.getByRole("dialog");
+        };
+        let dialog = await edit("patch");
+        const buttons = () => within(dialog).queryAllByRole("button", { name: /^Move .* (earlier|later)$/ }).map(item => item.getAttribute("aria-label"));
+        // Each once in the graph and once in the fields.
+        assert.deepEqual(buttons().filter(label => label?.startsWith("Move reboot")), ["Move reboot earlier", "Move reboot earlier"]);
+        const preview = within(dialog).getByRole("list", { name: "Steps" });
+        await act(async () => fireEvent.click(within(preview).getByRole("button", { name: "Move reboot earlier" })));
+        assert.equal(document.activeElement?.getAttribute("aria-label"), "Move reboot earlier");
+        assert.equal(document.activeElement?.id, "wf-c-graph-earlier");
+        const later = async () => act(async () => fireEvent.click(within(dialog).getAllByRole("button", { name: "Move backup later" }).slice(-1)[0]));
+        await later();
+        assert.equal(document.activeElement?.id, "wf-a-fields-later");
+        await later();
+        // At the end now: the focus goes to the button left.
+        assert.equal(document.activeElement?.id, "wf-a-fields-earlier");
+        await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Save" })));
+        const updates = calls.filter(call => last(call.args) === "workflow.update");
+        const sent = JSON.parse(updates[updates.length - 1]?.input ?? "{}");
+        assert.deepEqual(sent.nodes.map((one: WorkflowNode) => `${one.id}:${one.template_id}`), ["c:t4", "b:t2", "a:t1"]);
+        assert.deepEqual(sent.edges, [{ from: "c", to: "b", condition: "success" }, { from: "b", to: "a", condition: "failure" }]);
+        // Where the graph branches, no step moves.
+        dialog = await edit("maintain");
+        assert.deepEqual(buttons(), []);
     } finally {
         if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
         else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;

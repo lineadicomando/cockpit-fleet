@@ -205,6 +205,28 @@ export function nextStepId(taken: string[]): string {
     }
 }
 
+// The step a step may trade places with, before it (-1) or after it (1): the
+// one it alone follows that leads to it alone, or the other way round; null
+// where the graph branches or ends.
+export function stepNeighbour(edges: WorkflowEdge[], id: string, way: -1 | 1): string | null {
+    const near = edges.filter(edge => (way < 0 ? edge.to : edge.from) === id);
+    if (near.length !== 1) return null;
+    const other = way < 0 ? near[0].from : near[0].to;
+    return edges.filter(edge => (way < 0 ? edge.from : edge.to) === other).length === 1 ? other : null;
+}
+
+// Two steps of a form trade places: each keeps its id and fields, takes the
+// other's place in the list and its links, conditions and all.
+export function swapSteps<T extends { id: string; after: { from: string }[] }>(steps: T[], a: string, b: string): T[] {
+    const one = steps.find(step => step.id === a), other = steps.find(step => step.id === b);
+    if (!one || !other || a === b) return steps;
+    const rename = (id: string) => id === a ? b : id === b ? a : id;
+    return steps.map(step => {
+        const moved = step.id === a ? { ...other, after: one.after } : step.id === b ? { ...one, after: other.after } : step;
+        return { ...moved, after: moved.after.map(link => ({ ...link, from: rename(link.from) })) };
+    });
+}
+
 // The project and the inventory a workflow takes its steps from: "" is any.
 export interface StepScope {
     project_id: string;
