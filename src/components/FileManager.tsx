@@ -699,7 +699,7 @@ export function FileManager<F extends Listed>(props: Props<F>) {
                 onClick={event => { if (!(event.target as HTMLElement).closest("button, input, a")) select(entry, event); }}
                 onDoubleClick={event => { if (!(event.target as HTMLElement).closest("button, input, a")) open(); }}
                 onContextMenu={event => openMenu(event, entry)}>
-                <Td>
+                <Td modifier="fitContent">
                     <Checkbox id={`${kind}-select-${rowIndex}`} aria-label={t("Select {{name}}", { name: entry.name })} isChecked={isSelected}
                         onChange={() => toggle(entry.path)} />
                 </Td>
@@ -740,14 +740,14 @@ export function FileManager<F extends Listed>(props: Props<F>) {
                                 <Table variant="compact" aria-label={words.listLabel}>
                                     <Thead>
                                         <Tr>
-                                            <Th screenReaderText={t("Selected")}>
+                                            <Th modifier="fitContent" screenReaderText={t("Selected")}>
                                                 <Checkbox id={`${kind}-select-all`} aria-label={t("Select all")} isChecked={allShown ? true : chosen.length ? null : false}
                                                     onChange={() => setSelected(allShown ? new Set() : new Set(order))} />
                                             </Th>
-                                            <Th sort={onSort("name")}>{t("Name")}</Th>
+                                            <Th sort={onSort("name")} width={found ? 30 : 40}>{t("Name")}</Th>
                                             {found && <Th>{t("Folder")}</Th>}
                                             {columns.map(column => <Th key={column.title} sort={column.sort ? onSort(column.sort) : undefined}>{column.title}</Th>)}
-                                            <Th screenReaderText={t("Actions")} />
+                                            <Th modifier="fitContent" screenReaderText={t("Actions")} />
                                         </Tr>
                                     </Thead>
                                     <Tbody>{shown.map(row)}</Tbody>

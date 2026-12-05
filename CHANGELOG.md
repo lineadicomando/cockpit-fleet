@@ -476,6 +476,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Store and Documents: the column of the checkboxes and that of the
+  menus are as narrow as their content, and the name takes the room.
 - Terminal: `fleet check cycle`, `fleet workflow progress` and `fleet
   workflow resume` take the id of a run, instead of looking it up as
   the name of a check or a workflow; the `fleet file` commands take an
