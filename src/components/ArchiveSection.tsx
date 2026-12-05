@@ -33,7 +33,9 @@ export function ArchiveSection() {
         const days = data?.days[table] ?? 0;
         return days ? t("{{days}} days", { days }) : t("always, never archived");
     };
-    const files = [...(data?.files ?? [])].reverse();
+    // The latest month first, its tables in the order above.
+    const files = [...(data?.files ?? [])].sort((a, b) =>
+        b.month.localeCompare(a.month) || TABLES.indexOf(a.table) - TABLES.indexOf(b.table) || a.path.localeCompare(b.path));
 
     return (
         <div style={{ marginBlockStart: "2rem" }}>
@@ -77,12 +79,12 @@ export function ArchiveSection() {
                                         <Td dataLabel={t("Month")}>{file.month}</Td>
                                         <Td dataLabel={t("Content")}>{names[file.table]}</Td>
                                         <Td dataLabel={t("Size")}>{formatBytes(file.bytes)}</Td>
-                                        <Td isActionCell>
+                                        <Td isActionCell style={{ whiteSpace: "nowrap" }}>
                                             <Button variant="link" isInline aria-label={t("Download {{name}}", { name: file.path })}
                                                 onClick={() => save(downloadUrl(file.path, "archive.read"), file.path)}>
                                                 {t("Download")}
-                                            </Button>{" "}
-                                            <Button variant="link" isInline isDanger aria-label={t("Delete {{name}}", { name: file.path })}
+                                            </Button>
+                                            <Button variant="link" isInline isDanger style={{ marginInlineStart: "1rem" }} aria-label={t("Delete {{name}}", { name: file.path })}
                                                 onClick={() => setDeleting(file.path)}>
                                                 {t("Delete")}
                                             </Button>
