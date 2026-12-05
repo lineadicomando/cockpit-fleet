@@ -245,8 +245,11 @@ in, open Fleet again from Cockpit's menu and send the message again.
 - On a wide window (1200 pixels for Fleet, the menu apart), "Output of the
   runs" opens beside the conversation the output of the runs the assistant
   launched in it, as they write it: the newest one running (not one
-  queued behind another), else the last one ended, or the one chosen. It is closed at first, then as the user left it; the line between
-  the two moves. The output goes to the browser alone: opening it sends
+  queued behind another), else the last one ended, or the one chosen. A
+  workflow shows its steps and, below them, the output of the step
+  running, else of the one that failed; a step's name shows its own. It
+  is closed at first, then as the user left it; the line between the two
+  moves. The output goes to the browser alone: opening it sends
   nothing more to the model.
 - When runs the assistant launched end after it has answered (a command
   confirmed later, a long playbook), the page tells it in a message marked
