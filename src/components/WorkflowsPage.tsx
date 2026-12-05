@@ -25,13 +25,14 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { TimesIcon, UserClockIcon } from "@patternfly/react-icons";
 import cockpit from "cockpit";
 import { call } from "../lib/fleet.ts";
-import { formatTime } from "../lib/format.ts";
+import { formatTime, runDuration } from "../lib/format.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
 import { OUTCOMES, type Outcome } from "../lib/templates.ts";
 import {
-    EACH_STEPS_OWN, inScope, isWorkflowGroupOpen, lastWorkflowRun, layers, listWorkflows, nextStepId, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
+    EACH_STEPS_OWN, inScope, isWorkflowGroupOpen, lastWorkflowRun, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
+    stepOutcome, stepsSummary,
     stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowProjects,
     type StepCell, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
 } from "../lib/workflow.ts";
@@ -668,6 +669,8 @@ export function WorkflowSteps({ id }: { id: string }) {
     const byId = new Map(data.nodes.map(node => [node.id, node]));
     const name = (node: WorkflowProgress["nodes"][number]) => node.name || node.run?.title || node.id;
     const columns = layers(data.nodes.map(node => node.id), data.edges);
+    const summary = stepsSummary(data.nodes);
+    const now = Date.now() / 1000;
     const resumable = ["failed", "error", "canceled"].includes(data.run.status) && can("workflow.resume");
 
     async function resume() {
@@ -680,11 +683,16 @@ export function WorkflowSteps({ id }: { id: string }) {
         }
     }
 
+    // A step: its state, where and when it ran, and how it is reached unless
+    // the line drawn to it says it. The one running is marked as current.
     function card(nodeId: string) {
         const node = byId.get(nodeId)!;
-        const after = data.edges.filter(edge => edge.to === nodeId);
+        const outcome = stepOutcome(node);
+        const after = plainLink(nodeId, columns, data.edges) ? [] : data.edges.filter(edge => edge.to === nodeId);
+        const small = (key: string, text: React.ReactNode, style?: React.CSSProperties) =>
+            <Content key={key} component="small" style={{ display: "block", ...style }}>{text}</Content>;
         return (
-            <Card isCompact>
+            <Card isCompact className={`fleet-wf-step fleet-wf-${outcome}`} aria-current={outcome === "current" ? "step" : undefined}>
                 <CardTitle>
                     {node.run
                         ? <Button variant="link" isInline onClick={() => openRun(node.run!.id)}>{name(node)}</Button>
@@ -694,15 +702,11 @@ export function WorkflowSteps({ id }: { id: string }) {
                     <StepStateLabel node={node} />
                     {node.carried && <Label isCompact color="blue" style={{ marginInlineStart: "0.5rem" }}>{t("Done before")}</Label>}
                     {node.approval !== "none" && <span style={{ marginInlineStart: "0.5rem" }}><ApprovalModeLabel mode={node.approval} color="orange" /></span>}
-                    {node.inventory && <Content component="small" style={{ display: "block" }}>{t("Inventory")}: {node.inventory}</Content>}
-                    {node.limit && <Content component="small" style={{ display: "block" }}><code>{node.limit}</code></Content>}
-                    {node.run?.started_at && <Content component="small" style={{ display: "block" }}>{formatTime(node.run.started_at, i18n.language)}</Content>}
-                    {after.map(edge => (
-                        <Content key={edge.from} component="small" style={{ display: "block" }}>
-                            {t("after {{step}}, if it {{condition}}", { step: name(byId.get(edge.from)!), condition: conditions[edge.condition] })}
-                        </Content>
-                    ))}
-                    {node.error && <Content component="small" style={{ display: "block", color: "var(--pf-t--global--text--color--status--danger--default)" }}>{node.error}</Content>}
+                    {node.inventory && !summary.inventory && small("inventory", <>{t("Inventory")}: {node.inventory}</>)}
+                    {node.limit && small("limit", <code>{node.limit}</code>)}
+                    {node.run?.started_at && small("when", `${formatTime(node.run.started_at, i18n.language)} · ${runDuration(node.run, now)}`)}
+                    {after.map(edge => small(edge.from, t("after {{step}}, if it {{condition}}", { step: name(byId.get(edge.from)!), condition: conditions[edge.condition] })))}
+                    {node.error && small("error", node.error, { color: "var(--pf-t--global--text--color--status--danger--default)" })}
                 </CardBody>
             </Card>
         );
@@ -717,6 +721,14 @@ export function WorkflowSteps({ id }: { id: string }) {
                     {t("Resumed from")} <Button variant="link" isInline onClick={() => openRun(data.resumed_from!)}>{data.resumed_from}</Button>
                 </Content>
             )}
+            <Content component="p" className="fleet-wf-summary">
+                {[
+                    t("steps_successful_count", { count: summary.count, successful: summary.successful }),
+                    summary.failed > 0 && t("steps_failed_count", { count: summary.failed }),
+                    summary.notRun > 0 && t("steps_not_run_count", { count: summary.notRun }),
+                    summary.inventory && `${t("Inventory")}: ${summary.inventory}`,
+                ].filter(Boolean).join(" · ")}
+            </Content>
             {/* Across, a column per layer where they all fit, else down: see .fleet-wf in app.scss. */}
             <div className="fleet-wf">
                 <ol className={`fleet-wf-steps fleet-wf-cols-${columns.length}`} aria-label={t("Steps")}>

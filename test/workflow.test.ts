@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    DEFAULT_WORKFLOWS_VIEW, inScope, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, readWorkflowsView, stepApproval, stepColumns, templateGroups,
+    DEFAULT_WORKFLOWS_VIEW, inScope, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepOutcome,
+    stepsSummary, templateGroups,
     withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, type WorkflowNames, type WorkflowsView,
 } from "../src/lib/workflow.ts";
-import type { RunStatus, Template, Workflow, WorkflowNode } from "../src/lib/types.ts";
+import type { RunStatus, StepState, Template, Workflow, WorkflowNode } from "../src/lib/types.ts";
 
 test("steps go in columns after the longest chain they follow", () => {
     const edges = [
@@ -199,4 +200,41 @@ test("the view of the workflows is read back, groups open and filters cleared", 
     assert.ok(isWorkflowGroupOpen(view(), group));
     assert.ok(!isWorkflowGroupOpen(withWorkflowGroupsOpen(view(), [group], false), group));
     assert.deepEqual(withoutWorkflowFilters(view({ search: "x", project: "p1", inventory: "i1", trait: "choose", outcome: "never" })), view());
+});
+
+test("a step of a run is where its run is, else where the workflow put it", () => {
+    const step = (state: StepState, status: RunStatus | null = null) => stepOutcome({ state, run: status ? { status } : null });
+    assert.equal(step("success", "successful"), "successful");
+    for (const status of ["running", "queued", "pending_approval"] as const) assert.equal(step("active", status), "current");
+    for (const status of ["failed", "error", "canceled", "rejected", "expired"] as const) assert.equal(step("failure", status), "failed");
+    // Done in the run resumed, or not started at all.
+    assert.equal(step("success"), "successful");
+    assert.equal(step("failure"), "failed");
+    assert.equal(step("ready"), "current");
+    assert.equal(step("skipped"), "not_run");
+    assert.equal(step("waiting"), "waiting");
+});
+
+test("the steps of a run are counted by outcome, the inventory named only when they share it", () => {
+    const step = (state: StepState, status: RunStatus | null, inventory = "room") => ({ state, run: status ? { status } : null, inventory });
+    const nodes = [step("success", "successful"), step("failure", "failed"), step("skipped", null), step("skipped", null)];
+    assert.deepEqual(stepsSummary(nodes), { count: 4, successful: 1, failed: 1, notRun: 2, inventory: "room" });
+    assert.equal(stepsSummary([...nodes, step("waiting", null, "lab")]).inventory, "");
+    assert.equal(stepsSummary([]).inventory, "");
+});
+
+test("a link is plain where the line between two lone steps says it: on success, from the layer before", () => {
+    const success = (from: string, to: string) => ({ from, to, condition: "success" as const });
+    const chain = [success("a", "b"), success("b", "c")];
+    const columns = layers(["a", "b", "c"], chain);
+    assert.deepEqual(["a", "b", "c"].map(id => plainLink(id, columns, chain)), [false, true, true]);
+    const onFailure = [success("a", "b"), { from: "b", to: "c", condition: "failure" as const }];
+    assert.equal(plainLink("c", layers(["a", "b", "c"], onFailure), onFailure), false);
+    // Alternatives, and the step after them.
+    const branches = [success("a", "b"), { from: "a", to: "c", condition: "failure" as const }, success("b", "d"), success("c", "d")];
+    const split = layers(["a", "b", "c", "d"], branches);
+    assert.deepEqual(["b", "c", "d"].map(id => plainLink(id, split, branches)), [false, false, false]);
+    // A step reached from two layers back.
+    const skip = [success("a", "b"), success("b", "c"), success("a", "d"), success("c", "d")];
+    assert.equal(plainLink("d", layers(["a", "b", "c", "d"], skip), skip), false);
 });

@@ -197,6 +197,28 @@ test("the steps of a run are a list of layers in order, steps of a layer togethe
     assert.deepEqual(layers, [["backup"], ["update", "restore"], ["reboot"]]);
 });
 
+test("the steps of a run say what came of them, name a shared inventory once, mark the one running, and a plain link not at all", async () => {
+    const step = (id: string, name: string, state: string, status: string | null) => ({
+        id, name, state, run: status ? { id: `r${id}`, status, started_at: 1_700_000_000, finished_at: status === "running" ? null : 1_700_000_090 } : null,
+        carried: false, error: "", approval: "none", inventory: "office", limit: "",
+    });
+    setSpawnHandler(() => JSON.stringify({ ok: true, data: {
+        run: { id: "r1", status: "failed" }, resumed_from: null,
+        nodes: [step("a", "chkdsk", "success", "successful"), step("b", "wim-scan", "active", "running"), step("c", "sfc", "waiting", null), step("d", "optimize", "waiting", null)],
+        edges: [{ from: "a", to: "b", condition: "success" }, { from: "b", to: "c", condition: "success" }, { from: "c", to: "d", condition: "always" }],
+    } }));
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role: "viewer", rights: [], version: "0", commands: [], chat: false }}>
+            <WorkflowSteps id="r1" />
+        </SessionContext.Provider>);
+    });
+    assert.equal(document.querySelector(".fleet-wf-summary")?.textContent, "1 of 4 steps successful · Inventory: office");
+    assert.equal(screen.queryAllByText(/^Inventory:/).length, 0);
+    assert.deepEqual([...document.querySelectorAll("[aria-current=step] .pf-v6-c-card__title")].map(title => title.textContent), ["wim-scan"]);
+    assert.equal(screen.queryAllByText(/^after /).map(one => one.textContent).join("|"), "after sfc, if it ends, either way");
+    assert.equal(screen.queryAllByText(/· 1 min 30 s$/).length, 1);
+});
+
 test("a workflow keeps its variables and sets for every step, in order", async () => {
     await page("admin");
     const row = screen.getAllByRole("row").find(item => within(item).queryByText("maintain"))!;
