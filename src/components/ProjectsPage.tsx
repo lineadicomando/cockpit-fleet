@@ -178,6 +178,13 @@ export function ProjectsPage() {
     // A new git project is fetched by a job: poll for a while to show its revision.
     const [waiting, setWaiting] = useState(0);
     usePolling(() => { setWaiting(count => count - 1); list.reload(); }, 2000, waiting > 0);
+    // The projects a check asked about, with when each was last answered:
+    // the check is over when every one has a newer answer, or polling ends.
+    const [asked, setAsked] = useState<Record<string, number | null> | null>(null);
+    const [asking, setAsking] = useState(false);
+    const answering = asked !== null && waiting > 0
+        && (list.data?.projects ?? []).some(project => project.id in asked && project.remote.checked_at === asked[project.id]);
+    const checking = asking || answering;
 
     // Both are jobs: the next thing to look at is how they go.
     async function start(command: "project.sync" | "project.collections", project: Project) {
@@ -195,12 +202,17 @@ export function ProjectsPage() {
     // the list is read again until their answers are in.
     async function checkUpdates(project?: Project) {
         setError(null);
+        setAsking(true);
+        const before = new Map((list.data?.projects ?? []).map(each => [each.id, each.remote.checked_at]));
         try {
             const { projects } = await call<{ projects: string[] }>("project.check", project ? { id: project.id } : {});
+            setAsked(Object.fromEntries(projects.map(id => [id, before.get(id) ?? null])));
             if (projects.length > 0) setWaiting(10);
             list.reload();
         } catch (ex) {
             setError(message(ex));
+        } finally {
+            setAsking(false);
         }
     }
 
@@ -237,7 +249,9 @@ export function ProjectsPage() {
         <>
             <SectionHeader title={t("Projects")}>
                 {can("project.check") && list.data?.projects.some(checksForUpdates) && (
-                    <Button variant="secondary" onClick={() => checkUpdates()}>{t("Check for updates")}</Button>
+                    <Button variant="secondary" onClick={() => checkUpdates()} isLoading={checking} isDisabled={checking}>
+                        {t("Check for updates")}
+                    </Button>
                 )}
                 {can("project.create") && <Button variant="primary" onClick={() => setCreating(true)}>{t("New project")}</Button>}
             </SectionHeader>
@@ -278,7 +292,7 @@ export function ProjectsPage() {
                                         {can("project.delete") && (
                                             <ActionsColumn items={[
                                                 ...(project.kind === "git" ? [{ title: t("Update from git"), onClick: () => start("project.sync", project) }] : []),
-                                                ...(checksForUpdates(project) && can("project.check") ? [{ title: t("Check for updates"), onClick: () => checkUpdates(project) }] : []),
+                                                ...(checksForUpdates(project) && can("project.check") ? [{ title: t("Check for updates"), onClick: () => checkUpdates(project), isDisabled: checking }] : []),
                                                 ...(project.collections.file ? [{ title: t("Install collections"), onClick: () => start("project.collections", project) }] : []),
                                                 ...(project.kind === "archive" ? [{ title: t("Upload an archive"), onClick: () => setUploading(project) }] : []),
                                                 { title: t("Files"), onClick: () => cockpit.location.go(["projects", project.id]) },
