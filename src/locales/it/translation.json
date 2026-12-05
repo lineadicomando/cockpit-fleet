@@ -2028,5 +2028,20 @@
   "The rows it holds are no longer anywhere else: they are lost with it.": "Le righe che contiene non sono in nessun altro posto: si perdono con il file.",
   "archived_files_count_one": "{{size}} in {{count}} file",
   "archived_files_count_many": "{{size}} in {{count}} file",
-  "archived_files_count_other": "{{size}} in {{count}} file"
+  "archived_files_count_other": "{{size}} in {{count}} file",
+  "Integrity": "Integrità",
+  "Sound": "Integro",
+  "Damaged": "Danneggiato",
+  "Full check": "Controllo completo",
+  "quick check of {{when}}, {{seconds}}": "controllo rapido del {{when}}, {{seconds}}",
+  "full check of {{when}}, {{seconds}}": "controllo completo del {{when}}, {{seconds}}",
+  "Not checked yet: the scheduler checks it once a day": "Non ancora controllato: lo scheduler lo controlla una volta al giorno",
+  "The database is damaged": "Il database è danneggiato",
+  "What SQLite found:": "Cosa ha trovato SQLite:",
+  "Some pages may still read, others not: stop the work of the controller and restore the database from a backup (/usr/share/doc/cockpit-fleet/docs/backup.md, “A damaged database”).": "Alcune pagine possono ancora leggersi, altre no: ferma il lavoro del controller e ripristina il database da un backup (/usr/share/doc/cockpit-fleet/docs/backup.md, “A damaged database”).",
+  "The database of the controller is damaged": "Il database del controller è danneggiato",
+  "Database damaged": "Database danneggiato",
+  "When the controller's database is": "Quando il database del controller è",
+  "Found damaged": "Trovato danneggiato",
+  "By the daily check of the scheduler or a full one asked in System; told once, again only if a check found it sound in between. For everything only.": "Dal controllo giornaliero dello scheduler o da uno completo chiesto in Sistema; notificato una volta, di nuovo solo se nel frattempo un controllo lo ha trovato integro. Solo per Tutto."
 }

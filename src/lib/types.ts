@@ -627,7 +627,9 @@ export type CheckEvent = "problem" | "recovery" | "reminder";
 // What the controller says of itself: check cycles falling behind, and back on
 // time; that cannot be prepared, and can again.
 export type SystemEvent = "late" | "caught_up" | "unprepared" | "prepared";
-export type NotifyEvent = RunEvent | CheckEvent | SystemEvent;
+// What the controller says of its database: for everything only.
+export type DatabaseEvent = "damaged";
+export type NotifyEvent = RunEvent | CheckEvent | SystemEvent | DatabaseEvent;
 export type RuleScope = "all" | "project" | "template" | "schedule" | "inventory" | "group" | "check";
 export type NotificationState = "pending" | "sent" | "failed";
 
@@ -995,7 +997,18 @@ export interface Health {
     memory: { budget: number; configured_mb: number; cycles_at_once: number };
     groups: HealthGroup[];
     queue: HealthLane[];
-    database: { bytes: number; free_bytes: number; wal_bytes: number; incremental: boolean };
+    database: { bytes: number; free_bytes: number; wal_bytes: number; incremental: boolean; integrity: Integrity | null };
+}
+
+// The last check of the database (integrity.py): quick at the tick, full when asked.
+export interface Integrity {
+    checked_at: number;
+    mode: "quick" | "full";
+    sound: boolean;
+    seconds: number;
+    // The first lines of what SQLite found, when not sound.
+    errors: string[];
+    told: boolean;
 }
 
 // archive.list: the files of old runs, state changes and audit records, and

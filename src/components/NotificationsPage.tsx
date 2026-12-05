@@ -23,7 +23,7 @@ import { usePolling, useLoad } from "../lib/hooks.ts";
 import { EMPTY_FORM, destination, formOf, settingsOf, type ChannelForm } from "../lib/notify.ts";
 import { useCan } from "../lib/session.tsx";
 import { templateGroups } from "../lib/workflow.ts";
-import type { Channel, ChannelKind, CheckDef, CheckEvent, FleetHost, Inventory, Notification, NotifyEvent, NotifyRule, Project, RuleScope, RunEvent, Schedule, SystemEvent, Template } from "../lib/types.ts";
+import type { Channel, ChannelKind, CheckDef, CheckEvent, DatabaseEvent, FleetHost, Inventory, Notification, NotifyEvent, NotifyRule, Project, RuleScope, RunEvent, Schedule, SystemEvent, Template } from "../lib/types.ts";
 import { ConfirmDelete, FormModal, ListState, SecretInput, SectionHeader, message, openHost, openRun } from "./common.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
@@ -33,6 +33,7 @@ const KINDS: ChannelKind[] = ["telegram", "webhook", "smtp", "matrix"];
 const RUN_EVENTS: RunEvent[] = ["failed", "changed", "succeeded", "canceled", "approval"];
 const CHECK_EVENTS: CheckEvent[] = ["problem", "recovery", "reminder"];
 const SYSTEM_EVENTS: SystemEvent[] = ["late", "caught_up", "unprepared", "prepared"];
+const DATABASE_EVENTS: DatabaseEvent[] = ["damaged"];
 // The scopes in which what happens to check cycles can be told about.
 const SYSTEM_SCOPES: RuleScope[] = ["all", "inventory"];
 // Scopes that only runs have, and those that only checks have.
@@ -68,6 +69,7 @@ function useLabels() {
             caught_up: t("Back on time"),
             unprepared: t("Cannot start"),
             prepared: t("Start again"),
+            damaged: t("Database damaged"),
             test: t("Test"),
         } as Record<NotifyEvent | "test", string>,
         scopes: {
@@ -277,7 +279,8 @@ function RuleModal({ rule, channels, onClose, onDone }: { rule?: NotifyRule; cha
         // What the scope cannot have is left out, rather than refused when saved.
         setEvents(current => current.filter(event => RUN_EVENTS.includes(event as RunEvent)
             ? !CHECK_SCOPES.includes(value)
-            : SYSTEM_EVENTS.includes(event as SystemEvent) ? SYSTEM_SCOPES.includes(value) : !RUN_SCOPES.includes(value)));
+            : SYSTEM_EVENTS.includes(event as SystemEvent) ? SYSTEM_SCOPES.includes(value)
+                : DATABASE_EVENTS.includes(event as DatabaseEvent) ? value === "all" : !RUN_SCOPES.includes(value)));
     }
 
     async function submit() {
@@ -320,6 +323,14 @@ function RuleModal({ rule, channels, onClose, onDone }: { rule?: NotifyRule; cha
                         onChange={(_e, on) => setEvents(current => on ? [...current, event] : current.filter(item => item !== event))} />
                 ))}
                 <Help>{t("Falling behind: cycles still running when their checks are due again, as many times in a row as the configuration says. Back on time: a cycle ends with nothing skipped. Cannot start: a cycle could not be prepared (a project the scheduler cannot see, say), which leaves its checks unknown. Start again: one could. For everything or for one inventory.")}</Help>
+            </FormGroup>
+            <FormGroup label={t("When the controller's database is")} role="group" isStack fieldId="rule-database-events">
+                {DATABASE_EVENTS.map(event => (
+                    <Checkbox key={event} id={`rule-event-${event}`} label={t("Found damaged")} isChecked={events.includes(event)}
+                        isDisabled={scope !== "all"}
+                        onChange={(_e, on) => setEvents(current => on ? [...current, event] : current.filter(item => item !== event))} />
+                ))}
+                <Help>{t("By the daily check of the scheduler or a full one asked in System; told once, again only if a check found it sound in between. For everything only.")}</Help>
             </FormGroup>
             <FormGroup label={t("About what")} fieldId="rule-scope">
                 <FormSelect id="rule-scope" value={scope} onChange={(_e, value) => changeScope(value as RuleScope)}>

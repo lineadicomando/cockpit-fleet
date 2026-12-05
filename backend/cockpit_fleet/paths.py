@@ -54,6 +54,8 @@ NOTIFY_WAKE = STATE_DIR / "notify.wake"
 NOTIFY_LOCK = STATE_DIR / "notify.lock"
 # Touched when the tick last looked for run directories with no run.
 SWEEP_STAMP = STATE_DIR / "sweep.stamp"
+# The outcome of the last check of the database (integrity.py).
+INTEGRITY_FILE = STATE_DIR / "integrity.json"
 CONFIG_FILE = Path("/etc/cockpit-fleet/config.toml")
 LIBEXEC_DIR = Path("/usr/libexec/cockpit-fleet")
 

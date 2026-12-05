@@ -77,6 +77,25 @@ Add `etc/cockpit-fleet/secrets` for a restore on this same machine,
 (the database says what each is, so copy the two together), and
 `var/lib/cockpit-fleet/runs` to keep the output of past runs.
 
+## A damaged database
+
+The scheduler checks the database once a day (SQLite's `quick_check`); an
+administrator asks for a full check (`integrity_check`, which also
+compares each index with its table) with "Full check" in the System tab,
+or `fleet system integrity`. A damaged one is shown in the System tab
+with what SQLite found, on the Overview, in the journal (`journalctl -u
+cockpit-fleet-scheduler -p crit`), and told to the notification rules for
+everything that ask for "Database damaged" (`damaged`).
+
+Then restore the last backup (below). A copy made by SQLite's backup from
+a damaged database may be damaged too: check the copy before restoring it.
+
+```sh
+python3 -c 'import sqlite3; print(sqlite3.connect("/var/backups/cockpit-fleet/fleet.db").execute("PRAGMA integrity_check").fetchall())'
+```
+
+`[('ok',)]` is a sound copy.
+
 ## Restoring
 
 1. Install the package, the same version or a newer one: an older database
@@ -107,6 +126,7 @@ Add `etc/cockpit-fleet/secrets` for a restore on this same machine,
    ```sh
    systemctl start cockpit-fleet-scheduler.timer cockpit-fleet-notify.path
    fleet selfcheck
+   fleet system integrity
    ```
 
    The System tab shows the same. Runs that were running when the copy was

@@ -11,8 +11,8 @@ Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
 release 0.4.0 (18 November), then `[Unreleased]` of `CHANGELOG.md`;
 `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (980
-backend, 417 frontend tests; passed on 5 December, pushed with this file).
+To resume: `git status`, `git log origin/main..`; `make check` (986
+backend, 421 frontend tests; passed on 5 December, pushed with this file).
 
 ## Next
 
@@ -22,14 +22,14 @@ commit.
 1. The database's upkeep (`architecture/maintenance.md`):
    1. The archive of old runs, state changes and audit ("The archive"):
       done, `archive.sh` passed in containers on the three, the System
-      tab's section in a browser (scenario `system-archive`). Left: the
-      tick's archive under SELinux on `alma10` or `fed44` (`archive.sh`).
-   2. An integrity check: `PRAGMA quick_check` at a pace a large database
-      bears (not each tick), its last outcome kept and shown in the
-      system's health with a warning; `integrity_check` on request.
-   3. A backup made by the controller itself (SQLite's backup API, as
+      tab's section in a browser (scenario `system-archive`). The
+      integrity check ("Integrity"): done, `integrity.sh` in containers on
+      the three, scenario `system-integrity`. Left for both, under SELinux
+      on `alma10` or `fed44`: `archive.sh` and `integrity.sh` (the files
+      the tick writes in the state directory).
+   2. A backup made by the controller itself (SQLite's backup API, as
       `docs/backup.md` does by hand): where, how often, how many kept.
-   4. A `VACUUM` on request, for an administrator (the tick only gives
+   3. A `VACUUM` on request, for an administrator (the tick only gives
       pages back a few at a time).
 2. Smaller items left:
    - Production, when the user asks: the review of the Overview

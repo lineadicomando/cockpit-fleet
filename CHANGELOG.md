@@ -20,6 +20,12 @@ entries go under `[Unreleased]`, under the heading of their kind.
   `/var/lib/cockpit-fleet/archive/`. The System tab shows how much is
   archived, and lets administrators download and delete each file
   (`fleet archive list | read | delete`); nothing deletes them by itself.
+- Maintenance: the scheduler checks the database once a day (SQLite's
+  `quick_check`), administrators ask for a full check ("Full check" in the
+  System tab, `fleet system integrity`). The outcome is shown in the
+  system's health; a damaged database also on the Overview, in the
+  journal, and to the notification rules for everything that ask for
+  "Database damaged" (`damaged`). `docs/backup.md` says what to do then.
 - Projects: the URL of a git repository fetched over https links to its
   web page (GitHub, GitLab, Gitea), where its documentation is.
 - Projects: whether the server of a git project has moved on is checked

@@ -79,7 +79,7 @@ wipe() {
         /var/lib/cockpit-fleet/store/* /var/lib/cockpit-fleet/store-uploads/* \
         /var/lib/cockpit-fleet/store-farms/* /var/lib/cockpit-fleet/documents \
         /var/lib/cockpit-fleet/documents.git /var/lib/cockpit-fleet/documents-uploads \
-        /var/lib/cockpit-fleet/archive
+        /var/lib/cockpit-fleet/archive /var/lib/cockpit-fleet/integrity.json
     rm -f "$DB" "$DB-wal" "$DB-shm"
     systemctl reset-failed 'cockpit-fleet-run@*' 'cockpit-fleet-finish@*' 2>/dev/null
     return 0

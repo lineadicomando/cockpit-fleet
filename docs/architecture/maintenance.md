@@ -18,6 +18,7 @@ the others.
 | CMDB changes | 365 days | deleted |
 | Metrics | `[metrics]` (14, 90, 730 days) | deleted, see [Time series](time-series.md) |
 | Runs, state changes, audit | `[archive]` (365 days; 0 keeps them) | archived, then deleted (below) |
+| The outcome of the last integrity check | until the next one | `integrity.json`, rewritten (below) |
 | A network scan | until an administrator deletes it | `netscan.delete`, [The network](network.md) |
 
 A run whose output was deleted says so in its page, in `fleet log` and in
@@ -83,6 +84,39 @@ and content; each file downloaded (`archive.read`, streamed like
 no limit and nothing deletes an archive by itself. `fleet archive list |
 read | delete` for the same from a shell. Backups include the directory
 ([backup.md](../backup.md)).
+
+## Integrity
+
+A database damaged by a disk, a power cut or a copy taken while it was
+written is better found by the controller than by the first query that
+fails. SQLite checks its own file: `PRAGMA quick_check` reads every page
+and checks the structure of each b-tree, `integrity_check` also that each
+index holds the rows of its table. Measured on a file of 942 MB in cache
+(5 December): 0.65 s for the first, 5.5 s for the second.
+
+**When** (`integrity.py`). `quick_check` once a day, at the first tick
+24 hours after the last check, an hour while the last found it damaged, so
+that a restored one says so soon (`integrity_due` in `maintenance.tidy`); in
+WAL mode it is a read, and runs go on writing meanwhile. `integrity_check`
+only when an administrator asks (`system.integrity`, audited; "Full
+check" in the System tab, `fleet system integrity`): on a database of
+some GB it would hold the tick, which runs every minute, for most of a
+minute.
+
+**What is kept.** The last outcome in `/var/lib/cockpit-fleet/integrity.json`,
+not in the database, which may refuse the write when it is damaged: when,
+which check, how long, whether sound, the first 20 lines SQLite gives
+otherwise, and whether it was told. Written to a temporary name and
+renamed. A database found damaged is also written to the journal
+(priority critical) at each check.
+
+**Shown and told.** The system's health shows it beside the database's
+size (`system.health`, `database.integrity`): when it was checked and its
+outcome; a damaged one as an alert with its lines and the way back
+([backup.md](../backup.md)), and on the Overview among what is to be done.
+A notification rule for everything can ask for the event `damaged`
+(`notify.DATABASE_EVENTS`; not for an inventory: it is the controller's):
+told once, and again only after a check found the database sound between.
 
 Not to be confused with maintenance windows (`maintenance.*` commands,
 table `maintenances`), which belong to [Checks](checks.md).
