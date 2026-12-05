@@ -219,7 +219,12 @@ export function InventoriesPage() {
                             <Tbody key={inventory.id} isExpanded={expanded === inventory.id}>
                                 <Tr>
                                     <ExpandCell isExpanded={expanded === inventory.id} onToggle={() => setExpanded(expanded === inventory.id ? null : inventory.id)} />
-                                    <Td dataLabel={t("Name")}>{inventory.name}{inventory.starter && <StarterLabel />}</Td>
+                                    <Td dataLabel={t("Name")}>
+                                        {inventory.kind === "managed" && can("file.list")
+                                            ? <Button variant="link" isInline onClick={() => cockpit.location.go(["inventories", inventory.id])}>{inventory.name}</Button>
+                                            : inventory.name}
+                                        {inventory.starter && <StarterLabel />}
+                                    </Td>
                                     <Td dataLabel={t("Source")}>
                                         {inventory.kind === "managed"
                                             ? (inventory.path ? t("Written here: {{path}}", { path: inventory.path }) : t("Written here"))

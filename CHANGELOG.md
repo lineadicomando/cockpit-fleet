@@ -250,6 +250,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Inventories: the name of an internal inventory opens its files, as
+  “Files” in its menu does.
 - Starters: the Linux and Windows inventories set SSH keepalives
   (`ServerAliveInterval=15`, `ServerAliveCountMax=4` in
   `ansible_ssh_common_args`): a node that drops off fails in about a
