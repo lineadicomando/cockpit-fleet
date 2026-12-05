@@ -247,6 +247,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Notifications: a switch in the column State of the rules turns a rule on
+  or off from the list, without opening it.
 - Nodes: Host keys, Hosts (its three views) and Assets show 50 rows a page
   (100, 200 or 500 as chosen, kept per list); a filter goes back to the
   first page, and a closed group is one row. In Host keys the head of the

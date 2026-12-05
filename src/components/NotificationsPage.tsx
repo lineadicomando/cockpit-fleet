@@ -475,6 +475,20 @@ export function NotificationsPage() {
         rules.reload();
     }
 
+    async function toggleRule(rule: NotifyRule, enabled: boolean) {
+        setError(null);
+        try {
+            await call("rule.update", {
+                id: rule.id, name: rule.name, channel_id: rule.channel_id, events: rule.events, scope: rule.scope,
+                ...(rule.scope === "all" ? {} : { scope_id: rule.scope_id }), ...(rule.scope === "group" ? { group: rule.group } : {}),
+                enabled,
+            });
+        } catch (ex) {
+            setError(message(ex));
+        }
+        rules.reload();
+    }
+
     const channelList = channels.data?.channels ?? [];
 
     return (
@@ -551,7 +565,11 @@ export function NotificationsPage() {
                                             {rule.scope === "all" ? labels.scopes.all : `${labels.scopes[rule.scope]}: ${rule.scope_name}${rule.scope === "group" ? ` / ${rule.group === "all" ? t("Every host") : rule.group}` : ""}`}
                                         </Td>
                                         <Td dataLabel={t("Channel")}>{rule.channel}</Td>
-                                        <Td dataLabel={t("State")}>{rule.enabled ? t("Enabled") : t("Off")}</Td>
+                                        <Td dataLabel={t("State")}>
+                                            <Switch id={`rule-switch-${rule.id}`} aria-label={t("Enabled")} isChecked={rule.enabled}
+                                                isDisabled={!can("rule.update")}
+                                                onChange={(_e, on) => toggleRule(rule, on)} />
+                                        </Td>
                                         <Td isActionCell>
                                             {can("rule.update") && (
                                                 <ActionsColumn items={[
