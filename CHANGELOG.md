@@ -451,6 +451,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
   shown, and their progress is there on coming back; meanwhile a link
   beside the title says how far they are, or that some failed. Reloading
   or closing the browser's tab still stops them, and asks first.
+- Pages no longer ask the controller anything while their browser tab is
+  hidden.
 
 ### Deprecated
 
@@ -538,7 +540,7 @@ entries go under `[Unreleased]`, under the heading of their kind.
   open file's changes not saved; dropping onto a file in the tree moves
   into its folder, not to the top; the files of an inventory are no longer
   called a project's.
-- Store and Documents: a reload while uploads go on asks first.
+- Store: a reload while uploads go on asks first.
 - Assistant: the conversation no longer jumps to its end while being read
   higher up.
 - System: the result of an import names sets of variables and workflows,
@@ -557,9 +559,6 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Assistant: the tool that creates or changes a job template says what a
   question of its survey is made of, and a field written otherwise is
   refused with the keys it takes; the assistant guessed them before.
-- Checks: the list shows the cycles the timer starts (at most 30 seconds
-  late); before, only those started from the page. Pages no longer ask the
-  controller anything while their browser tab is hidden.
 - Store: a folder of more than about a thousand files is downloaded whole;
   the browser saved an empty archive. A file deleted while the archive is
   being made is left out of it.
@@ -623,8 +622,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
   run's output goes once the output is read again.
 - Store: an upload left going by changing section was listed among those
   that had stopped, with "Discard", and could not be canceled.
-- Store and Documents: "Resume" on a canceled upload left it, and those
-  after it, waiting for ever.
+- Store: "Resume" on a canceled upload left it, and those after it,
+  waiting for ever.
 
 ### Security
 
