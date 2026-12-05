@@ -44,7 +44,7 @@ import sys
 import tempfile
 import textwrap
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePosixPath
@@ -106,6 +106,19 @@ _STREAM_HELP = {
 }
 # Their parameters that fleet sets itself, or that only a program can use.
 _STREAM_SET = ("size", "offset", "progress")
+
+# The options of one letter, each the same option in every command that has
+# it: the shortcuts declare them to argparse, the commands of the backend have
+# them spelled out (spell_out). Ansible's letters where it has one; -v counts,
+# as there: -vv is --verbosity 2. -i is the inventory, of a launch by name or
+# id, of a command of the backend by its id. -h stays the help.
+SHORT_OPTIONS = {
+    "a": ("answer",), "c": ("comment",), "C": ("check",), "d": ("detach",), "D": ("diff",),
+    "f": ("follow",), "i": ("inventory", "inventory-id"), "k": ("kind",), "l": ("limit",),
+    "m": ("message",), "n": ("name",), "o": ("output",), "p": ("path",), "r": ("revision",),
+    "s": ("serial",), "t": ("tags",), "T": ("skip-tags",), "u": ("update",),
+    "v": ("verbosity",), "w": ("wait",), "y": ("yes",),
+}
 
 # What the id of an area names, for the areas whose things have a name: the
 # command that lists them and the key of the list.
@@ -477,6 +490,56 @@ def parse_params(command: Command, args: list[str], stdin: TextIO) -> dict:
     return params
 
 
+def _takes_value(command: Command) -> dict[str, bool]:
+    """The options of a command at a terminal, by long name, and whether each
+    takes a value."""
+    found = {name.replace("_", "-"): spec.kind != "boolean"
+             for name, spec in _options_of(command).items()}
+    found.update({option.split()[0][2:]: " " in option for option in _stream_options(command)})
+    if command.name == "project.upload":
+        found["archive"] = True
+    return found
+
+
+def _short(letter: str, options: Iterable[str]) -> str | None:
+    """The long name of an option of one letter, among those options."""
+    return next((name for name in SHORT_OPTIONS.get(letter, ()) if name in options), None)
+
+
+def spell_out(command: Command, args: list[str]) -> list[str]:
+    """The arguments of a command of the backend with its options of one letter
+    spelled out, as argparse takes them: -p x or -px is --path x, -Cvv is
+    --check --verbosity=2."""
+    options = _takes_value(command)
+    out: list[str] = []
+    words = iter(args)
+    for word in words:
+        if not word.startswith("-") or word == "-" or word.startswith("--"):
+            out.append(word)
+            if word.startswith("--") and "=" not in word and options.get(word[2:]):
+                out.extend(value for value in [next(words, None)] if value is not None)
+            continue
+        letters = word[1:]
+        while letters:
+            letter, letters = letters[0], letters[1:]
+            name = _short(letter, options)
+            if name is None:
+                raise Usage(f"{command.name.replace('.', ' ')} has no option -{letter}")
+            if name == "verbosity":
+                rest = letters.lstrip("v")
+                out.append(f"--verbosity={1 + len(letters) - len(rest)}")
+                letters = rest
+            elif options[name] and letters:
+                out.append(f"--{name}={letters.removeprefix('=')}")
+                break
+            elif options[name]:
+                out.append(f"--{name}")
+                out.extend(value for value in [next(words, None)] if value is not None)
+            else:
+                out.append(f"--{name}")
+    return out
+
+
 def resolve_names(term: "Terminal", command: Command, params: dict) -> dict:
     """The parameters with the names given for ids replaced by those ids."""
     out = dict(params)
@@ -573,6 +636,13 @@ def _stream_options(command: Command) -> dict[str, str]:
     return {}
 
 
+def _letters(command: Command) -> dict[str, str]:
+    """The options of a command that have one letter, by long name, as "-p, "."""
+    options = _takes_value(command)
+    return {name: f"-{letter}, " for letter in SHORT_OPTIONS
+            if (name := _short(letter, options)) is not None}
+
+
 def describe(command: Command) -> str:
     """The help of one command: what it does, who may and what it takes."""
     words = command.name.replace(".", " ")
@@ -581,13 +651,18 @@ def describe(command: Command) -> str:
     lines += ["", f"Role: {command.role}" + (", recorded in the audit trail" if command.mutating
                                                else ", reads only")]
     options = _options_of(command)
+    letters = _letters(command)
     if options or _stream_options(command):
         lines += ["", "Parameters:"]
-        lines += [f"  {option}  {text}" for option, text in _stream_options(command).items()]
+        lines += [f"  {letters.get(option.split()[0][2:], '')}{option}  {text}"
+                  for option, text in _stream_options(command).items()]
         for name, spec in options.items():
             kind = _kind(spec)
             option = f"--{name.replace('_', '-')}" + (f" {kind}" if kind else "")
+            option = letters.get(name.replace("_", "-"), "") + option
             notes = [spec.doc] if spec.doc else []
+            if name == "verbosity" and letters.get("verbosity"):
+                notes.append("-v counts: -vv is 2")
             if command.stream == "in" and name == "path":
                 notes.append("default the name of the file")
             elif spec.required:
@@ -660,10 +735,23 @@ def _value_candidates(command: Command, option: str,
     return []
 
 
+def _spelled(word: str, options: Iterable[str]) -> str:
+    """A word of a command line, an option of one letter as its long name; -v,
+    which counts, takes no value and stays."""
+    if len(word) == 2 and word[0] == "-" and word[1] != "v":
+        name = _short(word[1], options)
+        if name is not None:
+            return f"--{name}"
+    return word
+
+
 def _shortcut_candidates(before: list[str], current: str, areas: list[str],
                          commands: dict[str, Command],
                          lookup: Callable[[str, dict], dict] | None) -> list[str]:
     name, given = before[0], before[1:]
+    if given:
+        given = [*given[:-1], _spelled(given[-1], [option for names in SHORT_OPTIONS.values()
+                                                   for option in names])]
     positional = [word for word in given if not word.startswith("-")]
     if name == "help":
         if not given:
@@ -682,7 +770,7 @@ def _shortcut_candidates(before: list[str], current: str, areas: list[str],
             return list(lookup("chat.agents", {})["profiles"]) if lookup is not None else []
         except (Failure, KeyError, TypeError):
             return []
-    if given and given[-1] in ("--answer", "-a", "--limit", "--tags", "--skip-tags", "--forks"):
+    if given and given[-1] in ("--answer", "--limit", "--tags", "--skip-tags", "--forks"):
         return []
     if name == "launch" and given and given[-1] == "--verbosity":
         return [str(level) for level in range(5)]
@@ -754,8 +842,9 @@ def complete(commands: dict[str, Command], words: list[str],
         candidates = []
         if found is not None:
             command, given = found
-            values = _value_candidates(command, given[-1], lookup) \
-                if given and given[-1].startswith("--") and "=" not in given[-1] else None
+            last = _spelled(given[-1], _takes_value(command)) if given else ""
+            values = _value_candidates(command, last, lookup) \
+                if last.startswith("--") and "=" not in last else None
             if values is not None:
                 candidates = values
             elif current.startswith("-") or "id" not in command.params or any(
@@ -856,27 +945,31 @@ def _launch_parser() -> _Parser:
     parser.add_argument("template", help="its name or its id")
     parser.add_argument("-a", "--answer", action="append", default=[], metavar="NAME=VALUE",
                         help="the answer to a question of the survey")
-    parser.add_argument("--limit", default="", help="a host pattern that narrows the hosts")
-    parser.add_argument("--inventory", help="the inventory to run on, by name or id, among"
+    parser.add_argument("-l", "--limit", default="", help="a host pattern that narrows the hosts")
+    parser.add_argument("-i", "--inventory", help="the inventory to run on, by name or id, among"
                         " those the template allows; left out, its default")
-    parser.add_argument("--check", action="store_true", help="dry run: change nothing")
-    parser.add_argument("--diff", action="store_true", help="show the differences")
-    parser.add_argument("--serial", action="store_true",
+    parser.add_argument("-C", "--check", action="store_true", help="dry run: change nothing")
+    parser.add_argument("-D", "--diff", action="store_true", help="show the differences")
+    parser.add_argument("-s", "--serial", action="store_true",
                         help="wait while another run is running on its inventory, or one"
                         " launched before it is queued there")
-    parser.add_argument("--tags", metavar="TAG,...",
+    parser.add_argument("-t", "--tags", metavar="TAG,...",
                         help="in place of the template's tags; empty for none")
-    parser.add_argument("--skip-tags", metavar="TAG,...",
+    parser.add_argument("-T", "--skip-tags", metavar="TAG,...",
                         help="in place of the template's tags to skip; empty for none")
     parser.add_argument("--forks", type=int, help="hosts in parallel, in place of the template's")
     parser.add_argument("--verbosity", type=int, choices=range(5), metavar="0-4",
                         help="output detail, in place of the template's")
-    parser.add_argument("--detach", action="store_true", help="do not follow the run")
+    parser.add_argument("-v", action="count", dest="verbosity",
+                        help="the same, counted as Ansible's: -vv is --verbosity 2")
+    parser.add_argument("-d", "--detach", action="store_true", help="do not follow the run")
     return parser
 
 
 def _launch(term: Terminal, args: list[str]) -> int:
     options = _launch_parser().parse_args(args)
+    if options.verbosity is not None and options.verbosity > 4:
+        raise Usage("the verbosity goes from 0 to 4: -vvvv at most")
     template = _one(term("template.list")["templates"], options.template, "template",
                     "fleet template list")
     answers = _answers(term, template, options.answer)
@@ -975,7 +1068,7 @@ def _log(term: Terminal, args: list[str]) -> int:
 def _result_parser() -> _Parser:
     parser = _parser("result", "How a run went: per host, and task by task.")
     parser.add_argument("run", help="the id of the run")
-    parser.add_argument("--wait", action="store_true", help="wait for the run to end")
+    parser.add_argument("-w", "--wait", action="store_true", help="wait for the run to end")
     return parser
 
 
@@ -1327,10 +1420,11 @@ def _extracted_parser() -> _Parser:
                      " project.")
     parser.add_argument("project", nargs="?", help="only of this project")
     parser.add_argument("path", nargs="?", help="only this file, or those under this directory")
-    parser.add_argument("--diff", action="store_true", help="show what changed in the project")
-    parser.add_argument("--update", action="store_true",
+    parser.add_argument("-D", "--diff", action="store_true",
+                        help="show what changed in the project")
+    parser.add_argument("-u", "--update", action="store_true",
                         help="bring up to date what is behind or missing, showing what changes")
-    parser.add_argument("--yes", action="store_true", help="update without asking")
+    parser.add_argument("-y", "--yes", action="store_true", help="update without asking")
     parser.add_argument("--forget", action="store_true",
                         help="forget what was extracted of a project; the files stay")
     return parser
@@ -1675,6 +1769,7 @@ def run(term: Terminal, commands: dict[str, Command], words: list[str]) -> int:
         # The client's input and output are fleetctl's own.
         return term.execute(["/usr/bin/sudo", "-n", "-u", SERVICE_USER,
                              str(LIBEXEC_DIR / "fleetctl"), command.name])
+    rest = spell_out(command, rest)
     if command.stream:
         return _stream_command(term, command, rest)
     extra: dict = {}

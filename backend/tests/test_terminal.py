@@ -62,6 +62,56 @@ class ParseTest(unittest.TestCase):
         with self.assertRaises(Usage):
             parse("run.start", "--answers", "{not json")
 
+    def test_an_option_of_one_letter_is_spelled_out(self):
+        def spelled(name, *args):
+            return terminal.spell_out(COMMANDS[name], list(args))
+        self.assertEqual(spelled("run.start", "-CDvv", "-i", "lab", "-lweb01", "-t", "a",
+                                 "-T", "b", "--forks", "3"),
+                         ["--check", "--diff", "--verbosity=2", "--inventory-id", "lab",
+                          "--limit=web01", "--tags", "a", "--skip-tags", "b", "--forks", "3"])
+        # What follows an option that takes a value is its value, a dash or not.
+        self.assertEqual(spelled("file.write", "p1", "-p", "-x", "--content", "-y", "-m=z"),
+                         ["p1", "--path", "-x", "--content", "-y", "--message=z"])
+        self.assertEqual(spelled("store.read", "-p", "a", "-o", "-"),
+                         ["--path", "a", "--output", "-"])
+        self.assertEqual(parse("run.start", *spelled("run.start", "-vvv", "-l", "web")),
+                         {"verbosity": 3, "limit": "web"})
+        self.assertEqual(parse("run.list", *spelled("run.list", "-l", "3")), {"limit": 3})
+        for name, args in (("run.list", ["-Z"]), ("run.list", ["-p", "x"]),
+                           ("run.start", ["-Ch"])):
+            with self.assertRaises(Usage, msg=args):
+                spelled(name, *args)
+
+    def test_a_letter_is_one_option_everywhere(self):
+        names = [name for names in terminal.SHORT_OPTIONS.values() for name in names]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertNotIn("h", terminal.SHORT_OPTIONS)
+        parsers = [build() for build in terminal._PARSERS.values()]
+        parsers += [build("project") for build in terminal._LOCAL_PARSERS.values()]
+        for parser in parsers:
+            for action in parser._actions:
+                short = [one for one in action.option_strings if len(one) == 2]
+                long = [one[2:] for one in action.option_strings if one.startswith("--")]
+                if short and short[0] != "-h":
+                    with self.subTest(parser=parser.prog, option=short[0]):
+                        self.assertIn(short[0][1], terminal.SHORT_OPTIONS)
+                        self.assertIn((long or [action.dest])[0],
+                                      terminal.SHORT_OPTIONS[short[0][1]])
+                for name in long:
+                    letter = next((key for key, names in terminal.SHORT_OPTIONS.items()
+                                   if name in names), None)
+                    with self.subTest(parser=parser.prog, option=name):
+                        self.assertTrue(letter is None or name == "verbosity"
+                                        or f"-{letter}" in action.option_strings)
+        backend = {name.replace("_", "-") for command in COMMANDS.values()
+                   for name in command.params}
+        for letter, names in terminal.SHORT_OPTIONS.items():
+            if not any(name in backend for name in names):
+                continue
+            with self.subTest(letter=letter):
+                self.assertTrue(any(f"-{letter}, --{name}" in terminal.describe(command)
+                                    for command in COMMANDS.values() for name in names))
+
     def test_the_first_words_name_the_command(self):
         self.assertEqual(terminal.find_command(COMMANDS, ["run", "list", "--x"])[0].name,
                          "run.list")
@@ -85,6 +135,9 @@ class CompleteTest(unittest.TestCase):
         self.assertEqual(complete(COMMANDS, ["launch", "x", "--verbosity", ""]),
                          ["0", "1", "2", "3", "4"])
         self.assertEqual(complete(COMMANDS, ["launch", "x", "--tags", ""]), [])
+        self.assertEqual(complete(COMMANDS, ["launch", "x", "-t", ""]), [])
+        self.assertEqual(complete(COMMANDS, ["run", "start", "-k", "a"]), [])
+        self.assertEqual(complete(COMMANDS, ["check", "create", "-k", "comp"]), ["compliance"])
         self.assertEqual(complete(COMMANDS, ["help", "temp"]), ["template"])
 
     def test_names_and_choices_come_from_the_backend(self):
@@ -106,6 +159,8 @@ class CompleteTest(unittest.TestCase):
         self.assertEqual(complete(COMMANDS, ["launch", "Say\\ h"], lookup), ["Say hello"])
         self.assertEqual(complete(COMMANDS, ["launch", "x", "--inventory", ""], lookup),
                          ["lab2"])
+        self.assertEqual(complete(COMMANDS, ["launch", "x", "-i", ""], lookup), ["lab2"])
+        self.assertEqual(complete(COMMANDS, ["run", "start", "-i", "l"], lookup), ["lab2"])
         self.assertEqual(complete(COMMANDS, ["log", ""], lookup), ["r9", "r8"])
         self.assertEqual(complete(COMMANDS, ["secret", "nodes", ""], lookup),
                          ["password", "private_key"])
@@ -283,6 +338,20 @@ class LaunchTest(unittest.TestCase):
         self.assertEqual((params["tags"], params["skip_tags"], params["forks"], params["verbosity"]),
                          (["db", "web"], [], 8, 2))
 
+    def test_a_launch_takes_options_of_one_letter(self):
+        fake = Fake({"template.list": {"templates": [{**TEMPLATE, "survey": []}]},
+                     "inventory.list": {"inventories": [{"id": "i2", "name": "lab"}]},
+                     "run.start": RUN})
+        terminal.run(term(fake), COMMANDS, ["launch", "t1", "-dCDs", "-i", "lab", "-l", "web",
+                                            "-t", "db", "-T", "web", "-vvv"])
+        params = fake.calls[-1][1]
+        self.assertEqual({key: params[key] for key in ("check", "diff", "serial", "inventory_id",
+                                                       "limit", "tags", "skip_tags", "verbosity")},
+                         {"check": True, "diff": True, "serial": True, "inventory_id": "i2",
+                          "limit": "web", "tags": ["db"], "skip_tags": ["web"], "verbosity": 3})
+        with self.assertRaises(Usage):
+            terminal.run(term(fake), COMMANDS, ["launch", "t1", "-d", "-vvvvv"])
+
     def test_a_launch_names_the_inventory_to_run_on(self):
         fake = Fake({"template.list": {"templates": [{**TEMPLATE, "survey": []}]},
                      "inventory.list": {"inventories": [{"id": "i1", "name": "lab"},
@@ -328,7 +397,7 @@ class LaunchTest(unittest.TestCase):
     def test_result_waits_until_the_end(self):
         fake = Fake({"run.result": [{**RESULT, "status": "running", "done": False},
                                     {**RESULT, "status": "successful"}]})
-        self.assertEqual(terminal.run(term(fake), COMMANDS, ["result", "r1", "--wait"]),
+        self.assertEqual(terminal.run(term(fake), COMMANDS, ["result", "r1", "-w"]),
                          terminal.OK)
         self.assertEqual([params["wait"] for _, params in fake.calls], [50, 50])
 
