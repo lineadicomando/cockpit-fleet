@@ -23,8 +23,9 @@ import { Table, Tbody, Td, Th, Thead, Tr, type ThProps } from "@patternfly/react
 import { formatBytes } from "../lib/checks.ts";
 import { basename, dirname, isInside, relocate, topmost } from "../lib/files.ts";
 import { useStoredState, type Loaded } from "../lib/hooks.ts";
+import { PER_PAGE, pageOf, readPerPage } from "../lib/listview.ts";
 import {
-    chosenFolder, droppedOf, filterEntries, indexStore, joinPath, moveInList, PER_PAGE, pageOf, rangeBetween, readPerPage, readStoreSort, removeFromList, searchStore, settle, sizeOf, sortEntries,
+    chosenFolder, droppedOf, filterEntries, indexStore, joinPath, moveInList, rangeBetween, readStoreSort, removeFromList, searchStore, settle, sizeOf, sortEntries,
     type Clash, type Dropped, type Entry, type Listed, type Listing, type StoreSortKey,
 } from "../lib/store.ts";
 import { cancelUpload, closeUploads, queueUploads, removeUpload, resumeUpload, unfinished, useShownUploads, type Begin } from "../lib/uploads.ts";

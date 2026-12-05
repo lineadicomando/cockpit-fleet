@@ -3896,6 +3896,14 @@ msgid_plural "hosts_count_plural"
 msgstr[0] "{{count}} host"
 msgstr[1] "{{count}} host"
 
+msgid "select_all_matching_hosts_count"
+msgid_plural "select_all_matching_hosts_count_plural"
+msgstr[0] "Seleziona l'host che corrisponde"
+msgstr[1] "Seleziona tutti i {{count}} host che corrispondono"
+
+msgid "Select the page"
+msgstr "Seleziona la pagina"
+
 msgid "hosts_selected_count"
 msgid_plural "hosts_selected_count_plural"
 msgstr[0] "{{count}} host selezionato"

@@ -1,5 +1,5 @@
 // What the long lists of the interface share: filters kept in the browser,
-// items in groups that open and close.
+// items in groups that open and close, drawn a page at a time.
 
 export interface Group<T> {
     // What the items have in common: an id, a category, a state; "" when not grouped.
@@ -74,4 +74,44 @@ export function rowInventory(view: { groupBy: string; inventory: string }, group
 // The groups opened, or closed, by hand.
 export function withOpen(open: Record<string, boolean>, groupBy: string, keys: string[], value: boolean): Record<string, boolean> {
     return { ...open, ...Object.fromEntries(keys.map(key => [`${groupBy}:${key}`, value])) };
+}
+
+// How many rows a page of a long list draws, as one may choose.
+export const PER_PAGE = [50, 100, 200, 500];
+
+export function readPerPage(text: string | null, fallback = 100): number {
+    const value = Number(text);
+    return PER_PAGE.includes(value) ? value : fallback;
+}
+
+// The items of page PAGE (from 1), and that page: the last when PAGE is
+// beyond it, as when a list shrank or a filter narrowed it.
+export function pageOf<T>(items: T[], page: number, perPage: number): { items: T[]; page: number } {
+    const last = Math.max(1, Math.ceil(items.length / perPage));
+    const shown = Math.min(Math.max(1, Math.floor(page)), last);
+    return { items: items.slice((shown - 1) * perPage, shown * perPage), page: shown };
+}
+
+// A group as a page draws it: the items of it on that page, and the whole
+// group, for its count, its toggle and selecting it.
+export interface PagedGroup<T> extends Group<T> {
+    whole: Group<T>;
+}
+
+// The groups of page PAGE, paged by the rows they draw: an item of an open
+// group is a row, a closed group one (its head). A group split between two
+// pages leads both; a closed one has no items on its page.
+export function pageGroups<T>(groups: Group<T>[], isOpen: (group: Group<T>) => boolean, page: number, perPage: number):
+    { groups: PagedGroup<T>[]; page: number; rows: number } {
+    const rows = groups.flatMap(group => isOpen(group)
+        ? group.items.map(item => ({ group, item: [item] }))
+        : [{ group, item: [] as T[] }]);
+    const paged = pageOf(rows, page, perPage);
+    const found: PagedGroup<T>[] = [];
+    for (const row of paged.items) {
+        const last = found[found.length - 1];
+        if (last && last.whole === row.group) last.items.push(...row.item);
+        else found.push({ key: row.group.key, name: row.group.name, items: [...row.item], whole: row.group });
+    }
+    return { groups: found, page: paged.page, rows: rows.length };
 }

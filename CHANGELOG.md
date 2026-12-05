@@ -239,6 +239,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Nodes: Host keys, Hosts (its three views) and Assets show 50 rows a page
+  (100, 200 or 500 as chosen, kept per list); a filter goes back to the
+  first page, and a closed group is one row. In Host keys the head of the
+  table selects the page, and a link then selects every host that matches.
 - Projects: "Check for updates" shows a spinner and stays disabled until
   the server of every project asked about has answered.
 - Workflows: the steps of a run go down, layer after layer, where they do

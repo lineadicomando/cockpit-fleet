@@ -26,10 +26,11 @@ import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useCockpitLocation, useLoad } from "../lib/hooks.ts";
 import { hostGroups, isHostGroupOpen, readHostListView, withHostGroupsOpen } from "../lib/hosts.ts";
+import { pageGroups } from "../lib/listview.ts";
 import { useCan } from "../lib/session.tsx";
 import type { CmdbChange, CmdbDetail, CmdbHost, Drift, Inventory, PackageHit, Template } from "../lib/types.ts";
 import { ListState, SectionHeader, message, openHost, When } from "./common.tsx";
-import { FilterBar, GroupByChoice, GroupedRows, NothingMatches, useStoredView, type FacetMenu } from "./ListView.tsx";
+import { FilterBar, GroupByChoice, GroupedRows, ListPagination, NothingMatches, usePaging, useStoredView, type FacetMenu } from "./ListView.tsx";
 import { LaunchModal } from "./TemplatesPage.tsx";
 import { Alert, SearchInput, TabPanel, Tabs } from "./pf.tsx";
 
@@ -141,6 +142,10 @@ export function AssetsPage() {
     const grouped = many && view.groupBy === "inventory";
     const groups = hostGroups(shown, grouped, host => host.inventory);
     const allOpen = groups.every(group => isHostGroupOpen(view, group));
+    // A closed group is one row of a page.
+    const paging = usePaging("assets", [view.search, selection, view.groupBy]);
+    const paged = pageGroups(groups, group => !grouped || isHostGroupOpen(view, group), paging.page, paging.perPage);
+    const pages = (where: "top" | "bottom") => <ListPagination id="assets" rows={paged.rows} page={paged.page} paging={paging} where={where} />;
     const stamp = new Date().toISOString().slice(0, 10);
 
     const counts = (key: string) => facetCounts(all, assetFacets, selection, key);
@@ -220,38 +225,42 @@ export function AssetsPage() {
                                 {shown.length === 0 ? (
                                     <NothingMatches title={t("No host matches the filters")} onClearAll={() => { setView({ ...view, search: "" }); choose({}); }} />
                                 ) : (
-                                    <Table variant="compact" aria-label={t("Assets")}>
-                                        <Thead>
-                                            <Tr>
-                                                {grouped && <Th screenReaderText={t("Group")} />}
-                                                {[t("Host"), t("System"), t("Hardware"), t("CPUs"), t("Memory"), t("Packages"), t("Updates"), t("Compliance"), t("Collected")]
-                                                    .map(name => <Th key={name} modifier="wrap">{name}</Th>)}
-                                            </Tr>
-                                        </Thead>
-                                        <GroupedRows groups={groups} grouped={grouped} width={grouped ? 10 : 9}
-                                            isOpen={group => isHostGroupOpen(view, group)}
-                                            onToggle={group => setView(withHostGroupsOpen(view, [group], !isHostGroupOpen(view, group)))}
-                                            title={group => group.name || group.key} count={group => t("hosts_count", { count: group.items.length })}
-                                            row={(host, open) => (
-                                                <Tr key={host.id} isHidden={grouped && !open}>
-                                                    {grouped && <Td />}
-                                                    <Td dataLabel={t("Host")}>
-                                                        <div>
-                                                            <Button variant="link" isInline onClick={() => openHost(host.id)}>{host.name}</Button>
-                                                            {many && !grouped && <Content component="small"> ({host.inventory})</Content>}
-                                                        </div>
-                                                    </Td>
-                                                    <Td dataLabel={t("System")}>{host.os || <Content component="small">{t("Not known yet")}</Content>}</Td>
-                                                    <Td dataLabel={t("Hardware")}><Hardware host={host} /></Td>
-                                                    <Td dataLabel={t("CPUs")}>{host.hardware.cpus ?? ""}</Td>
-                                                    <Td dataLabel={t("Memory")}>{host.hardware.memory ? formatBytes(host.hardware.memory) : ""}</Td>
-                                                    <Td dataLabel={t("Packages")}>{host.hardware.collected_at ? host.packages : ""}</Td>
-                                                    <Td dataLabel={t("Updates")}><Updates host={host} /></Td>
-                                                    <Td dataLabel={t("Compliance")}><Compliance compliant={host.compliant} /></Td>
-                                                    <Td dataLabel={t("Collected")}><When seconds={host.hardware.collected_at} /></Td>
+                                    <>
+                                        {pages("top")}
+                                        <Table variant="compact" aria-label={t("Assets")}>
+                                            <Thead>
+                                                <Tr>
+                                                    {grouped && <Th screenReaderText={t("Group")} />}
+                                                    {[t("Host"), t("System"), t("Hardware"), t("CPUs"), t("Memory"), t("Packages"), t("Updates"), t("Compliance"), t("Collected")]
+                                                        .map(name => <Th key={name} modifier="wrap">{name}</Th>)}
                                                 </Tr>
-                                            )} />
-                                    </Table>
+                                            </Thead>
+                                            <GroupedRows groups={paged.groups} grouped={grouped} width={grouped ? 10 : 9}
+                                                isOpen={group => isHostGroupOpen(view, group)}
+                                                onToggle={group => setView(withHostGroupsOpen(view, [group], !isHostGroupOpen(view, group)))}
+                                                title={group => group.name || group.key} count={group => t("hosts_count", { count: group.items.length })}
+                                                row={(host, open) => (
+                                                    <Tr key={host.id} isHidden={grouped && !open}>
+                                                        {grouped && <Td />}
+                                                        <Td dataLabel={t("Host")}>
+                                                            <div>
+                                                                <Button variant="link" isInline onClick={() => openHost(host.id)}>{host.name}</Button>
+                                                                {many && !grouped && <Content component="small"> ({host.inventory})</Content>}
+                                                            </div>
+                                                        </Td>
+                                                        <Td dataLabel={t("System")}>{host.os || <Content component="small">{t("Not known yet")}</Content>}</Td>
+                                                        <Td dataLabel={t("Hardware")}><Hardware host={host} /></Td>
+                                                        <Td dataLabel={t("CPUs")}>{host.hardware.cpus ?? ""}</Td>
+                                                        <Td dataLabel={t("Memory")}>{host.hardware.memory ? formatBytes(host.hardware.memory) : ""}</Td>
+                                                        <Td dataLabel={t("Packages")}>{host.hardware.collected_at ? host.packages : ""}</Td>
+                                                        <Td dataLabel={t("Updates")}><Updates host={host} /></Td>
+                                                        <Td dataLabel={t("Compliance")}><Compliance compliant={host.compliant} /></Td>
+                                                        <Td dataLabel={t("Collected")}><When seconds={host.hardware.collected_at} /></Td>
+                                                    </Tr>
+                                                )} />
+                                        </Table>
+                                        {pages("bottom")}
+                                    </>
                                 )}
                             </>
                         )}
