@@ -12,28 +12,26 @@ release 0.4.0 (18 November), then `[Unreleased]` of `CHANGELOG.md`;
 `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (996
-backend, 426 frontend tests; passed on 5 December, pushed with this file).
+backend, 428 frontend tests; passed on 5 December, pushed with this file).
 
 ## Next
 
 In this order; each step designed in its architecture file first, then a
 commit.
 
-1. The database's upkeep (`architecture/maintenance.md`):
-   1. The archive of old runs, state changes and audit ("The archive"):
-      done, `archive.sh` passed in containers on the three, the System
-      tab's section in a browser (scenario `system-archive`). The
-      integrity check ("Integrity"): done, `integrity.sh` in containers on
-      the three, scenario `system-integrity`. Left for both, under SELinux
-      on `alma10` or `fed44`: `archive.sh` and `integrity.sh` (the files
-      the tick writes in the state directory).
-   2. A backup made by the controller itself ("Backups"): done,
-      `backup.sh` and `sandbox.sh` (runs cannot list the backups) in
-      containers on the three, scenario `system-backup`. Left: on the
-      VMs, `backup.sh` under SELinux (the tick writes `/var/backups`) and
-      `sandbox.sh` on its own kernel.
-   3. A `VACUUM` on request ("Compacting on request"): done, tested in
-      units and in `integrity.sh` in containers on the three.
+1. The graph of a workflow (`decisions.md`, "Graph of a workflow";
+   `architecture/workflows.md`, "The interface", for what is there now):
+   1. Its layout, a pure function of `workflow.ts`: a layer and a place in
+      it for each step, empty places where a link crosses a layer, places
+      ordered to cross less (barycentres); tests.
+   2. The graph on the run's page, where it fits: cards in a CSS grid,
+      arrows in an SVG over it measured from the cards (`aria-hidden`), a
+      link's condition by its stroke and a mark; the list of layers
+      elsewhere (the chat's panel).
+   3. In a run, the links taken, left and still waiting.
+   4. The same graph as the preview of the workflow's form; a step's card
+      leads to its fields. A scenario of `test/browser/` with a branched
+      workflow, both themes; the limit gone from `limits.md` ("Workflows").
 2. Smaller items left:
    - Production, when the user asks: the review of the Overview
      (`architecture/overview-page.md`) and of the bar of filters of Hosts,
@@ -50,26 +48,14 @@ commit.
      theme, two uses of the chat among them, one with the panel of the
      runs' output. Data of `test/browser/setup/` only (public repository);
      the chat needs a real agent: a lab VM with one logged in.
-   - The output of the runs beside the chat (`architecture/chat-page.md`):
-     to see in the field in Firefox (a workflow's steps and the output of
-     one seen in a container, scenario `chat-runs`).
+   - The output of the runs beside the chat (`architecture/chat-page.md`)
+     and of a workflow's step on its run's page (`workflows.md`): to see
+     in the field in Firefox (the panel seen in a container, scenario
+     `chat-runs`; the run's page in unit tests only).
    - The web for the assistant: a release of `win_workman` (role
      `uup_wim`), its pin in `win_edulab` (skill `win-edulab-wim-repair`),
      then the whole way from the chat of a controller (so far by parts,
      `history/chat.md`).
-3. The graph of a workflow (`decisions.md`, "Graph of a workflow";
-   `architecture/workflows.md`, "The interface", for what is there now):
-   1. Its layout, a pure function of `workflow.ts`: a layer and a place in
-      it for each step, empty places where a link crosses a layer, places
-      ordered to cross less (barycentres); tests.
-   2. The graph on the run's page, where it fits: cards in a CSS grid,
-      arrows in an SVG over it measured from the cards (`aria-hidden`), a
-      link's condition by its stroke and a mark; the list of layers
-      elsewhere (the chat's panel).
-   3. In a run, the links taken, left and still waiting.
-   4. The same graph as the preview of the workflow's form; a step's card
-      leads to its fields. A scenario of `test/browser/` with a branched
-      workflow, both themes; the limit gone from `limits.md` ("Workflows").
 
 ## Open
 
@@ -93,11 +79,15 @@ commit.
 ## Integration
 
 Last runs: `docs/history/tests.md`; known failures:
-`architecture/tests.md`. On AlmaLinux the nested podman of the container no
-longer builds the nodes' image (kernel 7.3.6): `checks`, `cmdb`,
-`multihost`, `store` to look into, and to run on `alma10`. Not yet on the
-VMs: the fixes of the review of 29 November (`sandbox`, `runs` on
-`alma10`).
+`architecture/tests.md`. Not yet on the lab's VMs (the containers passed
+them on the three): under SELinux on `alma10` or `fed44`, `archive`,
+`integrity` and `backup` (files the tick writes in the state directory and
+`/var/backups`); `sandbox` on its own kernel (runs cannot list the
+backups; also the fixes of the review of 29 November, with `runs`, on
+`alma10`); `make ct-lifecycle` (a purge leaves the backups). On AlmaLinux
+the nested podman of the container no longer builds the nodes' image
+(kernel 7.3.6): `checks`, `cmdb`, `multihost`, `store` to look into, and
+to run on `alma10`.
 
 ## Future
 

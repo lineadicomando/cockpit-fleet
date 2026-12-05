@@ -26,7 +26,7 @@ way): [history/](https://github.com/lineadicomando/cockpit-fleet/tree/main/docs/
 | [inventory-of-hosts.md](architecture/inventory-of-hosts.md) | CMDB, updates, drift |
 | [network.md](architecture/network.md) | The scan of a subnet: subnets allowed, the job in the sandbox, what it keeps, the page |
 | [time-series.md](architecture/time-series.md) | Metrics and their aggregates |
-| [maintenance.md](architecture/maintenance.md) | Retention and `maintenance.tidy` |
+| [maintenance.md](architecture/maintenance.md) | Retention and `maintenance.tidy`; the archive (`archive.*`), integrity (`system.integrity`), backups (`backup.*`), `system.vacuum` |
 | [health.md](architecture/health.md) | `system.health` |
 | [overview-page.md](architecture/overview-page.md) | The Overview page: `overview.get`, what it sums, each figure found again in its list |
 | [export.md](architecture/export.md) | Export and import of the configuration |
