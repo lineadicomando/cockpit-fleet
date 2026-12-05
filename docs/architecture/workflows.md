@@ -133,7 +133,7 @@ the sets of variables by name ([Export](export.md)).
 **The interface.** The list, its filters and groups and the steps laid in
 columns: "Long lists" in [the interface](interface.md); Launch always opens
 the launch dialog, with the steps in sight ("Runs started and opened",
-there). The steps of a run (`WorkflowSteps`, on the run's page and in the
+there). The steps of a run (`WorkflowStepsView`, on the run's page and in the
 chat's panel) are an `<ol>` of the layers of `layers()`, the steps of a
 layer in a `<ul>`, a line from each layer to the one before it. Across, a
 column per layer, only where all the columns fit (16rem each, and the
@@ -147,3 +147,9 @@ leave out; each step its start and how long it took, the one running
 `aria-current="step"`, framed as the one that failed (`stepOutcome`); how
 a step is reached is written under it unless the line says it all
 (`plainLink`: on success, from the lone step of the layer before).
+Below the steps, on the run's page as in the chat's panel
+(`WorkflowOutput`, [the chat page](chat-page.md)), the output of one:
+the step followed, or one chosen by its name, which shows its output
+instead of opening its page ("Open the step's run" does that); only in
+the panel is the step shown scrolled into sight, not to move a page
+under its reader.
