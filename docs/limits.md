@@ -368,7 +368,8 @@ to the approvers by name; a pending run shows its launch time as "Started".
 
 The launch takes no limit or answers of its own, nor does a schedule of one;
 a workflow with an approval at a step is never scheduled; the graph is drawn
-in columns, not with its arrows; `set_stats` per host is not passed on, nor
+in layers joined by a line, not with its arrows (which step follows which,
+and on what, is written under each); `set_stats` per host is not passed on, nor
 anything from a step that did not end well, even to the step its failure
 link leads to; what a step passed on is kept in clear and masked only for
 known secrets; the steps a workflow starts are not in the audit (its launch,

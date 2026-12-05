@@ -133,4 +133,12 @@ the sets of variables by name ([Export](export.md)).
 **The interface.** The list, its filters and groups and the steps laid in
 columns: "Long lists" in [the interface](interface.md); Launch always opens
 the launch dialog, with the steps in sight ("Runs started and opened",
-there).
+there). The steps of a run (`WorkflowSteps`, on the run's page and in the
+chat's panel) are an `<ol>` of the layers of `layers()`, the steps of a
+layer in a `<ul>`, a line from each layer to the one before it. Across, a
+column per layer, only where all the columns fit (16rem each, and the
+gaps); else down, each layer's steps side by side as they fit. The width
+is the box's, not the window's: a CSS container query on `.fleet-wf`, one
+per number of layers up to 8 (`app.scss`); more go down. Nothing is cut
+off or scrolled sideways, as the panel beside the chat did with a chain of
+four steps.
