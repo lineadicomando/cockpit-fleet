@@ -59,7 +59,13 @@ starts. `useRunOutput` (`lib/run-output.ts`), shared with
 the page of a run, reads `run.log` alone every 1.5 s while the run goes on;
 closed, or in a hidden tab, nothing is asked. The panel has no title: the
 button, filled while it is open, names it and says its state. A workflow shows its steps
-(down where the panel is narrow: [Workflows](workflows.md), "The interface").
+(down where the panel is narrow: [Workflows](workflows.md), "The interface"),
+in at most half the panel's height, and below them the output of one: the
+step running, else the first that failed, else the last ended
+(`stepFollowed` in `workflow.ts`), its name said as it changes
+(`aria-live`), until another is chosen by its name, which there shows its
+output instead of opening its page ("Follow the workflow" goes back; "Open
+the step's run" leaves the chat). The step shown is scrolled into sight.
 Open or closed (closed at first) and how wide are kept per user in
 `localStorage` (`cockpit-fleet.chat-runs-open.USER`, `-width`). Offered to
 who may read the output, where the frame is 75rem wide or more: narrower,

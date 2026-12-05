@@ -214,6 +214,48 @@ test("with no run, an output deleted or not for this role, and a workflow, it sa
     assert.equal(calls.some(call => last(call.args) === "run.log"), false);
 });
 
+test("a workflow shows the output of its step running, else the first failed, else another chosen by its name", async () => {
+    let running = true;
+    const step = (id: string, name: string, status: string | null, started = 0) => ({
+        id, name, state: status === null ? "waiting" : "active", carried: false, error: "", approval: "none", inventory: "", limit: "",
+        run: status ? { id: `run-${id}`, kind: "playbook", status, title: name, started_at: 1_700_000_000 + started, finished_at: null, pruned_at: null } : null,
+    });
+    setSpawnHandler((call: SpawnCall) => {
+        const { id } = JSON.parse(call.input ?? "{}") as { id: string };
+        const command = last(call.args);
+        if (command === "run.get") {
+            return JSON.stringify({ ok: true, data: { id, kind: "workflow", status: "running", title: id, created_at: 1_700_000_000, started_at: 1_700_000_000, finished_at: null,
+                created_by: "anna", options: {}, stats: {}, pruned_at: null } });
+        }
+        if (command === "run.log") return JSON.stringify({ ok: true, data: { text: `output of ${id}`, offset: 9, more: false } });
+        return JSON.stringify({ ok: true, data: { run: { id, status: "running" }, resumed_from: null,
+            nodes: [step("a", "chkdsk", "successful"), step("b", "wim-scan", running ? "running" : "failed", 60), step("c", "sfc", null)],
+            edges: [{ from: "a", to: "b", condition: "success" }, { from: "b", to: "c", condition: "success" }] } });
+    });
+    // The output of a run going on is read every 1.5 s.
+    const poll = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 1600)); });
+    await open(runs(["flow"]));
+    await settle();
+    const heading = () => screen.queryAllByText(/^Output of (?!the runs$)/).map(one => one.textContent).join("|");
+    assert.equal(heading(), "Output of wim-scan");
+    await poll();
+    assert.equal(output(), "output of run-b");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "chkdsk" })));
+    await settle();
+    assert.equal(heading(), "Output of chkdsk");
+    assert.equal(output(), "output of run-a");
+    assert.equal(screen.getByRole("button", { name: "chkdsk" }).getAttribute("aria-pressed"), "true");
+    assert.equal(screen.queryAllByRole("button", { name: "sfc" }).length, 0);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Follow the workflow" })));
+    await poll();
+    assert.equal(output(), "output of run-b");
+    // Failed, it is still the one shown; the steps' names do not leave the chat.
+    running = false;
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 2100)); });
+    assert.equal(heading(), "Output of wim-scan");
+    assert.equal(cockpit.location.path.length, 0);
+});
+
 test("the run opens on its page, which goes back to the chat", async () => {
     const gone: unknown[][] = [];
     const go = cockpit.location.go;

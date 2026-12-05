@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    DEFAULT_WORKFLOWS_VIEW, inScope, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepOutcome,
+    DEFAULT_WORKFLOWS_VIEW, inScope, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepOutcome,
     stepsSummary, templateGroups,
     withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, type WorkflowNames, type WorkflowsView,
 } from "../src/lib/workflow.ts";
@@ -237,4 +237,14 @@ test("a link is plain where the line between two lone steps says it: on success,
     // A step reached from two layers back.
     const skip = [success("a", "b"), success("b", "c"), success("a", "d"), success("c", "d")];
     assert.equal(plainLink("d", layers(["a", "b", "c", "d"], skip), skip), false);
+});
+
+test("the step followed is the last started of those running, else the first failed, else the last ended", () => {
+    const step = (id: string, status: RunStatus | null, started = 0, finished: number | null = null) =>
+        ({ id, state: "waiting" as StepState, run: status ? { status, started_at: started, finished_at: finished } : null });
+    assert.equal(stepFollowed([]), "");
+    assert.equal(stepFollowed([step("a", null)]), "");
+    assert.equal(stepFollowed([step("a", "successful", 1, 5), step("b", "successful", 2, 4)]), "a");
+    assert.equal(stepFollowed([step("a", "failed", 1, 2), step("b", "failed", 3, 4), step("c", "successful", 5, 6)]), "a");
+    assert.equal(stepFollowed([step("a", "failed", 1, 2), step("b", "running", 3), step("c", "queued", 4)]), "c");
 });

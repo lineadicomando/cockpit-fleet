@@ -26,7 +26,7 @@ import { TimesIcon, UserClockIcon } from "@patternfly/react-icons";
 import cockpit from "cockpit";
 import { call } from "../lib/fleet.ts";
 import { formatTime, runDuration } from "../lib/format.ts";
-import { useLoad, usePolling } from "../lib/hooks.ts";
+import { useLoad, usePolling, type Loaded } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
 import { OUTCOMES, type Outcome } from "../lib/templates.ts";
@@ -652,15 +652,27 @@ function StepStateLabel({ node }: { node: WorkflowProgress["nodes"][number] }) {
     return tone ? <StatusLabel tone={tone}>{text[node.state]}</StatusLabel> : <Label isCompact color="grey">{text[node.state]}</Label>;
 }
 
+// The progress of a workflow run, asked again until it answers, then while the run goes on.
+export function useWorkflowProgress(id: string): Loaded<WorkflowProgress> {
+    const progress = useLoad(() => call<WorkflowProgress>("workflow.progress", { id }));
+    const running = progress.data ? progress.data.run.status === "running" : true;
+    usePolling(progress.reload, 2000, running);
+    return progress;
+}
+
 // The steps of a workflow run, in layers: each after those it follows.
 export function WorkflowSteps({ id }: { id: string }) {
+    return <WorkflowStepsView id={id} progress={useWorkflowProgress(id)} />;
+}
+
+// A step's name opens its run's page; given onShow, it shows the step's
+// output where the steps are instead (shown: the step whose it is).
+export function WorkflowStepsView({ id, progress, shown = "", onShow }: {
+    id: string; progress: Loaded<WorkflowProgress>; shown?: string; onShow?: (step: string) => void;
+}) {
     const { t, i18n } = useTranslation();
     const can = useCan();
     const conditions = useConditions();
-    const progress = useLoad(() => call<WorkflowProgress>("workflow.progress", { id }));
-    // Asked again until it answers, then while the run goes on.
-    const running = progress.data ? progress.data.run.status === "running" : true;
-    usePolling(progress.reload, 2000, running);
     const [error, setError] = useState<string | null>(null);
 
     if (progress.error && !progress.data) return <Alert variant="danger" isInline title={progress.error.message} />;
@@ -692,10 +704,13 @@ export function WorkflowSteps({ id }: { id: string }) {
         const small = (key: string, text: React.ReactNode, style?: React.CSSProperties) =>
             <Content key={key} component="small" style={{ display: "block", ...style }}>{text}</Content>;
         return (
-            <Card isCompact className={`fleet-wf-step fleet-wf-${outcome}`} aria-current={outcome === "current" ? "step" : undefined}>
+            <Card isCompact className={`fleet-wf-step fleet-wf-${outcome}${onShow && shown === nodeId ? " fleet-wf-shown" : ""}`}
+                aria-current={outcome === "current" ? "step" : undefined}>
                 <CardTitle>
                     {node.run
-                        ? <Button variant="link" isInline onClick={() => openRun(node.run!.id)}>{name(node)}</Button>
+                        ? onShow
+                            ? <Button variant="link" isInline aria-pressed={shown === nodeId} onClick={() => onShow(nodeId)}>{name(node)}</Button>
+                            : <Button variant="link" isInline onClick={() => openRun(node.run!.id)}>{name(node)}</Button>
                         : name(node)}
                 </CardTitle>
                 <CardBody>

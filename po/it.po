@@ -2685,6 +2685,18 @@ msgid_plural "steps_not_run_count_plural"
 msgstr[0] "{{count}} non eseguito"
 msgstr[1] "{{count}} non eseguiti"
 
+msgid "Output of {{step}}"
+msgstr "Output di {{step}}"
+
+msgid "Open the step's run"
+msgstr "Apri la run del passo"
+
+msgid "Follow the workflow"
+msgstr "Segui il workflow"
+
+msgid "No step has started yet."
+msgstr "Nessun passo è ancora partito."
+
 msgid "Resume from the failed steps"
 msgstr "Riprendi dai passi falliti"
 
