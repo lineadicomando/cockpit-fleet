@@ -20,6 +20,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
   `/var/lib/cockpit-fleet/archive/`. The System tab shows how much is
   archived, and lets administrators download and delete each file
   (`fleet archive list | read | delete`); nothing deletes them by itself.
+- Maintenance: administrators compact the database ("Compact" in the
+  system's health, `fleet system vacuum`): rewritten whole, it gives back
+  every free page at once and, if it was made before, gives them back a
+  few at a time from then on. It needs twice its size free on its disk.
 - Maintenance: the controller backs itself up once a day at `[backup]
   hour` (3) into `/var/backups/cockpit-fleet/`, keeping the last `[backup]
   keep` (7; 0 makes none): the database, projects, inventories, documents

@@ -11,8 +11,8 @@ Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
 release 0.4.0 (18 November), then `[Unreleased]` of `CHANGELOG.md`;
 `make release` only when asked.
 
-To resume: `git status`, `git log origin/main..`; `make check` (986
-backend, 421 frontend tests; passed on 5 December, pushed with this file).
+To resume: `git status`, `git log origin/main..`; `make check` (996
+backend, 426 frontend tests; passed on 5 December, pushed with this file).
 
 ## Next
 
@@ -32,8 +32,8 @@ commit.
       containers on the three, scenario `system-backup`. Left: on the
       VMs, `backup.sh` under SELinux (the tick writes `/var/backups`) and
       `sandbox.sh` on its own kernel.
-   3. A `VACUUM` on request, for an administrator (the tick only gives
-      pages back a few at a time).
+   3. A `VACUUM` on request ("Compacting on request"): done, tested in
+      units and in `integrity.sh` in containers on the three.
 2. Smaller items left:
    - Production, when the user asks: the review of the Overview
      (`architecture/overview-page.md`) and of the bar of filters of Hosts,

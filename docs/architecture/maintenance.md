@@ -35,6 +35,23 @@ grow again at once. A database made before is rewritten once by `VACUUM`
 if below 64 MB; a larger one is left as it is. The scheduler's unit has a
 private `/tmp`, where `VACUUM` writes its copy.
 
+**Compacting on request** (`system.vacuum`, administrators, audited; not a
+tool of agents; "Compact" beside the database in the system's health,
+`fleet system vacuum`). `VACUUM` rewrites the file whole: every free page
+given back at once, after a large deletion, and a database made before
+`auto_vacuum` (or above 64 MB) made incremental. Measured (5 December) on
+942 MB with half its rows deleted: 2.7 s, down to 467 MB. It takes the
+scheduler's lock (a tick under way: "try again"), so no tick plans or
+launches meanwhile; runs going on are not refused, since checks keep some
+going nearly always: one ending meanwhile waits on the database's lock
+(30 s) and, past it, is taken up by the next tick. It needs room for a new
+copy and then for every page again in the write-ahead log: twice what the
+database holds and 64 MB, checked first on the disk of the database
+(`statvfs`), where its copy is written (`PRAGMA temp_store_directory`,
+deprecated but kept; SQLite's default would be `/var/tmp`, and
+`SQLITE_TMPDIR` is read once, before the backend could set it). The
+write-ahead log is emptied afterwards.
+
 ## The archive
 
 Rows of runs, state changes and the audit trail grow without end: on a
