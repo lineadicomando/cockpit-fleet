@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, linkPath, linkState, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepOutcome,
-    stepsSummary, templateGroups,
+    DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, linkPath, linkState, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepNeighbour, stepOutcome,
+    stepsSummary, swapSteps, templateGroups,
     withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, type WorkflowNames, type WorkflowsView,
 } from "../src/lib/workflow.ts";
 import type { RunStatus, StepState, Template, Workflow, WorkflowNode } from "../src/lib/types.ts";
@@ -125,6 +125,32 @@ test("a link of a run is taken when its step ended and its condition held, left 
 test("a new step takes the first id not taken", () => {
     assert.equal(nextStepId([]), "s1");
     assert.equal(nextStepId(["s1", "s3"]), "s2");
+});
+
+test("a step trades places only with the one next to it in a chain", () => {
+    // a → b → c, c → d and e → d: b and c are a chain inside a graph.
+    const edges = [link("a", "b"), link("b", "c"), link("c", "d"), link("e", "d")];
+    const near = (id: string) => [stepNeighbour(edges, id, -1), stepNeighbour(edges, id, 1)];
+    assert.deepEqual(near("a"), [null, "b"]);
+    assert.deepEqual(near("b"), ["a", "c"]);
+    assert.deepEqual(near("c"), ["b", null], "d follows c and e");
+    assert.deepEqual(near("d"), [null, null]);
+    assert.deepEqual(near("e"), [null, null]);
+    const fork = [link("a", "b"), link("a", "c")];
+    assert.deepEqual([stepNeighbour(fork, "a", 1), stepNeighbour(fork, "b", -1)], [null, null]);
+    assert.equal(stepNeighbour([], "a", 1), null);
+});
+
+test("two steps trade places, each with its id, the links and their conditions staying where they are", () => {
+    const step = (id: string, ...after: [string, "success" | "failure" | "always"][]) =>
+        ({ id, template_id: `t-${id}`, after: after.map(([from, condition]) => ({ from, condition })) });
+    // x → a → b on failure → y, z after b anyway.
+    const steps = [step("x"), step("a", ["x", "success"]), step("b", ["a", "failure"]), step("y", ["b", "success"]), step("z", ["b", "always"])];
+    const swapped = swapSteps(steps, "b", "a");
+    assert.deepEqual(swapped.map(one => `${one.id}:${one.template_id}`), ["x:t-x", "b:t-b", "a:t-a", "y:t-y", "z:t-z"]);
+    const links = swapped.flatMap(one => one.after.map(item => `${item.from}→${one.id} ${item.condition}`));
+    assert.deepEqual(links, ["x→b success", "b→a failure", "a→y success", "a→z always"]);
+    assert.equal(swapSteps(steps, "a", "nowhere"), steps);
 });
 
 test("a workflow of a project or an inventory takes only their templates", () => {

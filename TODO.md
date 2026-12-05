@@ -9,11 +9,12 @@ What is left. How each closed phase was shown:
 Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
 "Freeze of features"): refinements from field use, toward 1.0.0. Last
 release 0.4.0 (18 November), then `[Unreleased]` of `CHANGELOG.md`;
-`make release` only when asked. Last done: the graph of a workflow
-(`architecture/workflows.md`, "The graph").
+`make release` only when asked. Last done: the order of a workflow's
+steps in its form (`architecture/workflows.md`, "Order of the steps in
+the form").
 
 To resume: `git status`, `git log origin/main..`; `make check` (996
-backend, 453 frontend tests; passed on 5 December, pushed with this file).
+backend, 456 frontend tests; passed on 5 December, pushed with this file).
 
 ## Next
 

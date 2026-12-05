@@ -156,6 +156,18 @@ five layers either way on a frame of 1600 px); else the list, or the form's
 columns of labels. In the form a card has the step's name, its approval and
 how it is reached; the name scrolls to the step's fields and focuses them.
 
+**Order of the steps in the form** (`decisions.md`, "Order of a workflow's
+steps"). A step trades places with the one next to it in a chain:
+`stepNeighbour` gives the step it alone follows and which leads to it
+alone (or the other way round), null where the graph branches or ends, and
+`swapSteps` swaps the two. Each keeps its id and fields and takes the
+other's place in the list and its links: a link's condition stays with
+the place, the preview shows what came of it. ← and → on a card of the
+graph, ↑ and ↓ beside "Remove" in a step's fields (where the graph is not
+drawn, a long chain); shown only where the step can move. The button
+pressed keeps the focus on its step, the other one when the step reaches an
+end. Frontend only: `workflow.update` takes the nodes and links as ever.
+
 - **Layout**, `graphLayout` (pure): the layers of `layers()`, a column each;
   a link that skips layers has a place of its own in each layer between
   (an empty cell, keyed by link and layer), so no arrow crosses a card.

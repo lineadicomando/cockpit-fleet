@@ -956,6 +956,8 @@
   "more_count_other": "and {{count}} more",
   "Move": "Move",
   "Move {{name}} down": "Move {{name}} down",
+  "Move {{name}} earlier": "Move {{name}} earlier",
+  "Move {{name}} later": "Move {{name}} later",
   "Move {{name}} up": "Move {{name}} up",
   "Move {{what}}": "Move {{what}}",
   "Move down": "Move down",

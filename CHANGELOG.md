@@ -244,6 +244,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   same graph, larger now, a step's name leading to its fields. Where they
   do not fit, and in the assistant's panel, the steps stay listed layer
   after layer.
+- Workflows: in the form, a step of a chain moves before or after the one
+  next to it, with the arrows on its card in the graph or beside its
+  fields; the links stay where they are, their conditions too.
 
 ### Changed
 

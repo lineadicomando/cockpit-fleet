@@ -1080,6 +1080,8 @@
   "The set of variables is deleted. This cannot be undone.": "L'insieme di variabili viene eliminato. L'operazione non è reversibile.",
   "Move {{name}} up": "Sposta {{name}} in su",
   "Move {{name}} down": "Sposta {{name}} in giù",
+  "Move {{name}} earlier": "Sposta {{name}} prima",
+  "Move {{name}} later": "Sposta {{name}} dopo",
   "Remove {{name}}": "Rimuovi {{name}}",
   "Add a set of variables": "Aggiungi un insieme di variabili",
   "Add a set of variables…": "Aggiungi un insieme di variabili…",

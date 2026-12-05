@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
     Button,
@@ -33,7 +33,7 @@ import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../l
 import { OUTCOMES, type Outcome } from "../lib/templates.ts";
 import {
     EACH_STEPS_OWN, PREVIEW_SIZE, inScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
-    stepOutcome, stepsSummary,
+    stepNeighbour, stepOutcome, stepsSummary, swapSteps,
     stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowProjects,
     type StepCell, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
 } from "../lib/workflow.ts";
@@ -109,12 +109,32 @@ export function StepColumns({ columns }: { columns: StepCell[][] }) {
 // Where the fields of a step are, in the form.
 const stepFields = (id: string) => `wf-${id}-step`;
 
+// A step trades places with the one before it (-1) or after it (1) in a chain,
+// from its card in the graph or from its fields; the button keeps the focus.
+type MoveStep = (id: string, way: -1 | 1, where: "graph" | "fields") => void;
+const moveButton = (id: string, way: -1 | 1, where: "graph" | "fields") => `wf-${id}-${where}-${way < 0 ? "earlier" : "later"}`;
+const draftEdges = (steps: StepDraft[]): WorkflowEdge[] =>
+    steps.flatMap(step => step.after.filter(link => link.from).map(link => ({ from: link.from, to: step.id, condition: link.condition })));
+
+function MoveButtons({ id, name, edges, where, onMove }: { id: string; name: string; edges: WorkflowEdge[]; where: "graph" | "fields"; onMove: MoveStep }) {
+    const { t } = useTranslation();
+    const glyphs = where === "graph" ? ["←", "→"] : ["↑", "↓"];
+    return (
+        <>
+            {([-1, 1] as const).map((way, index) => stepNeighbour(edges, id, way) && (
+                <Button key={way} id={moveButton(id, way, where)} variant="plain" hasNoPadding onClick={() => onMove(id, way, where)}
+                    aria-label={way < 0 ? t("Move {{name}} earlier", { name }) : t("Move {{name}} later", { name })}>{glyphs[index]}</Button>
+            ))}
+        </>
+    );
+}
+
 // The steps of the workflow being edited, as its graph where it fits, else in
 // columns. A step's name leads to its fields below.
-function StepsPreview({ steps, templates }: { steps: StepDraft[]; templates: Template[] }) {
+function StepsPreview({ steps, templates, onMove }: { steps: StepDraft[]; templates: Template[]; onMove: MoveStep }) {
     const { t } = useTranslation();
     const conditions = useConditions();
-    const edges = steps.flatMap(step => step.after.filter(link => link.from).map(link => ({ from: link.from, to: step.id, condition: link.condition })));
+    const edges = draftEdges(steps);
     const name = (step: StepDraft) => step.name || templates.find(item => item.id === step.template_id)?.name || step.id;
     const approval = (step: StepDraft) => stepApproval(step, id => templates.find(item => item.id === id));
     const byId = new Map(steps.map(step => [step.id, step]));
@@ -130,7 +150,12 @@ function StepsPreview({ steps, templates }: { steps: StepDraft[]; templates: Tem
         const mode = approval(step);
         return (
             <Card isCompact className="fleet-wf-step">
-                <CardTitle><Button variant="link" isInline onClick={() => show(id)}>{name(step)}</Button></CardTitle>
+                <CardTitle>
+                    <Flex flexWrap={{ default: "nowrap" }} gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
+                        <FlexItem grow={{ default: "grow" }}><Button variant="link" isInline onClick={() => show(id)}>{name(step)}</Button></FlexItem>
+                        <MoveButtons id={id} name={name(step)} edges={edges} where="graph" onMove={onMove} />
+                    </Flex>
+                </CardTitle>
                 {(mode !== "none" || after.length > 0) && (
                     <CardBody>
                         {mode !== "none" && <ApprovalModeLabel mode={mode} color="orange" />}
@@ -157,7 +182,7 @@ interface Choices {
     sets: VariableSet[];
 }
 
-function StepEditor({ step, steps, templates, scope, inventories, projects, onChange, onRemove }: {
+function StepEditor({ step, steps, templates, scope, inventories, projects, onChange, onRemove, onMove }: {
     step: StepDraft;
     steps: StepDraft[];
     templates: Template[];
@@ -166,6 +191,7 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
     projects: Map<string, string>;
     onChange: (step: StepDraft) => void;
     onRemove?: () => void;
+    onMove: MoveStep;
 }) {
     const { t } = useTranslation();
     const conditions = useConditions();
@@ -187,7 +213,10 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
             <CardTitle>
                 <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
                     <FlexItem>{t("Step {{id}}", { id: step.id })}</FlexItem>
-                    {onRemove && <FlexItem><Button variant="link" isDanger isInline onClick={onRemove}>{t("Remove")}</Button></FlexItem>}
+                    <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }}>
+                        <MoveButtons id={step.id} name={label(step)} edges={draftEdges(steps)} where="fields" onMove={onMove} />
+                        {onRemove && <FlexItem><Button variant="link" isDanger isInline onClick={onRemove}>{t("Remove")}</Button></FlexItem>}
+                    </Flex>
                 </Flex>
             </CardTitle>
             <CardBody>
@@ -290,7 +319,7 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
             approval: step.approval,
             answers: collectAnswers(surveyOf(templates.find(item => item.id === step.template_id)), step.answers),
         }));
-        const edges: WorkflowEdge[] = steps.flatMap(step => step.after.map(link => ({ from: link.from, to: step.id, condition: link.condition })));
+        const edges = draftEdges(steps);
         const params = {
             name, description, project_id: scope.project_id || null, inventory_id: scope.inventory_id || null, nodes, edges,
             extra_vars: vars, variable_set_ids: setIds,
@@ -299,6 +328,22 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
         onDone();
         onClose();
     }
+
+    // The button pressed follows its step; at an end, the other one takes the focus.
+    const moving = useRef<{ id: string; way: -1 | 1; where: "graph" | "fields" } | null>(null);
+    useEffect(() => {
+        const last = moving.current;
+        if (!last) return;
+        moving.current = null;
+        (document.getElementById(moveButton(last.id, last.way, last.where))
+            ?? document.getElementById(moveButton(last.id, last.way < 0 ? 1 : -1, last.where)))?.focus();
+    }, [steps]);
+    const move: MoveStep = (id, way, where) => {
+        const other = stepNeighbour(draftEdges(steps), id, way);
+        if (!other) return;
+        moving.current = { id, way, where };
+        setSteps(swapSteps(steps, id, other));
+    };
 
     function remove(id: string) {
         setSteps(steps.filter(step => step.id !== id).map(step => ({ ...step, after: step.after.filter(link => link.from !== id) })));
@@ -343,13 +388,13 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
             <Content component="small">{t("Each step passes on to the steps after it the variables its playbook sets with set_stats (with per_host: false). They are kept in clear with the run: not for secrets.")}</Content>
             {steps.length > 1 && (
                 <FormGroup label={t("Steps in order")} fieldId="wf-shape" role="group">
-                    <StepsPreview steps={steps} templates={templates} />
+                    <StepsPreview steps={steps} templates={templates} onMove={move} />
                 </FormGroup>
             )}
             {steps.map(step => (
                 <StepEditor key={step.id} step={step} steps={steps} templates={templates} scope={scope} inventories={inventories} projects={projects}
                     onChange={changed => setSteps(steps.map(item => item.id === step.id ? changed : item))}
-                    onRemove={steps.length > 1 ? () => remove(step.id) : undefined} />
+                    onRemove={steps.length > 1 ? () => remove(step.id) : undefined} onMove={move} />
             ))}
             <div>
                 <Button variant="secondary" onClick={() => {
