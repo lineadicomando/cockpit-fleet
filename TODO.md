@@ -21,15 +21,12 @@ commit.
 
 1. The graph of a workflow (`decisions.md`, "Graph of a workflow";
    `architecture/workflows.md`, "The interface", for what is there now):
-   1. Its layout, a pure function of `workflow.ts`: a layer and a place in
-      it for each step, empty places where a link crosses a layer, places
-      ordered to cross less (barycentres); tests.
-   2. The graph on the run's page, where it fits: cards in a CSS grid,
-      arrows in an SVG over it measured from the cards (`aria-hidden`), a
-      link's condition by its stroke and a mark; the list of layers
-      elsewhere (the chat's panel).
-   3. In a run, the links taken, left and still waiting.
-   4. The same graph as the preview of the workflow's form; a step's card
+   1. The graph on the run's page, where it fits: cards in the CSS grid
+      of `graphLayout()`, arrows in an SVG over it measured from the cards
+      (`aria-hidden`), a link's condition by its stroke and a mark; the
+      list of layers elsewhere (the chat's panel).
+   2. In a run, the links taken, left and still waiting.
+   3. The same graph as the preview of the workflow's form; a step's card
       leads to its fields. A scenario of `test/browser/` with a branched
       workflow, both themes; the limit gone from `limits.md` ("Workflows").
 2. Smaller items left:

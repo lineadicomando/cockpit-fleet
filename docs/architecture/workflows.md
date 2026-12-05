@@ -153,3 +153,19 @@ the step followed, or one chosen by its name, which shows its output
 instead of opening its page ("Open the step's run" does that); only in
 the panel is the step shown scrolled into sight, not to move a page
 under its reader.
+
+**The graph's layout** (`graphLayout`, a pure function, for the graph with
+arrows: `decisions.md`, "Graph of a workflow"; not drawn yet). The layers
+of `layers()`, each a column across; a link that skips layers goes through
+a place of its own in each layer between (an empty cell of the grid, which
+its arrow passes), so no arrow crosses a step. The places of each layer are
+ordered so that links cross less: sweeps down then up, each place by the
+mean position of its neighbours in the layer before, then after
+(barycentres), a place with none keeping its own; at most 8 sweeps, the
+order with the fewest crossings kept, the steps' own order first, so a
+graph that need not cross keeps it, and stopping at none. Crossings are
+counted between segments of the same two layers. In the grid a place spans
+two tracks, a track for each half place of the widest layer, so a layer of
+fewer places is centred by whole tracks; `links` gives each link the cells
+it goes through, from its step to the next, which the arrows are drawn
+along. Fifty steps and two hundred links take about 2 ms.
