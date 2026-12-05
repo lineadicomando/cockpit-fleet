@@ -20,13 +20,15 @@ import cockpit from "cockpit";
 import { call, deleteSecret, setSecret } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { usePolling, useLoad } from "../lib/hooks.ts";
-import { EMPTY_FORM, destination, formOf, settingsOf, type ChannelForm } from "../lib/notify.ts";
+import { EMPTY_FORM, OUTBOX_FACETS, destination, formOf, matchesRule, ruleFacets, settingsOf, type ChannelForm } from "../lib/notify.ts";
+import { foundValues } from "../lib/filters.ts";
 import { useCan } from "../lib/session.tsx";
 import { templateGroups } from "../lib/workflow.ts";
 import type { Channel, ChannelKind, CheckDef, CheckEvent, DatabaseEvent, FleetHost, Inventory, Notification, NotifyEvent, NotifyRule, Project, RuleScope, RunEvent, Schedule, SystemEvent, Template } from "../lib/types.ts";
 import { ConfirmDelete, FormModal, ListState, SecretInput, SectionHeader, message, openHost, openRun } from "./common.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
+import { FilterBar, NothingMatches, useListFilters, usePaged, type FacetMenu } from "./ListView.tsx";
 import { ActionsColumn, Alert, NumberInput } from "./pf.tsx";
 
 const KINDS: ChannelKind[] = ["telegram", "webhook", "smtp", "matrix"];
@@ -375,11 +377,31 @@ function NotificationState({ notification }: { notification: Notification }) {
     );
 }
 
-function Outbox({ reloadKey }: { reloadKey: number }) {
+// The most the backend gives at once.
+const OUTBOX_MOST = 500;
+
+function Outbox({ reloadKey, channels }: { reloadKey: number; channels: Channel[] }) {
     const { t, i18n } = useTranslation();
     const can = useCan();
     const labels = useLabels();
-    const list = useLoad(() => call<{ notifications: Notification[] }>("notification.list", { limit: 50 }));
+    // Filtered by the backend, newest first, 50 more at each "Show older".
+    const filters = useListFilters("notifications", OUTBOX_FACETS, "outbox");
+    const channelId = filters.selection.outbox_channel?.[0] ?? "";
+    const state = filters.selection.outbox_state?.[0] ?? "";
+    const [limit, setLimit] = useState(50);
+    const list = useLoad(() => call<{ notifications: Notification[]; more: boolean }>("notification.list", {
+        limit, ...(channelId ? { channel_id: channelId } : {}), ...(state ? { state } : {}),
+    }), [limit, channelId, state]);
+    const filtered = !!channelId || !!state;
+    const states: Record<string, string> = { sent: t("Sent"), pending: t("Waiting"), failed: t("Given up") };
+    const menus: FacetMenu[] = [
+        {
+            key: "outbox_channel", name: t("Channel"), single: true,
+            options: channels.map(channel => ({ value: channel.id, label: channel.name }))
+                .concat(channelId && !channels.some(channel => channel.id === channelId) ? [{ value: channelId, label: channelId }] : []),
+        },
+        { key: "outbox_state", name: t("State"), single: true, options: Object.entries(states).map(([value, label]) => ({ value, label })) },
+    ];
     const [error, setError] = useState<string | null>(null);
     const waiting = !!list.data?.notifications.some(item => item.state === "pending");
     usePolling(list.reload, 3000, waiting);
@@ -400,40 +422,46 @@ function Outbox({ reloadKey }: { reloadKey: number }) {
         <>
             <SectionHeader title={t("Recent notifications")} />
             {error && <Alert variant="danger" isInline title={error} style={{ marginBottom: "1rem" }} />}
+            <FilterBar menus={menus} selection={filters.selection} onSelection={filters.choose} />
             <ListState loaded={list} isEmpty={data => data.notifications.length === 0}
-                emptyTitle={t("No notifications yet")}
-                emptyBody={t("What the rules send appears here: when it was sent, or why it was not.")}>
+                emptyTitle={filtered ? t("No notification matches the filters") : t("No notifications yet")}
+                emptyBody={filtered ? t("Remove a filter to see more.") : t("What the rules send appears here: when it was sent, or why it was not.")}>
                 {data => (
-                    <Table variant="compact" aria-label={t("Recent notifications")}>
-                        <Thead>
-                            <Tr>
-                                <Th>{t("When")}</Th><Th>{t("Channel")}</Th><Th>{t("Event")}</Th><Th>{t("About")}</Th><Th>{t("State")}</Th><Th screenReaderText={t("Actions")} />
-                            </Tr>
-                        </Thead>
-                        <Tbody>
-                            {data.notifications.map(item => (
-                                <Tr key={item.id}>
-                                    <Td dataLabel={t("When")}>{formatTime(item.sent_at ?? item.created_at, i18n.language)}</Td>
-                                    <Td dataLabel={t("Channel")}>{item.channel}</Td>
-                                    <Td dataLabel={t("Event")}>{labels.events[item.event]}</Td>
-                                    <Td dataLabel={t("About")}>
-                                        {item.run_id && <Button variant="link" isInline onClick={() => openRun(item.run_id!)}>{item.title || item.run_id}</Button>}
-                                        {item.host_id && <Button variant="link" isInline onClick={() => openHost(item.host_id!)}>{item.title}</Button>}
-                                        {!item.run_id && !item.host_id && item.title}
-                                    </Td>
-                                    <Td dataLabel={t("State")}>
-                                        <NotificationState notification={item} />
-                                        {item.error && <Content component="small" style={{ display: "block" }}>{item.error}</Content>}
-                                    </Td>
-                                    <Td isActionCell>
-                                        {item.state === "failed" && can("notification.retry") && (
-                                            <Button variant="secondary" size="sm" onClick={() => retry(item)}>{t("Try again")}</Button>
-                                        )}
-                                    </Td>
+                    <>
+                        <Table variant="compact" aria-label={t("Recent notifications")}>
+                            <Thead>
+                                <Tr>
+                                    <Th>{t("When")}</Th><Th>{t("Channel")}</Th><Th>{t("Event")}</Th><Th>{t("About")}</Th><Th>{t("State")}</Th><Th screenReaderText={t("Actions")} />
                                 </Tr>
-                            ))}
-                        </Tbody>
-                    </Table>
+                            </Thead>
+                            <Tbody>
+                                {data.notifications.map(item => (
+                                    <Tr key={item.id}>
+                                        <Td dataLabel={t("When")}>{formatTime(item.sent_at ?? item.created_at, i18n.language)}</Td>
+                                        <Td dataLabel={t("Channel")}>{item.channel}</Td>
+                                        <Td dataLabel={t("Event")}>{labels.events[item.event]}</Td>
+                                        <Td dataLabel={t("About")}>
+                                            {item.run_id && <Button variant="link" isInline onClick={() => openRun(item.run_id!)}>{item.title || item.run_id}</Button>}
+                                            {item.host_id && <Button variant="link" isInline onClick={() => openHost(item.host_id!)}>{item.title}</Button>}
+                                            {!item.run_id && !item.host_id && item.title}
+                                        </Td>
+                                        <Td dataLabel={t("State")}>
+                                            <NotificationState notification={item} />
+                                            {item.error && <Content component="small" style={{ display: "block" }}>{item.error}</Content>}
+                                        </Td>
+                                        <Td isActionCell>
+                                            {item.state === "failed" && can("notification.retry") && (
+                                                <Button variant="secondary" size="sm" onClick={() => retry(item)}>{t("Try again")}</Button>
+                                            )}
+                                        </Td>
+                                    </Tr>
+                                ))}
+                            </Tbody>
+                        </Table>
+                        {data.more && limit < OUTBOX_MOST && (
+                            <Button variant="link" onClick={() => setLimit(Math.min(limit + 50, OUTBOX_MOST))}>{t("Show older notifications")}</Button>
+                        )}
+                    </>
                 )}
             </ListState>
         </>
@@ -490,6 +518,16 @@ export function NotificationsPage() {
     }
 
     const channelList = channels.data?.channels ?? [];
+    const ruleFilters = useListFilters("notifications", ruleFacets, "rules");
+    const allRules = rules.data?.rules ?? [];
+    const shownRules = allRules.filter(rule => ruleFilters.passes(rule) && matchesRule(rule, ruleFilters.search, labels));
+    const pagedRules = usePaged("rules", shownRules, [ruleFilters.search, ruleFilters.selection]);
+    const ruleChannels = new Map(allRules.map(rule => [rule.channel_id, rule.channel]));
+    const ruleMenus = [
+        ruleFilters.menu(allRules, "channel", t("Channel"), foundValues(allRules, ruleFacets[0]), id => ruleChannels.get(id) ?? id),
+        ruleFilters.menu(allRules, "event", t("When"), foundValues(allRules, ruleFacets[1]), event => labels.events[event as NotifyEvent] ?? event),
+        ruleFilters.menu(allRules, "enabled", t("State"), ["on", "off"], value => value === "on" ? t("Enabled") : t("Off")),
+    ];
 
     return (
         <>
@@ -548,46 +586,60 @@ export function NotificationsPage() {
                     emptyTitle={t("No rules")}
                     emptyBody={t("A rule says what to tell about, and through which channel: for example, every failed run, the runs of one schedule with changes, or the problems of the checks of a group of hosts.")}>
                     {data => (
-                        <Table variant="compact" aria-label={t("Rules")}>
-                            <Thead>
-                                <Tr>
-                                    <Th>{t("Name")}</Th><Th>{t("When")}</Th><Th>{t("About what")}</Th><Th>{t("Channel")}</Th><Th>{t("State")}</Th><Th screenReaderText={t("Actions")} />
-                                </Tr>
-                            </Thead>
-                            <Tbody>
-                                {data.rules.map(rule => (
-                                    <Tr key={rule.id}>
-                                        <Td dataLabel={t("Name")}>{rule.name}</Td>
-                                        <Td dataLabel={t("When")}>
-                                            {rule.events.map(event => <Label key={event} isCompact style={{ marginInlineEnd: "0.25rem" }}>{labels.events[event]}</Label>)}
-                                        </Td>
-                                        <Td dataLabel={t("About what")}>
-                                            {rule.scope === "all" ? labels.scopes.all : `${labels.scopes[rule.scope]}: ${rule.scope_name}${rule.scope === "group" ? ` / ${rule.group === "all" ? t("Every host") : rule.group}` : ""}`}
-                                        </Td>
-                                        <Td dataLabel={t("Channel")}>{rule.channel}</Td>
-                                        <Td dataLabel={t("State")}>
-                                            <Switch id={`rule-switch-${rule.id}`} aria-label={t("Enabled")} isChecked={rule.enabled}
-                                                isDisabled={!can("rule.update")}
-                                                onChange={(_e, on) => toggleRule(rule, on)} />
-                                        </Td>
-                                        <Td isActionCell>
-                                            {can("rule.update") && (
-                                                <ActionsColumn items={[
-                                                    { title: t("Edit"), onClick: () => setEditingRule(rule) },
-                                                    { title: t("Delete"), onClick: () => setDeletingRule(rule) },
-                                                ]} />
-                                            )}
-                                        </Td>
-                                    </Tr>
-                                ))}
-                            </Tbody>
-                        </Table>
+                        <>
+                            <FilterBar search={ruleFilters.search} onSearch={ruleFilters.setSearch}
+                                placeholder={t("Name, channel, event, what it is about…")} label={t("Filter rules")}
+                                menus={ruleMenus} selection={ruleFilters.selection} onSelection={ruleFilters.choose}
+                                shown={shownRules.length} total={data.rules.length} />
+                            {shownRules.length === 0 ? (
+                                <NothingMatches title={t("No rule matches the filters")} onClearAll={ruleFilters.clearAll} />
+                            ) : (
+                                <>
+                                    {pagedRules.pages("top")}
+                                    <Table variant="compact" aria-label={t("Rules")}>
+                                        <Thead>
+                                            <Tr>
+                                                <Th>{t("Name")}</Th><Th>{t("When")}</Th><Th>{t("About what")}</Th><Th>{t("Channel")}</Th><Th>{t("State")}</Th><Th screenReaderText={t("Actions")} />
+                                            </Tr>
+                                        </Thead>
+                                        <Tbody>
+                                            {pagedRules.items.map(rule => (
+                                                <Tr key={rule.id}>
+                                                    <Td dataLabel={t("Name")}>{rule.name}</Td>
+                                                    <Td dataLabel={t("When")}>
+                                                        {rule.events.map(event => <Label key={event} isCompact style={{ marginInlineEnd: "0.25rem" }}>{labels.events[event]}</Label>)}
+                                                    </Td>
+                                                    <Td dataLabel={t("About what")}>
+                                                        {rule.scope === "all" ? labels.scopes.all : `${labels.scopes[rule.scope]}: ${rule.scope_name}${rule.scope === "group" ? ` / ${rule.group === "all" ? t("Every host") : rule.group}` : ""}`}
+                                                    </Td>
+                                                    <Td dataLabel={t("Channel")}>{rule.channel}</Td>
+                                                    <Td dataLabel={t("State")}>
+                                                        <Switch id={`rule-switch-${rule.id}`} aria-label={t("Enabled")} isChecked={rule.enabled}
+                                                            isDisabled={!can("rule.update")}
+                                                            onChange={(_e, on) => toggleRule(rule, on)} />
+                                                    </Td>
+                                                    <Td isActionCell>
+                                                        {can("rule.update") && (
+                                                            <ActionsColumn items={[
+                                                                { title: t("Edit"), onClick: () => setEditingRule(rule) },
+                                                                { title: t("Delete"), onClick: () => setDeletingRule(rule) },
+                                                            ]} />
+                                                        )}
+                                                    </Td>
+                                                </Tr>
+                                            ))}
+                                        </Tbody>
+                                    </Table>
+                                    {pagedRules.pages("bottom")}
+                                </>
+                            )}
+                        </>
                     )}
                 </ListState>
             </div>
 
             <div style={{ marginBlockStart: "2rem" }}>
-                <Outbox reloadKey={sent} />
+                <Outbox reloadKey={sent} channels={channelList} />
             </div>
 
             {editingChannel && (

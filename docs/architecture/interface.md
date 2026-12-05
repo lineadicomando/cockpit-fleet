@@ -155,6 +155,22 @@ cannot be translated.
   (some, one not set, none); a credential's type and use. The hosts of an
   inventory opened in its row are filtered by name, address or group from
   ten of them up, with the text kept in the row alone.
+- Schedules and the rules of notifications are filtered as those of
+  Resources (`useListFilters`), the facets in the address. Schedules
+  (`scheduleFacets` of `src/lib/schedule.ts`): by text (name, what it
+  launches, inventory, calendar, time zone, limit), what it launches (a
+  template or a workflow), inventory (or none chosen), on or off, and its
+  last time (its run's outcome as the templates', not launched: an error,
+  skipped or missed; never). Rules (`ruleFacets` of `src/lib/notify.ts`):
+  by text (name, channel, events and scope as the row names them),
+  channel, event, on or off; the channels, few, are not filtered. Two
+  lists of one section keep their text apart (`useListFilters`' NAME) and
+  a choice in one leaves the other's options of the address as they are.
+- The notifications sent are a list in time, filtered by the backend
+  (`notification.list`): one channel and one state, as `outbox_channel`
+  and `outbox_state` in the address (apart from the rules' `channel`), no
+  text, no count of all that match; 50 at first, 50 more at each "Show
+  older notifications", up to the 500 the backend gives at once.
 - Runs are paged by the backend, so their facets are parameters of
   `run.list` (type, status or a group of them, `since`, template, a host
   they failed on: one value each, `runSelection` of `src/lib/runs.ts`),

@@ -226,7 +226,9 @@ One message per run, plain text; mail never via proxy; channels tried in
 sequence (a dead one delays the rest ≥ 15 s); a refused test retried 24 h;
 the default webhook body has no title; `fleet channel update` wants the name
 again; the steps of a scheduled workflow carry no schedule, so a rule scoped
-to a schedule hears of the workflow run only.
+to a schedule hears of the workflow run only. The channels are not filtered; the
+notifications sent are filtered by one channel and one state, not by text
+nor by rule, and the page shows at most the newest 500 that match.
 
 ## Checks
 

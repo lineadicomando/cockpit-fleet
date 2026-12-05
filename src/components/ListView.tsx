@@ -86,12 +86,17 @@ const readSearch = (text: string | null) => readText(readObject(text).search);
 
 // The filters of a short list that has a section of its own: its facets in
 // the address of SECTION (a choice is a link, and Back undoes it), its text
-// kept in the browser, as the other lists keep theirs.
-export function useListFilters<T>(section: string, facets: Facet<T>[]) {
+// kept in the browser, as the other lists keep theirs, under NAME (one
+// list of several in a section).
+export function useListFilters<T>(section: string, facets: Facet<T>[], name = section) {
     const options = useCockpitLocation().options;
     const selection = readSelection(options, facets.map(facet => facet.key));
-    const [view, setView] = useStoredView(`${section}-filter`, text => ({ search: readSearch(text) }));
-    const choose = (next: Selection) => cockpit.location.go([section], selectionOptions(next));
+    const [view, setView] = useStoredView(`${name}-filter`, text => ({ search: readSearch(text) }));
+    // Options of the address that are not these facets (another list's on
+    // the same page) stay as they are.
+    const keys = facets.map(facet => facet.key);
+    const others = Object.fromEntries(Object.entries(options).filter(([key]) => !keys.includes(key))) as Record<string, string | string[]>;
+    const choose = (next: Selection) => cockpit.location.go([section], { ...others, ...selectionOptions(next) });
     return {
         selection,
         choose,
@@ -319,8 +324,10 @@ export function FilterBar({ search = "", onSearch, placeholder, label, menus, se
     menus: FacetMenu[];
     selection: Selection;
     onSelection: (selection: Selection) => void;
-    shown: number;
-    total: number;
+    // How many items are shown, of how many; not told when the backend
+    // filters and does not count them.
+    shown?: number;
+    total?: number;
     end?: React.ReactNode;
 }) {
     const { t } = useTranslation();
@@ -371,7 +378,9 @@ export function FilterBar({ search = "", onSearch, placeholder, label, menus, se
                             closeBtnAriaLabel={t("Remove the filter {{filter}}", { filter: text })}>{t("Text: {{text}}", { text })}</Label>
                     )}
                     <Button variant="link" isInline onClick={clearAll}>{t("Clear all filters")}</Button>
-                    <Content component="small">{t("Shown: {{shown}} of {{total}}", { shown, total })}</Content>
+                    {shown !== undefined && total !== undefined && (
+                        <Content component="small">{t("Shown: {{shown}} of {{total}}", { shown, total })}</Content>
+                    )}
                 </Flex>
             )}
         </div>

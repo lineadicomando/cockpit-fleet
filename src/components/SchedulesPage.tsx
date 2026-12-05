@@ -24,7 +24,9 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
-import { DEFAULT_SHAPE, EVERY_MINUTES, WEEKDAYS, calendarOf, shapeOf, type Repeat, type Shape } from "../lib/schedule.ts";
+import {
+    DEFAULT_SHAPE, EVERY_MINUTES, SCHEDULE_LAST, WEEKDAYS, calendarOf, matchesSchedule, scheduleFacets, shapeOf, type Repeat, type Shape,
+} from "../lib/schedule.ts";
 import { useCan } from "../lib/session.tsx";
 import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
 import { allowedInventories, overrideFields, overridesOf } from "../lib/templates.ts";
@@ -35,6 +37,8 @@ import { SearchSelect } from "./SearchSelect.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
 import { SurveyAnswers } from "./SurveyEditor.tsx";
 import { OverridesSection } from "./Overrides.tsx";
+import { foundValues } from "../lib/filters.ts";
+import { FilterBar, NothingMatches, useListFilters, usePaged } from "./ListView.tsx";
 import { ActionsColumn, Alert } from "./pf.tsx";
 
 // The time zones the browser knows, to pick from; the backend checks the name.
@@ -403,6 +407,21 @@ export function SchedulesPage() {
     const [running, setRunning] = useState<Schedule | null>(null);
     const [error, setError] = useState<string | null>(null);
     usePolling(list.reload, 3000, list.data?.schedules.some(item => isActiveRun(item.last_status)) ?? false);
+    const filters = useListFilters("schedules", scheduleFacets);
+    const all = list.data?.schedules ?? [];
+    const shown = all.filter(schedule => filters.passes(schedule) && matchesSchedule(schedule, filters.search));
+    const paged = usePaged("schedules", shown, [filters.search, filters.selection]);
+    const inventoryNames = new Map(all.map(schedule => [schedule.inventory_id ?? "", schedule.inventory]));
+    const lastNames: Record<string, string> = {
+        failed: t("Last run failed"), active: t("Last run under way"), canceled: t("Last run canceled"),
+        successful: t("Last run successful"), not_launched: t("Not launched"), never: t("Never"),
+    };
+    const menus = [
+        filters.menu(all, "kind", t("Launches"), ["template", "workflow"], kind => kind === "template" ? t("Job template") : t("Workflow")),
+        filters.menu(all, "inventory", t("Inventory"), foundValues(all, scheduleFacets[1]), id => id ? inventoryNames.get(id) || id : t("Not chosen")),
+        filters.menu(all, "enabled", t("State"), ["on", "off"], value => value === "on" ? t("Enabled") : t("Off")),
+        filters.menu(all, "last", t("Last time"), SCHEDULE_LAST, value => lastNames[value]),
+    ];
 
     async function act(action: () => Promise<unknown>) {
         setError(null);
@@ -433,51 +452,65 @@ export function SchedulesPage() {
                 emptyTitle={t("No schedules")}
                 emptyBody={t("A schedule launches a job template or a workflow at the times of a calendar: every night, every quarter of an hour, on the first of the month. Its runs go through the same queue as the others.")}>
                 {data => (
-                    <Table variant="compact" aria-label={t("Schedules")}>
-                        <Thead>
-                            <Tr>
-                                <Th>{t("Name")}</Th><Th>{t("Launches")}</Th><Th>{t("Calendar")}</Th><Th>{t("Next time")}</Th>
-                                <Th>{t("Last time")}</Th><Th>{t("Enabled")}</Th><Th screenReaderText={t("Run now")} /><Th screenReaderText={t("Actions")} />
-                            </Tr>
-                        </Thead>
-                        <Tbody>
-                            {data.schedules.map(schedule => (
-                                <Tr key={schedule.id}>
-                                    <Td dataLabel={t("Name")}>{schedule.name}</Td>
-                                    <Td dataLabel={t("Launches")}>
-                                        {schedule.workflow_id
-                                            ? <>{schedule.workflow} <Content component="small">({t("workflow")})</Content></>
-                                            : schedule.template}
-                                        {schedule.inventory && <Content component="small"> {t("on {{inventory}}", { inventory: schedule.inventory })}</Content>}
-                                    </Td>
-                                    <Td dataLabel={t("Calendar")}>
-                                        <code>{schedule.calendar}</code>
-                                        {schedule.timezone && <Content component="small"> {schedule.timezone}</Content>}
-                                    </Td>
-                                    <Td dataLabel={t("Next time")}>
-                                        {schedule.next_at ? <When seconds={schedule.next_at} /> : (schedule.enabled ? t("Never") : t("Off"))}
-                                    </Td>
-                                    <Td dataLabel={t("Last time")}><LastTime schedule={schedule} /></Td>
-                                    <Td dataLabel={t("Enabled")}>
-                                        <Switch id={`sch-switch-${schedule.id}`} aria-label={t("Enabled")} isChecked={schedule.enabled}
-                                            isDisabled={!can("schedule.enable")}
-                                            onChange={(_e, on) => act(() => call(on ? "schedule.enable" : "schedule.disable", { id: schedule.id }))} />
-                                    </Td>
-                                    <Td isActionCell style={{ whiteSpace: "nowrap" }}>
-                                        {can("schedule.run") && <Button variant="secondary" size="sm" onClick={() => setRunning(schedule)}>{t("Run now")}</Button>}
-                                    </Td>
-                                    <Td isActionCell>
-                                        {can("schedule.update") && (
-                                            <ActionsColumn items={[
-                                                { title: t("Edit"), onClick: () => setEditing(schedule) },
-                                                { title: t("Delete"), onClick: () => setDeleting(schedule) },
-                                            ]} />
-                                        )}
-                                    </Td>
-                                </Tr>
-                            ))}
-                        </Tbody>
-                    </Table>
+                    <>
+                        <FilterBar search={filters.search} onSearch={filters.setSearch}
+                            placeholder={t("Name, what it launches, inventory, calendar…")} label={t("Filter schedules")}
+                            menus={menus} selection={filters.selection} onSelection={filters.choose}
+                            shown={shown.length} total={data.schedules.length} />
+                        {shown.length === 0 ? (
+                            <NothingMatches title={t("No schedule matches the filters")} onClearAll={filters.clearAll} />
+                        ) : (
+                            <>
+                                {paged.pages("top")}
+                                <Table variant="compact" aria-label={t("Schedules")}>
+                                    <Thead>
+                                        <Tr>
+                                            <Th>{t("Name")}</Th><Th>{t("Launches")}</Th><Th>{t("Calendar")}</Th><Th>{t("Next time")}</Th>
+                                            <Th>{t("Last time")}</Th><Th>{t("Enabled")}</Th><Th screenReaderText={t("Run now")} /><Th screenReaderText={t("Actions")} />
+                                        </Tr>
+                                    </Thead>
+                                    <Tbody>
+                                        {paged.items.map(schedule => (
+                                            <Tr key={schedule.id}>
+                                                <Td dataLabel={t("Name")}>{schedule.name}</Td>
+                                                <Td dataLabel={t("Launches")}>
+                                                    {schedule.workflow_id
+                                                        ? <>{schedule.workflow} <Content component="small">({t("workflow")})</Content></>
+                                                        : schedule.template}
+                                                    {schedule.inventory && <Content component="small"> {t("on {{inventory}}", { inventory: schedule.inventory })}</Content>}
+                                                </Td>
+                                                <Td dataLabel={t("Calendar")}>
+                                                    <code>{schedule.calendar}</code>
+                                                    {schedule.timezone && <Content component="small"> {schedule.timezone}</Content>}
+                                                </Td>
+                                                <Td dataLabel={t("Next time")}>
+                                                    {schedule.next_at ? <When seconds={schedule.next_at} /> : (schedule.enabled ? t("Never") : t("Off"))}
+                                                </Td>
+                                                <Td dataLabel={t("Last time")}><LastTime schedule={schedule} /></Td>
+                                                <Td dataLabel={t("Enabled")}>
+                                                    <Switch id={`sch-switch-${schedule.id}`} aria-label={t("Enabled")} isChecked={schedule.enabled}
+                                                        isDisabled={!can("schedule.enable")}
+                                                        onChange={(_e, on) => act(() => call(on ? "schedule.enable" : "schedule.disable", { id: schedule.id }))} />
+                                                </Td>
+                                                <Td isActionCell style={{ whiteSpace: "nowrap" }}>
+                                                    {can("schedule.run") && <Button variant="secondary" size="sm" onClick={() => setRunning(schedule)}>{t("Run now")}</Button>}
+                                                </Td>
+                                                <Td isActionCell>
+                                                    {can("schedule.update") && (
+                                                        <ActionsColumn items={[
+                                                            { title: t("Edit"), onClick: () => setEditing(schedule) },
+                                                            { title: t("Delete"), onClick: () => setDeleting(schedule) },
+                                                        ]} />
+                                                    )}
+                                                </Td>
+                                            </Tr>
+                                        ))}
+                                    </Tbody>
+                                </Table>
+                                {paged.pages("bottom")}
+                            </>
+                        )}
+                    </>
                 )}
             </ListState>
             {creating && templates.data && workflows.data && <ScheduleModal templates={templates.data.templates} workflows={workflows.data.workflows} onClose={() => setCreating(false)} onDone={list.reload} />}

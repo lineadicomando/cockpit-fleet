@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { passes } from "../src/lib/filters.ts";
+import { hasWords } from "../src/lib/search.ts";
 import {
-    credentialFacets, hasWords, inventoryFacets, inventoryStates, matchesCredential, matchesInventory, matchesInventoryHost,
+    credentialFacets, inventoryFacets, inventoryStates, matchesCredential, matchesInventory, matchesInventoryHost,
     matchesProject, matchesVarset, projectStates, setSecrets, varsetFacets,
 } from "../src/lib/resources.ts";
 import type { Credential, Inventory, Project, VariableSet } from "../src/lib/types.ts";

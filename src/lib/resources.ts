@@ -5,17 +5,8 @@
 
 import type { Facet } from "./filters.ts";
 import { updateAvailable } from "./projects.ts";
-import { fold } from "./search.ts";
+import { hasWords } from "./search.ts";
 import type { Credential, Inventory, InventoryHost, Project, VariableSet } from "./types.ts";
-
-// Whether every word typed is in one of the texts, in any order, with no
-// regard to case or accents.
-export function hasWords(texts: (string | null | undefined)[], typed: string): boolean {
-    const words = fold(typed).split(/\s+/).filter(Boolean);
-    if (words.length === 0) return true;
-    const haystack = fold(texts.filter(Boolean).join(" "));
-    return words.every(word => haystack.includes(word));
-}
 
 // The states a project can be in, several at once: "ok" when none of the others.
 export const PROJECT_STATES = ["failed", "update", "collections", "starter", "ok"] as const;

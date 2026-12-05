@@ -15,6 +15,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
   source, type, state or use, chosen in menus and kept in the address; the
   hosts of an inventory opened in its row by name, address or group. Past
   50 rows each list is drawn a page at a time.
+- Schedules and Notifications: schedules can be filtered by text, by what
+  they launch, inventory, state and how their last time went; rules by
+  text, channel, event and state; the notifications sent by channel and
+  state, and older ones are shown on request (they stopped at the last 50).
 - Terminal: the options used most have a letter, the same in every command
   of `fleet`, Ansible's where it has one: `fleet launch site -i lab -l web01
   -CD -vv`, `fleet file write -p site.yml -m "..."`; the table in fleet(1),

@@ -1,7 +1,9 @@
 // The settings of a notification channel as the form edits them: every field
 // a string, whatever the kind, so that changing kind loses nothing typed.
 
-import type { Channel, ChannelKind } from "./types.ts";
+import type { Facet } from "./filters.ts";
+import { hasWords } from "./search.ts";
+import type { Channel, ChannelKind, NotifyEvent, NotifyRule, RuleScope } from "./types.ts";
 
 export interface ChannelForm {
     chat_id: string;
@@ -78,3 +80,25 @@ export function destination(channel: Channel): string {
         return settings.room_id;
     }
 }
+
+// The list of rules: by channel, event and whether each is on; its text
+// finds a rule by name, channel, what it is about and its events, as the
+// row names them (LABELS, translated).
+export const ruleFacets: Facet<NotifyRule>[] = [
+    { key: "channel", values: rule => [rule.channel_id] },
+    { key: "event", values: rule => rule.events },
+    { key: "enabled", values: rule => [rule.enabled ? "on" : "off"] },
+];
+
+export function matchesRule(rule: NotifyRule, text: string, labels: { events: Record<string, string>; scopes: Record<RuleScope, string> }): boolean {
+    return hasWords([rule.name, rule.channel, rule.scope_name, rule.group, labels.scopes[rule.scope],
+        ...rule.events.map((event: NotifyEvent) => labels.events[event] ?? event)], text);
+}
+
+// The filters of the notifications sent, asked of the backend: one channel,
+// one state; their keys in the address apart from the rules'.
+export const OUTBOX_FACETS: Facet<never>[] = [
+    { key: "outbox_channel", values: () => [] },
+    { key: "outbox_state", values: () => [] },
+];
+

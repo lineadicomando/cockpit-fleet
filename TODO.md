@@ -20,9 +20,6 @@ backend, 456 frontend tests; passed on 5 December, pushed with this file).
 
 Each step designed in its architecture file first, then a commit.
 
-- Filters and pages for Schedules and Notifications, as those of Resources
-  (`architecture/interface.md`, "Long lists"; done for Resources on 5
-  December).
 - Production, when the user asks: the review of the Overview
   (`architecture/overview-page.md`) and of the bar of filters of Hosts,
   Assets and Runs (`architecture/interface.md`, "Long lists"); the grid's

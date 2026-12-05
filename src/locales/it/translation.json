@@ -2093,5 +2093,14 @@
   "With secret variables": "Con variabili segrete",
   "Nothing to report": "Nulla da segnalare",
   "Secrets": "Segreti",
-  "Use": "Uso"
+  "Use": "Uso",
+  "Filter rules": "Filtra le regole",
+  "Filter schedules": "Filtra le pianificazioni",
+  "Name, channel, event, what it is about…": "Nome, canale, evento, ambito…",
+  "Name, what it launches, inventory, calendar…": "Nome, cosa lancia, inventario, calendario…",
+  "No notification matches the filters": "Nessuna notifica corrisponde ai filtri",
+  "No rule matches the filters": "Nessuna regola corrisponde ai filtri",
+  "No schedule matches the filters": "Nessuna pianificazione corrisponde ai filtri",
+  "Not chosen": "Non scelto",
+  "Show older notifications": "Mostra le notifiche precedenti"
 }

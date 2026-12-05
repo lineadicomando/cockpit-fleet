@@ -19,6 +19,15 @@ export function fold(text: string): string {
     return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
+// Whether every word typed is in one of the texts, in any order, with no
+// regard to case or accents.
+export function hasWords(texts: (string | null | undefined)[], typed: string): boolean {
+    const words = fold(typed).split(/\s+/).filter(Boolean);
+    if (words.length === 0) return true;
+    const haystack = fold(texts.filter(Boolean).join(" "));
+    return words.every(word => haystack.includes(word));
+}
+
 // The options every word typed is in, in any order: in the label, the
 // description, the keywords or the label of the group. At most `limit` of them,
 // in the order given; `more` says how many matched beyond.
