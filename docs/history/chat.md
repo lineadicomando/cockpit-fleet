@@ -139,3 +139,8 @@ did not scroll, nothing was mounted again. Found in the scenario's
 screenshots: a width kept in pixels on a large frame left the conversation
 331 px of one of 1200, hence the 34rem left to it (528 px measured for its
 box), and it touched the splitter.
+
+**In production** (5 December, Fedora 44, Firefox): the output of the runs
+beside the conversation, and a workflow's step on its run's page, as
+designed; `[chat] web` the whole way from the chat of the controller, no
+longer by parts: the assistant solved a real problem with it.

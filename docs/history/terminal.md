@@ -15,3 +15,6 @@ A local project under `/home` or `/tmp` worked when launched through sudo
 and failed whenever a timer started it, with "is not a directory": the
 scheduler and `cockpit-fleet-finish@` have `ProtectHome` and
 `PrivateTmp`. Hence `jobs.HIDDEN_FROM_UNITS`.
+
+**A project's tools in a home, in production** (5 December, Fedora 44):
+the extraction and its update worked as designed.

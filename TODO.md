@@ -39,23 +39,14 @@ commit.
      grid's choice of an inventory not yet seen in a browser (the test
      setup has one). Checks keep their own filters.
    - Files of a project extracted into a home (`architecture/terminal.md`,
-     "A project's tools in a home"), in production: a scenario of
-     `test/browser/` for the dialog; in `win_edulab` (sibling repository)
-     `docs/playbooks.md` to say `fleet project extract` instead of
-     `fleet file read`, once its project is synced.
+     "A project's tools in a home"): a scenario of `test/browser/` for the
+     dialog; in `win_edulab` (sibling repository) `docs/playbooks.md` to
+     say `fleet project extract` instead of `fleet file read`.
    - `README.md` reviewed (the assistant given more room) and
      `docs/screenshots/` (25 October, light theme) made again in the dark
      theme, two uses of the chat among them, one with the panel of the
      runs' output. Data of `test/browser/setup/` only (public repository);
      the chat needs a real agent: a lab VM with one logged in.
-   - The output of the runs beside the chat (`architecture/chat-page.md`)
-     and of a workflow's step on its run's page (`workflows.md`): to see
-     in the field in Firefox (the panel seen in a container, scenario
-     `chat-runs`; the run's page in unit tests only).
-   - The web for the assistant: a release of `win_workman` (role
-     `uup_wim`), its pin in `win_edulab` (skill `win-edulab-wim-repair`),
-     then the whole way from the chat of a controller (so far by parts,
-     `history/chat.md`).
 
 ## Open
 
