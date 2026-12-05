@@ -250,6 +250,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Starters: the Linux and Windows inventories set SSH keepalives
+  (`ServerAliveInterval=15`, `ServerAliveCountMax=4` in
+  `ansible_ssh_common_args`): a node that drops off fails in about a
+  minute instead of holding the run.
 - Notifications: a switch in the column State of the rules turns a rule on
   or off from the list, without opening it.
 - Nodes: Host keys, Hosts (its three views) and Assets show 50 rows a page

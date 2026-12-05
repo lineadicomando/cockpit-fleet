@@ -3,3 +3,8 @@
 # ansible_user: admin
 # ansible_port: 22
 ansible_python_interpreter: auto_silent
+# Keepalives: a dropped connection fails after about a minute instead of
+# hanging the run on a long task.
+ansible_ssh_common_args: >-
+  -o ServerAliveInterval=15
+  -o ServerAliveCountMax=4
