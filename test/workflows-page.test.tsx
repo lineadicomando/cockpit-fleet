@@ -178,6 +178,25 @@ test("the steps of a run that could not be read are asked for again", async () =
     assert.equal(screen.queryAllByText("backup").length > 0, true);
 });
 
+test("the steps of a run are a list of layers in order, steps of a layer together, the number of layers named for the layout", async () => {
+    const step = (id: string, name: string, state: string) => ({ id, name, state, run: null, carried: false, error: "", approval: "none", inventory: "", limit: "" });
+    setSpawnHandler(() => JSON.stringify({ ok: true, data: {
+        run: { id: "r1", status: "failed" }, resumed_from: null,
+        nodes: [step("a", "backup", "success"), step("b", "update", "skipped"), step("c", "restore", "success"), step("d", "reboot", "success")],
+        edges: MAINTAIN.edges,
+    } }));
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role: "viewer", rights: [], version: "0", commands: [], chat: false }}>
+            <WorkflowSteps id="r1" />
+        </SessionContext.Provider>);
+    });
+    const steps = screen.getByRole("list", { name: "Steps" });
+    assert.equal(steps.tagName, "OL");
+    assert.equal(steps.classList.contains("fleet-wf-cols-3"), true);
+    const layers = [...steps.children].map(layer => [...layer.querySelectorAll(".pf-v6-c-card__title")].map(title => title.textContent));
+    assert.deepEqual(layers, [["backup"], ["update", "restore"], ["reboot"]]);
+});
+
 test("a workflow keeps its variables and sets for every step, in order", async () => {
     await page("admin");
     const row = screen.getAllByRole("row").find(item => within(item).queryByText("maintain"))!;

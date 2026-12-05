@@ -651,7 +651,7 @@ function StepStateLabel({ node }: { node: WorkflowProgress["nodes"][number] }) {
     return tone ? <StatusLabel tone={tone}>{text[node.state]}</StatusLabel> : <Label isCompact color="grey">{text[node.state]}</Label>;
 }
 
-// The steps of a workflow run, in columns: each after those it follows.
+// The steps of a workflow run, in layers: each after those it follows.
 export function WorkflowSteps({ id }: { id: string }) {
     const { t, i18n } = useTranslation();
     const can = useCan();
@@ -680,6 +680,34 @@ export function WorkflowSteps({ id }: { id: string }) {
         }
     }
 
+    function card(nodeId: string) {
+        const node = byId.get(nodeId)!;
+        const after = data.edges.filter(edge => edge.to === nodeId);
+        return (
+            <Card isCompact>
+                <CardTitle>
+                    {node.run
+                        ? <Button variant="link" isInline onClick={() => openRun(node.run!.id)}>{name(node)}</Button>
+                        : name(node)}
+                </CardTitle>
+                <CardBody>
+                    <StepStateLabel node={node} />
+                    {node.carried && <Label isCompact color="blue" style={{ marginInlineStart: "0.5rem" }}>{t("Done before")}</Label>}
+                    {node.approval !== "none" && <span style={{ marginInlineStart: "0.5rem" }}><ApprovalModeLabel mode={node.approval} color="orange" /></span>}
+                    {node.inventory && <Content component="small" style={{ display: "block" }}>{t("Inventory")}: {node.inventory}</Content>}
+                    {node.limit && <Content component="small" style={{ display: "block" }}><code>{node.limit}</code></Content>}
+                    {node.run?.started_at && <Content component="small" style={{ display: "block" }}>{formatTime(node.run.started_at, i18n.language)}</Content>}
+                    {after.map(edge => (
+                        <Content key={edge.from} component="small" style={{ display: "block" }}>
+                            {t("after {{step}}, if it {{condition}}", { step: name(byId.get(edge.from)!), condition: conditions[edge.condition] })}
+                        </Content>
+                    ))}
+                    {node.error && <Content component="small" style={{ display: "block", color: "var(--pf-t--global--text--color--status--danger--default)" }}>{node.error}</Content>}
+                </CardBody>
+            </Card>
+        );
+    }
+
     return (
         <>
             <StaleAlert loaded={progress} />
@@ -689,39 +717,18 @@ export function WorkflowSteps({ id }: { id: string }) {
                     {t("Resumed from")} <Button variant="link" isInline onClick={() => openRun(data.resumed_from!)}>{data.resumed_from}</Button>
                 </Content>
             )}
-            <Flex gap={{ default: "gapLg" }} alignItems={{ default: "alignItemsFlexStart" }} flexWrap={{ default: "nowrap" }} style={{ overflowX: "auto" }}>
-                {columns.map((column, index) => (
-                    <Flex key={index} direction={{ default: "column" }} gap={{ default: "gapMd" }} style={{ minWidth: "16rem" }}>
-                        {column.map(nodeId => {
-                            const node = byId.get(nodeId)!;
-                            const after = data.edges.filter(edge => edge.to === nodeId);
-                            return (
-                                <Card key={nodeId} isCompact>
-                                    <CardTitle>
-                                        {node.run
-                                            ? <Button variant="link" isInline onClick={() => openRun(node.run!.id)}>{name(node)}</Button>
-                                            : name(node)}
-                                    </CardTitle>
-                                    <CardBody>
-                                        <StepStateLabel node={node} />
-                                        {node.carried && <Label isCompact color="blue" style={{ marginInlineStart: "0.5rem" }}>{t("Done before")}</Label>}
-                                        {node.approval !== "none" && <span style={{ marginInlineStart: "0.5rem" }}><ApprovalModeLabel mode={node.approval} color="orange" /></span>}
-                                        {node.inventory && <Content component="small" style={{ display: "block" }}>{t("Inventory")}: {node.inventory}</Content>}
-                                        {node.limit && <Content component="small" style={{ display: "block" }}><code>{node.limit}</code></Content>}
-                                        {node.run?.started_at && <Content component="small" style={{ display: "block" }}>{formatTime(node.run.started_at, i18n.language)}</Content>}
-                                        {after.map(edge => (
-                                            <Content key={edge.from} component="small" style={{ display: "block" }}>
-                                                {t("after {{step}}, if it {{condition}}", { step: name(byId.get(edge.from)!), condition: conditions[edge.condition] })}
-                                            </Content>
-                                        ))}
-                                        {node.error && <Content component="small" style={{ display: "block", color: "var(--pf-t--global--text--color--status--danger--default)" }}>{node.error}</Content>}
-                                    </CardBody>
-                                </Card>
-                            );
-                        })}
-                    </Flex>
-                ))}
-            </Flex>
+            {/* Across, a column per layer where they all fit, else down: see .fleet-wf in app.scss. */}
+            <div className="fleet-wf">
+                <ol className={`fleet-wf-steps fleet-wf-cols-${columns.length}`} aria-label={t("Steps")}>
+                    {columns.map((column, index) => (
+                        <li key={index} className="fleet-wf-layer">
+                            {column.length === 1
+                                ? card(column[0])
+                                : <ul className="fleet-wf-group">{column.map(nodeId => <li key={nodeId}>{card(nodeId)}</li>)}</ul>}
+                        </li>
+                    ))}
+                </ol>
+            </div>
             {resumable && (
                 <div style={{ marginBlockStart: "1rem" }}>
                     <Button variant="secondary" onClick={resume}>{t("Resume from the failed steps")}</Button>

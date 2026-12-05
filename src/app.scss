@@ -172,6 +172,65 @@
     > .fleet-log { flex: 1 1 0; min-block-size: 6rem; max-block-size: none; }
     > .fleet-chat-run-steps { flex: 1 1 0; min-block-size: 0; overflow: auto; }
 }
+// The steps of a workflow run, layer after layer: down, each layer's steps
+// side by side as they fit; across, a column per layer, only where all the
+// columns fit (16rem each, and the gaps), so that none is cut off. The width
+// is the box's, not the window's: in the chat's panel it is what the panel
+// is given. A line joins each layer to the one before it.
+$fleet-wf-step: 16rem;
+$fleet-wf-gap: 1.5rem; // --pf-t--global--spacer--lg
+.fleet-wf { container-type: inline-size; }
+.fleet-wf-steps, .fleet-wf-layer, .fleet-wf-group {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.fleet-wf-steps {
+    display: flex;
+    flex-direction: column;
+    gap: $fleet-wf-gap;
+}
+.fleet-wf-layer, .fleet-wf-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-t--global--spacer--md);
+}
+.fleet-wf-layer { position: relative; }
+.fleet-wf-layer > *, .fleet-wf-group > * { flex: 1 1 $fleet-wf-step; min-inline-size: 0; }
+.fleet-wf-layer + .fleet-wf-layer::before {
+    content: "";
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: var(--pf-t--global--spacer--lg);
+    block-size: $fleet-wf-gap;
+    border-inline-start: var(--pf-t--global--border--width--strong) solid var(--pf-t--global--border--color--default);
+}
+@for $n from 2 through 8 {
+    @container (min-width: #{$n * $fleet-wf-step + ($n - 1) * $fleet-wf-gap}) {
+        .fleet-wf-cols-#{$n} {
+            flex-direction: row;
+            align-items: flex-start;
+
+            > .fleet-wf-layer {
+                flex: 1 1 0;
+                flex-direction: column;
+                flex-wrap: nowrap;
+                min-inline-size: $fleet-wf-step;
+                max-inline-size: 24rem;
+            }
+            .fleet-wf-group { flex-direction: column; flex-wrap: nowrap; }
+            .fleet-wf-layer > *, .fleet-wf-group > * { flex: none; }
+            > .fleet-wf-layer + .fleet-wf-layer::before {
+                inset-block: var(--pf-t--global--spacer--lg) auto;
+                inset-inline: auto 100%;
+                block-size: 0;
+                inline-size: $fleet-wf-gap;
+                border-inline-start: 0;
+                border-block-start: var(--pf-t--global--border--width--strong) solid var(--pf-t--global--border--color--default);
+            }
+        }
+    }
+}
 .fleet-chat-log {
     max-block-size: 60vh;
     overflow: auto;

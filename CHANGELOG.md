@@ -221,6 +221,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Workflows: the steps of a run go down, layer after layer, where they do
+  not all fit across, as in the assistant's panel of the runs' output,
+  which cut a chain of four steps off; a line joins each layer to the one
+  before it.
 - Maintenance: runs, state changes and audit records are no longer kept in
   the database for ever: by default they are archived after 365 days
   (`[archive]`, above; set its keys to 0 to keep them as before). A run
