@@ -20,7 +20,7 @@ way): [history/](https://github.com/lineadicomando/cockpit-fleet/tree/main/docs/
 | [documents.md](architecture/documents.md) | Documents: texts in a history of their own, attachments, what agents read and write |
 | [schedules.md](architecture/schedules.md) | The timer and `scheduler.tick`, missed times, overlap |
 | [approvals.md](architecture/approvals.md) | Approvals and their modes |
-| [workflows.md](architecture/workflows.md) | Workflows: steps, a workflow's variables, `set_stats`, failure, resume; the steps of a run and the graph |
+| [workflows.md](architecture/workflows.md) | Workflows: steps, a workflow's variables, `set_stats`, failure, resume; the steps of a run, the graph, moving a step in the form |
 | [notifications.md](architecture/notifications.md) | Channels, rules, the outbox and its delivery |
 | [checks.md](architecture/checks.md) | The catalog, `fleet_result`, cycles, states, sizing, falling behind, measures at scale |
 | [inventory-of-hosts.md](architecture/inventory-of-hosts.md) | CMDB, updates, drift |
