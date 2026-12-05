@@ -1,6 +1,6 @@
 // Long lists drawn a page at a time (architecture/interface.md, "Long
-// lists"): the host keys, the hosts and the assets of an inventory of 120,
-// 50 rows a page; the head of the host keys selects the page, a link every
+// lists"): the host keys, the hosts, the assets and a check's hosts of an
+// inventory of 120, 50 rows a page; the head of the host keys selects the page, a link every
 // host that matches; a filter goes back to the first page.
 // Data: 'browser.sh setup lists'.
 
@@ -8,9 +8,10 @@
 // selected (one closed by its keys has a second row, hidden).
 function rows(s, name) {
     const table = s.app.getByRole("grid", { name: s.t(name) });
-    return name === "Trusted host keys"
-        ? table.getByRole("checkbox", { name: new RegExp(`^${s.t("Select {{name}}", { name: "192\\.0\\.2" })}`) })
-        : table.locator(":scope > tbody > tr:visible");
+    if (name === "Trusted host keys") return table.getByRole("checkbox", { name: new RegExp(`^${s.t("Select {{name}}", { name: "192\\.0\\.2" })}`) });
+    // A host of a check has a second row, its details.
+    if (name === "On its hosts") return table.getByRole("button", { name: /^pc\d{3}$/ });
+    return table.locator(":scope > tbody > tr:visible");
 }
 
 async function count(s, name, wanted) {
@@ -88,6 +89,18 @@ export default {
                 await s.page.screenshot({ path: "/out/assets.png" });
                 await s.refresh();
                 await count(s, "Assets", 100);
+            },
+        },
+        {
+            name: "the hosts of a check, 50 a page, the pages beside the filter",
+            run: async (s) => {
+                await s.section("Nodes", "Checks");
+                await s.click(s.app.getByRole("button", { name: "raggiungibile" }).first());
+                await count(s, "On its hosts", 50);
+                await s.see(s.app.getByRole("heading", { name: s.t("On its hosts") }));
+                await s.page.screenshot({ path: "/out/check-hosts.png" });
+                await s.type(s.app.getByRole("textbox", { name: s.t("Filter hosts") }), "pc1");
+                await count(s, "On its hosts", 21);
             },
         },
     ],

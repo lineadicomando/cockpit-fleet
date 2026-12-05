@@ -77,13 +77,18 @@ workflows also sorted) in the browser, from what their `list` command
 returns: none is paged by the backend, and at the sizes measured
 (hundreds of each) asking it again for each filter is not worth it. What
 the hosts' lists (Host keys, Hosts, Assets) show is drawn a page at a time,
-as the files are (`pageGroups`, `usePaging`, `ListPagination`): 50 rows by
+as the files are (`pageGroups`, `usePaging`, `ListPagination`; a list
+without groups `usePaged`), and so is every other table with a row per
+host: a check's hosts, a run's result per host, what a cycle found, the
+hosts a scan found or a probe tried, the packages found and a host's
+packages, services, updates and changes in Assets. 50 rows by
 default, 100 to 500 as chosen and kept per list; a row is an item of an
 open group, or a closed group, so that a group split between two pages
 leads both, with its whole count; any change of filters, view or grouping
 goes back to the first page. In Host keys, whose rows are selected for
-actions, the head selects the page and a link then every host that
-matches; the selection outlives a change of page. Shared pieces:
+actions, and in a scan's hosts, the head selects the page and a link then
+every host that matches (`SelectAllMatching`); the selection outlives a
+change of page. Shared pieces:
 `src/lib/listview.ts` (groups, pages, the stored view read back
 defensively) and `src/components/ListView.tsx` (the bar of filters,
 filters in use as removable labels, the choice of grouping with a button

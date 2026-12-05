@@ -12,6 +12,7 @@ import { filterScanHosts, inventoriesFound, inventoryHosts, subnetSize } from ".
 import { useCan } from "../lib/session.tsx";
 import type { Inventory, MacOutcome, MacsAnswer, ProbeAnswer, ProbedHost, ProbeFinding, Run, ScanHost, ScanResult, ScanSubnets } from "../lib/types.ts";
 import { ConfirmDelete, FormModal, ListState, PageNav, RunStatusLabel, SectionHeader, isActiveRun, openRun } from "./common.tsx";
+import { SelectAllMatching, usePaged } from "./ListView.tsx";
 import { ActionsColumn, Alert, Button, Modal, SearchInput, Spinner } from "./pf.tsx";
 
 function openScan(id: string) {
@@ -340,6 +341,8 @@ function ScanResults({ id }: { id: string }) {
     const [dialog, setDialog] = useState<"" | "inventory" | "macs" | "delete">("");
     const [done, setDone] = useState("");
     usePolling(() => result.reload(), 2000, result.data ? !result.data.done : !result.error);
+    const hosts = filterScanHosts(result.data?.hosts ?? [], search);
+    const paged = usePaged("scan-hosts", hosts, search);
     const seen: Record<string, string> = { tcp: t("TCP"), icmp: t("ICMP"), arp: t("ARP") };
     const seenHelp: Record<string, string> = {
         tcp: t("A port open, or a connection refused"),
@@ -357,14 +360,14 @@ function ScanResults({ id }: { id: string }) {
     if (!result.data) return nav;
     const data = result.data;
     const options = data.run.options;
-    const hosts = filterScanHosts(data.hosts, search);
     const chosen = data.hosts.filter(host => selected.has(host.address));
     // What the actions take: the hosts chosen, or, when none is, every one for
     // the MAC addresses, and those new to the fleet for an inventory (not this
     // controller, nor a host some inventory has already).
     const taken = chosen.length > 0 ? chosen : data.hosts;
     const forInventory = chosen.length > 0 ? chosen : data.hosts.filter(host => !host.self && host.known.length === 0);
-    const allShown = hosts.length > 0 && hosts.every(host => selected.has(host.address));
+    const pageChosen = paged.items.filter(host => selected.has(host.address)).length;
+    const shownChosen = hosts.filter(host => selected.has(host.address)).length;
     const select = (addresses: string[], on: boolean) => setSelected(current => {
         const next = new Set(current);
         for (const address of addresses) {
@@ -410,6 +413,9 @@ function ScanResults({ id }: { id: string }) {
                         </FlexItem>
                         <FlexItem>
                             {chosen.length > 0 ? t("chosen_hosts_count", { count: chosen.length }) : t("No host chosen: an inventory takes those in none yet, the MAC addresses all of them.")}
+                            {" "}
+                            <SelectAllMatching page={[pageChosen, paged.items.length]} total={hosts.length} selected={shownChosen}
+                                onSelect={() => select(hosts.map(host => host.address), true)} />
                         </FlexItem>
                         {can("netscan.inventory") && (
                             <Button variant="secondary" isDisabled={forInventory.length === 0} onClick={() => { setDone(""); setDialog("inventory"); }}>
@@ -420,10 +426,15 @@ function ScanResults({ id }: { id: string }) {
                             <Button variant="secondary" onClick={() => { setDone(""); setDialog("macs"); }}>{t("Write the MAC addresses into an inventory")}</Button>
                         )}
                     </Flex>
+                    {paged.pages("top")}
                     <Table aria-label={t("Hosts found")} variant="compact">
                         <Thead>
                             <Tr>
-                                <Th select={{ onSelect: (_e, on) => select(hosts.map(host => host.address), on), isSelected: allShown }} aria-label={t("Choose the hosts shown")} />
+                                <Th>
+                                    <Checkbox id="scan-select-page" aria-label={t("Select the page")}
+                                        isChecked={pageChosen === paged.items.length ? true : pageChosen ? null : false}
+                                        onChange={(_e, on) => select(paged.items.map(host => host.address), on)} />
+                                </Th>
                                 <Th>{t("Address")}</Th>
                                 <Th>{t("Names")}</Th>
                                 <Th>{t("MAC address")}</Th>
@@ -433,7 +444,7 @@ function ScanResults({ id }: { id: string }) {
                             </Tr>
                         </Thead>
                         <Tbody>
-                            {hosts.map((host, index) => (
+                            {paged.items.map((host, index) => (
                                 <Tr key={host.address}>
                                     <Td select={{ rowIndex: index, onSelect: (_e, on) => select([host.address], on), isSelected: selected.has(host.address) }} />
                                     <Td dataLabel={t("Address")}><code>{host.address}</code></Td>
@@ -459,6 +470,7 @@ function ScanResults({ id }: { id: string }) {
                             ))}
                         </Tbody>
                     </Table>
+                    {paged.pages("bottom")}
                 </>
             )}
         </>
@@ -505,6 +517,7 @@ export function ProbeModal({ inventory, onClose }: { inventory: Inventory; onClo
     const { t } = useTranslation();
     const probe = useLoad(() => call<ProbeAnswer>("netscan.probe", { inventory_id: inventory.id }));
     const data = probe.data;
+    const paged = usePaged("probed-hosts", data?.hosts ?? []);
     return (
         <Modal variant={ModalVariant.large} isOpen onClose={onClose}>
             <ModalHeader title={t("Probe of {{name}}", { name: inventory.name })}
@@ -518,44 +531,48 @@ export function ProbeModal({ inventory, onClose }: { inventory: Inventory; onClo
                 )}
                 {data && data.hosts.length === 0 && <Content component="p">{t("This inventory has no host reached over the network, as last read.")}</Content>}
                 {data && data.hosts.length > 0 && (
-                    <Table aria-label={t("Hosts probed")} variant="compact">
-                        <Thead>
-                            <Tr>
-                                <Th>{t("Host")}</Th>
-                                <Th>{t("Address")}</Th>
-                                <Th>{t("Result")}</Th>
-                                <Th>{t("Open ports")}</Th>
-                                <Th>{t("MAC address")}</Th>
-                                <Th>{t("Names")}</Th>
-                            </Tr>
-                        </Thead>
-                        <Tbody>
-                            {data.hosts.map(host => (
-                                <Tr key={host.name}>
-                                    <Td dataLabel={t("Host")}>{host.name}</Td>
-                                    <Td dataLabel={t("Address")}>{host.address ? <code>{host.address}</code> : "—"}</Td>
-                                    <Td dataLabel={t("Result")}><Probed host={host} /></Td>
-                                    <Td dataLabel={t("Open ports")}>
-                                        {host.ports.length > 0 ? host.ports.join(", ") : "—"}
-                                        {host.findings.includes("port_closed") && <div><small>{t("Not {{port}}", { port: host.connection_port })}</small></div>}
-                                    </Td>
-                                    <Td dataLabel={t("MAC address")}>
-                                        {host.mac ? <code>{host.mac}</code> : "—"}
-                                        {host.findings.includes("mac_differs") && host.cmdb && (
-                                            <div><small>{t("CMDB: {{macs}}", { macs: host.cmdb.macs.join(", ") })}</small></div>
-                                        )}
-                                        {host.mac_of.length > 0 && <div><small>{t("Also that of: {{hosts}}", { hosts: host.mac_of.join(", ") })}</small></div>}
-                                    </Td>
-                                    <Td dataLabel={t("Names")}>
-                                        {[host.dns_name, host.netbios_name].filter(Boolean).join(", ") || "—"}
-                                        {host.findings.includes("address_moved") && host.cmdb && (
-                                            <div><small>{t("CMDB addresses: {{addresses}}", { addresses: host.cmdb.addresses.join(", ") })}</small></div>
-                                        )}
-                                    </Td>
+                    <>
+                        {paged.pages("top")}
+                        <Table aria-label={t("Hosts probed")} variant="compact">
+                            <Thead>
+                                <Tr>
+                                    <Th>{t("Host")}</Th>
+                                    <Th>{t("Address")}</Th>
+                                    <Th>{t("Result")}</Th>
+                                    <Th>{t("Open ports")}</Th>
+                                    <Th>{t("MAC address")}</Th>
+                                    <Th>{t("Names")}</Th>
                                 </Tr>
-                            ))}
-                        </Tbody>
-                    </Table>
+                            </Thead>
+                            <Tbody>
+                                {paged.items.map(host => (
+                                    <Tr key={host.name}>
+                                        <Td dataLabel={t("Host")}>{host.name}</Td>
+                                        <Td dataLabel={t("Address")}>{host.address ? <code>{host.address}</code> : "—"}</Td>
+                                        <Td dataLabel={t("Result")}><Probed host={host} /></Td>
+                                        <Td dataLabel={t("Open ports")}>
+                                            {host.ports.length > 0 ? host.ports.join(", ") : "—"}
+                                            {host.findings.includes("port_closed") && <div><small>{t("Not {{port}}", { port: host.connection_port })}</small></div>}
+                                        </Td>
+                                        <Td dataLabel={t("MAC address")}>
+                                            {host.mac ? <code>{host.mac}</code> : "—"}
+                                            {host.findings.includes("mac_differs") && host.cmdb && (
+                                                <div><small>{t("CMDB: {{macs}}", { macs: host.cmdb.macs.join(", ") })}</small></div>
+                                            )}
+                                            {host.mac_of.length > 0 && <div><small>{t("Also that of: {{hosts}}", { hosts: host.mac_of.join(", ") })}</small></div>}
+                                        </Td>
+                                        <Td dataLabel={t("Names")}>
+                                            {[host.dns_name, host.netbios_name].filter(Boolean).join(", ") || "—"}
+                                            {host.findings.includes("address_moved") && host.cmdb && (
+                                                <div><small>{t("CMDB addresses: {{addresses}}", { addresses: host.cmdb.addresses.join(", ") })}</small></div>
+                                            )}
+                                        </Td>
+                                    </Tr>
+                                ))}
+                            </Tbody>
+                        </Table>
+                        {paged.pages("bottom")}
+                    </>
                 )}
             </ModalBody>
         </Modal>

@@ -1,8 +1,8 @@
 #!/bin/sh
 # The data of the scenario host-lists: an inventory of 120 hosts that are
-# never reached (addresses of TEST-NET-1), read, and the keys of the first 30
-# trusted (made up here), so that the lists of hosts, assets and host keys
-# are longer than a page. Starts from nothing: it deletes the database, the
+# never reached (addresses of TEST-NET-1), read, the keys of the first 30
+# trusted (made up here) and a check of reachability on them, so that the
+# lists of hosts, assets, host keys and a check's hosts are longer than a page. Starts from nothing: it deletes the database, the
 # runs and the projects first.
 set -eu
 IT=${IT_DIR:-/it}
@@ -42,4 +42,7 @@ done
 rm -rf "$keys"
 [ "$(get "$(as hostkey.list)" 'len(a["data"]["keys"]) + len(a["data"]["untrusted"])')" = "$COUNT" ] ||
     { echo "setup: not $COUNT hosts among the host keys" >&2; exit 1; }
+echo "check"
+made=$(as check.create "{\"name\": \"raggiungibile\", \"kind\": \"reachability\", \"inventory_id\": \"$inventory_id\", \"interval\": 86400, \"max_attempts\": 1}")
+[ -n "$(get "$made" 'a["data"]["id"]')" ] || { echo "setup: check failed: $made" >&2; exit 1; }
 echo "ready"

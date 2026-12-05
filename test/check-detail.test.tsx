@@ -109,3 +109,21 @@ test("an operator turns the check off from its page, until a time", async () => 
     const input = JSON.parse(sent?.input ?? "{}");
     assert.deepEqual([input.ids, typeof input.resume_at], [["c1"], "number"]);
 });
+
+test("the hosts of a check are shown a page at a time, a filter from the first page", async () => {
+    const hosts = CHECK.hosts;
+    CHECK.hosts = Array.from({ length: 120 }, (_, i) => state(`h${i}`, `pc${String(i).padStart(3, "0")}`, "ok", "used 40%"));
+    try {
+        window.localStorage.clear();
+        await page("viewer");
+        const rows = () => within(screen.getByRole("grid", { name: "On its hosts" })).getAllByRole("button")
+            .map(button => button.textContent ?? "").filter(text => /^pc\d{3}$/.test(text));
+        assert.equal(rows().length, 50);
+        await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Go to the next page" })[0]));
+        assert.equal(rows()[0], "pc050");
+        await act(async () => fireEvent.change(screen.getByRole("textbox", { name: "Filter hosts" }), { target: { value: "pc1" } }));
+        assert.deepEqual([rows().length, rows()[0]], [20, "pc100"]);
+    } finally {
+        CHECK.hosts = hosts;
+    }
+});
