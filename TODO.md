@@ -29,11 +29,6 @@ Each step designed in its architecture file first, then a commit.
   "A project's tools in a home"; works in production): a scenario of
   `test/browser/` for the dialog; in `win_edulab` (sibling repository)
   `docs/playbooks.md` to say `fleet project extract`, not `fleet file read`.
-- `README.md` reviewed (the assistant given more room) and
-  `docs/screenshots/` (25 October, light) made again in the dark theme,
-  two uses of the chat among them, one with the panel of the runs' output,
-  one with a workflow's graph. Data of `test/browser/setup/` only (public
-  repository); the chat needs a real agent: a lab VM with one logged in.
 
 ## Open
 

@@ -7,13 +7,15 @@ nodes through Ansible alone, without installing an agent on them.
 > AlmaLinux 10; what changed is in [CHANGELOG.md](CHANGELOG.md), what is
 > planned in [TODO.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/TODO.md).
 
+![The Overview: hosts, open problems, runs, the state of the checks and what is coming up](docs/screenshots/overview.png)
+
 | | |
 |---|---|
 | ![The problems of the hosts, with what can be done about each](docs/screenshots/hosts.png) | ![A host: what it is and the state of its checks](docs/screenshots/host.png) |
 | Problems of the hosts | A host and its checks |
 | ![A job template launched with the answers to its survey](docs/screenshots/launch.png) | ![A run: its outcome by host and its output](docs/screenshots/run.png) |
 | Launching a template | A run |
-| ![A workflow run, its steps and how they follow each other](docs/screenshots/workflow.png) | ![A project written in the browser, in its editor](docs/screenshots/editor.png) |
+| ![A workflow run drawn as a graph of its steps](docs/screenshots/workflow.png) | ![A project written in the browser, in its editor](docs/screenshots/editor.png) |
 | A workflow | Writing a playbook in the browser |
 | ![Runs, and a run waiting for approval](docs/screenshots/runs.png) | ![Assets: system, hardware, packages and updates of each host](docs/screenshots/assets.png) |
 | Runs and approvals | Assets |
@@ -45,18 +47,52 @@ nodes through Ansible alone, without installing an agent on them.
 - **Keep documents** — reports and notes in Markdown, written by people
   or the assistant, in folders, each change in a history of its own.
 - **Watch the fleet** — health checks with states, hardware and software
-  inventory, pending updates, configuration drift, with history and charts.
+  inventory, pending updates, configuration drift, with history and charts;
+  checks paused by maintenance windows or turned off while PCs are off.
 - **See it at a glance** — an Overview of hosts, open problems, runs by
-  day and outcome, what fails most and what is coming up.
+  day and outcome, what fails most and what is coming up; each figure
+  opens the list it counts.
+- **Find the hosts** — scan a subnet for the hosts that answer (names,
+  MAC addresses, open ports), make an inventory of them, and probe the
+  hosts of an inventory to tell why one does not answer.
 - **Notify** — Telegram, generic webhook, email, Matrix.
-- **Ask an assistant** (optional) — an AI agent in the page or at a
-  terminal, held to the user's role and to a profile chosen by the
-  administrator; it can examine a run or a failing check on request.
+- **Look after itself** — a daily backup, an archive of old runs and
+  records, a check of the database, all in the System tab.
+- **Ask an assistant** (optional) — below.
 - **Work at a terminal** — the command `fleet`, within the same roles as the
   page (`man fleet`).
 
 Managed nodes can be anything Ansible reaches: Linux, Windows over SSH,
 network devices.
+
+## The assistant
+
+Optional, and off until an administrator installs an agent (Claude, through
+its ACP adapter) with one command the page gives. It works through Fleet's
+own commands, as the user who talks to it and never with more than their
+role, within a profile the administrator allows and the user chooses for the
+session: from reading only to changing templates and inventories. It asks
+before what that profile does not let through, and the backend decides
+again whatever the answer.
+
+- **Examine** a failed run or a check that is not ok: "Assistance" on
+  either writes the request into the chat.
+- **Launch and follow** templates and workflows, their output beside the
+  conversation, the runs it started above the message box and "Stop
+  everything" to cancel them.
+- **Write** documents, and playbooks and inventories as drafts a person
+  merges; follow the skills of a project or of the documents.
+- **Help at a terminal** — `fleet assistant`, or the line of `fleet` to
+  paste.
+
+| | |
+|---|---|
+| ![The assistant launched a template, asked first, and follows its output beside the conversation](docs/screenshots/chat-run.png) | ![The assistant ran a workflow and sums up its steps, shown down the panel](docs/screenshots/chat-workflow.png) |
+| A template launched from the chat | A workflow, and what it did |
+
+What is said in a conversation goes to the model's provider: what leaves
+the controller, the profiles and how to turn it on are in
+[docs/chat.md](docs/chat.md).
 
 ## How it works
 

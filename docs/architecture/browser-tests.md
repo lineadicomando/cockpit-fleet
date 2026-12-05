@@ -25,11 +25,17 @@ BROWSER_LAB=deb13 test/browser/browser.sh setup|test NAME   # on a VM of the lab
 | `system-archive` | `archive` | container | the archive of the System tab: its size, how long each table keeps its rows, three files of 2020 archived by the tick, the latest month first; one downloaded and read back, one deleted once confirmed |
 | `system-backup` | `backup` | container | the backups of the System tab: when and where they are made, the two of the setup, the last in the health; one downloaded holds the database and the configuration where a restore puts them, not the secrets; one made now joins the list; the database compacted once confirmed |
 | `system-integrity` | `integrity` | container | a database damaged in an index only the assistant reads: first on the overview, which leads to the System tab, where the health says what SQLite found and the way back; a full check asked; the event offered to a new rule |
+| `readme` | `readme` | `deb13` | the screenshots of `README.md`, in the dark theme: the overview, the problems of the hosts, a host, the assets, a template launched with its survey, its run, a workflow's run as a graph, the runs with one waiting for approval, a playbook in the editor; on a VM, since the nodes, containers, show the hardware of the machine that runs them |
+| `readme-chat` | `readme` | `deb13`, an agent logged in as `tester` | the screenshots of the assistant in `README.md`, at 1920×1080 (the panel of the runs' output wants a wide frame): a template launched from the chat, allowed once, its output beside the conversation; a workflow in a conversation of its own, its steps down the panel. A real agent answers differently each time: look at the shots |
 | `network-scan` | `network` | `deb13`, `win11` up | part of the lab's subnet scanned, MAC written into an inventory, its hosts probed |
 | `labs-launch` | `labs` | `deb13`, `win11` up | one template on two labs, Windows Update to its end, Wake-on-LAN, a schedule, the workflow |
 
 `labs-launch` runs Windows Update on `win11` for real (over an hour):
-snapshot `win11` first and revert before running it again. Its setup takes
+snapshot `win11` first and revert before running it again. `readme` runs
+with `BROWSER_SIZE=1440x900 BROWSER_LANG=en`, `readme-chat` with
+`1920x1080` (the agent installed by the playbook of `docs/chat.md`, `tester`
+logged in through "Open the terminal"); their shots are copied into
+`docs/screenshots/` by hand. Its setup takes
 ansible-win_edulab from GitHub and needs the secret `it-win-key` on the
 controller (as `windows.sh`) and `BROWSER_WIN_USER`.
 
