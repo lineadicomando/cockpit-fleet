@@ -29,6 +29,13 @@ controller in UTC no schedule was ever due.
 
 ## Runs of the integration scripts
 
+- 5 December, browser, Debian container: the new scenario `workflow-graph`
+  (setup `workflow-graph`) passed its 4 steps after the last of the three
+  commits of the graph; `chat-runs` again after the first (the panel keeps
+  the list). It found two faults the unit tests could not: the places of a
+  long link shared one key across layers, and the graph's rules had landed
+  inside `.fleet-chat-column` (React's error 185, a measure that never
+  settled). Frontend only: no integration script.
 - 5 December, browser, Debian container: the new scenario `host-lists`
   (setup `lists`, 120 hosts) passed its 6 steps after each of the two
   commits of tables a page at a time. Frontend only: no integration script.
