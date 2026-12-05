@@ -354,8 +354,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - `[chat] autonomous_runs` is 30 by default, not 10: a controller that
   leaves it commented out lets an autonomous agent launch 30 runs in a
   conversation.
-- Nodes: its sections are in the order Assets, Checks, Hosts, Host keys,
-  and the tab opens on Assets.
+- Nodes: its sections are in the order Checks, Assets, Hosts, Host keys,
+  Network, and the tab opens on Checks.
 - Workflows: in the form, the job templates a step may take are grouped
   by inventory, and each step says the inventory it runs on; the steps of
   a workflow run show theirs too (`inventory_id` and `inventory` of each

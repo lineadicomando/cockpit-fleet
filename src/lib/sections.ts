@@ -4,7 +4,7 @@
 // of one section is keyed by it: its tab then names the section's panel.
 export const GROUPS: { key: string; sections: string[] }[] = [
     { key: "overview", sections: ["overview"] },
-    { key: "nodes", sections: ["assets", "checks", "hosts", "hostkeys", "network"] },
+    { key: "nodes", sections: ["checks", "assets", "hosts", "hostkeys", "network"] },
     { key: "automation", sections: ["templates", "workflows", "schedules", "runs"] },
     { key: "resources", sections: ["projects", "inventories", "store", "documents", "variables", "credentials"] },
     { key: "administration", sections: ["system", "notifications", "audit"] },
