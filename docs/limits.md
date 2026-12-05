@@ -386,7 +386,8 @@ arrows is drawn where it fits, on a run's page and in the form (five
 layers in either, on a frame of 1600 pixels); else, and in the chat's
 panel, the steps are listed in layers or columns, how each is reached
 written under it; the list of workflows and the launch dialog show columns;
-the graph is not edited by dragging (the form edits it); `set_stats` per host is not passed on, nor
+the graph is not edited by dragging (the form edits it), and the arrows
+into one step meet at one point, their heads over each other; `set_stats` per host is not passed on, nor
 anything from a step that did not end well, even to the step its failure
 link leads to; what a step passed on is kept in clear and masked only for
 known secrets; the steps a workflow starts are not in the audit (its launch,

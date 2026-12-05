@@ -130,67 +130,50 @@ cannot be deleted (table `workflow_templates`), nor a set of variables it
 takes. The export names steps' templates, the project, the inventory and
 the sets of variables by name ([Export](export.md)).
 
-**The interface.** The list, its filters and groups and the steps laid in
-columns: "Long lists" in [the interface](interface.md); Launch always opens
-the launch dialog, with the steps in sight ("Runs started and opened",
-there). The steps of a run (`WorkflowStepsView`, on the run's page and in the
-chat's panel) are, where the graph below is not drawn, an `<ol>` of the layers of `layers()`, the steps of a
-layer in a `<ul>`, a line from each layer to the one before it. Across, a
-column per layer, only where all the columns fit (16rem each, and the
-gaps); else down, each layer's steps side by side as they fit. The width
-is the box's, not the window's: a CSS container query on `.fleet-wf`, one
-per number of layers up to 8 (`app.scss`); more go down. Nothing is cut
-off or scrolled sideways, as the panel beside the chat did with a chain of
-four steps. Above them, how many succeeded of how many, failed, not run,
-and the inventory when all share it (`stepsSummary`), which the steps then
-leave out; each step its start and how long it took, the one running
-`aria-current="step"`, framed as the one that failed (`stepOutcome`); how
-a step is reached is written under it unless the line says it all
-(`plainLink`: on success, from the lone step of the layer before).
-Below the steps, on the run's page as in the chat's panel
-(`WorkflowOutput`, [the chat page](chat-page.md)), the output of one:
-the step followed, or one chosen by its name, which shows its output
-instead of opening its page ("Open the step's run" does that); only in
-the panel is the step shown scrolled into sight, not to move a page
-under its reader.
+**The interface.** The list, its filters and groups, the steps in columns:
+"Long lists" in [the interface](interface.md); Launch always opens the
+launch dialog, the steps in sight ("Runs started and opened", there).
 
-**The graph** (`decisions.md`, "Graph of a workflow"), on the run's page
-(`WorkflowOutput` asks for it; not in the chat's panel) and as the preview
-of the workflow's form (`StepsPreview`), where all its layers fit across the
-box (`graphFits`, two layers at least: `GRAPH_SIZE` 16rem a layer and 3rem a
-gap on the page, `PREVIEW_SIZE` 10rem and 2.5rem in the form, whose dialog
-is large, so five layers fit), else the list above, or the form's columns
-of labels. In the form a step's card has its name, how it waits for a
-person and how it is reached; its name leads to the step's fields below,
-scrolled into sight and focused, and the graph follows the fields as they
-change; no link of a form is taken or left. `graphLayout`, a pure function,
-places it: the layers of `layers()`, each a column; a link that skips layers
-goes through a place of its own in each layer between (an empty cell of
-the grid, named by link and layer), so no arrow crosses a card. The places
-of each layer are ordered so that links cross less: sweeps down then up,
-each place by the mean position of its neighbours in the layer before, then
-after (barycentres), a place with none keeping its own; at most 8 sweeps,
-the order with the fewest crossings kept, the steps' own order first, so a
-graph that need not cross keeps it, and stopping at none. Crossings are
-counted between segments of the same two layers. Fifty steps and two
-hundred links take about 2 ms.
+The steps of a run (`WorkflowStepsView`; on the run's page and in the
+chat's panel, `WorkflowOutput`) are, where the graph is not drawn, an `<ol>`
+of the layers of `layers()`, a layer's steps in a `<ul>`, a line from each
+layer to the one before. Across, a column per layer, where all fit (16rem
+each and the gaps: a container query on `.fleet-wf`, one per count of
+layers up to 8, `app.scss`); else down, a layer's steps side by side.
+Nothing is cut off or scrolled sideways. Above them `stepsSummary`
+(succeeded of how many, failed, not run, the inventory when shared); each
+step its start and duration, the one running `aria-current="step"`,
+framed as one that failed (`stepOutcome`); how it is reached written under
+it unless the line says it (`plainLink`). Below, the output of one step:
+the one followed (`stepFollowed`) or one chosen by its name ("Open the
+step's run" opens its page); scrolled into sight only in the panel.
 
-`WorkflowGraph.tsx` draws it: the cards in a CSS grid, a column per layer,
-a place spanning two tracks, a track per half place of the widest layer,
-so a layer of fewer places is centred by whole tracks; layers and their
-steps stay an `<ol>` and `<ul>`s, set on the grid's tracks by subgrids. The
-arrows are an SVG over the grid, hidden from assistive technology (each
-card says in words how it is reached), drawn from where the cards and
-places are, measured after every render and every change of size: from the
-side of a step, across each place, to the side of the next (`linkPath`: a
-curve across a gap, level at both ends, a straight line across a place). A
-link's condition is told by its stroke and a mark halfway across its last
-gap, not by colour alone: solid on success, dashed with ✕ on failure,
-dotted with ± either way, in a legend under the graph when a link is not on
-success. In a run each link is where `linkState` puts it, by the state
-`workflow.progress` gives its step, as `workflows._fires` decides: taken,
-its step ended and its condition held (thicker); left, the step ended
-otherwise, was not run, or the run ended before it (faded and thinner);
-else waiting (as drawn). "Taken" and "Not taken" join the legend once a
-link is left. The SVG is placed by physical sides, as the rectangles it measures
-(no right-to-left language is offered).
+**The graph** (`decisions.md`, "Graph of a workflow"): on the run's page
+(not in the chat's panel) and as the preview of the form (`StepsPreview`),
+where all layers fit (`graphFits`, two at least; `GRAPH_SIZE` 16rem a layer
+and 3rem a gap, `PREVIEW_SIZE` 10rem and 2.5rem in the form's large dialog:
+five layers either way on a frame of 1600 px); else the list, or the form's
+columns of labels. In the form a card has the step's name, its approval and
+how it is reached; the name scrolls to the step's fields and focuses them.
+
+- **Layout**, `graphLayout` (pure): the layers of `layers()`, a column each;
+  a link that skips layers has a place of its own in each layer between
+  (an empty cell, keyed by link and layer), so no arrow crosses a card.
+  Places ordered to cross less: sweeps down then up by barycentres (mean
+  position of the neighbours in the layer before, then after; none keeps
+  its own), at most 8, the fewest crossings kept, the given order first and
+  kept when nothing crosses. 50 steps and 200 links: about 2 ms.
+- **Drawing**, `WorkflowGraph.tsx`: a CSS grid, a column per layer, a place
+  spanning two tracks (a track per half place of the widest layer, so a
+  smaller layer is centred); layers and steps stay `<ol>`/`<ul>` on the
+  tracks through subgrids. Arrows: an SVG over the grid, `aria-hidden` (a
+  card says how it is reached), measured from the cards after every render
+  and resize (`linkPath`: a level curve across a gap, straight across a
+  place); placed by physical sides (no right-to-left language offered).
+- **Conditions** by stroke and a mark on the last gap, not colour alone:
+  solid on success, dashed ✕ on failure, dotted ± either way; a legend
+  when a link is not on success.
+- **In a run**, `linkState` as `workflows._fires`: taken (thicker), left
+  (its step ended otherwise, was skipped, or the run ended; faded), else
+  waiting; "Taken"/"Not taken" in the legend once a link is left. In a form
+  every link is waiting.

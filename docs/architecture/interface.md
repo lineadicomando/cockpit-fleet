@@ -167,8 +167,9 @@ cannot be translated.
   content with empty alternative text, the steps of one column framed
   (they may start together, or be alternatives), a step reached only on
   failure or only by "always" marked, one that waits for a person with the
-  kind of approval in its tooltip; the form shows the same as a preview,
-  the launch form its inventories by name.
+  kind of approval in its tooltip; the launch form the same, and its
+  inventories by name; the form previews the graph ([Workflows](workflows.md)),
+  these columns where it does not fit.
 - A closed group's rows are hidden (`Tr isHidden`), not expandable rows:
   on a narrow screen PatternFly stacks a row's cells beside their labels,
   which an expandable row would lose. A stacked cell is a grid, so a cell
