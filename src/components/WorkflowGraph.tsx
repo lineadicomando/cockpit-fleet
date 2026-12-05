@@ -5,24 +5,24 @@ import React, { useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { useWidth } from "../lib/hooks.ts";
 import type { StepCondition, WorkflowEdge } from "../lib/types.ts";
-import { graphFits, graphLayout, linkPath, placeKey, type GraphLayout, type LinkState, type Point } from "../lib/workflow.ts";
+import { GRAPH_SIZE, graphFits, graphLayout, linkPath, placeKey, type GraphLayout, type GraphSize, type LinkState, type Point } from "../lib/workflow.ts";
 
 const CONDITIONS: StepCondition[] = ["success", "failure", "always"];
 // A link's condition is told by its stroke and this mark, not by its colour alone.
 const MARK: Record<StepCondition, string> = { success: "", failure: "✕", always: "±" };
 
 // The graph when graph is asked and it fits the box, else list. card draws a
-// step; state tells where a link of the run is.
-export function StepsShape({ nodes, edges, graph, list, card, state }: {
+// step; state tells where a link of the run is; size, how wide its columns are.
+export function StepsShape({ nodes, edges, graph, list, card, state, size = GRAPH_SIZE }: {
     nodes: string[]; edges: WorkflowEdge[]; graph: boolean; list: React.ReactNode; card: (id: string) => React.ReactNode;
-    state: (edge: WorkflowEdge) => LinkState;
+    state: (edge: WorkflowEdge) => LinkState; size?: GraphSize;
 }) {
     const [box, width] = useWidth();
     const shape = JSON.stringify([nodes, edges]);
     const layout = useMemo(() => graphLayout(nodes, edges), [shape]);
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const fits = graph && graphFits(layout.layers.length, width, rem);
-    return <div ref={box} className="fleet-wf">{fits ? <Graph layout={layout} card={card} state={state} /> : list}</div>;
+    const fits = graph && graphFits(layout.layers.length, width, rem, size);
+    return <div ref={box} className="fleet-wf">{fits ? <Graph layout={layout} card={card} state={state} size={size} /> : list}</div>;
 }
 
 interface Drawn {
@@ -36,8 +36,8 @@ interface Drawn {
 // from where the cards are, again after every change of size or content.
 // Hidden from assistive technology: each card says how it is reached, and its
 // state whether it ran. A link taken is drawn thicker, one left faded.
-function Graph({ layout, card, state }: {
-    layout: GraphLayout; card: (id: string) => React.ReactNode; state: (edge: WorkflowEdge) => LinkState;
+function Graph({ layout, card, state, size }: {
+    layout: GraphLayout; card: (id: string) => React.ReactNode; state: (edge: WorkflowEdge) => LinkState; size: GraphSize;
 }) {
     const { t } = useTranslation();
     const prefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -91,7 +91,10 @@ function Graph({ layout, card, state }: {
         <>
             <div ref={box} className="fleet-wfg">
                 <ol className="fleet-wfg-layers" aria-label={t("Steps")}
-                    style={{ "--fleet-wfg-layers": layout.layers.length, "--fleet-wfg-tracks": layout.tracks } as React.CSSProperties}>
+                    style={{
+                        "--fleet-wfg-layers": layout.layers.length, "--fleet-wfg-tracks": layout.tracks,
+                        "--fleet-wfg-layer": `${size.layer}rem`, "--fleet-wfg-gap": `${size.gap}rem`,
+                    } as React.CSSProperties}>
                     {layout.layers.map((layer, index) => (
                         <li key={index} className="fleet-wfg-layer" style={{ gridColumn: index + 1 }}>
                             <ul className="fleet-wfg-group">

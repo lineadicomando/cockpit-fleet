@@ -242,16 +242,16 @@ $fleet-wf-gap: 1.5rem; // --pf-t--global--spacer--lg
     }
 }
 // The graph of a workflow's steps (WorkflowGraph.tsx): a column per layer, at
-// least 16rem, gaps of 3rem the arrows cross (GRAPH_LAYER_REM, GRAPH_GAP_REM);
+// least --fleet-wfg-layer, gaps of --fleet-wfg-gap the arrows cross (GraphSize);
 // a place spans two tracks, so that a layer of fewer places is centred. Layers
 // and their steps stay lists, placed on the grid's tracks through subgrids.
 // The arrows' SVG is placed by physical sides: so are the cards it measures.
 .fleet-wfg { position: relative; }
 .fleet-wfg-layers {
     display: grid;
-    grid-template-columns: repeat(var(--fleet-wfg-layers), minmax(16rem, 24rem));
+    grid-template-columns: repeat(var(--fleet-wfg-layers), minmax(var(--fleet-wfg-layer), calc(var(--fleet-wfg-layer) * 1.5)));
     grid-template-rows: repeat(var(--fleet-wfg-tracks), auto);
-    column-gap: 3rem;
+    column-gap: var(--fleet-wfg-gap);
     row-gap: var(--pf-t--global--spacer--sm);
 }
 .fleet-wfg-layers, .fleet-wfg-layer, .fleet-wfg-group {

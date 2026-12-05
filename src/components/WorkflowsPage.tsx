@@ -17,6 +17,7 @@ import {
     HelperText,
     HelperTextItem,
     Label,
+    ModalVariant,
     TextArea,
     TextInput,
     Tooltip,
@@ -31,7 +32,7 @@ import { useCan } from "../lib/session.tsx";
 import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
 import { OUTCOMES, type Outcome } from "../lib/templates.ts";
 import {
-    EACH_STEPS_OWN, inScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
+    EACH_STEPS_OWN, PREVIEW_SIZE, inScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
     stepOutcome, stepsSummary,
     stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowProjects,
     type StepCell, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
@@ -105,6 +106,50 @@ export function StepColumns({ columns }: { columns: StepCell[][] }) {
     );
 }
 
+// Where the fields of a step are, in the form.
+const stepFields = (id: string) => `wf-${id}-step`;
+
+// The steps of the workflow being edited, as its graph where it fits, else in
+// columns. A step's name leads to its fields below.
+function StepsPreview({ steps, templates }: { steps: StepDraft[]; templates: Template[] }) {
+    const { t } = useTranslation();
+    const conditions = useConditions();
+    const edges = steps.flatMap(step => step.after.filter(link => link.from).map(link => ({ from: link.from, to: step.id, condition: link.condition })));
+    const name = (step: StepDraft) => step.name || templates.find(item => item.id === step.template_id)?.name || step.id;
+    const approval = (step: StepDraft) => stepApproval(step, id => templates.find(item => item.id === id));
+    const byId = new Map(steps.map(step => [step.id, step]));
+    const columns = layers(steps.map(step => step.id), edges);
+    const show = (id: string) => {
+        const fields = document.getElementById(stepFields(id));
+        fields?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+        fields?.focus({ preventScroll: true });
+    };
+    const card = (id: string) => {
+        const step = byId.get(id)!;
+        const after = plainLink(id, columns, edges) ? [] : edges.filter(edge => edge.to === id && byId.has(edge.from));
+        const mode = approval(step);
+        return (
+            <Card isCompact className="fleet-wf-step">
+                <CardTitle><Button variant="link" isInline onClick={() => show(id)}>{name(step)}</Button></CardTitle>
+                {(mode !== "none" || after.length > 0) && (
+                    <CardBody>
+                        {mode !== "none" && <ApprovalModeLabel mode={mode} color="orange" />}
+                        {after.map(edge => (
+                            <Content key={edge.from} component="small" style={{ display: "block" }}>
+                                {t("after {{step}}, if it {{condition}}", { step: name(byId.get(edge.from)!), condition: conditions[edge.condition] })}
+                            </Content>
+                        ))}
+                    </CardBody>
+                )}
+            </Card>
+        );
+    };
+    return (
+        <StepsShape nodes={steps.map(step => step.id)} edges={edges} graph size={PREVIEW_SIZE} card={card} state={() => "waiting"}
+            list={<StepColumns columns={stepColumns(steps, edges, name, approval)} />} />
+    );
+}
+
 interface Choices {
     templates: Template[];
     projects: Project[];
@@ -137,7 +182,8 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
     const inventory = runsOn ? inventories.get(runsOn) ?? runsOn : "";
 
     return (
-        <Card isCompact>
+        // The card of a step in the preview leads here (stepFields).
+        <Card isCompact id={stepFields(step.id)} tabIndex={-1}>
             <CardTitle>
                 <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
                     <FlexItem>{t("Step {{id}}", { id: step.id })}</FlexItem>
@@ -259,7 +305,8 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
     }
 
     return (
-        <FormModal title={workflow ? t("Edit workflow") : t("New workflow")} submitLabel={t("Save")} onSubmit={submit} onClose={onClose} guardClose isDisabled={invalid}>
+        <FormModal title={workflow ? t("Edit workflow") : t("New workflow")} submitLabel={t("Save")} onSubmit={submit} onClose={onClose} guardClose isDisabled={invalid}
+            variant={ModalVariant.large}>
             <FormGroup label={t("Name")} isRequired fieldId="wf-name">
                 <TextInput id="wf-name" value={name} onChange={(_e, value) => setName(value)} isRequired />
             </FormGroup>
@@ -296,10 +343,7 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
             <Content component="small">{t("Each step passes on to the steps after it the variables its playbook sets with set_stats (with per_host: false). They are kept in clear with the run: not for secrets.")}</Content>
             {steps.length > 1 && (
                 <FormGroup label={t("Steps in order")} fieldId="wf-shape" role="group">
-                    <StepColumns columns={stepColumns(steps,
-                        steps.flatMap(step => step.after.filter(link => link.from).map(link => ({ from: link.from, to: step.id, condition: link.condition }))),
-                        step => step.name || templates.find(item => item.id === step.template_id)?.name || step.id,
-                        step => stepApproval(step, id => templates.find(item => item.id === id)))} />
+                    <StepsPreview steps={steps} templates={templates} />
                 </FormGroup>
             )}
             {steps.map(step => (
