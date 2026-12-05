@@ -1,6 +1,6 @@
 """Maintenance, at each tick of the scheduler: what is past its retention is
 deleted or archived (archiving.py), the space the database no longer uses is given back,
-and the database is checked once a day (integrity.py).
+the database is checked once a day (integrity.py) and backed up (backups.py).
 
 Every retention is here, apart from the outbox of notifications, which the
 service that delivers it prunes. Each step is cheap when there is nothing to
@@ -12,7 +12,19 @@ import os
 import shutil
 import traceback
 
-from . import archiving, checks, cmdb, integrity, jobs, journal, metrics, paths, storage, store
+from . import (
+    archiving,
+    backups,
+    checks,
+    cmdb,
+    integrity,
+    jobs,
+    journal,
+    metrics,
+    paths,
+    storage,
+    store,
+)
 from .cli import Context
 
 DAY = 86400
@@ -98,7 +110,7 @@ def tidy(ctx: Context) -> dict:
     for name, step in (("cycles", checks.prune_cycles), ("runs", prune_runs),
                        ("orphans", sweep), ("cmdb", cmdb.prune), ("metrics", metrics.prune),
                        ("archive", archiving.archive_due), ("vacuum", vacuum),
-                       ("integrity", integrity.integrity_due),
+                       ("integrity", integrity.integrity_due), ("backup", backups.backup_due),
                        ("store", storage.digest_pending), ("sources", storage.refresh_due)):
         try:
             out[name] = step(ctx, now)

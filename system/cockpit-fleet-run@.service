@@ -39,6 +39,8 @@ BindPaths=/var/lib/cockpit-fleet/runs/%i
 # there): on the run's disk, not in the memory of that tmpfs.
 BindPaths=-/var/lib/cockpit-fleet/runs/%i/scratch/remote_tmp:/var/lib/cockpit-fleet/.ansible
 InaccessiblePaths=/etc/cockpit-fleet
+# The controller's backups hold the whole database, which the account owns.
+InaccessiblePaths=-/var/backups/cockpit-fleet
 
 # No D-Bus and no systemd sockets. Together with NoNewPrivileges (which
 # disables sudo) this keeps a playbook from starting another run unit.

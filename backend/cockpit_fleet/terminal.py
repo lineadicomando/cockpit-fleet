@@ -18,6 +18,7 @@ its stdin: never on a command line.
     fleet store sftp                     the store over SFTP, for a client
                                          at the other end of an SSH login
     fleet archive read --path NAME [--output FILE | -]
+    fleet backup read --path NAME [--output FILE | -]
     fleet doc put --file FILE --path PATH [--replace]
     fleet doc get --path PATH [--output FILE | -]
     fleet project clone PROJECT [DIR] | pull [DIR] | push [DIR]
@@ -100,6 +101,8 @@ _STREAM_HELP = {
                   " each change in the audit trail.",
     "archive.read": "Copy a file of the archive of old runs, state changes and audit records"
                     " here; in the audit trail, as a copy of the file.",
+    "backup.read": "Copy a backup the controller made of itself here; in the audit trail,"
+                   " as a copy of the file.",
     "doc.put": "Put a file among the documents. A text (.md) goes into the history; any other"
                " file is an attachment, out of it.",
     "doc.get": "Copy a file of the documents here; in the audit trail, as a copy of the file.",

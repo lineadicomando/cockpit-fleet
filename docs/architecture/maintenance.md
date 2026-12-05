@@ -19,6 +19,7 @@ the others.
 | Metrics | `[metrics]` (14, 90, 730 days) | deleted, see [Time series](time-series.md) |
 | Runs, state changes, audit | `[archive]` (365 days; 0 keeps them) | archived, then deleted (below) |
 | The outcome of the last integrity check | until the next one | `integrity.json`, rewritten (below) |
+| Backups of the controller | the last `[backup] keep` (7; 0 makes none) | deleted once a newer one is written (below) |
 | A network scan | until an administrator deletes it | `netscan.delete`, [The network](network.md) |
 
 A run whose output was deleted says so in its page, in `fleet log` and in
@@ -117,6 +118,48 @@ outcome; a damaged one as an alert with its lines and the way back
 A notification rule for everything can ask for the event `damaged`
 (`notify.DATABASE_EVENTS`; not for an inventory: it is the controller's):
 told once, and again only after a check found the database sound between.
+
+## Backups
+
+`docs/backup.md` said how to copy the controller by hand; few do it
+daily. The controller now does it itself (`backups.py`, `backup_due` in
+`maintenance.tidy`, after the integrity check).
+
+**What.** One `cockpit-fleet-YYYYMMDD-HHMMSS.tar.gz` laid out as the file
+system, so that `tar -C / -xzf` puts it back: the database, copied with
+SQLite's backup API (consistent while runs write) into a temporary file
+and checked with `quick_check` before it goes in; `projects/`,
+`inventories/`, `documents/`, `documents.git/`; the files of
+`/etc/cockpit-fleet` but `secrets/` (of no use on another machine, by
+design). Not the store, the output of runs nor the archive: they may be
+large, and backup.md says how to copy them. On the controller of a
+developer (5 December) the database was 23 MB, projects 6 MB, inventories
+3 MB: seconds, so in the tick.
+
+**Where.** `/var/backups/cockpit-fleet/`, fixed: the scheduler's unit has
+`ProtectSystem=strict` and lists it among `ReadWritePaths`, which a path of
+`config.toml` could not be. Made by `tmpfiles.d`, `0700` for the service
+account; files `0600`. Runs share that account, so their unit makes the
+directory inaccessible (`InaccessiblePaths`; `sandbox.sh` tries to list
+it), as the tmpfs over the state directory hides the database. Another
+disk is mounted there, or the files are copied elsewhere. A purge of the
+package leaves them.
+
+**When.** At the first tick from `[backup] hour` (3, local time) each day,
+and at the first tick after installation; again an hour after one that
+failed, not at each tick. Not while the last integrity check found the
+database damaged. The new file is written under a temporary name, read
+back whole, then renamed; only then are those beyond `[backup] keep`
+deleted, oldest first. Its outcome is kept in `backup.json` of the state
+directory, and in the audit trail (`backup.write`).
+
+**Seen.** The system's health shows the last outcome to everyone; the
+System tab lists the files to administrators (`backup.list`), downloads
+each (`backup.read`, streamed and audited like `archive.read`) and makes
+one now (`backup.now`). One that fails goes to the journal and to the rules
+for everything that ask for `backup_failed` (`notify.DATABASE_EVENTS`),
+told once until one is made again. Nothing restores from the interface:
+a restore stops the controller first ([backup.md](../backup.md)).
 
 Not to be confused with maintenance windows (`maintenance.*` commands,
 table `maintenances`), which belong to [Checks](checks.md).

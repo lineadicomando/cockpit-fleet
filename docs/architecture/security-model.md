@@ -99,7 +99,7 @@ another's decrypted secrets through `/proc/PID/root`
 
 | A playbook can | A playbook cannot |
 |---|---|
-| read and write its own run directory | see the database, the projects the backend keeps, other runs |
+| read and write its own run directory | see the database, the projects the backend keeps, other runs, the controller's backups (`InaccessiblePaths`: the account owns them) |
 | read its own decrypted secrets | read the secret store or another run's credentials |
 | open network connections | reach D-Bus or systemd (`/run` is a read-only tmpfs with only the resolver's directory) |
 | write to a private `/tmp` and a throwaway home | use sudo or setuid binaries, write `/etc` or `/usr`, read `/home` |

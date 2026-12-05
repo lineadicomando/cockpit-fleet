@@ -131,12 +131,14 @@ if [ "$debian" = yes ]; then
     expect_denied "the configuration and the secrets" test -e /etc/cockpit-fleet
     expect_denied "the rules of sudo" test -e /etc/sudoers.d/cockpit-fleet
     expect_denied "and what was in /run" test -e /run/cockpit-fleet
+    expect_ok "the backups stay, for the administrator" test -d /var/backups/cockpit-fleet
 else
     remove_package
     expect_denied "the rules of sudo go with the package" test -e /etc/sudoers.d/cockpit-fleet
     expect_ok "dnf leaves the data, for the administrator to remove" test -s /var/lib/cockpit-fleet/fleet.db
     rm -rf /var/lib/cockpit-fleet /etc/cockpit-fleet /run/cockpit-fleet
 fi
+rm -rf /var/backups/cockpit-fleet
 expect_eq "no unit of the package is left" "$(systemctl list-units --all --plain --no-legend 'cockpit-fleet*' 'system-cockpitfleet*' | grep -v 'not-found' | awk '{print $1, $3, $4}' | tr '\n' ';')" ""
 expect_ok "the account stays, as documented" getent passwd cockpit-fleet
 

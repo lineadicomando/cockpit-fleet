@@ -34,8 +34,9 @@ CHECK_EVENTS = ("problem", "recovery", "reminder")
 # What the controller says of itself: check cycles that fall behind, and catch
 # up; that cannot be prepared (a project the scheduler cannot see), and can again.
 SYSTEM_EVENTS = ("late", "caught_up", "unprepared", "prepared")
-# What the controller says of its database (integrity.py): for everything only.
-DATABASE_EVENTS = ("damaged",)
+# What the controller says of its database: found damaged (integrity.py), a
+# backup that failed (backups.py). For everything only.
+DATABASE_EVENTS = ("damaged", "backup_failed")
 SCOPES = ("all", "project", "template", "schedule", "inventory", "group", "check")
 # Scopes that only runs have, and those that only checks have.
 _RUN_SCOPES = ("project", "template", "schedule")
@@ -79,7 +80,7 @@ _WORDS = {
         "started": "Started", "finished": "Finished", "duration": "Duration",
         "late": "Falling behind", "caught_up": "Back on time",
         "unprepared": "Checks cannot start", "prepared": "Checks start again",
-        "damaged": "Database damaged",
+        "damaged": "Database damaged", "backup_failed": "Backup failed",
     },
     "it": {
         "failed": "Run fallita", "succeeded": "Run riuscita", "changed": "Run con modifiche",
@@ -98,7 +99,7 @@ _WORDS = {
         "started": "Inizio", "finished": "Fine", "duration": "Durata",
         "late": "In ritardo", "caught_up": "Di nuovo in orario",
         "unprepared": "Check bloccati", "prepared": "Check ripartiti",
-        "damaged": "Database danneggiato",
+        "damaged": "Database danneggiato", "backup_failed": "Backup fallito",
     },
 }
 
@@ -650,8 +651,8 @@ _RULE_PARAMS = {
                    + "; the states of checks, " + ", ".join(CHECK_EVENTS)
                    + "; check cycles that fall behind and catch up, late, caught_up"
                    + "; check cycles that cannot be prepared and can again,"
-                   " unprepared, prepared; a database found damaged, damaged (scope all"
-                   " only)",
+                   " unprepared, prepared; a database found damaged, damaged; a backup that failed,"
+                   " backup_failed (these two for the scope all only)",
                    max_items=16),
     "scope": Choice(SCOPES, "Everything, or the runs of one project, template or schedule,"
                     " the runs and checks of an inventory, the checks of a group of an"

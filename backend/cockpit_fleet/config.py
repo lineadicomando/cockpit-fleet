@@ -143,6 +143,8 @@ class Config:
     archive_runs_days: int = 365
     archive_state_changes_days: int = 365
     archive_audit_days: int = 365
+    backup_hour: int = 3
+    backup_keep: int = 7
     # Hours a run waits for its approval before it expires.
     approvals_expire_hours: int = 24
     # Whether an administrator may approve their own run that waits for
@@ -259,7 +261,7 @@ def parse(text: str) -> Config:
         raise ConfigError(f"not valid TOML: {error}") from error
     unknown = sorted(set(data) - {"runs", "projects", "network", "adhoc", "inventories", "mcp",
                                      "chat", "notifications", "checks", "metrics",
-                                     "approvals", "store", "documents", "archive"})
+                                     "approvals", "store", "documents", "archive", "backup"})
     if unknown:
         raise ConfigError(f"unknown section: {', '.join(unknown)}")
 
@@ -380,6 +382,7 @@ def parse(text: str) -> Config:
         raise ConfigError("metrics: raw_days, hourly_days and daily_days must not decrease")
 
     archive = _section(data, "archive", {"runs_days", "state_changes_days", "audit_days"})
+    backup = _section(data, "backup", {"hour", "keep"})
 
     approvals = _section(data, "approvals", {"expire_hours", "admins_exempt"})
     admins_exempt = approvals.get("admins_exempt", True)
@@ -447,6 +450,8 @@ def parse(text: str) -> Config:
                                         Config.archive_state_changes_days, 0, 36600),
         archive_audit_days=_int(archive, "archive", "audit_days", Config.archive_audit_days,
                                 0, 36600),
+        backup_hour=_int(backup, "backup", "hour", Config.backup_hour, 0, 23),
+        backup_keep=_int(backup, "backup", "keep", Config.backup_keep, 0, 365),
         approvals_expire_hours=_int(approvals, "approvals", "expire_hours",
                                     Config.approvals_expire_hours, 1, 24 * 30),
         approvals_admins_exempt=admins_exempt,

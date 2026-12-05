@@ -20,6 +20,14 @@ entries go under `[Unreleased]`, under the heading of their kind.
   `/var/lib/cockpit-fleet/archive/`. The System tab shows how much is
   archived, and lets administrators download and delete each file
   (`fleet archive list | read | delete`); nothing deletes them by itself.
+- Maintenance: the controller backs itself up once a day at `[backup]
+  hour` (3) into `/var/backups/cockpit-fleet/`, keeping the last `[backup]
+  keep` (7; 0 makes none): the database, projects, inventories, documents
+  and the configuration but its secrets, as one `.tar.gz` that `tar -C /
+  -xzf` puts back. Administrators list, download and make them in the
+  System tab (`fleet backup list | now | read`); one that fails is in the
+  system's health, in the journal and told to the rules that ask for
+  "Backup failed" (`backup_failed`). A purge leaves them.
 - Maintenance: the scheduler checks the database once a day (SQLite's
   `quick_check`), administrators ask for a full check ("Full check" in the
   System tab, `fleet system integrity`). The outcome is shown in the

@@ -110,6 +110,10 @@ needs restarting. The parts most often changed:
   deletes those files by itself. A run is archived only once its output is
   gone (`[runs] keep_days`; 0 keeps it). Back them up
   ([backup.md](backup.md)).
+- `[backup] hour`, `keep`: the scheduler backs the controller up once a
+  day at that hour (3) into `/var/backups/cockpit-fleet/`, and keeps the
+  last `keep` (7; 0 makes none); [backup.md](backup.md) says what is in a
+  backup and how to put it back.
 - `[projects] local_roots`: directories of the machine that may be a
   project as they are; empty, as installed, means none (projects then come
   from git, the editor of the interface or an uploaded archive). `man
@@ -276,7 +280,9 @@ sudo dnf remove cockpit-fleet           # Fedora, AlmaLinux
 
 To remove everything on Debian, purge it: the database, the projects, the
 runs, the configuration and the encrypted secrets go too. A disk mounted on
-`/var/lib/cockpit-fleet` is emptied, and stays mounted.
+`/var/lib/cockpit-fleet` is emptied, and stays mounted. The backups the
+controller made of itself stay in `/var/backups/cockpit-fleet`: delete
+them when they are no longer wanted.
 
 ```sh
 sudo apt-get purge cockpit-fleet
@@ -287,6 +293,8 @@ Fedora and AlmaLinux have no purge; after `dnf remove`, delete what is left:
 ```sh
 sudo rm -rf /var/lib/cockpit-fleet /etc/cockpit-fleet /run/cockpit-fleet
 ```
+
+and, when its backups are no longer wanted, `/var/backups/cockpit-fleet`.
 
 On all of them the account `cockpit-fleet` and the four groups stay, since
 files elsewhere (a directory of local projects) may belong to them; if
