@@ -254,10 +254,20 @@ Ingest writes outside a transaction (0.12 s for 5000 values, half in one);
 aggregates by UTC day; a filter of the audit by object or user scans it,
 newest first, until a page is full, up to `[archive] audit_days` of it (a
 creation's record names its object by name, not identifier, so it is not
-among that object's records); deleting run output, archiving and giving
-pages back seen in unit tests and containers only. An archive is not read
-back by the interface: a file downloaded and read with `zcat | jq`; the
-archive has no limit of its own and is not counted in the system's health.
+among that object's records); deleting run output, archiving, giving
+pages back, the integrity check and backups seen in unit tests, containers
+and one Fedora controller, not yet under SELinux on the lab's VMs. An
+archive is not read back by the interface: a file downloaded and read with
+`zcat | jq`; the archive has no limit of its own and is not counted in the
+system's health. A backup holds neither the store, the output of runs nor
+the archive, sits on the controller's disk until copied away, and is put
+back by `tar` over what is there (files made since stay); its hour is the
+controller's, its times in the page the browser's. Nothing restores or
+deletes a backup from the interface. A damaged database found by the
+quick check is told, not repaired. "Compact" holds writers up to the
+database's lock (30 s): on a database of many GB a run ending meanwhile
+is taken up by the next tick, and the dialog's time is an estimate (3 s a
+GB, measured once).
 
 ## Scale
 

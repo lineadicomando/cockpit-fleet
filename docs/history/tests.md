@@ -29,6 +29,12 @@ controller in UTC no schedule was ever due.
 
 ## Runs of the integration scripts
 
+- 5 December, containers, after the integrity check, the backups and
+  "Compact": `integrity`, `backup`, `archive`, `sandbox` (runs cannot list
+  `/var/backups/cockpit-fleet`: it failed before `InaccessiblePaths`) on
+  the three; all 31 on Debian, `netscan` failing once while the host was
+  out of memory (swap full, a scan canceled not "canceled" within 60 s)
+  and passing alone (73 s against 158 s).
 - 4 December, containers, after the archive of old rows: the new
   `archive` on the three; on AlmaLinux `roles`, `negative`, `cli`, `runs`,
   `schedules`; on Debian `roles`, `cli`. All passed.
