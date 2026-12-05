@@ -20,8 +20,14 @@ fleet secret vault vault_password   ──▶ credential.list, then sudo fleet-s
 followed by its area and verb, its declared parameters as options typed as
 declared (`--limit 3`, a flag for a boolean and `--no-` before it, a
 repeated option for a list, JSON for an object, `@path` or `@-` for a text
-read from a file or stdin). Its help is its docstring and its parameters,
-the same that describe it to an agent: a command added to the backend is
+read from a file or stdin). The options used most have a letter, the same
+in every command that has the option, Ansible's where it has one
+(`SHORT_OPTIONS`; `-l` `--limit`, `-C` `--check`, `-v` counted as there:
+`-vv` is `--verbosity 2`; the table in fleet(1)): the shortcuts declare
+them to argparse, `spell_out` writes them out for a command of the
+registry, and a test holds each letter to one option. Its help is its
+docstring and its parameters, the same that describe it to an agent, with
+their letters: a command added to the backend is
 in `fleet` with no work. Those that move a file are the exception: their
 docstrings tell a program how to send the bytes, so `_STREAM_HELP` says them
 for a person, with the options `fleet` adds and without those it sets

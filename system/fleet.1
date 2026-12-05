@@ -1,4 +1,4 @@
-.TH FLEET 1 "November 2026" "cockpit-fleet" "User Commands"
+.TH FLEET 1 "December 2026" "cockpit-fleet" "User Commands"
 .SH NAME
 fleet \- drive Ansible through cockpit-fleet from a terminal
 .SH SYNOPSIS
@@ -12,22 +12,21 @@ fleet \- drive Ansible through cockpit-fleet from a terminal
 .I template
 .RB [ \-a
 .IR name = value ]...
-.RB [ \-\-limit
+.RB [ \-l
 .IR pattern ]
-.RB [ \-\-inventory
+.RB [ \-i
 .IR inventory ]
-.RB [ \-\-check ]
-.RB [ \-\-diff ]
-.RB [ \-\-serial ]
-.RB [ \-\-tags
+.RB [ \-C ]
+.RB [ \-D ]
+.RB [ \-s ]
+.RB [ \-t
 .IR tag ,...]
-.RB [ \-\-skip\-tags
+.RB [ \-T
 .IR tag ,...]
 .RB [ \-\-forks
 .IR n ]
-.RB [ \-\-verbosity
-.IR 0\-4 ]
-.RB [ \-\-detach ]
+.RB [ \-v ...]
+.RB [ \-d ]
 .br
 .B fleet log
 .I run
@@ -35,7 +34,7 @@ fleet \- drive Ansible through cockpit-fleet from a terminal
 .br
 .B fleet result
 .I run
-.RB [ \-\-wait ]
+.RB [ \-w ]
 .br
 .B fleet secret
 .I credential field
@@ -61,8 +60,8 @@ fleet \- drive Ansible through cockpit-fleet from a terminal
 .br
 .B fleet project extracted
 .RI [ project " [" path ]]
-.RB [ \-\-diff ]
-.RB [ \-\-update " [" \-\-yes ]]
+.RB [ \-D ]
+.RB [ \-u " [" \-y ]]
 .RB [ \-\-forget ]
 .br
 .B fleet help
@@ -160,6 +159,38 @@ caller's own SSH login to the controller, named as the server to start
 administrators also write.
 The completion for bash offers commands and options, the choices of an
 option, and the names of what the backend lists for the caller's role.
+.SH SHORT OPTIONS
+The options used most have a letter, the same in every command that has
+the option, as in
+.BR ansible\-playbook (1)
+where it has one; letters without a value may be joined
+.RB ( \-CD ),
+and a value may follow its letter
+.RB ( \-lweb01 ).
+.PP
+.nf
+\-a  \-\-answer          \-k  \-\-kind            \-s  \-\-serial
+\-c  \-\-comment         \-l  \-\-limit           \-t  \-\-tags
+\-C  \-\-check           \-m  \-\-message         \-T  \-\-skip\-tags
+\-d  \-\-detach          \-n  \-\-name            \-u  \-\-update
+\-D  \-\-diff            \-o  \-\-output          \-v  \-\-verbosity
+\-f  \-\-follow          \-p  \-\-path            \-w  \-\-wait
+\-i  \-\-inventory(\-id)  \-r  \-\-revision        \-y  \-\-yes
+.fi
+.PP
+.B \-v
+counts, as in Ansible:
+.B \-vvv
+is
+.BR "\-\-verbosity 3" .
+.B \-i
+is the inventory by name or id: of
+.B fleet launch
+the one to run on, of a command of the backend its
+.BR \-\-inventory\-id .
+.B fleet help
+.I area verb
+shows the letters of a command.
 .SH PROJECTS AT A TERMINAL
 An administrator works on projects at the terminal in two ways.
 .PP
@@ -304,7 +335,7 @@ on.
 .SH EXAMPLES
 .nf
 fleet run list \-\-status failed
-fleet launch "Say hello" \-a greeting=ciao \-\-limit web01 \-\-check
+fleet launch "Say hello" \-a greeting=ciao \-l web01 \-CD \-vv
 fleet log \-f r3c9d2e1f0a4b
 fleet check run disk \-\-host\-id web01
 fleet project upload shipped \-\-archive site.tar.gz
