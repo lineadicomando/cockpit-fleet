@@ -8,8 +8,11 @@ do: tables are reached through an index, and the directory of the runs is
 looked through at most once an hour.
 """
 
+import fcntl
 import os
 import shutil
+import sqlite3
+import time
 import traceback
 
 from . import (
@@ -25,7 +28,8 @@ from . import (
     storage,
     store,
 )
-from .cli import Context
+from .cli import Context, Values, command
+from .errors import Conflict, Unavailable
 
 DAY = 86400
 # Runs whose output is deleted in one tick at most; the rest go at the next.
@@ -42,6 +46,9 @@ _CONVERT_LIMIT = 64 * 1024 * 1024
 _FREE_SHARE = 4
 _FREE_MIN = 256
 _FREE_STEP = 8192
+# Room a VACUUM asked for leaves on the disk beyond what it needs: a new copy
+# of the database, then all of its pages again in the write-ahead log.
+_VACUUM_MARGIN = 64 * 1024 * 1024
 
 
 def prune_runs(ctx: Context, now: float) -> int:
@@ -101,6 +108,54 @@ def vacuum(ctx: Context, now: float) -> dict:
     step = min(free, _FREE_STEP)
     conn.execute(f"PRAGMA incremental_vacuum({step})").fetchall()
     return {"incremental": True, "freed": step}
+
+
+def _sizes(conn) -> dict:
+    size = conn.execute("PRAGMA page_size").fetchone()[0]
+    pages = conn.execute("PRAGMA page_count").fetchone()[0]
+    free = conn.execute("PRAGMA freelist_count").fetchone()[0]
+    return {"bytes": pages * size, "free_bytes": free * size}
+
+
+@command("system.vacuum", role="admin", mutating=True, tool=False)
+def system_vacuum(ctx: Context, params: Values) -> dict:
+    """Rewrite the database whole (SQLite's VACUUM), giving back to the file
+    system every page deletions left free, and from then on a few at a time
+    at each tick. Meanwhile the scheduler waits, and so does whatever
+    writes the database: some seconds for a GB. It needs free on the disk
+    twice what the database holds, and says how much when there is not."""
+    descriptor = os.open(paths.SCHEDULER_LOCK, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Conflict("the scheduler is at work: try again in a minute") from None
+        conn = ctx.conn
+        before = _sizes(conn)
+        where = os.path.dirname(next(row["file"] for row in conn.execute("PRAGMA database_list")
+                                     if row["name"] == "main"))
+        needed = 2 * (before["bytes"] - before["free_bytes"]) + _VACUUM_MARGIN
+        disk = os.statvfs(where)
+        available = disk.f_bavail * disk.f_frsize
+        if available < needed:
+            raise Unavailable(f"{needed // 2**20} MB must be free on the disk of {where}"
+                              f" for it, {available // 2**20} MB are")
+        started = time.monotonic()
+        # The copy VACUUM makes goes beside the database, on the disk measured
+        # above, not in /var/tmp. The pragma is deprecated; where it is gone,
+        # SQLite's own choice stands.
+        try:
+            conn.execute("PRAGMA temp_store_directory = '{}'".format(where.replace("'", "''")))
+        except sqlite3.OperationalError:
+            pass
+        conn.execute("PRAGMA auto_vacuum = INCREMENTAL")
+        conn.execute("VACUUM")
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+        after = _sizes(conn)
+    finally:
+        os.close(descriptor)
+    return {"before": before["bytes"], "after": after["bytes"],
+            "seconds": round(time.monotonic() - started, 2), "incremental": True}
 
 
 def tidy(ctx: Context) -> dict:

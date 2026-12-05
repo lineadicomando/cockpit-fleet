@@ -82,7 +82,8 @@ schedule.disable operator M   schedule.enable operator M    schedule.list viewer
 schedule.preview viewer -     schedule.run operator M       schedule.update admin M
 scheduler.tick admin -        selfcheck viewer -            state.ack operator M
 state.list viewer -           state.unack operator M        system.health viewer -
-system.integrity admin M      backup.list admin -           backup.now admin M
+system.integrity admin M      system.vacuum admin M         backup.list admin -
+backup.now admin M
 backup.read admin M
 template.create admin M       template.delete admin M       template.list viewer -
 template.update admin M       whoami viewer -               workflow.create admin M

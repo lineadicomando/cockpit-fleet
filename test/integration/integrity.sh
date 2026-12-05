@@ -2,7 +2,8 @@
 # The integrity of the database: the installed tick's quick check, its outcome
 # in a file of the service account; a full check by an administrator alone,
 # at a terminal too; a damaged database found, written to the journal as
-# critical and shown in the system's health.
+# critical and shown in the system's health. A VACUUM an administrator asks
+# for, at a terminal too.
 # It DELETES the database, the runs and the projects: set IT_WIPE=yes to accept.
 set -u
 . "$(dirname "$0")/lib.sh"
@@ -30,6 +31,19 @@ expect_eq "an administrator asks for a full check" \
     "$(get "$(admin system.integrity)" 'a["data"]["mode"]')" full
 expect_eq "an operator may not" "$(get "$(ctl itoperator system.integrity)" 'a["error"]["code"]')" forbidden
 expect_ok "fleet system integrity at a terminal" sudo -u itadmin fleet system integrity
+
+# --- compacted ----------------------------------------------------------------
+for n in $(seq 1 200); do
+    sudo -u cockpit-fleet python3 -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute(\"INSERT INTO audit (ts, uid, user, role, command, params, outcome) VALUES (0, 0, 'filler', 'admin', 'run.start', ?, 'ok')\", ('p' * 50000,)); c.commit()" "$DB"
+done
+sudo -u cockpit-fleet python3 -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute(\"DELETE FROM audit WHERE user = 'filler'\"); c.commit()" "$DB"
+compacted=$(admin system.vacuum)
+expect_eq "an administrator compacts the database, which gives back what was deleted" \
+    "$(get "$compacted" 'a["data"]["after"] < a["data"]["before"]')" True
+expect_eq "an operator may not" "$(get "$(ctl itoperator system.vacuum)" 'a["error"]["code"]')" forbidden
+expect_ok "fleet system vacuum at a terminal" sudo -u itadmin fleet system vacuum
+expect_eq "nothing of its copy is left beside the database" \
+    "$(ls -A /var/lib/cockpit-fleet | grep -c '^etilqs')" 0
 
 # --- damaged ------------------------------------------------------------------
 # Zeros over the first page of an index nothing here writes, as the service

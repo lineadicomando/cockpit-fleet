@@ -5894,3 +5894,18 @@ msgstr "Ogni giorno alle {{hour}}:00, gli ultimi {{keep}} conservati in {{dir}}"
 
 msgid "The scheduler backs up the controller once a day: the database, projects, inventories, documents and the configuration but its secrets, as one .tar.gz that 'tar -C / -xzf' puts back (docs/backup.md). Not the store, the output of runs nor the archive. Copy these files to another machine: a disk that fails takes them too."
 msgstr "Lo scheduler fa il backup del controller una volta al giorno: database, progetti, inventari, documenti e configurazione esclusi i segreti, in un .tar.gz che 'tar -C / -xzf' rimette a posto (docs/backup.md). Non lo store, l'output delle run né l'archivio. Copia questi file su un'altra macchina: un disco che si guasta li perde insieme al resto."
+
+msgid "Compact"
+msgstr "Compatta"
+
+msgid "Compact the database?"
+msgstr "Compattare il database?"
+
+msgid "Compacted: {{before}} to {{after}} in {{seconds}}"
+msgstr "Compattato: da {{before}} a {{after}} in {{seconds}}"
+
+msgid "It is rewritten whole, giving back {{free}} to the file system; then the scheduler gives back what deletions leave free a few pages at a time."
+msgstr "Viene riscritto per intero, restituendo {{free}} al file system; poi lo scheduler restituisce poche pagine alla volta lo spazio che le cancellazioni lasciano libero."
+
+msgid "For about {{seconds}} the scheduler waits and so does whatever writes the database: runs that end meanwhile are taken up by the next tick. It needs twice the size of the database free on its disk."
+msgstr "Per circa {{seconds}} lo scheduler resta in attesa, e con lui tutto ciò che scrive nel database: le run che finiscono nel frattempo vengono riprese dal tick successivo. Serve spazio libero sul disco pari al doppio del database."

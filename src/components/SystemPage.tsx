@@ -22,7 +22,7 @@ import type { Check, CheckStatus, Health, HealthGroup, HealthLane, ImportReport,
 import { ArchiveSection } from "./ArchiveSection.tsx";
 import { BackupSection, LastBackup } from "./BackupSection.tsx";
 import { useKindNames } from "./ChecksPage.tsx";
-import { message, SectionHeader } from "./common.tsx";
+import { FormModal, message, SectionHeader } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { Alert, Button, Spinner } from "./pf.tsx";
 
@@ -159,6 +159,7 @@ function HealthSection() {
                             <DescriptionListDescription>
                                 {t("{{size}}, of which {{free}} free for new rows; write-ahead log {{wal}}", { size: formatBytes(data.database.bytes), free: formatBytes(data.database.free_bytes), wal: formatBytes(data.database.wal_bytes) })}
                                 {!data.database.incremental && <> · {t("free space is not given back to the file system")}</>}
+                                <Compact database={data.database} onDone={reload} />
                             </DescriptionListDescription>
                         </DescriptionListGroup>
                         <DescriptionListGroup>
@@ -175,6 +176,44 @@ function HealthSection() {
                         </DescriptionListGroup>
                     </DescriptionList>
                 </>
+            )}
+        </>
+    );
+}
+
+// The database rewritten whole, for administrators: what deletions left free
+// given back at once, and the database made to give it back a few pages at a
+// time from then on. It holds the controller up for some seconds a GB.
+export function Compact({ database, onDone }: { database: Health["database"]; onDone: () => void }) {
+    const { t } = useTranslation();
+    const can = useCan();
+    const [asking, setAsking] = useState(false);
+    const [done, setDone] = useState<{ before: number; after: number; seconds: number } | null>(null);
+    if (!can("system.vacuum")) return null;
+    // About 3 s a GB, measured; never less than a few.
+    const seconds = Math.max(5, Math.ceil(3 * database.bytes / 2 ** 30));
+    return (
+        <>
+            {" "}<Button variant="link" isInline onClick={() => { setDone(null); setAsking(true); }}>{t("Compact")}</Button>
+            {done && (
+                <Content component="small" style={{ display: "block" }}>
+                    {t("Compacted: {{before}} to {{after}} in {{seconds}}", { before: formatBytes(done.before), after: formatBytes(done.after), seconds: formatDuration(done.seconds) })}
+                </Content>
+            )}
+            {asking && (
+                <FormModal title={t("Compact the database?")} submitLabel={t("Compact")} onClose={() => setAsking(false)}
+                    onSubmit={async () => {
+                        setDone(await call<{ before: number; after: number; seconds: number }>("system.vacuum"));
+                        setAsking(false);
+                        onDone();
+                    }}>
+                    <Content component="p">
+                        {t("It is rewritten whole, giving back {{free}} to the file system; then the scheduler gives back what deletions leave free a few pages at a time.", { free: formatBytes(database.free_bytes) })}
+                    </Content>
+                    <Content component="p">
+                        {t("For about {{seconds}} the scheduler waits and so does whatever writes the database: runs that end meanwhile are taken up by the next tick. It needs twice the size of the database free on its disk.", { seconds: formatDuration(seconds) })}
+                    </Content>
+                </FormModal>
             )}
         </>
     );
