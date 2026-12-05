@@ -170,7 +170,8 @@
 
     > * { flex: none; }
     > .fleet-log { flex: 1 1 0; min-block-size: 6rem; max-block-size: none; }
-    > .fleet-chat-run-steps { flex: 1 1 0; min-block-size: 0; overflow: auto; }
+    // A workflow's steps above the output of one, which keeps at least half.
+    > .fleet-chat-run-steps { flex: 0 1 auto; min-block-size: 0; max-block-size: 50%; overflow: auto; }
 }
 // The steps of a workflow run, layer after layer: down, each layer's steps
 // side by side as they fit; across, a column per layer, only where all the
@@ -211,6 +212,8 @@ $fleet-wf-gap: 1.5rem; // --pf-t--global--spacer--lg
 .pf-v6-c-card.fleet-wf-current, .pf-v6-c-card.fleet-wf-failed { --pf-v6-c-card--BorderWidth: var(--pf-t--global--border--width--strong); }
 .pf-v6-c-card.fleet-wf-current { --pf-v6-c-card--BorderColor: var(--pf-t--global--border--color--status--info--default); }
 .pf-v6-c-card.fleet-wf-failed { --pf-v6-c-card--BorderColor: var(--pf-t--global--border--color--status--danger--default); }
+// The step whose output is shown beside the chat.
+.pf-v6-c-card.fleet-wf-shown { --pf-v6-c-card--BackgroundColor: var(--pf-t--global--background--color--primary--clicked); }
 .fleet-wf-summary { margin-block-end: var(--pf-t--global--spacer--md); }
 @for $n from 2 through 8 {
     @container (min-width: #{$n * $fleet-wf-step + ($n - 1) * $fleet-wf-gap}) {

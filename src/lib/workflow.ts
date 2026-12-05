@@ -140,6 +140,19 @@ export function stepsSummary(nodes: { state: StepState; run: { status: RunStatus
     };
 }
 
+// The step whose output is worth showing: the one running (the last
+// started, of several), else the first that failed, in the order of the
+// steps, else the last that ended; "" before any has a run.
+export function stepFollowed(nodes: { id: string; state: StepState; run: { status: RunStatus; started_at: number | null; finished_at: number | null } | null }[]): string {
+    const withRun = nodes.filter(node => node.run);
+    const latest = (key: "started_at" | "finished_at") => (a: typeof withRun[number], b: typeof withRun[number]) => (b.run![key] ?? 0) - (a.run![key] ?? 0);
+    const current = withRun.filter(node => stepOutcome(node) === "current").sort(latest("started_at"));
+    if (current.length) return current[0].id;
+    const failed = withRun.find(node => stepOutcome(node) === "failed");
+    if (failed) return failed.id;
+    return [...withRun].sort(latest("finished_at"))[0]?.id ?? "";
+}
+
 // Whether the links that reach a step say no more than the line drawn to it:
 // one, on success, from the only step of the layer before, to the only step of its own.
 export function plainLink(id: string, columns: string[][], edges: WorkflowEdge[]): boolean {

@@ -1,6 +1,6 @@
 // Beside the conversation, the output of the runs the assistant launched in it.
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
     Content,
@@ -25,11 +25,12 @@ import { formatTime, runDuration } from "../lib/format.ts";
 import { useLoad, useMedia, usePolling, useStoredState } from "../lib/hooks.ts";
 import { useRunOutput } from "../lib/run-output.ts";
 import { runFollowed } from "../lib/runs.ts";
+import { stepFollowed } from "../lib/workflow.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import type { ChatSessionRun, ChatSessionRuns, Run } from "../lib/types.ts";
 import { RunStatusLabel, StaleAlert, isActiveRun, openRun } from "./common.tsx";
 import { Output } from "./Output.tsx";
-import { WorkflowSteps } from "./WorkflowsPage.tsx";
+import { WorkflowStepsView, useWorkflowProgress } from "./WorkflowsPage.tsx";
 import { Alert, Button, Spinner } from "./pf.tsx";
 
 // Where the plugin's frame is narrower, the panel would squeeze the
@@ -69,17 +70,77 @@ export function RunPanelToggle({ panel }: { panel: RunPanel }) {
     );
 }
 
-// The output of one run; another takes another key.
-function RunOutput({ id, listed }: { id: string; listed: string }) {
+// What a run wrote, as far as this role may read it; another run takes another key.
+function RunLog({ data }: { data: Run }) {
     const { t, i18n } = useTranslation();
     const can = useCan();
+    const ended = !isActiveRun(data.status);
+    const mayRead = !data.pruned_at && can("run.log") && (data.kind !== "netscan" || can("netscan.result"));
+    const { log, error } = useRunOutput(data.id, { mayRead, active: mayRead && !ended, ended, events: false });
+    return (
+        <>
+            {error && <Alert variant="danger" isInline title={error} />}
+            {data.pruned_at
+                ? <Alert variant="info" isInline title={t("The output of this run was deleted on {{when}}, as runs this old keep only their outcome.", { when: formatTime(data.pruned_at, i18n.language) })} />
+                : !mayRead
+                    ? <Alert variant="info" isInline title={t("The output of a run is shown to operators and administrators only, because it may contain sensitive data.")} />
+                    : log
+                        ? <Output text={log} />
+                        : <Content component="p">{ended ? t("The run wrote no output.") : t("No output yet.")}</Content>}
+        </>
+    );
+}
+
+// A workflow's steps, and below them the output of one: the step running,
+// else the first that failed, else the last ended, as the run goes on,
+// until another is chosen by its name.
+function WorkflowOutput({ id }: { id: string }) {
+    const { t } = useTranslation();
+    const progress = useWorkflowProgress(id);
+    const [chosen, setChosen] = useState("");
+    const steps = useRef<HTMLDivElement>(null);
+    const nodes = progress.data?.nodes ?? [];
+    const followed = stepFollowed(nodes);
+    const picked = nodes.some(node => node.id === chosen && node.run) ? chosen : "";
+    const shown = nodes.find(node => node.id === (picked || followed));
+    const name = shown ? shown.name || shown.run?.title || shown.id : "";
+
+    // The step followed in sight, as it changes.
+    useEffect(() => {
+        steps.current?.querySelector(".fleet-wf-shown")?.scrollIntoView?.({ block: "nearest" });
+    }, [shown?.id]);
+
+    return (
+        <>
+            <div className="fleet-chat-run-steps" ref={steps}>
+                <WorkflowStepsView id={id} progress={progress} shown={shown?.id} onShow={step => setChosen(step === followed ? "" : step)} />
+            </div>
+            {progress.data && (shown?.run
+                ? (
+                    <>
+                        <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }}>
+                            {/* Said as the step followed changes. */}
+                            <FlexItem aria-live="polite"><strong>{t("Output of {{step}}", { step: name })}</strong></FlexItem>
+                            <FlexItem><Button variant="link" isInline onClick={() => openRun(shown.run!.id)}>{t("Open the step's run")}</Button></FlexItem>
+                            {picked && picked !== followed && (
+                                <FlexItem><Button variant="link" isInline onClick={() => setChosen("")}>{t("Follow the workflow")}</Button></FlexItem>
+                            )}
+                        </Flex>
+                        <RunLog key={shown.run.id} data={shown.run} />
+                    </>
+                )
+                : <Content component="p">{t("No step has started yet.")}</Content>)}
+        </>
+    );
+}
+
+// The output of one run; another takes another key.
+function RunOutput({ id, listed }: { id: string; listed: string }) {
+    const { t } = useTranslation();
     // Asked again when the conversation's runs say that it went on.
     const run = useLoad(() => call<Run>("run.get", { id }), [listed]);
     const data = run.data;
     const ended = !!data && !isActiveRun(data.status);
-    const isWorkflow = data?.kind === "workflow";
-    const mayRead = !!data && !isWorkflow && !data.pruned_at && can("run.log") && (data.kind !== "netscan" || can("netscan.result"));
-    const { log, error } = useRunOutput(id, { mayRead, active: mayRead && !ended, ended, events: false });
     const [now, setNow] = useState(() => Date.now() / 1000);
     usePolling(() => setNow(Date.now() / 1000), 1000, !!data && !ended);
 
@@ -94,16 +155,7 @@ function RunOutput({ id, listed }: { id: string; listed: string }) {
                 <FlexItem><Button variant="link" isInline onClick={() => openRun(id)}>{t("Open the run")}</Button></FlexItem>
             </Flex>
             {data.error && <Alert variant="danger" isInline title={data.error} />}
-            {error && <Alert variant="danger" isInline title={error} />}
-            {isWorkflow
-                ? <div className="fleet-chat-run-steps"><WorkflowSteps id={id} /></div>
-                : data.pruned_at
-                    ? <Alert variant="info" isInline title={t("The output of this run was deleted on {{when}}, as runs this old keep only their outcome.", { when: formatTime(data.pruned_at, i18n.language) })} />
-                    : !mayRead
-                        ? <Alert variant="info" isInline title={t("The output of a run is shown to operators and administrators only, because it may contain sensitive data.")} />
-                        : log
-                            ? <Output text={log} />
-                            : <Content component="p">{ended ? t("The run wrote no output.") : t("No output yet.")}</Content>}
+            {data.kind === "workflow" ? <WorkflowOutput id={id} /> : <RunLog data={data} />}
         </>
     );
 }

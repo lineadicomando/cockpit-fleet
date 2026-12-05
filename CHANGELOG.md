@@ -227,6 +227,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   before it. Above them, how many succeeded, failed or did not run; each
   says how long it took, the one running and one that failed framed, and
   "after X, if it succeeds" is left out where the line already says it.
+- Assistant: the panel of the runs' output shows, under a workflow's steps,
+  the output of the step running, else of the one that failed; a step's
+  name shows its output there instead of leaving the chat.
 - Maintenance: runs, state changes and audit records are no longer kept in
   the database for ever: by default they are archived after 365 days
   (`[archive]`, above; set its keys to 0 to keep them as before). A run
