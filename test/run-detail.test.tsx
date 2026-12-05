@@ -2,8 +2,8 @@ import "./dom.ts";
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
-import { setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import cockpit, { setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
 import { RunDetailPage } from "../src/components/RunsPage.tsx";
 import { SessionContext } from "../src/lib/session.tsx";
 
@@ -52,4 +52,46 @@ test("the hosts a rescue or ignore_errors let pass are named, and come first aft
     assert.deepEqual(rows.slice(1, 4).map(text => text.slice(0, 3)), ["pc2", "pc3", "pc1"]);
     assert.equal(screen.getAllByRole("columnheader").map(head => head.textContent).join(","),
         "Host,OK,Changed,Failures,Unreachable,Rescued,Ignored,Skipped");
+});
+
+test("a workflow's page shows the output of its step running, another chosen by its name without leaving the page", async () => {
+    const step = (id: string, name: string, status: string) => ({
+        id, name, state: "active", carried: false, error: "", approval: "none", inventory: "", limit: "",
+        run: { id: `run-${id}`, kind: "playbook", status, title: name, started_at: 1_700_000_000, finished_at: null, pruned_at: null },
+    });
+    setSpawnHandler((call: SpawnCall) => {
+        const { id } = JSON.parse(call.input ?? "{}") as { id: string };
+        const data: Record<string, unknown> = {
+            "run.get": {
+                id: "r1", kind: "workflow", status: "running", title: "maintain", created_at: 1_700_000_000,
+                started_at: 1_700_000_000, finished_at: null, created_by: "anna", options: {}, stats: {},
+            },
+            "workflow.progress": {
+                run: { id: "r1", status: "running" }, resumed_from: null,
+                nodes: [step("a", "chkdsk", "successful"), step("b", "optimize", "running")],
+                edges: [{ from: "a", to: "b", condition: "success" }],
+            },
+            "run.log": { text: `output of ${id}`, offset: 9, more: false },
+        };
+        return JSON.stringify({ ok: true, data: data[last(call.args)] ?? null });
+    });
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role: "operator", rights: [], version: "0", commands: ["run.get", "run.log", "workflow.progress"], chat: false }}>
+            <RunDetailPage id="r1" />
+        </SessionContext.Provider>);
+    });
+    const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+    const heading = () => screen.queryAllByText(/^Output of /).map(one => one.textContent).join("|");
+    const output = () => document.querySelector(".fleet-log")?.textContent ?? "";
+    await settle();
+    assert.equal(heading(), "Output of optimize");
+    // The output of a run going on is read every 1.5 s.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1600)); });
+    assert.equal(output(), "output of run-b");
+    const path = cockpit.location.path.join("/");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "chkdsk" })));
+    await settle();
+    assert.equal(heading(), "Output of chkdsk");
+    assert.equal(output(), "output of run-a");
+    assert.equal(cockpit.location.path.join("/"), path);
 });

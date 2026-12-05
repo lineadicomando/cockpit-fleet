@@ -33,7 +33,7 @@ import { AtTerminal, FormModal, ListState, PageNav, RunStatusLabel, SectionHeade
 import { runCommand } from "../lib/terminal.ts";
 import { AdhocModal } from "./AdhocModal.tsx";
 import { DecideButtons, PendingApprovals } from "./ApprovalsPage.tsx";
-import { WorkflowSteps } from "./WorkflowsPage.tsx";
+import { WorkflowOutput } from "./WorkflowOutput.tsx";
 import { CycleOutcomeTable } from "./ChecksPage.tsx";
 import { FilterBar, type FacetMenu } from "./ListView.tsx";
 import { Output } from "./Output.tsx";
@@ -552,7 +552,7 @@ export function RunDetailPage({ id }: { id: string }) {
                         )}
                     </DescriptionList>
                 </FlexItem>
-                {isWorkflow && <FlexItem><WorkflowSteps id={data.id} /></FlexItem>}
+                {isWorkflow && <FlexItem><WorkflowOutput id={data.id} /></FlexItem>}
                 {data.kind === "check" && <FlexItem><CycleOutcomeTable id={data.id} status={data.status} /></FlexItem>}
                 <FlexItem><Recap stats={data.stats} /></FlexItem>
                 <FlexItem>

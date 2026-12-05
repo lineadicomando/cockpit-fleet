@@ -248,6 +248,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Assistant: the panel of the runs' output shows, under a workflow's steps,
   the output of the step running, else of the one that failed; a step's
   name shows its output there instead of leaving the chat.
+- Workflows: a run's page shows, under its steps, the output of the step
+  running, else of the one that failed, as the assistant's panel does; a
+  step's name shows its output there, "Open the step's run" opens its page.
 - Maintenance: runs, state changes and audit records are no longer kept in
   the database for ever: by default they are archived after 365 days
   (`[archive]`, above; set its keys to 0 to keep them as before). A run
