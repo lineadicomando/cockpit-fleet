@@ -38,7 +38,8 @@ Each step designed in its architecture file first, then a commit.
 ## Open
 
 - To see in the field (installed on 5 December): a workflow's graph with a
-  real one (`win_edulab`: more than five layers fall back to the list);
+  real one (`win_edulab`: more than five layers fall back to the list), and
+  its steps moved with the arrows of the form;
   tables of hosts a page at a time (scenario `host-lists`), whether 50 is
   the right default; checks turned off and paused over a closure
   (`checks-off`), and the Italian of their list; the variables of a
@@ -74,8 +75,6 @@ to run on `alma10`.
 
 Only if field use asks for one.
 
-- After 1.0.0: editing a workflow by dragging arrows in its graph, with a
-  way by the keyboard as good (`decisions.md`, "Graph of a workflow").
 - Ad-hoc commands: sets of variables chosen for one (today the inventory's).
 - External triggers (git webhooks, auto-remediation); `ansible-pull` for
   very large fleets.
