@@ -13,7 +13,7 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Terminal: the options used most have a letter, the same in every command
   of `fleet`, Ansible's where it has one: `fleet launch site -i lab -l web01
   -CD -vv`, `fleet file write -p site.yml -m "..."`; the table in fleet(1),
-  a command's own in `fleet help AREA VERB`.
+  a command's own in `fleet help AREA VERB`; `-j` is `--json`.
 - Maintenance: runs, state changes and audit records older than
   `[archive]` (365 days each; 0 keeps them) leave the database, a month at
   a time, for one gzipped JSON Lines file per table and month in

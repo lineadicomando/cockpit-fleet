@@ -77,10 +77,23 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(parse("run.start", *spelled("run.start", "-vvv", "-l", "web")),
                          {"verbosity": 3, "limit": "web"})
         self.assertEqual(parse("run.list", *spelled("run.list", "-l", "3")), {"limit": 3})
+        self.assertEqual(spelled("run.adhoc", "-P", "site", "-b", "-i", "lab"),
+                         ["--project-id", "site", "--become", "--inventory-id", "lab"])
+        # -H is a host, by the name of the option the command has.
+        self.assertEqual(spelled("cmdb.get", "-H", "web01"), ["--host-id", "web01"])
+        self.assertEqual(spelled("run.list", "-H", "web01"), ["--host", "web01"])
         for name, args in (("run.list", ["-Z"]), ("run.list", ["-p", "x"]),
-                           ("run.start", ["-Ch"])):
+                           ("run.start", ["-Ch"]), ("run.start", ["-Cj"])):
             with self.assertRaises(Usage, msg=args):
                 spelled(name, *args)
+
+    def test_json_has_a_letter_too(self):
+        for words in (["run", "list", "-j"], ["-j", "run", "list"], ["run", "list", "--json"]):
+            with self.subTest(words=words), \
+                    mock.patch.object(terminal, "run", return_value=terminal.OK) as run:
+                self.assertEqual(terminal.main(["fleet", *words]), terminal.OK)
+                self.assertTrue(run.call_args.args[0].as_json)
+                self.assertEqual(run.call_args.args[2], ["run", "list"])
 
     def test_a_letter_is_one_option_everywhere(self):
         names = [name for names in terminal.SHORT_OPTIONS.values() for name in names]
