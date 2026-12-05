@@ -12,7 +12,7 @@ release 0.4.0 (18 November), then `[Unreleased]` of `CHANGELOG.md`;
 `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (996
-backend, 428 frontend tests; passed on 5 December, pushed with this file).
+backend, 441 frontend tests; passed on 5 December, pushed with this file).
 
 ## Next
 
@@ -59,7 +59,9 @@ commit.
 
 ## Open
 
-- To see in the field: checks turned off and paused over a closure (seen
+- To see in the field: tables of hosts a page at a time
+  (`architecture/interface.md`, "Pages"; scenario `host-lists` in a
+  container), with a real fleet: whether 50 is the right default; checks turned off and paused over a closure (seen
   in a container, `checks-off`), and the Italian of their list; the
   variables of a workflow and the hosts a rescue let pass (a step of
   `win_edulab` with `wf_tolerant` and a PC off shows both); a run that

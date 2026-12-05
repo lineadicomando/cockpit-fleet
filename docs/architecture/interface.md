@@ -75,25 +75,27 @@ workflow's progress); only what never loaded gives way to the error.
 of Hosts and Assets are filtered and grouped (checks, templates and
 workflows also sorted) in the browser, from what their `list` command
 returns: none is paged by the backend, and at the sizes measured
-(hundreds of each) asking it again for each filter is not worth it. What
-the hosts' lists (Host keys, Hosts, Assets) show is drawn a page at a time,
-as the files are (`pageGroups`, `usePaging`, `ListPagination`; a list
-without groups `usePaged`), and so is every other table with a row per
-host: a check's hosts, a run's result per host, what a cycle found, the
-hosts a scan found or a probe tried, the packages found and a host's
-packages, services, updates and changes in Assets. 50 rows by
-default, 100 to 500 as chosen and kept per list; a row is an item of an
-open group, or a closed group, so that a group split between two pages
-leads both, with its whole count; any change of filters, view or grouping
-goes back to the first page. In Host keys, whose rows are selected for
-actions, and in a scan's hosts, the head selects the page and a link then
-every host that matches (`SelectAllMatching`); the selection outlives a
-change of page. Shared pieces:
-`src/lib/listview.ts` (groups, pages, the stored view read back
-defensively) and `src/components/ListView.tsx` (the bar of filters,
+(hundreds of each) asking it again for each filter is not worth it.
+Shared pieces: `src/lib/listview.ts` (groups, pages, the stored view read
+back defensively) and `src/components/ListView.tsx` (the bar of filters,
 filters in use as removable labels, the choice of grouping with a button
 that opens or closes every group, a group's head row, the pages, nothing
-matching). The user's choices, the order and
+matching).
+
+**Pages.** Every table with a row per host is drawn a page at a time, as
+the files are: Host keys, Hosts, Assets (`pageGroups`, `usePaging`,
+`ListPagination`), a check's hosts, a run's and a cycle's result per host,
+a scan's and a probe's hosts, the packages found and a host's packages,
+services, updates and changes (`usePaged`). 50 rows by default, up to 500,
+kept per list and user; a row is an item of an open group or a closed
+group, so a group split between pages leads both with its whole count;
+any change of filters, view or grouping goes back to the first page. In
+Host keys and a scan's hosts the head selects the page, then a link every
+host that matches (`SelectAllMatching`); the selection outlives a change
+of page. Lists in time (runs, audit, notifications) are paged by the
+backend instead ("Show older").
+
+The user's choices, the order and
 the groups opened or closed by hand are kept in `localStorage` under
 `cockpit-fleet.NAME.USER` (`useStoredState` in `lib/hooks.ts`), so they
 outlive a change of tab and a reload; a link carries none of them, and a
