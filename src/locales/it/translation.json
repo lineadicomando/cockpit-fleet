@@ -2067,5 +2067,7 @@
   "For about {{seconds}} the scheduler waits and so does whatever writes the database: runs that end meanwhile are taken up by the next tick. It needs twice the size of the database free on its disk.": "Per circa {{seconds}} lo scheduler resta in attesa, e con lui tutto ciò che scrive nel database: le run che finiscono nel frattempo vengono riprese dal tick successivo. Serve spazio libero sul disco pari al doppio del database.",
   "On success": "Se riesce",
   "On failure": "Se fallisce",
-  "Either way": "Comunque vada"
+  "Either way": "Comunque vada",
+  "Taken": "Seguito",
+  "Not taken": "Non seguito"
 }

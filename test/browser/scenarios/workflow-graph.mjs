@@ -2,7 +2,8 @@
 // steps branch and join again, launched and followed to its end; a card per
 // step, none over another, an arrow per link from the side of its step to
 // the side of the next, a link three layers long through the places left
-// for it; the conditions told in the legend; in both themes; the list of
+// for it; the conditions told in the legend; links waiting while a step
+// runs, then six taken and one left; in both themes; the list of
 // layers on a frame too narrow for it. Data: 'browser.sh setup workflow-graph'.
 
 const fail = text => { throw new Error(text); };
@@ -81,13 +82,23 @@ export default {
                 await s.open(`#/runs/${run}`);
                 await s.see(graph(s));
                 for (const name of STEPS) await s.see(steps(s).getByText(name, { exact: true }));
+                // controlla takes 8 s: what follows it waits meanwhile.
+                const links = state => graph(s).locator(`.fleet-wfg-arrows .fleet-wfg-link.fleet-wfg-${state}`);
+                await s.page.waitForTimeout(500);
+                if (await links("waiting").count() === 0) fail("no link is waiting while the workflow runs");
+                await graph(s).screenshot({ path: "/out/running.png" });
                 // The last step ended well: ripara failed, avvisa ran on its failure.
                 const card = name => steps(s).locator(".pf-v6-c-card").filter({ hasText: name });
                 await s.see(card("rapporto").getByText(s.t("Successful"), { exact: true }), 120_000);
                 await s.see(card("ripara").getByText(s.t("Failed"), { exact: true }));
                 await s.page.waitForTimeout(1_000);
                 checkShape(await geometry(s));
-                for (const label of ["On success", "On failure", "Either way"]) await s.see(s.app.locator(".fleet-wfg-legend").getByText(s.t(label)));
+                // All taken but prepara's on failure, as prepara succeeded.
+                if (await links("taken").count() !== 6 || await links("left").count() !== 1 || await links("waiting").count() !== 0) {
+                    fail("not six links taken and one left");
+                }
+                if (await graph(s).locator(".fleet-wfg-arrows .fleet-wfg-left.fleet-wfg-failure").count() !== 1) fail("the link left is not the one on failure");
+                for (const label of ["Taken", "Not taken", "On success", "On failure", "Either way"]) await s.see(s.app.locator(".fleet-wfg-legend").getByText(s.t(label)));
                 await graph(s).screenshot({ path: "/out/light.png" });
             },
         },

@@ -317,6 +317,19 @@ export function stepFollowed(nodes: { id: string; state: StepState; run: { statu
     return [...withRun].sort(latest("finished_at"))[0]?.id ?? "";
 }
 
+// Where a link of a run is: taken, its step ended and its condition held;
+// left, the step ended otherwise, was not run, or the run ended before it;
+// waiting, for its step. As the backend decides (workflows._fires).
+export type LinkState = "taken" | "left" | "waiting";
+
+export function linkState(edge: WorkflowEdge, states: Map<string, StepState>, ended: boolean): LinkState {
+    const from = states.get(edge.from);
+    if (from === "success" || from === "failure") {
+        return edge.condition === "always" || (edge.condition === "success") === (from === "success") ? "taken" : "left";
+    }
+    return from === "skipped" || ended ? "left" : "waiting";
+}
+
 // Whether the links that reach a step say no more than the line drawn to it:
 // one, on success, from the only step of the layer before, to the only step of its own.
 export function plainLink(id: string, columns: string[][], edges: WorkflowEdge[]): boolean {

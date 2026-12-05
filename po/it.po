@@ -5920,3 +5920,9 @@ msgstr "Se fallisce"
 
 msgid "Either way"
 msgstr "Comunque vada"
+
+msgid "Taken"
+msgstr "Seguito"
+
+msgid "Not taken"
+msgstr "Non seguito"

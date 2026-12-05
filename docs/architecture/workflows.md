@@ -181,5 +181,10 @@ curve across a gap, level at both ends, a straight line across a place). A
 link's condition is told by its stroke and a mark halfway across its last
 gap, not by colour alone: solid on success, dashed with ✕ on failure,
 dotted with ± either way, in a legend under the graph when a link is not on
-success. The SVG is placed by physical sides, as the rectangles it measures
+success. In a run each link is where `linkState` puts it, by the state
+`workflow.progress` gives its step, as `workflows._fires` decides: taken,
+its step ended and its condition held (thicker); left, the step ended
+otherwise, was not run, or the run ended before it (faded and thinner);
+else waiting (as drawn). "Taken" and "Not taken" join the legend once a
+link is left. The SVG is placed by physical sides, as the rectangles it measures
 (no right-to-left language is offered).

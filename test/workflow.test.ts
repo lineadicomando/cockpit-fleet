@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, linkPath, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepOutcome,
+    DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, linkPath, linkState, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepOutcome,
     stepsSummary, templateGroups,
     withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, type WorkflowNames, type WorkflowsView,
 } from "../src/lib/workflow.ts";
@@ -107,6 +107,16 @@ test("an arrow curves across a gap and goes straight across a place, its mark ha
     const through = linkPath([{ x: 100, y: 20 }, { x: 148, y: 40 }, { x: 400, y: 40 }, { x: 448, y: 20 }]);
     assert.equal(through.d, "M 100 20 C 124 20 124 40 148 40 L 400 40 C 424 40 424 20 448 20");
     assert.deepEqual(through.mark, { x: 424, y: 30 });
+});
+
+test("a link of a run is taken when its step ended and its condition held, left when not, else waiting", () => {
+    const states = new Map<string, StepState>([["ok", "success"], ["ko", "failure"], ["no", "skipped"], ["on", "active"], ["later", "waiting"]]);
+    const of = (from: string, condition: "success" | "failure" | "always", ended = false) => linkState(link(from, "x", condition), states, ended);
+    assert.deepEqual([of("ok", "success"), of("ok", "failure"), of("ok", "always")], ["taken", "left", "taken"]);
+    assert.deepEqual([of("ko", "success"), of("ko", "failure"), of("ko", "always")], ["left", "taken", "taken"]);
+    assert.deepEqual([of("no", "always"), of("on", "success"), of("later", "failure")], ["left", "waiting", "waiting"]);
+    // A run that ended (canceled) takes nothing more.
+    assert.equal(of("on", "always", true), "left");
 });
 
 test("a new step takes the first id not taken", () => {

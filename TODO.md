@@ -21,8 +21,7 @@ commit.
 
 1. The graph of a workflow (`decisions.md`, "Graph of a workflow";
    `architecture/workflows.md`, "The interface", for what is there now):
-   1. In a run, the links taken, left and still waiting.
-   2. The same graph as the preview of the workflow's form; a step's card
+   1. The same graph as the preview of the workflow's form; a step's card
       leads to its fields; the scenario `workflow-graph` extended to it;
       the limit gone from `limits.md` ("Workflows").
 2. Smaller items left:

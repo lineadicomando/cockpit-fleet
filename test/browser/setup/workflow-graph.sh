@@ -1,6 +1,7 @@
 #!/bin/sh
-# The data of the scenario workflow-graph: two templates on the controller
-# itself, "breve", which ends at once, and "rotta", which fails, and the
+# The data of the scenario workflow-graph: three templates on the controller
+# itself, "breve", which ends at once, "lenta", which takes about 8 s, and
+# "rotta", which fails, and the
 # workflow "rami" of six steps that branch and join again: "ripara" fails and
 # its failure link leads to "avvisa"; "rapporto" comes either way after two
 # steps of different layers, and on failure after the first, three layers
@@ -34,6 +35,15 @@ cat > /srv/browser/prova/breve.yml <<'YAML'
       ansible.builtin.debug:
         msg: breve finita
 YAML
+cat > /srv/browser/prova/lenta.yml <<'YAML'
+- name: Prova lenta
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Attesa
+      ansible.builtin.command: sleep 8
+      changed_when: false
+YAML
 cat > /srv/browser/prova/rotta.yml <<'YAML'
 - name: Prova rotta
   hosts: all
@@ -51,13 +61,14 @@ template() {  # template NAME: its id
     ok "template $1" "$(as template.create "{\"name\": \"$1\", \"project_id\": \"$project_id\", \"playbook\": \"$1.yml\", \"inventory_id\": \"$inventory_id\"}")"
 }
 breve=$(template breve)
+lenta=$(template lenta)
 rotta=$(template rotta)
 
 echo "workflow"
 step() { echo "{\"id\": \"$1\", \"name\": \"$1\", \"template_id\": \"$2\"}"; }
 link() { echo "{\"from\": \"$1\", \"to\": \"$2\", \"condition\": \"$3\"}"; }
 ok "workflow rami" "$(as workflow.create "{\"name\": \"rami\",
-  \"nodes\": [$(step prepara "$breve"), $(step controlla "$breve"), $(step pulisci "$breve"),
+  \"nodes\": [$(step prepara "$breve"), $(step controlla "$lenta"), $(step pulisci "$breve"),
     $(step ripara "$rotta"), $(step avvisa "$breve"), $(step rapporto "$breve")],
   \"edges\": [$(link prepara controlla success), $(link prepara pulisci success), $(link controlla ripara success),
     $(link ripara avvisa failure), $(link pulisci rapporto always), $(link avvisa rapporto always),

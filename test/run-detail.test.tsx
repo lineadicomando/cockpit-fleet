@@ -98,8 +98,8 @@ test("a workflow's page shows the output of its step running, another chosen by 
 });
 
 test("a workflow's page draws its steps as a graph where it fits, the conditions of its links told", async () => {
-    const step = (id: string, name: string, status: string) => ({
-        id, name, state: "active", carried: false, error: "", approval: "none", inventory: "", limit: "",
+    const step = (id: string, name: string, status: string, state = "active") => ({
+        id, name, state, carried: false, error: "", approval: "none", inventory: "", limit: "",
         run: { id: `run-${id}`, kind: "playbook", status, title: name, started_at: 1_700_000_000, finished_at: null, pruned_at: null },
     });
     setSpawnHandler((call: SpawnCall) => {
@@ -110,8 +110,10 @@ test("a workflow's page draws its steps as a graph where it fits, the conditions
             },
             "workflow.progress": {
                 run: { id: "r1", status: "running" }, resumed_from: null,
-                nodes: [step("a", "chkdsk", "failed"), step("b", "optimize", "successful"), step("c", "report", "running")],
-                edges: [{ from: "a", to: "b", condition: "success" }, { from: "a", to: "c", condition: "failure" }, { from: "b", to: "c", condition: "always" }],
+                nodes: [step("a", "chkdsk", "failed", "failure"), step("b", "repair", "running"), step("c", "optimize", "successful", "success"),
+                    step("d", "report", "queued", "ready")],
+                edges: [{ from: "a", to: "c", condition: "success" }, { from: "a", to: "b", condition: "failure" }, { from: "c", to: "d", condition: "always" },
+                    { from: "b", to: "d", condition: "always" }],
             },
             "run.log": { text: "", offset: 0, more: false },
         };
@@ -128,11 +130,15 @@ test("a workflow's page draws its steps as a graph where it fits, the conditions
         });
         await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
         assert.equal(document.querySelector(".fleet-wfg") !== null, true);
-        assert.equal(document.querySelectorAll(".fleet-wfg-arrows .fleet-wfg-link > path").length, 3);
+        assert.equal(document.querySelectorAll(".fleet-wfg-arrows .fleet-wfg-link > path").length, 4);
+        // Each link where it is in the run: chkdsk failed, so its link on success is left; repair still runs.
+        assert.equal([...document.querySelectorAll(".fleet-wfg-arrows .fleet-wfg-link")].map(link => link.getAttribute("class")).join("|"),
+            "fleet-wfg-link fleet-wfg-success fleet-wfg-left|fleet-wfg-link fleet-wfg-failure fleet-wfg-taken|"
+            + "fleet-wfg-link fleet-wfg-always fleet-wfg-taken|fleet-wfg-link fleet-wfg-always fleet-wfg-waiting");
         assert.equal(document.querySelector(".fleet-wfg-arrows")?.getAttribute("aria-hidden"), "true");
         assert.equal(screen.getByRole("list", { name: "Steps" }).textContent?.includes("after chkdsk, if it fails"), true);
         // Each condition by its mark, not by colour alone.
-        assert.equal([...document.querySelectorAll(".fleet-wfg-legend > li")].map(item => item.textContent).join("|"), "On success|✕On failure|±Either way");
+        assert.equal([...document.querySelectorAll(".fleet-wfg-legend > li")].map(item => item.textContent).join("|"), "Taken|Not taken|On success|✕On failure|±Either way");
     } finally {
         if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
         else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
