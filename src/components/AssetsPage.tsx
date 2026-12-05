@@ -30,12 +30,9 @@ import { pageGroups } from "../lib/listview.ts";
 import { useCan } from "../lib/session.tsx";
 import type { CmdbChange, CmdbDetail, CmdbHost, Drift, Inventory, PackageHit, Template } from "../lib/types.ts";
 import { ListState, SectionHeader, message, openHost, When } from "./common.tsx";
-import { FilterBar, GroupByChoice, GroupedRows, ListPagination, NothingMatches, usePaging, useStoredView, type FacetMenu } from "./ListView.tsx";
+import { FilterBar, GroupByChoice, GroupedRows, ListPagination, NothingMatches, usePaged, usePaging, useStoredView, type FacetMenu } from "./ListView.tsx";
 import { LaunchModal } from "./TemplatesPage.tsx";
 import { Alert, SearchInput, TabPanel, Tabs } from "./pf.tsx";
-
-// Long lists are shown this many rows at a time, with a filter.
-const PAGE = 200;
 
 function Hardware({ host }: { host: CmdbHost }) {
     const hardware = host.hardware;
@@ -73,6 +70,9 @@ function PackageSearch({ inventoryId }: { inventoryId: string }) {
     const [name, setName] = useState("");
     const [found, setFound] = useState<{ packages: PackageHit[]; more: boolean } | null>(null);
     const [error, setError] = useState<string | null>(null);
+    // Each search starts from the first page.
+    const [searches, setSearches] = useState(0);
+    const paged = usePaged("assets-packages", found?.packages ?? [], searches);
 
     async function search() {
         setError(null);
@@ -80,6 +80,7 @@ function PackageSearch({ inventoryId }: { inventoryId: string }) {
             setFound(await call<{ packages: PackageHit[]; more: boolean }>("cmdb.packages", {
                 name: name.trim(), ...(inventoryId ? { inventory_id: inventoryId } : {}),
             }));
+            setSearches(searches + 1);
         } catch (ex) {
             setError(message(ex));
         }
@@ -98,10 +99,11 @@ function PackageSearch({ inventoryId }: { inventoryId: string }) {
                 : (
                     <>
                         {found.more && <Alert variant="info" isInline isPlain title={t("Only the first 5000 are shown: be more precise.")} />}
+                        {paged.pages("top")}
                         <Table variant="compact" aria-label={t("Packages found")}>
                             <Thead><Tr><Th>{t("Package")}</Th><Th>{t("Version")}</Th><Th>{t("Architecture")}</Th><Th>{t("Host")}</Th><Th>{t("Inventory")}</Th></Tr></Thead>
                             <Tbody>
-                                {found.packages.map(item => (
+                                {paged.items.map(item => (
                                     <Tr key={`${item.host_id} ${item.name} ${item.arch}`}>
                                         <Td dataLabel={t("Package")}>{item.name}</Td>
                                         <Td dataLabel={t("Version")}>{item.version}</Td>
@@ -114,6 +116,7 @@ function PackageSearch({ inventoryId }: { inventoryId: string }) {
                                 ))}
                             </Tbody>
                         </Table>
+                        {paged.pages("bottom")}
                     </>
                 ))}
         </>
@@ -285,17 +288,20 @@ function Filtered<T>({ items, label, keyOf, text, columns, row }: {
     const [filter, setFilter] = useState("");
     const needle = filter.trim().toLowerCase();
     const found = needle ? items.filter(item => text(item).toLowerCase().includes(needle)) : items;
+    // One choice of rows a page for the lists of a host.
+    const paged = usePaged("asset-items", found, needle);
     return (
         <>
-            <SearchInput aria-label={t("Filter")} placeholder={t("Filter")} value={filter} style={{ maxWidth: "20rem", marginBlockEnd: "0.5rem" }}
-                onChange={(_e, value) => setFilter(value)} onClear={() => setFilter("")} />
+            <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlockEnd: "0.5rem" }}>
+                <SearchInput aria-label={t("Filter")} placeholder={t("Filter")} value={filter} style={{ maxWidth: "20rem" }}
+                    onChange={(_e, value) => setFilter(value)} onClear={() => setFilter("")} />
+                <FlexItem align={{ default: "alignRight" }}>{paged.pages("top")}</FlexItem>
+            </Flex>
             <Table variant="compact" aria-label={label}>
                 <Thead><Tr>{columns.map(column => <Th key={column}>{column}</Th>)}</Tr></Thead>
-                <Tbody>{found.slice(0, PAGE).map(item => <Tr key={keyOf(item)}>{row(item)}</Tr>)}</Tbody>
+                <Tbody>{paged.items.map(item => <Tr key={keyOf(item)}>{row(item)}</Tr>)}</Tbody>
             </Table>
-            {found.length > PAGE && (
-                <Content component="small">{t("{{shown}} of {{total}} shown: filter to find the others.", { shown: PAGE, total: found.length })}</Content>
-            )}
+            {paged.pages("bottom")}
         </>
     );
 }

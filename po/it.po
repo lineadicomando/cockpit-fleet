@@ -2177,9 +2177,6 @@ msgstr "Per le metriche che il playbook passa a fleet_result, per nome: lettere 
 msgid "Name of a metric"
 msgstr "Nome di una metrica"
 
-msgid "{{shown}} of {{total}} shown: filter to find the others."
-msgstr "{{shown}} di {{total}} mostrati: filtra per trovare gli altri."
-
 msgid "A playbook of a project that describes how the hosts should be, run in check mode: a host on which a task would change something has drifted. The differences are kept, for operators."
 msgstr "Un playbook di un progetto che descrive lo stato atteso degli host, eseguito in check mode: un host su cui un task cambierebbe qualcosa non è più conforme. Le differenze vengono conservate, a disposizione degli operatori."
 
@@ -4561,9 +4558,6 @@ msgstr "Un host senza un nome di questo tipo, o il cui nome è già preso da un 
 
 msgid "Also the hosts found by name only, not by address"
 msgstr "Anche gli host trovati solo per nome, non per indirizzo"
-
-msgid "Choose the hosts shown"
-msgstr "Scegli gli host mostrati"
 
 msgid "Create an inventory"
 msgstr "Crea un inventario"

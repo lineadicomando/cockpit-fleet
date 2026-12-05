@@ -35,7 +35,7 @@ import { AdhocModal } from "./AdhocModal.tsx";
 import { DecideButtons, PendingApprovals } from "./ApprovalsPage.tsx";
 import { WorkflowOutput } from "./WorkflowOutput.tsx";
 import { CycleOutcomeTable } from "./ChecksPage.tsx";
-import { FilterBar, type FacetMenu } from "./ListView.tsx";
+import { FilterBar, usePaged, type FacetMenu } from "./ListView.tsx";
 import { Output } from "./Output.tsx";
 import { Answered } from "./SurveyEditor.tsx";
 import { Alert, Button, TabPanel, Tabs } from "./pf.tsx";
@@ -275,29 +275,34 @@ function Recap({ stats }: { stats: Record<string, HostStats> }) {
     // pass: on a large fleet they are what one looks for.
     const hosts = Object.entries(stats).sort(([a, x], [b, y]) =>
         bad(y) - bad(x) || Number(saved(y) > 0) - Number(saved(x) > 0) || a.localeCompare(b));
+    const paged = usePaged("run-hosts", hosts);
     if (hosts.length === 0) return null;
     const cell = (value: number | undefined, color: "green" | "orange" | "red" | "yellow" | "grey") =>
         value ? <Label isCompact color={color}>{value}</Label> : <span aria-hidden>·</span>;
     return (
-        <Table variant="compact" aria-label={t("Result per host")}>
-            <Thead>
-                <Tr><Th>{t("Host")}</Th><Th>{t("OK")}</Th><Th>{t("Changed")}</Th><Th>{t("Failures")}</Th><Th>{t("Unreachable")}</Th><Th>{t("Rescued")}</Th><Th>{t("Ignored")}</Th><Th>{t("Skipped")}</Th></Tr>
-            </Thead>
-            <Tbody>
-                {hosts.map(([name, host]) => (
-                    <Tr key={name}>
-                        <Td dataLabel={t("Host")}>{name}</Td>
-                        <Td dataLabel={t("OK")}>{cell(host.ok, "green")}</Td>
-                        <Td dataLabel={t("Changed")}>{cell(host.changed, "orange")}</Td>
-                        <Td dataLabel={t("Failures")}>{cell(host.failures, "red")}</Td>
-                        <Td dataLabel={t("Unreachable")}>{cell(host.unreachable, "red")}</Td>
-                        <Td dataLabel={t("Rescued")}>{cell(host.rescued, "yellow")}</Td>
-                        <Td dataLabel={t("Ignored")}>{cell(host.ignored, "yellow")}</Td>
-                        <Td dataLabel={t("Skipped")}>{cell(host.skipped, "grey")}</Td>
-                    </Tr>
-                ))}
-            </Tbody>
-        </Table>
+        <>
+            {paged.pages("top")}
+            <Table variant="compact" aria-label={t("Result per host")}>
+                <Thead>
+                    <Tr><Th>{t("Host")}</Th><Th>{t("OK")}</Th><Th>{t("Changed")}</Th><Th>{t("Failures")}</Th><Th>{t("Unreachable")}</Th><Th>{t("Rescued")}</Th><Th>{t("Ignored")}</Th><Th>{t("Skipped")}</Th></Tr>
+                </Thead>
+                <Tbody>
+                    {paged.items.map(([name, host]) => (
+                        <Tr key={name}>
+                            <Td dataLabel={t("Host")}>{name}</Td>
+                            <Td dataLabel={t("OK")}>{cell(host.ok, "green")}</Td>
+                            <Td dataLabel={t("Changed")}>{cell(host.changed, "orange")}</Td>
+                            <Td dataLabel={t("Failures")}>{cell(host.failures, "red")}</Td>
+                            <Td dataLabel={t("Unreachable")}>{cell(host.unreachable, "red")}</Td>
+                            <Td dataLabel={t("Rescued")}>{cell(host.rescued, "yellow")}</Td>
+                            <Td dataLabel={t("Ignored")}>{cell(host.ignored, "yellow")}</Td>
+                            <Td dataLabel={t("Skipped")}>{cell(host.skipped, "grey")}</Td>
+                        </Tr>
+                    ))}
+                </Tbody>
+            </Table>
+            {paged.pages("bottom")}
+        </>
     );
 }
 

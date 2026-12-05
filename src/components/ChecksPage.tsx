@@ -37,7 +37,7 @@ import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import type { CatalogEntry, CheckDef, CheckKind, Credential, CycleOutcome, FleetHost, Inventory, Maintenance, Project, StateCounts, StateName } from "../lib/types.ts";
 import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, announceRun, isActiveRun, message, openCheck, openRun, When } from "./common.tsx";
-import { FilterChips, GroupByChoice, GroupRow, NothingMatches, useStoredView } from "./ListView.tsx";
+import { FilterChips, GroupByChoice, GroupRow, NothingMatches, usePaged, useStoredView } from "./ListView.tsx";
 import { ActionsColumn, Alert, SearchInput } from "./pf.tsx";
 
 const LOOK = {
@@ -944,23 +944,28 @@ export function CycleOutcomeTable({ id, status }: { id: string; status: string }
     const rank: Record<StateName, number> = { critical: 0, unknown: 1, warning: 2, ok: 3 };
     const results = [...(outcome.data?.results ?? [])].sort((a, b) =>
         rank[a.state] - rank[b.state] || a.host.localeCompare(b.host, undefined, { numeric: true }) || a.check.localeCompare(b.check));
+    const paged = usePaged("cycle-results", results);
     if (!outcome.data || isActiveRun(outcome.data.status)) return null;
     if (results.length === 0) return <Content component="small">{t("What this cycle found on each host was not kept: the states of its checks have it.")}</Content>;
     return (
-        <Table variant="compact" aria-label={t("What the cycle found")}>
-            <Thead><Tr><Th>{t("Host")}</Th><Th>{t("Which check")}</Th><Th>{t("State")}</Th><Th>{t("Summary")}</Th></Tr></Thead>
-            <Tbody>
-                {results.map(item => (
-                    <Tr key={`${item.host}/${item.check_id}`}>
-                        <Td dataLabel={t("Host")}>{item.host}</Td>
-                        <Td dataLabel={t("Which check")}>
-                            <Button variant="link" isInline onClick={() => openCheck(item.check_id)}>{item.check}</Button>
-                        </Td>
-                        <Td dataLabel={t("State")}><StateLabel state={item.state} /></Td>
-                        <Td dataLabel={t("Summary")}>{item.summary}</Td>
-                    </Tr>
-                ))}
-            </Tbody>
-        </Table>
+        <>
+            {paged.pages("top")}
+            <Table variant="compact" aria-label={t("What the cycle found")}>
+                <Thead><Tr><Th>{t("Host")}</Th><Th>{t("Which check")}</Th><Th>{t("State")}</Th><Th>{t("Summary")}</Th></Tr></Thead>
+                <Tbody>
+                    {paged.items.map(item => (
+                        <Tr key={`${item.host}/${item.check_id}`}>
+                            <Td dataLabel={t("Host")}>{item.host}</Td>
+                            <Td dataLabel={t("Which check")}>
+                                <Button variant="link" isInline onClick={() => openCheck(item.check_id)}>{item.check}</Button>
+                            </Td>
+                            <Td dataLabel={t("State")}><StateLabel state={item.state} /></Td>
+                            <Td dataLabel={t("Summary")}>{item.summary}</Td>
+                        </Tr>
+                    ))}
+                </Tbody>
+            </Table>
+            {paged.pages("bottom")}
+        </>
     );
 }

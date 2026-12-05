@@ -83,3 +83,19 @@ test("a long list of assets is drawn a page at a time", async () => {
     // srv100 to srv119, from the first page again.
     assert.deepEqual([names().length, names()[0]], [20, "srv100"]);
 });
+
+test("the packages found are shown a page at a time", async () => {
+    const hits = Array.from({ length: 120 }, (_, i) => ({ host_id: `h${i}`, host: `pc${i}`, inventory: "lab", name: "openssl", version: "3", arch: "x86_64" }));
+    await page();
+    setSpawnHandler((call: SpawnCall) => JSON.stringify({ ok: true, data: last(call.args) === "cmdb.packages" ? { packages: hits, more: false } : null }));
+    await act(async () => fireEvent.click(screen.getByRole("tab", { name: "Find a package" })));
+    await act(async () => fireEvent.change(screen.getByRole("textbox", { name: "Package" }), { target: { value: "openssl" } }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Find" })));
+    const rows = () => within(screen.getByRole("grid", { name: "Packages found" })).getAllByRole("row").length - 1;
+    assert.equal(rows(), 50);
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Go to the last page" })[0]));
+    assert.equal(rows(), 20);
+    // A new search, from the first page.
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Find" })));
+    assert.equal(rows(), 50);
+});

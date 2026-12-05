@@ -16,7 +16,7 @@ import {
 import { pageGroups, type Group } from "../lib/listview.ts";
 import type { HostKey, Inventory, ScannedKey, UntrustedHost } from "../lib/types.ts";
 import { FormModal, ListState, SectionHeader, message } from "./common.tsx";
-import { FilterChips, GroupByChoice, ListPagination, NothingMatches, usePaging, useStoredView } from "./ListView.tsx";
+import { FilterChips, GroupByChoice, ListPagination, NothingMatches, SelectAllMatching, usePaging, useStoredView } from "./ListView.tsx";
 import { ActionsColumn, Alert, Button, ExpandCell, SearchInput } from "./pf.tsx";
 
 interface Scan {
@@ -457,11 +457,7 @@ export function HostKeysPage() {
                                         {t("Stop trusting")}
                                     </Button>
                                 )}
-                                {allOnPage && picked.length < shown.length && (
-                                    <Button variant="link" isInline onClick={() => choose(shown, true)}>
-                                        {t("select_all_matching_hosts_count", { count: shown.length })}
-                                    </Button>
-                                )}
+                                <SelectAllMatching page={[pageChosen, onPage.length]} total={shown.length} selected={picked.length} onSelect={() => choose(shown, true)} />
                                 {picked.length > 0 && <Button variant="link" isInline onClick={() => setSelected(new Set())}>{t("Clear the selection")}</Button>}
                                 <FlexItem align={{ default: "alignRight" }}>
                                     <ListPagination id="hostkeys" rows={paged.rows} page={paged.page} paging={paging} where="top" />

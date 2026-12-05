@@ -1,7 +1,7 @@
 // The pieces of a long list that the pages share: the filters in use, the
 // choice of grouping, groups that open and close, pages, the view kept in the browser.
 
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
     Badge, Content, EmptyState, EmptyStateFooter, Flex, FlexItem, Label, LabelGroup, MenuToggle, Select, SelectList, SelectOption,
@@ -12,8 +12,8 @@ import { Tbody, Td, Tr } from "@patternfly/react-table";
 import { useStoredState } from "../lib/hooks.ts";
 import { toggled } from "../lib/filters.ts";
 import type { Selection } from "../lib/filters.ts";
-import { PER_PAGE, readPerPage, type Group, type PagedGroup } from "../lib/listview.ts";
-import { useSession } from "../lib/session.tsx";
+import { PER_PAGE, pageOf, readPerPage, type Group, type PagedGroup } from "../lib/listview.ts";
+import { SessionContext, useSession } from "../lib/session.tsx";
 import { Button, ExpandCell, Pagination, SearchInput } from "./pf.tsx";
 
 // A view of a list kept per user of Cockpit, so that it outlives a change of tab.
@@ -35,7 +35,9 @@ export interface Paging {
 const readListPerPage = (text: string | null) => readPerPage(text, PER_PAGE[0]);
 
 export function usePaging(name: string, resetOn: unknown): Paging {
-    const [perPage, storePerPage] = useStoredView(`${name}-per-page`, readListPerPage);
+    // Per user, as the views; a part of a page drawn on its own may have no session.
+    const user = useContext(SessionContext)?.user ?? "";
+    const [perPage, storePerPage] = useStoredState(`cockpit-fleet.${name}-per-page.${user}`, readListPerPage);
     const key = JSON.stringify(resetOn);
     const [wanted, setWanted] = useState({ key, page: 1 });
     // Forgotten as soon as it changes, not only while it differs: back to
@@ -68,6 +70,30 @@ export function ListPagination({ id, rows, page, paging, where }: {
             perPageOptions={PER_PAGE.map(value => ({ title: String(value), value }))}
             onSetPage={(_e, value) => paging.setPage(value)} onPerPageSelect={(_e, value) => paging.setPerPage(value)} />
     );
+}
+
+// A list with no groups drawn a page at a time: the items of the page, and
+// its pages above (or none: where a table is short of room) and under it.
+export function usePaged<T>(name: string, items: T[], resetOn: unknown = null) {
+    const paging = usePaging(name, resetOn);
+    const { items: shown, page } = pageOf(items, paging.page, paging.perPage);
+    const pages = (where: "top" | "bottom") => <ListPagination id={name} rows={items.length} page={page} paging={paging} where={where} />;
+    return { items: shown, pages };
+}
+
+// Once the whole page is selected and more items match than it holds, a
+// link that selects them all, as in a mail client.
+export function SelectAllMatching({ page, total, selected, onSelect }: {
+    // How many items of the page are selected, of how many.
+    page: [number, number];
+    total: number;
+    // How many items that match are selected.
+    selected: number;
+    onSelect: () => void;
+}) {
+    const { t } = useTranslation();
+    if (page[1] === 0 || page[0] < page[1] || total <= page[1] || selected >= total) return null;
+    return <Button variant="link" isInline onClick={onSelect}>{t("select_all_matching_hosts_count", { count: total })}</Button>;
 }
 
 export interface Chip {

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import cockpit, { calls, setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
-import { NetworkPage } from "../src/components/NetworkPage.tsx";
+import { NetworkPage, ProbeModal } from "../src/components/NetworkPage.tsx";
 import { SessionContext } from "../src/lib/session.tsx";
 
 afterEach(cleanup);
@@ -95,4 +95,45 @@ test("a scan is deleted from its page, which goes back to the list; a refusal is
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete" })));
     await confirm();
     assert.deepEqual(went, [["network"]]);
+});
+
+test("the hosts a scan found are shown a page at a time; the head chooses the page, a link all of them", async () => {
+    const found = Array.from({ length: 120 }, (_, i) => ({
+        address: `192.168.1.${i + 1}`, mac: "", mac_source: "", dns_name: "", netbios_name: "", workgroup: "", ports: [], seen: ["icmp"], known: [], self: false,
+    }));
+    window.localStorage.clear();
+    const ended = scan("r1", "192.168.1.0/24", "successful");
+    setSpawnHandler((call: SpawnCall) => JSON.stringify({
+        ok: true, data: last(call.args) === "netscan.result" ? { run: ended, done: true, hosts: found, subnet: "192.168.1.0/24", on_link: true } : null,
+    }));
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role: "admin", rights: [], version: "0", commands: READ, chat: false }}>
+            <NetworkPage id="r1" />
+        </SessionContext.Provider>);
+    });
+    const rows = () => within(screen.getByRole("grid", { name: "Hosts found" })).getAllByRole("row").length - 1;
+    assert.equal(rows(), 50);
+    const text = () => document.body.textContent ?? "";
+    await act(async () => fireEvent.click(screen.getByRole("checkbox", { name: "Select the page" })));
+    assert.equal(text().includes("50 hosts chosen"), true);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Select all 120 hosts that match" })));
+    assert.equal(text().includes("120 hosts chosen"), true);
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Go to the last page" })[0]));
+    assert.equal(rows(), 20);
+});
+
+test("the hosts of an inventory probed are shown a page at a time", async () => {
+    const hosts = Array.from({ length: 120 }, (_, i) => ({
+        name: `pc${i}`, target: `pc${i}`, address: `10.0.0.${i}`, connection_port: 22, seen: [], ports: [], mac: "", dns_name: "",
+        netbios_name: "", on_link: true, self: false, cmdb: null, mac_of: [], findings: [],
+    }));
+    window.localStorage.clear();
+    setSpawnHandler(() => JSON.stringify({ ok: true, data: { inventory: { id: "i1", name: "lab" }, parsed_at: null, icmp: true, ports: [22], hosts } }));
+    await act(async () => {
+        render(<ProbeModal inventory={{ id: "i1", name: "lab" } as Parameters<typeof ProbeModal>[0]["inventory"]} onClose={() => {}} />);
+    });
+    const rows = () => within(screen.getByRole("grid", { name: "Hosts probed" })).getAllByRole("row").length - 1;
+    assert.equal(rows(), 50);
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Go to the last page" })[0]));
+    assert.equal(rows(), 20);
 });

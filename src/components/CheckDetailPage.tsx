@@ -24,6 +24,7 @@ import type { CheckDetail, Run } from "../lib/types.ts";
 import { DisableChecksModal, StaleLabel, StateCountLabels, StateLabel, useKindNames, useStateNames } from "./ChecksPage.tsx";
 import { Details, Flags, MetricHistory, Metrics, Since, StateActions } from "./HostsPage.tsx";
 import { ListState, PageNav, RunStatusLabel, SectionHeader, StaleAlert, announceRun, isActiveRun, message, openHost, openRun, When } from "./common.tsx";
+import { usePaged } from "./ListView.tsx";
 import { Alert, ExpandCell, SearchInput, Spinner } from "./pf.tsx";
 
 const POLL = 15_000;
@@ -49,6 +50,10 @@ export function CheckDetailPage({ id }: { id: string }) {
     const cycling = !!check.data && (check.data.checking || (!!check.data.last_cycle && isActiveRun(check.data.last_cycle.status)));
     const reload = () => { check.reload(); cycles.reload(); };
     usePolling(reload, cycling ? CYCLE_POLL : POLL, true);
+    const wanted = search.trim().toLowerCase();
+    const hosts = bySeverity([...(check.data?.hosts ?? [])].sort((a, b) => a.host.localeCompare(b.host, undefined, { numeric: true })))
+        .filter(state => !wanted || state.host.toLowerCase().includes(wanted));
+    const paged = usePaged("check-hosts", hosts, wanted);
 
     if (check.error && !check.data) return <Alert variant="danger" isInline title={check.error.message} />;
     if (!check.data) return null;
@@ -58,9 +63,6 @@ export function CheckDetailPage({ id }: { id: string }) {
         if (next.has(key)) next.delete(key); else next.add(key);
         return next;
     });
-    const wanted = search.trim().toLowerCase();
-    const hosts = bySeverity([...data.hosts].sort((a, b) => a.host.localeCompare(b.host, undefined, { numeric: true })))
-        .filter(state => !wanted || state.host.toLowerCase().includes(wanted));
 
     async function runNow() {
         setError(null);
@@ -160,12 +162,15 @@ export function CheckDetailPage({ id }: { id: string }) {
                 <FlexItem>
                     <Flex justifyContent={{ default: "justifyContentSpaceBetween" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlockEnd: "0.5rem" }}>
                         <Title headingLevel="h3" size="md">{t("On its hosts")}</Title>
-                        {data.hosts.length > MANY_HOSTS && (
-                            <FlexItem style={{ width: "16rem" }}>
-                                <SearchInput aria-label={t("Filter hosts")} placeholder={t("Host")} value={search}
-                                    onChange={(_e, value) => setSearch(value)} onClear={() => setSearch("")} />
-                            </FlexItem>
-                        )}
+                        <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
+                            {data.hosts.length > MANY_HOSTS && (
+                                <FlexItem style={{ width: "16rem" }}>
+                                    <SearchInput aria-label={t("Filter hosts")} placeholder={t("Host")} value={search}
+                                        onChange={(_e, value) => setSearch(value)} onClear={() => setSearch("")} />
+                                </FlexItem>
+                            )}
+                            {paged.pages("top")}
+                        </Flex>
                     </Flex>
                     {data.hosts.length === 0 ? (
                         <Content component="p">{data.enabled ? t("No host of its inventory is in its group yet.") : t("Not enabled: no host is checked.")}</Content>
@@ -176,7 +181,7 @@ export function CheckDetailPage({ id }: { id: string }) {
                             <Thead>
                                 <Tr><Th screenReaderText={t("Details")} /><Th>{t("State")}</Th><Th>{t("Host")}</Th><Th>{t("What it found")}</Th><Th modifier="nowrap">{t("Checked")}</Th><Th modifier="nowrap">{t("Next")}</Th><Th screenReaderText={t("Actions")} /></Tr>
                             </Thead>
-                            {hosts.map(state => {
+                            {paged.items.map(state => {
                                 const key = state.host_id;
                                 const open = expanded.has(key);
                                 return (
@@ -213,6 +218,7 @@ export function CheckDetailPage({ id }: { id: string }) {
                             })}
                         </Table>
                     )}
+                    {paged.pages("bottom")}
                 </FlexItem>
                 <FlexItem>
                     <Title headingLevel="h3" size="md" style={{ marginBlockEnd: "0.5rem" }}>{t("Recent cycles")}</Title>

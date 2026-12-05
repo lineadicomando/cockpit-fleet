@@ -5,6 +5,7 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import cockpit, { setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
 import { RunDetailPage } from "../src/components/RunsPage.tsx";
+import { CycleOutcomeTable } from "../src/components/ChecksPage.tsx";
 import { SessionContext } from "../src/lib/session.tsx";
 
 afterEach(cleanup);
@@ -94,4 +95,30 @@ test("a workflow's page shows the output of its step running, another chosen by 
     assert.equal(heading(), "Output of chkdsk");
     assert.equal(output(), "output of run-a");
     assert.equal(cockpit.location.path.join("/"), path);
+});
+
+test("a run on many hosts shows its result per host a page at a time, those that failed first", async () => {
+    const stats: Record<string, object> = {};
+    for (let n = 1; n <= 120; n++) stats[`pc${String(n).padStart(3, "0")}`] = n === 77 ? { failures: 1 } : { ok: 1 };
+    window.localStorage.clear();
+    await page(stats);
+    const hosts = () => screen.getAllByRole("grid").find(grid => grid.getAttribute("aria-label") === "Result per host")!
+        .querySelectorAll("tbody tr");
+    assert.equal(hosts().length, 50);
+    assert.equal(hosts()[0].textContent?.slice(0, 5), "pc077");
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Go to the last page" })[0]));
+    assert.equal(hosts().length, 20);
+});
+
+test("what a cycle found on many hosts is shown a page at a time, the worst first", async () => {
+    const results = Array.from({ length: 120 }, (_, i) => ({
+        host: `pc${String(i).padStart(3, "0")}`, check_id: "c1", check: "disco", state: i === 99 ? "critical" : "ok", summary: "",
+    }));
+    window.localStorage.clear();
+    setSpawnHandler(() => JSON.stringify({ ok: true, data: { run_id: "r1", status: "successful", results } }));
+    await act(async () => { render(<CycleOutcomeTable id="r1" status="successful" />); });
+    const rows = () => [...screen.getByRole("grid", { name: "What the cycle found" }).querySelectorAll("tbody tr")];
+    assert.deepEqual([rows().length, rows()[0].textContent?.slice(0, 5)], [50, "pc099"]);
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Go to the last page" })[0]));
+    assert.equal(rows().length, 20);
 });

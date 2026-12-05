@@ -243,6 +243,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
   (100, 200 or 500 as chosen, kept per list); a filter goes back to the
   first page, and a closed group is one row. In Host keys the head of the
   table selects the page, and a link then selects every host that matches.
+  So do the other tables of hosts: those of a check, of a run and of a
+  check cycle, the hosts a network scan found (the page chosen, then all)
+  or a probe tried, the packages found and a host's packages, services,
+  updates and changes in Assets, which showed the first 200 alone.
 - Projects: "Check for updates" shows a spinner and stays disabled until
   the server of every project asked about has answered.
 - Workflows: the steps of a run go down, layer after layer, where they do
