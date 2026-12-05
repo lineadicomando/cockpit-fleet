@@ -25,6 +25,8 @@ installation checks (`selfcheck`), read again every 30 s.
   page_count`, `freelist_count`, `page_size`, as `maintenance.vacuum()`
   reads them), the size of the write-ahead log, and whether free pages are
   given back. Never `count(*)`: the metric tables reach millions of rows.
+  Then the outcome of its last integrity check (`integrity.json`,
+  [Maintenance](maintenance.md), "Integrity"), or none before the first.
 
 The page puts the worst first for each group (`keeping` in
 `src/lib/health.ts`): cannot be prepared; falling behind; skipped, or a

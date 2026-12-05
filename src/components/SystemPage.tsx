@@ -18,7 +18,7 @@ import { formatDuration, formatTime } from "../lib/format.ts";
 import { keeping, keepingTone, share, type Keeping } from "../lib/health.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
-import type { Check, CheckStatus, Health, HealthGroup, HealthLane, ImportReport } from "../lib/types.ts";
+import type { Check, CheckStatus, Health, HealthGroup, HealthLane, ImportReport, Integrity } from "../lib/types.ts";
 import { ArchiveSection } from "./ArchiveSection.tsx";
 import { useKindNames } from "./ChecksPage.tsx";
 import { message, SectionHeader } from "./common.tsx";
@@ -160,9 +160,58 @@ function HealthSection() {
                                 {!data.database.incremental && <> · {t("free space is not given back to the file system")}</>}
                             </DescriptionListDescription>
                         </DescriptionListGroup>
+                        <DescriptionListGroup>
+                            <DescriptionListTerm>{t("Integrity")}</DescriptionListTerm>
+                            <DescriptionListDescription>
+                                <IntegrityOutcome integrity={data.database.integrity} onChecked={reload} />
+                            </DescriptionListDescription>
+                        </DescriptionListGroup>
                     </DescriptionList>
                 </>
             )}
+        </>
+    );
+}
+
+// The last check of the database, and a full one for administrators. Damaged,
+// it says what SQLite found and the way back.
+export function IntegrityOutcome({ integrity, onChecked }: { integrity: Integrity | null; onChecked: () => void }) {
+    const { t, i18n } = useTranslation();
+    const can = useCan();
+    const [checking, setChecking] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    async function checkNow() {
+        setChecking(true);
+        setError(null);
+        try {
+            await call<Integrity>("system.integrity");
+            onChecked();
+        } catch (ex) {
+            setError(message(ex));
+        } finally {
+            setChecking(false);
+        }
+    }
+
+    const when = integrity && { when: formatTime(integrity.checked_at, i18n.language), seconds: formatDuration(integrity.seconds) };
+    const how = integrity && when && (integrity.mode === "full" ? t("full check of {{when}}, {{seconds}}", when) : t("quick check of {{when}}, {{seconds}}", when));
+    return (
+        <>
+            {!integrity && t("Not checked yet: the scheduler checks it once a day")}
+            {integrity?.sound && <><StatusLabel tone="good">{t("Sound")}</StatusLabel> {how}</>}
+            {integrity && !integrity.sound && <><StatusLabel tone="bad">{t("Damaged")}</StatusLabel> {how}</>}
+            {can("system.integrity") && (
+                <>{" "}<Button variant="link" isInline onClick={checkNow} isLoading={checking} isDisabled={checking}>{t("Full check")}</Button></>
+            )}
+            {integrity && !integrity.sound && (
+                <Alert variant="danger" isInline title={t("The database is damaged")} style={{ marginBlockStart: "0.5rem" }}>
+                    <Content component="p">{t("What SQLite found:")}</Content>
+                    <pre style={{ whiteSpace: "pre-wrap" }}>{integrity.errors.join("\n")}</pre>
+                    <Content component="p">{t("Some pages may still read, others not: stop the work of the controller and restore the database from a backup (/usr/share/doc/cockpit-fleet/docs/backup.md, “A damaged database”).")}</Content>
+                </Alert>
+            )}
+            {error && <Alert variant="danger" isInline title={error} style={{ marginBlockStart: "0.5rem" }} />}
         </>
     );
 }

@@ -6,7 +6,8 @@ rejected or expired before it started), a run waiting for approval
 (`approval`), which runs (all, or those of one project, template, schedule
 or inventory) and a channel. What a rule says about checks and about check
 cycles (`late`, `caught_up`, `unprepared`, `prepared`) is in
-[Checks](checks.md). Channels (`channels.py`, standard library only):
+[Checks](checks.md); a damaged database (`damaged`, for the scope `all`
+only) in [Maintenance](maintenance.md), "Integrity". Channels (`channels.py`, standard library only):
 Telegram, webhook, mail (SMTP), Matrix. Only playbook runs, ad-hoc commands
 and workflows are told about (`RUN_KINDS`), not project jobs, check cycles
 or scans.

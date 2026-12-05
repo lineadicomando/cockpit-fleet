@@ -80,7 +80,7 @@ export interface Overview {
             inventory: string; host: string; active: boolean;
         }[];
     };
-    controller: { behind: number; unprepared: number; notifications: { failed: number; pending: number } };
+    controller: { damaged: number; behind: number; unprepared: number; notifications: { failed: number; pending: number } };
 }
 
 // Minutes east of UTC, as overview.get takes them, for a date.
@@ -161,10 +161,10 @@ export function topSystems(systems: { name: string; hosts: number }[], keep = 5)
     return shown;
 }
 
-// Whether the controller has something to say: cycles behind or that could
-// not be prepared, notifications that could not be delivered.
+// Whether the controller has something to say: its database damaged, cycles
+// behind or that could not be prepared, notifications that could not be delivered.
 export function controllerTrouble(controller: Overview["controller"]): boolean {
-    return controller.behind > 0 || controller.unprepared > 0 || controller.notifications.failed > 0;
+    return controller.damaged > 0 || controller.behind > 0 || controller.unprepared > 0 || controller.notifications.failed > 0;
 }
 
 // A place of the interface: a path and the options of its address.
@@ -199,13 +199,14 @@ export function queueTotal(data: Overview): number {
 // What asks for someone now, the worst first: each a count and the list it
 // leads to, filtered so that the count is found again there. A host that
 // cannot be reached is expected and asks nothing.
-export type TodoKey = "problems" | "behind" | "unprepared" | "approval" | "failed_today" | "security" | "notifications";
+export type TodoKey = "damaged" | "problems" | "behind" | "unprepared" | "approval" | "failed_today" | "security" | "notifications";
 export interface Todo { key: TodoKey; tone: "danger" | "warning"; count: number; link: Link }
 
 export function todo(data: Overview): Todo[] {
     const links = figureLinks(data);
     const today = data.runs.days[data.runs.days.length - 1];
     const items: Todo[] = [
+        { key: "damaged", tone: "danger", count: data.controller.damaged, link: { path: ["system"], options: {} } },
         { key: "problems", tone: "danger", count: data.problems.to_handle, link: links.problems },
         { key: "behind", tone: "danger", count: data.controller.behind, link: { path: ["system"], options: {} } },
         { key: "unprepared", tone: "danger", count: data.controller.unprepared, link: { path: ["system"], options: {} } },

@@ -1,13 +1,14 @@
 """The health of the controller itself: whether the check cycles keep to
 their intervals and to the memory they may take, what waits in the queue of
 the dispatch, and how large the database is. Read only, from what is
-already kept: the cycles of the last day, the queue, SQLite's own counts.
+already kept: the cycles of the last day, the queue, SQLite's own counts,
+the last check of the database (integrity.py).
 """
 
 import os
 import statistics
 
-from . import checks, jobs, store
+from . import checks, integrity, jobs, store
 from .catalog import OWN_KINDS
 from .cli import Context, Values, command
 
@@ -92,7 +93,8 @@ def _database(ctx: Context) -> dict:
     except OSError:
         wal = 0
     return {"bytes": pages * size, "free_bytes": free * size, "wal_bytes": wal,
-            "incremental": conn.execute("PRAGMA auto_vacuum").fetchone()[0] == 2}
+            "incremental": conn.execute("PRAGMA auto_vacuum").fetchone()[0] == 2,
+            "integrity": integrity.read()}
 
 
 @command("system.health", role="viewer")
@@ -104,7 +106,7 @@ def system_health(ctx: Context, params: Values) -> dict:
     they skipped because a cycle had not ended, whether it is falling
     behind, why its cycles cannot be prepared if they cannot, and the forks
     and hosts per cycle the planner now chooses. Then the queue of each lane
-    of the dispatch, and the size of the database."""
+    of the dispatch, the size of the database and the outcome of its last integrity check."""
     now = store.now()
     budget = checks.memory_budget(ctx)
     ceiling = min(ctx.config.checks_forks, ctx.config.max_forks)

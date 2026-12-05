@@ -10,7 +10,7 @@ import json
 import statistics
 from collections import Counter, defaultdict
 
-from . import jobs, store
+from . import integrity, jobs, store
 from .catalog import STATE_NAMES
 from .checks import OPEN_PROBLEM, hard_counts, in_maintenance, paused_hosts
 from .cli import Context, Int, Values, command
@@ -328,6 +328,7 @@ def _controller(ctx: Context, since: float) -> dict:
     return {
         "behind": conn.execute("SELECT count(*) FROM cycle_lag").fetchone()[0],
         "unprepared": conn.execute("SELECT count(*) FROM cycle_faults").fetchone()[0],
+        "damaged": int(not (integrity.read() or {"sound": True})["sound"]),
         "notifications": {"failed": failed, "pending": pending},
     }
 

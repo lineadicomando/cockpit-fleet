@@ -38,6 +38,7 @@ logins over SSH.
 | `files.sh` | a project written in the interface, syntax checks, starters | yes |
 | `upload.sh` | a project uploaded as an archive, hostile archives | yes |
 | `archive.sh` | old audit records and a run archived by the installed tick, the directory's owner and mode, `archive.*` and `fleet archive` by role | yes |
+| `integrity.sh` | the installed tick's quick check and its file, `system.integrity` and `fleet system integrity` by role, a damaged database found, in the journal as critical | yes |
 | `store.sh` | put, read, a run's files taken in, downloads, copies, archives, `fleet store sftp` | yes |
 | `documents.sh` | repository, roles, writes as commits, attachments, rendering, `fleet doc`, hidden from runs | yes |
 | `galaxy.sh` | collections from a requirements file (IT_GALAXY_NET=yes for git) | yes |

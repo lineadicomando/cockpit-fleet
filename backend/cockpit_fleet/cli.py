@@ -535,6 +535,7 @@ def load_commands() -> dict[str, Command]:
         drafts,
         files,
         health,
+        integrity,
         metrics,
         moduledocs,
         netscan,

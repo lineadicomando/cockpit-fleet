@@ -146,6 +146,7 @@ function TodoCard({ data }: { data: Overview }) {
     const { t } = useTranslation();
     const items = todo(data);
     const text: Record<TodoKey, (count: number) => string> = {
+        damaged: () => t("The database of the controller is damaged"),
         problems: count => t("todo_problems", { count }),
         behind: count => t("cycles_behind_count", { count }),
         unprepared: count => t("cycles_unprepared_count", { count }),
@@ -548,6 +549,7 @@ function AccessCard({ session, data }: { session: Session; data: Overview | null
                                         {controllerTrouble(controller)
                                             ? (
                                                 <Flex gap={{ default: "gapSm" }}>
+                                                    {controller.damaged > 0 && <StatusLabel tone="bad">{t("Database damaged")}</StatusLabel>}
                                                     {controller.behind > 0 && <StatusLabel tone="bad">{t("cycles_behind_count", { count: controller.behind })}</StatusLabel>}
                                                     {controller.unprepared > 0 && <StatusLabel tone="bad">{t("cycles_unprepared_count", { count: controller.unprepared })}</StatusLabel>}
                                                     {controller.notifications.failed > 0 && (

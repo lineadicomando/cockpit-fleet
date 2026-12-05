@@ -78,8 +78,9 @@ test("systems beyond the first ones are folded, the unknown apart", () => {
 });
 
 test("the controller is in trouble when it falls behind or cannot deliver", () => {
-    const fine = { behind: 0, unprepared: 0, notifications: { failed: 0, pending: 5 } };
+    const fine = { damaged: 0, behind: 0, unprepared: 0, notifications: { failed: 0, pending: 5 } };
     assert.equal(controllerTrouble(fine), false);
+    assert.equal(controllerTrouble({ ...fine, damaged: 1 }), true);
     assert.equal(controllerTrouble({ ...fine, behind: 1 }), true);
     assert.equal(controllerTrouble({ ...fine, notifications: { failed: 1, pending: 0 } }), true);
 });
@@ -112,7 +113,7 @@ test("what is to do, the worst first, each leading to what it counts", () => {
     const data = {
         since: 1000,
         problems: { to_handle: 2 },
-        controller: { behind: 0, unprepared: 1, notifications: { failed: 0, pending: 3 } },
+        controller: { damaged: 0, behind: 0, unprepared: 1, notifications: { failed: 0, pending: 3 } },
         runs: { queue: { running: 1, queued: 0, pending_approval: 1 }, days: [{ start: 1000, failed: 4 }, { start: 87400, failed: 1 }] },
         updates: { security_hosts: 0 },
     } as unknown as Overview;
@@ -122,7 +123,10 @@ test("what is to do, the worst first, each leading to what it counts", () => {
     ]);
     assert.deepEqual(items[3].link, { path: ["runs"], options: { outcome: "failed", since: "87400" } });
     assert.deepEqual(items[2].link.options, { status: "pending_approval" });
+    // A damaged database comes before everything, to the System tab.
+    const damaged = todo({ ...data, controller: { ...data.controller, damaged: 1 } });
+    assert.deepEqual([damaged[0].key, damaged[0].tone, damaged[0].link.path.join("/")], ["damaged", "danger", "system"]);
     // Nothing to do: an empty list, said in a sentence by the page.
-    assert.deepEqual(todo({ ...data, problems: { to_handle: 0 }, controller: { behind: 0, unprepared: 0, notifications: { failed: 0 } },
+    assert.deepEqual(todo({ ...data, problems: { to_handle: 0 }, controller: { damaged: 0, behind: 0, unprepared: 0, notifications: { failed: 0 } },
         runs: { queue: { pending_approval: 0 }, days: [] } } as unknown as Overview), []);
 });
