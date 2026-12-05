@@ -29,6 +29,11 @@ controller in UTC no schedule was ever due.
 
 ## Runs of the integration scripts
 
+- 6 December, containers, to settle doubts of the review of the
+  documents: `checks` on Debian passed alone in 502 s; on AlmaLinux it
+  failed again because the nested podman no longer builds the nodes'
+  image ("mounting an overlay over build context directory", kernel
+  7.3.6, 1143 s of timeouts).
 - 5 December, browser, Debian container: the new scenario `workflow-graph`
   (setup `workflow-graph`) passed its 4 steps after the last of the three
   commits of the graph; `chat-runs` again after the first (the panel keeps

@@ -143,8 +143,8 @@ The backups the controller makes of itself (`/var/backups/cockpit-fleet/`,
 the service account's alone, mode `0700`) hold the whole database, the
 projects, inventories, documents and the configuration, never the secrets;
 administrators of Fleet download them (`backup.read`, audited). Wherever they are copied, keep
-them as you keep the controller: what they hold is everything but the
-secrets.
+them as you keep the controller: they hold all it knows but the secrets, the store, the output
+of runs and the archive.
 
 ## What is recorded
 

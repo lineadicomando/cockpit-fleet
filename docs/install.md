@@ -261,7 +261,8 @@ reading. Duplicate it first to keep it in use as well.
 
 Install the newer package as the first one. The database, the projects, the
 secrets and a changed `config.toml` are kept; runs going finish and are
-recorded. The backend brings the database up to date within a minute. A
+recorded. The backend brings the database up to date at its first call, within a
+minute by the timer. A
 page left open loads the new version once the user logs in to Cockpit
 again.
 

@@ -105,7 +105,7 @@ project needs nothing to use it.
 | `state` | `ok` (the default), `warning`, `critical` or `unknown`, or 0 to 3 |
 | `summary` | one line for a person, at most 500 characters |
 | `metrics` | a list of measures, each with `name` (lowercase letters, digits and `_`, beginning with a letter, at most 64), `value` (a number; a template's text is read as one), and optionally `unit` (at most 16 characters), `instance` (which disk, which service; at most 256), `min` and `max` |
-| `details` | a mapping, anything else worth keeping with the result (at most 16 KB as JSON, else left out) |
+| `details` | a mapping, anything else worth keeping with the result (at most 16 K characters as JSON; larger, replaced by a note that says so) |
 
 It runs on the controller and sends nothing to the node, so it is the same
 for Linux and Windows hosts. What becomes of it:

@@ -52,7 +52,7 @@ logins over SSH.
 | `workflows.sh` | an approval by another user, a confirmation by who launched it, set_stats passed on, a failure step, resume, the variables of a workflow, cancel | yes |
 | `schedules.sh` | the timer, ten schedules on one minute, a workflow, missed times, overlap (about 3 min) | yes |
 | `notify.sh` | stand-ins of the four channels (`notify-sinks.py`), a retry by the tick (about 3 min) | yes |
-| `checks.sh` | checks on container nodes, a playbook of the user, a full disk told about, a cycle falling behind, a check turned off until a time and a host paused by a window (IT_KEEP; about 13 min) | yes |
+| `checks.sh` | checks on container nodes, a playbook of the user, a full disk told about, a cycle falling behind, a check turned off until a time and a host paused by a window (IT_KEEP; about 9 min) | yes |
 | `cmdb.sh` | CMDB, updates and drift of container nodes, changes by hand (IT_KEEP; about 6 min) | yes |
 | `multihost.sh` | IT_NODES container nodes (5): vaults, passphrase key, key changes | yes |
 | `windows.sh` | a Windows node over SSH, a run and the checks (IT_WIN_HOST, IT_WIN_USER, IT_WIN_KEY, IT_KEEP) | yes |
@@ -132,8 +132,9 @@ that of the commit under test.
 
 Known failures: under the load of another script (`CT_JOBS` 2),
 `checks.sh` may miss a timing of its own (Fedora, 29 November; passes
-alone). On AlmaLinux in a container on a Fedora 44 host, podman at times
-fails to build the nodes' image ("mounting an overlay over build context
+alone). On AlmaLinux in a container on a Fedora 44 host, podman no longer
+builds the nodes' image (since 27 November; again on 6 December,
+kernel 7.3.6) ("mounting an overlay over build context
 directory ... invalid argument"), failing every script with nodes, some
 only after long timeouts (`store.sh`: "no container with name or ID
 fleet-node-1", then downloads that time out): stop it and use the VM

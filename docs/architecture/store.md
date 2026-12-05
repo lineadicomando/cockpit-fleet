@@ -75,7 +75,8 @@ links:
 [history](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/history/store.md).
 
 **Uploads.** A file of any size cannot be a parameter (those are held
-whole in memory, 50 MB at most). The page opens a channel of Cockpit's
+whole in memory: 1 MiB by default, a bundle at most 50 MB, about
+67 MB in base64). The page opens a channel of Cockpit's
 bridge spawning `sudo -n -u cockpit-fleet fleetctl store.put` with binary
 input, sends the parameters on one line, then the file 64 KiB at a time
 from the `File`, keeping at most 16 MB (`WINDOW`, `src/lib/store.ts`)

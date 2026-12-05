@@ -173,7 +173,7 @@ inventory's `group_vars`.
   templates for Ansible. Names are those Ansible takes (`ansible_*`
   allowed, unlike a survey's: a secret `ansible_become_password` works;
   a template's own extra variables are checked alike); 64 KB per object,
-  20 sets to a template or an inventory (`variables.MAX_PER_TEMPLATE`).
+  20 sets to a template, an inventory or a workflow (`variables.MAX_PER_TEMPLATE`).
   A set in use cannot be deleted (a foreign key). The template form shows
   what a run gets, variable by variable, and from where
   (`src/lib/variables.ts`).

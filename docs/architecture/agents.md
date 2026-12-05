@@ -58,7 +58,7 @@ guide of 3 kB (rules, shortcuts, areas and verbs; `terminal.guide`), else
 the help of a shortcut, an area or a command (`terminal.help_text`, which
 runs and asks nothing). It comes from the registry and the parsers of the
 installed package, so it needs no upkeep; read on demand, since the whole is
-109 kB. Not narrowed to the role: an agent's is lowered by the ceiling, and
+118 kB. Not narrowed to the role: an agent's is lowered by the ceiling, and
 what it has no tool for (`store.put`, `draft.merge`, a template that needs a
 secret) is what a person most needs told. The base instructions say to read
 it before giving a command line and, after a refusal, not to offer by itself

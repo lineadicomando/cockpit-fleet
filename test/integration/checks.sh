@@ -6,7 +6,7 @@
 # cycle slower than its interval, which skips and is told to fall behind; a
 # check turned off until a time and a host paused by a window, both back.
 # It DELETES the database, the runs and the projects: set IT_WIPE=yes to accept.
-# It waits for the timer: about ten minutes. IT_KEEP=yes leaves it all behind.
+# It waits for the timer: about nine minutes. IT_KEEP=yes leaves it all behind.
 set -u
 . "$(dirname "$0")/lib.sh"
 require_root

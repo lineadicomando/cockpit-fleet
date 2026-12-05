@@ -13,7 +13,9 @@ focusable when it cannot be used, so that its tooltip is read). The
 header keeps what chooses the conversation (earlier ones, a new one), the
 toggle of the output beside it, on that side, and a menu (⋮) with what is
 used seldom: the instructions the agent was given, in a dialog, and
-ending the session. The conversation takes the rest of the height.
+ending the session, which goes back to the start of the page with the
+conversation kept (an agent that ends by itself leaves the conversation in
+sight, where it stopped). The conversation takes the rest of the height.
 
 **What the agent launched.** The page draws the session of `fleet-mcp` for
 each conversation (`drawSession` in `chat.ts`) when its first message
