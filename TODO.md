@@ -12,7 +12,7 @@ release 0.4.0 (18 November), then `[Unreleased]` of `CHANGELOG.md`;
 `make release` only when asked.
 
 To resume: `git status`, `git log origin/main..`; `make check` (980
-backend, 416 frontend tests; passed on 5 December, pushed with this file).
+backend, 417 frontend tests; passed on 5 December, pushed with this file).
 
 ## Next
 
@@ -21,10 +21,8 @@ commit.
 
 1. The database's upkeep (`architecture/maintenance.md`):
    1. The archive of old runs, state changes and audit ("The archive"):
-      done, `archive.sh` passed in containers on the three. Left: the
-      section "Archive" of the System tab seen in a browser (a scenario of
-      `test/browser/`, or a throwaway one with screenshots: size,
-      retention per table, download, delete confirmed, Italian); the
+      done, `archive.sh` passed in containers on the three, the System
+      tab's section in a browser (scenario `system-archive`). Left: the
       tick's archive under SELinux on `alma10` or `fed44` (`archive.sh`).
    2. An integrity check: `PRAGMA quick_check` at a pace a large database
       bears (not each tick), its last outcome kept and shown in the

@@ -20,6 +20,7 @@ BROWSER_LAB=deb13 test/browser/browser.sh setup|test NAME   # on a VM of the lab
 | `files-elsewhere` | `files` | container | a file open in the editor and changed by a second page: followed, compared, kept, taken and undone; one a draft of an agent changes, merged over a text not saved |
 | `chat-attachments` | `chat` | container | a screenshot of almost 5 MB pasted, files chosen and dropped, a PDF refused, sent whole to the agent of the tests and shown again after a reload, under Cockpit's own policy (the others bypass it) |
 | `chat-runs` | `chat-runs` | container | the output of runs beside the conversation: followed, chosen, resized by mouse and keyboard, kept over a reload, in both themes, at frames of 1190, 1200, 1600 and 2200 pixels; a workflow of four steps down the panel, none cut off, the output of the step running then of the one that failed, another step chosen without leaving the chat, across once the panel is wide |
+| `system-archive` | `archive` | container | the archive of the System tab: its size, how long each table keeps its rows, three files of 2020 archived by the tick, the latest month first; one downloaded and read back, one deleted once confirmed |
 | `network-scan` | `network` | `deb13`, `win11` up | part of the lab's subnet scanned, MAC written into an inventory, its hosts probed |
 | `labs-launch` | `labs` | `deb13`, `win11` up | one template on two labs, Windows Update to its end, Wake-on-LAN, a schedule, the workflow |
 

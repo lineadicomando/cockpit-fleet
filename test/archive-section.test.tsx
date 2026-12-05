@@ -32,6 +32,18 @@ test("how much is archived, and how long each table keeps its rows", async () =>
     assert.equal(screen.getAllByRole("button", { name: /^Download / }).length, 2);
 });
 
+test("the latest month comes first, its tables in a fixed order", async () => {
+    await section({ ...LIST, files: [
+        { path: "audit-2025-09.jsonl.gz", table: "audit", month: "2025-09", bytes: 1, modified: 0 },
+        { path: "audit-2025-10.jsonl.gz", table: "audit", month: "2025-10", bytes: 1, modified: 0 },
+        { path: "runs-2025-09.jsonl.gz", table: "runs", month: "2025-09", bytes: 1, modified: 0 },
+        { path: "runs-2025-10.jsonl.gz", table: "runs", month: "2025-10", bytes: 1, modified: 0 },
+    ] });
+    const order = screen.getAllByRole("button", { name: /^Download / }).map(button => button.getAttribute("aria-label")).join(" ");
+    assert.equal(order, "Download runs-2025-10.jsonl.gz Download audit-2025-10.jsonl.gz"
+        + " Download runs-2025-09.jsonl.gz Download audit-2025-09.jsonl.gz");
+});
+
 test("nothing archived yet says so, with no table", async () => {
     await section({ ...LIST, files: [], bytes: 0 });
     assert.equal(screen.queryByText("Nothing yet") !== null, true);
