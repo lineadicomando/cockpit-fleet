@@ -34,14 +34,14 @@ import {
     type Handling, type HostsShow, type HostsView, type Reach,
 } from "../lib/hosts.ts";
 import type { CheckCounts, CountName } from "../lib/overview.ts";
-import type { Group } from "../lib/listview.ts";
+import { pageGroups, type Group, type PagedGroup } from "../lib/listview.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import { chat } from "../lib/chat-agent.ts";
 import type { CheckDef, CheckState, FleetHost, HostDetail, Inventory, StateName } from "../lib/types.ts";
 import { HostInventory } from "./AssetsPage.tsx";
 import { MaintenanceModal, StateCountLabels, StateLabel, useStateNames } from "./ChecksPage.tsx";
 import { FormModal, ListState, PageNav, SectionHeader, StaleAlert, message, openCheck, openHost, When } from "./common.tsx";
-import { FilterBar, GroupByChoice, GroupedRows, NothingMatches, useStoredView, type FacetMenu } from "./ListView.tsx";
+import { FilterBar, GroupByChoice, GroupedRows, ListPagination, NothingMatches, usePaging, useStoredView, type FacetMenu } from "./ListView.tsx";
 import { Alert, AlertActionCloseButton, ExpandCell, Spinner } from "./pf.tsx";
 
 const POLL = 15_000;
@@ -229,7 +229,7 @@ function groupProps<T>(grouping: Grouping) {
 }
 
 function Problems({ groups, grouping, onChanged, onError }: {
-    groups: Group<CheckState>[];
+    groups: PagedGroup<CheckState>[];
     grouping: Grouping;
     onChanged: () => void;
     onError: (text: string) => void;
@@ -293,7 +293,7 @@ function bySeverityOfHost(hosts: FleetHost[]): FleetHost[] {
     return [...hosts].sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));
 }
 
-function HostList({ groups, grouping, many }: { groups: Group<FleetHost>[]; grouping: Grouping; many: boolean }) {
+function HostList({ groups, grouping, many }: { groups: PagedGroup<FleetHost>[]; grouping: Grouping; many: boolean }) {
     const { t } = useTranslation();
     const grouped = grouping.grouped;
     // The inventory is the group's name when grouped by it.
@@ -333,7 +333,7 @@ function HostList({ groups, grouping, many }: { groups: Group<FleetHost>[]; grou
 }
 
 // Hosts down, checks across: one cell per state.
-function Grid({ groups, grouping, states, only }: { groups: Group<FleetHost>[]; grouping: Grouping; states: CheckState[]; only: string[] }) {
+function Grid({ groups, grouping, states, only }: { groups: PagedGroup<FleetHost>[]; grouping: Grouping; states: CheckState[]; only: string[] }) {
     const { t } = useTranslation();
     const grouped = grouping.grouped;
     const checks = [...new Map(states.map(state => [state.check_id, state.check])).entries()]
@@ -418,6 +418,7 @@ export function HostsPage() {
     const selection = selectionOfView(readSelection(location.options, [...HOSTS_FACETS]), show);
     const choose = (next: Selection, nextShow: HostsShow = show) => cockpit.location.go(["hosts"], selectionOptions(selectionOfView(next, nextShow)));
     const inventoryId = selection.inventory?.[0] ?? "";
+    const paging = usePaging("hosts", [show, view.search, selection, view.groupBy]);
     const [error, setError] = useState<string | null>(null);
     const inventories = useLoad(() => call<{ inventories: Inventory[] }>("inventory.list"));
     // The grid is of one inventory: those of several have checks of their
@@ -539,6 +540,15 @@ export function HostsPage() {
                     const allOpen = groups.every(group => isHostGroupOpen(view, group));
                     const nothing = shown.total > 0 && shown.shown === 0;
                     const clearAll = () => { setView({ ...view, search: "" }); choose({}); };
+                    // A closed group is one row of a page.
+                    const page = <T,>(list: Group<T>[]) =>
+                        pageGroups(list, group => !grouping.grouped || isHostGroupOpen(view, group), paging.page, paging.perPage);
+                    const states = page(shown.states);
+                    const hosts = page(shown.hosts);
+                    const paged = show === "problems" ? states : hosts;
+                    const pages = (where: "top" | "bottom") => shown.shown > 0 && (
+                        <ListPagination id="hosts" rows={paged.rows} page={paged.page} paging={paging} where={where} />
+                    );
                     return (
                         <>
                             <Counters counts={loaded.counts} onProblems={openProblems} />
@@ -559,9 +569,11 @@ export function HostsPage() {
                             {show === "problems" && shown.total === 0 && (
                                 <Alert variant="success" isInline isPlain title={t("No problems: every check is OK, or not checked yet.")} />
                             )}
-                            {show === "problems" && shown.shown > 0 && <Problems groups={shown.states} grouping={grouping} onChanged={data.reload} onError={setError} />}
-                            {show === "hosts" && shown.shown > 0 && <HostList groups={shown.hosts} grouping={grouping} many={many} />}
-                            {show === "grid" && shown.shown > 0 && <Grid groups={shown.hosts} grouping={grouping} states={loaded.states} only={selection.check ?? []} />}
+                            {pages("top")}
+                            {show === "problems" && shown.shown > 0 && <Problems groups={states.groups} grouping={grouping} onChanged={data.reload} onError={setError} />}
+                            {show === "hosts" && shown.shown > 0 && <HostList groups={hosts.groups} grouping={grouping} many={many} />}
+                            {show === "grid" && shown.shown > 0 && <Grid groups={hosts.groups} grouping={grouping} states={loaded.states} only={selection.check ?? []} />}
+                            {pages("bottom")}
                         </>
                     );
                 }}

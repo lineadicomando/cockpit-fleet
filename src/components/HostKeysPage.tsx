@@ -13,10 +13,10 @@ import {
     chosen, filterKeyHosts, groupKeyHosts, inventoriesOf, isHostKeyGroupOpen, keyHosts, NO_INVENTORY, readHostKeysView,
     withHostKeyGroupsOpen, withoutHostKeyFilters, type HostKeysView, type KeyHost, type TrustFilter,
 } from "../lib/hostkeys.ts";
-import type { Group } from "../lib/listview.ts";
+import { pageGroups, type Group } from "../lib/listview.ts";
 import type { HostKey, Inventory, ScannedKey, UntrustedHost } from "../lib/types.ts";
 import { FormModal, ListState, SectionHeader, message } from "./common.tsx";
-import { FilterChips, GroupByChoice, NothingMatches, useStoredView } from "./ListView.tsx";
+import { FilterChips, GroupByChoice, ListPagination, NothingMatches, usePaging, useStoredView } from "./ListView.tsx";
 import { ActionsColumn, Alert, Button, ExpandCell, SearchInput } from "./pf.tsx";
 
 interface Scan {
@@ -269,6 +269,7 @@ export function HostKeysPage() {
     const can = useCan();
     const list = useLoad(() => call<{ keys: HostKey[]; untrusted: UntrustedHost[] }>("hostkey.list"));
     const [stored, setView] = useStoredView("hostkeys", readHostKeysView);
+    const paging = usePaging("hostkeys", [stored.search, stored.inventory, stored.trust, stored.groupBy]);
     const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
     const [adding, setAdding] = useState(false);
     const [checking, setChecking] = useState<string[] | null>(null);
@@ -319,11 +320,16 @@ export function HostKeysPage() {
                         ? { ...stored, inventory: "" } : stored;
                     const shown = filterKeyHosts(hosts, view);
                     const groups = groupKeyHosts(shown, view.groupBy, view.inventory);
-                    const picked = chosen(shown, selected);
-                    const pickedTrusted = picked.filter(host => host.trusted);
-                    const allShown = shown.length > 0 && picked.length === shown.length;
                     const byHost = view.groupBy === "host";
                     const byInventory = view.groupBy === "inventory";
+                    // A host is a row, open or not; an inventory closed is one.
+                    const paged = pageGroups(groups, group => !byInventory || isHostKeyGroupOpen(view, group), paging.page, paging.perPage);
+                    // The hosts of the page: those of a group closed on it all.
+                    const onPage = paged.groups.flatMap(group => group.items.length ? group.items : group.whole.items);
+                    const picked = chosen(shown, selected);
+                    const pickedTrusted = picked.filter(host => host.trusted);
+                    const pageChosen = onPage.filter(host => selected.has(host.host)).length;
+                    const allOnPage = onPage.length > 0 && pageChosen === onPage.length;
                     const width = (byHost || byInventory ? 1 : 0) + 8;
 
                     const select = (host: KeyHost, id: string) => (
@@ -368,14 +374,14 @@ export function HostKeysPage() {
 
                     const body = () => {
                         if (byHost) {
-                            return groups.map((group, index) => {
-                                const host = group.items[0];
-                                const open = host.trusted && isHostKeyGroupOpen(view, group);
+                            return paged.groups.map((group, index) => {
+                                const host = group.whole.items[0];
+                                const open = host.trusted && isHostKeyGroupOpen(view, group.whole);
                                 return (
                                     <Tbody key={group.key} isExpanded={open}>
                                         <Tr>
                                             {host.trusted
-                                                ? <ExpandCell isExpanded={open} label={host.host} onToggle={() => setView(withHostKeyGroupsOpen(view, [group], !open))} />
+                                                ? <ExpandCell isExpanded={open} label={host.host} onToggle={() => setView(withHostKeyGroupsOpen(view, [group.whole], !open))} />
                                                 : <Td />}
                                             {select(host, `hk-select-${index}`)}
                                             {hostCells(host)}
@@ -393,7 +399,7 @@ export function HostKeysPage() {
                             });
                         }
                         if (byInventory) {
-                            return groups.map((group, groupIndex) => {
+                            return paged.groups.map(({ whole: group, items }, groupIndex) => {
                                 const open = isHostKeyGroupOpen(view, group);
                                 const all = group.items.every(host => selected.has(host.host));
                                 const some = group.items.some(host => selected.has(host.host));
@@ -413,8 +419,8 @@ export function HostKeysPage() {
                                                 </Flex>
                                             </Td>
                                         </Tr>
-                                        {group.items.map((host, index) => (
-                                            <Tr key={host.host} isHidden={!open}>
+                                        {items.map((host, index) => (
+                                            <Tr key={host.host}>
                                                 <Td />
                                                 {select(host, `hk-select-${groupIndex}-${index}`)}
                                                 {hostCells(host)}
@@ -426,7 +432,7 @@ export function HostKeysPage() {
                         }
                         return (
                             <Tbody>
-                                {shown.map((host, index) => <Tr key={host.host}>{select(host, `hk-select-${index}`)}{hostCells(host)}</Tr>)}
+                                {onPage.map((host, index) => <Tr key={host.host}>{select(host, `hk-select-${index}`)}{hostCells(host)}</Tr>)}
                             </Tbody>
                         );
                     };
@@ -451,7 +457,15 @@ export function HostKeysPage() {
                                         {t("Stop trusting")}
                                     </Button>
                                 )}
+                                {allOnPage && picked.length < shown.length && (
+                                    <Button variant="link" isInline onClick={() => choose(shown, true)}>
+                                        {t("select_all_matching_hosts_count", { count: shown.length })}
+                                    </Button>
+                                )}
                                 {picked.length > 0 && <Button variant="link" isInline onClick={() => setSelected(new Set())}>{t("Clear the selection")}</Button>}
+                                <FlexItem align={{ default: "alignRight" }}>
+                                    <ListPagination id="hostkeys" rows={paged.rows} page={paged.page} paging={paging} where="top" />
+                                </FlexItem>
                             </Flex>
                             {shown.length === 0 ? (
                                 <NothingMatches title={t("No host matches the filters")} onClearAll={() => setView(withoutHostKeyFilters(view))} />
@@ -461,8 +475,8 @@ export function HostKeysPage() {
                                         <Tr>
                                             {(byHost || byInventory) && <Th screenReaderText={t("Group")} />}
                                             <Th>
-                                                <Checkbox id="hk-select-all" aria-label={t("Select all")} isChecked={allShown ? true : picked.length ? null : false}
-                                                    onChange={(_e, value) => choose(shown, value)} />
+                                                <Checkbox id="hk-select-all" aria-label={t("Select the page")} isChecked={allOnPage ? true : pageChosen ? null : false}
+                                                    onChange={(_e, value) => choose(onPage, value)} />
                                             </Th>
                                             <Th>{t("Host")}</Th><Th>{t("Port")}</Th><Th>{t("Keys")}</Th><Th>{t("Inventories")}</Th>
                                             <Th>{t("Trusted by")}</Th><Th>{t("When")}</Th><Th screenReaderText={t("Actions")} />
@@ -471,6 +485,7 @@ export function HostKeysPage() {
                                     {body()}
                                 </Table>
                             )}
+                            <ListPagination id="hostkeys" rows={paged.rows} page={paged.page} paging={paging} where="bottom" />
                         </>
                     );
                 }}

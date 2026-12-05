@@ -1,5 +1,5 @@
 // The pieces of a long list that the pages share: the filters in use, the
-// choice of grouping, groups that open and close, the view kept in the browser.
+// choice of grouping, groups that open and close, pages, the view kept in the browser.
 
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,14 +12,62 @@ import { Tbody, Td, Tr } from "@patternfly/react-table";
 import { useStoredState } from "../lib/hooks.ts";
 import { toggled } from "../lib/filters.ts";
 import type { Selection } from "../lib/filters.ts";
-import type { Group } from "../lib/listview.ts";
+import { PER_PAGE, readPerPage, type Group, type PagedGroup } from "../lib/listview.ts";
 import { useSession } from "../lib/session.tsx";
-import { Button, ExpandCell, SearchInput } from "./pf.tsx";
+import { Button, ExpandCell, Pagination, SearchInput } from "./pf.tsx";
 
 // A view of a list kept per user of Cockpit, so that it outlives a change of tab.
 export function useStoredView<T>(name: string, read: (text: string | null) => T): [T, (view: T) => void] {
     const session = useSession();
     return useStoredState(`cockpit-fleet.${name}.${session.user}`, read);
+}
+
+// The page of a long list one is on, and how many rows a page draws, kept
+// per list. Back to the first page when what RESETON holds changes: the
+// filters, the grouping.
+export interface Paging {
+    page: number;
+    perPage: number;
+    setPage: (page: number) => void;
+    setPerPage: (perPage: number) => void;
+}
+
+const readListPerPage = (text: string | null) => readPerPage(text, PER_PAGE[0]);
+
+export function usePaging(name: string, resetOn: unknown): Paging {
+    const [perPage, storePerPage] = useStoredView(`${name}-per-page`, readListPerPage);
+    const key = JSON.stringify(resetOn);
+    const [wanted, setWanted] = useState({ key, page: 1 });
+    // Forgotten as soon as it changes, not only while it differs: back to
+    // the filters of before is the first page too.
+    if (wanted.key !== key) setWanted({ key, page: 1 });
+    return {
+        page: wanted.key === key ? wanted.page : 1,
+        perPage,
+        setPage: page => setWanted({ key, page }),
+        setPerPage: value => {
+            storePerPage(value);
+            setWanted({ key, page: 1 });
+        },
+    };
+}
+
+// The pages of a list of ROWS rows, PAGE the one shown (as pageOf settled
+// it): compact above the table, whole under it; none for a short list.
+export function ListPagination({ id, rows, page, paging, where }: {
+    id: string;
+    rows: number;
+    page: number;
+    paging: Paging;
+    where: "top" | "bottom";
+}) {
+    if (rows <= PER_PAGE[0]) return null;
+    return (
+        <Pagination widgetId={`${id}-pages-${where}`} variant={where} isCompact={where === "top"}
+            itemCount={rows} page={page} perPage={paging.perPage}
+            perPageOptions={PER_PAGE.map(value => ({ title: String(value), value }))}
+            onSetPage={(_e, value) => paging.setPage(value)} onPerPageSelect={(_e, value) => paging.setPerPage(value)} />
+    );
 }
 
 export interface Chip {
@@ -121,9 +169,10 @@ export function GroupRow({ title, count, open, onToggle, width, select, children
 
 // The bodies of a table whose rows may be in groups: one body per group, led by
 // its GroupRow, or a single body. A row of a group starts with an empty cell,
-// under the group's toggle.
+// under the group's toggle. A group of a page (pageGroups) draws the items
+// on it; its title, count and toggle are those of the whole group.
 export function GroupedRows<T>({ groups, grouped, width, isOpen, onToggle, title, count, row }: {
-    groups: Group<T>[];
+    groups: (Group<T> | PagedGroup<T>)[];
     grouped: boolean;
     // The columns of the table, the toggle's included when grouped.
     width: number;
@@ -137,10 +186,11 @@ export function GroupedRows<T>({ groups, grouped, width, isOpen, onToggle, title
     return (
         <>
             {groups.map(group => {
-                const open = isOpen(group);
+                const whole = "whole" in group ? group.whole : group;
+                const open = isOpen(whole);
                 return (
                     <Tbody key={group.key} isExpanded={open}>
-                        <GroupRow title={title(group)} count={count(group)} open={open} onToggle={() => onToggle(group)} width={width} />
+                        <GroupRow title={title(whole)} count={count(whole)} open={open} onToggle={() => onToggle(whole)} width={width} />
                         {group.items.map(item => row(item, open))}
                     </Tbody>
                 );

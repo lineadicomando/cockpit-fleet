@@ -74,12 +74,21 @@ workflow's progress); only what never loaded gives way to the error.
 **Long lists.** Checks, job templates, workflows, host keys and the hosts
 of Hosts and Assets are filtered and grouped (checks, templates and
 workflows also sorted) in the browser, from what their `list` command
-returns: none is paged, and at the sizes measured (hundreds of each)
-asking the backend again for each filter is not worth it. Shared pieces:
-`src/lib/listview.ts` (groups, the stored view read back defensively) and
-`src/components/ListView.tsx` (the bar of filters, filters in use as removable labels, the
-choice of grouping with a button that opens or closes every group, a
-group's head row, nothing matching). The user's choices, the order and
+returns: none is paged by the backend, and at the sizes measured
+(hundreds of each) asking it again for each filter is not worth it. What
+the hosts' lists (Host keys, Hosts, Assets) show is drawn a page at a time,
+as the files are (`pageGroups`, `usePaging`, `ListPagination`): 50 rows by
+default, 100 to 500 as chosen and kept per list; a row is an item of an
+open group, or a closed group, so that a group split between two pages
+leads both, with its whole count; any change of filters, view or grouping
+goes back to the first page. In Host keys, whose rows are selected for
+actions, the head selects the page and a link then every host that
+matches; the selection outlives a change of page. Shared pieces:
+`src/lib/listview.ts` (groups, pages, the stored view read back
+defensively) and `src/components/ListView.tsx` (the bar of filters,
+filters in use as removable labels, the choice of grouping with a button
+that opens or closes every group, a group's head row, the pages, nothing
+matching). The user's choices, the order and
 the groups opened or closed by hand are kept in `localStorage` under
 `cockpit-fleet.NAME.USER` (`useStoredState` in `lib/hooks.ts`), so they
 outlive a change of tab and a reload; a link carries none of them, and a

@@ -22,7 +22,7 @@ const HOSTS = [["pc1", "Windows 11", 3, 2, false], ["pc2", "Windows 11", 1, 0, t
 
 let went: [string[], Record<string, string | string[]>][] = [];
 
-async function page(options: Record<string, string | string[]> = {}) {
+async function page(options: Record<string, string | string[]> = {}, hosts: object[] = HOSTS) {
     window.localStorage.clear();
     went = [];
     cockpit.location.options = options;
@@ -30,7 +30,7 @@ async function page(options: Record<string, string | string[]> = {}) {
     setSpawnHandler((call: SpawnCall) => {
         const data: Record<string, unknown> = {
             "inventory.list": { inventories: [{ id: "i1", name: "lab" }] },
-            "cmdb.list": { hosts: HOSTS },
+            "cmdb.list": { hosts },
         };
         return JSON.stringify({ ok: true, data: data[last(call.args)] ?? null });
     });
@@ -71,4 +71,15 @@ test("a filter is chosen on the page from what the hosts are, each choice counte
     await page({ updates: "any", system: "Windows 11" });
     assert.deepEqual(names(), ["pc1", "pc2"]);
     assert.equal((document.body.textContent ?? "").includes("4 updates on 2 hosts"), true);
+});
+
+test("a long list of assets is drawn a page at a time", async () => {
+    const many = Array.from({ length: 120 }, (_, i) => ({ ...HOSTS[2], id: `srv${i}`, name: `srv${String(i).padStart(3, "0")}` }));
+    await page({}, many);
+    assert.deepEqual([names().length, names()[0], names()[49]], [50, "srv000", "srv049"]);
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Go to the next page" })[0]));
+    assert.deepEqual([names().length, names()[0]], [50, "srv050"]);
+    await act(async () => fireEvent.change(screen.getByRole("textbox", { name: "Filter hosts" }), { target: { value: "srv1" } }));
+    // srv100 to srv119, from the first page again.
+    assert.deepEqual([names().length, names()[0]], [20, "srv100"]);
 });

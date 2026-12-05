@@ -28,6 +28,8 @@ const STATES = [
 let went: [string[], Record<string, string | string[]>][] = [];
 
 let asked: { command: string; input: string }[] = [];
+// Hosts besides pc1 and srv, for a long list.
+let more: string[] = [];
 
 async function page(options: Record<string, string | string[]> = {}, inventories = [{ id: "i1", name: "lab" }]) {
     window.localStorage.clear();
@@ -41,7 +43,7 @@ async function page(options: Record<string, string | string[]> = {}, inventories
             "check.list": { checks: [{ id: "disk-id", inventory_id: "i1", enabled: true }, { id: "cpu-id", inventory_id: "i1", enabled: true }] },
             "state.list": { states: STATES, counts: { ok: 1, warning: 1, critical: 0, unknown: 0, pending: 0, unreachable: 3 } },
             "host.list": {
-                hosts: [["pc1", false], ["srv", true]].map(([id, reachable]) => ({
+                hosts: [["pc1", false], ["srv", true], ...more.map(id => [id, true])].map(([id, reachable]) => ({
                     id, name: id, inventory_id: "i1", inventory: "lab", groups: [], facts: {}, states: {}, reachable, checked: true,
                 })),
             },
@@ -113,4 +115,20 @@ test("the grid is of one inventory: with several, one is chosen first", async ()
     await page({ show: "grid" });
     assert.equal((document.body.textContent ?? "").includes("Choose an inventory"), false);
     assert.equal(asked.some(call => call.command === "state.list" && JSON.parse(call.input).problems === false), true);
+});
+
+test("a long list of hosts is drawn a page at a time", async () => {
+    more = Array.from({ length: 118 }, (_, i) => `pc${String(i + 2).padStart(3, "0")}`);
+    try {
+        await page({ show: "hosts" });
+        assert.equal(rows("Hosts").length, 50);
+        await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Go to the last page" })[0]));
+        assert.equal(rows("Hosts").length, 20);
+        // Another view goes back to the first page.
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: "Grid" })));
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: "Hosts" })));
+        assert.equal(rows("Hosts").length, 50);
+    } finally {
+        more = [];
+    }
 });

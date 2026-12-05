@@ -1,0 +1,94 @@
+// Long lists drawn a page at a time (architecture/interface.md, "Long
+// lists"): the host keys, the hosts and the assets of an inventory of 120,
+// 50 rows a page; the head of the host keys selects the page, a link every
+// host that matches; a filter goes back to the first page.
+// Data: 'browser.sh setup lists'.
+
+// The rows of a table that are hosts: in the host keys, those that can be
+// selected (one closed by its keys has a second row, hidden).
+function rows(s, name) {
+    const table = s.app.getByRole("grid", { name: s.t(name) });
+    return name === "Trusted host keys"
+        ? table.getByRole("checkbox", { name: new RegExp(`^${s.t("Select {{name}}", { name: "192\\.0\\.2" })}`) })
+        : table.locator(":scope > tbody > tr:visible");
+}
+
+async function count(s, name, wanted) {
+    const found = rows(s, name);
+    await s.see(s.app.getByRole("grid", { name: s.t(name) }));
+    for (let tries = 0; tries < 50; tries++) {
+        if (await found.count() === wanted) return;
+        await s.page.waitForTimeout(200);
+    }
+    throw new Error(`${name}: ${await found.count()} rows, not ${wanted}`);
+}
+
+export default {
+    title: "Long lists of hosts",
+    start: "#/hostkeys",
+    steps: [
+        {
+            name: "the host keys, 50 a page; the next page goes on from the 51st",
+            run: async (s) => {
+                await count(s, "Trusted host keys", 50);
+                await s.see(s.app.getByText("192.0.2.50", { exact: true }));
+                await s.page.screenshot({ path: "/out/hostkeys.png" });
+                await s.click(s.app.getByRole("button", { name: s.t("Go to the next page") }).first());
+                await s.see(s.app.getByText("192.0.2.51", { exact: true }));
+                await count(s, "Trusted host keys", 50);
+            },
+        },
+        {
+            name: "the head selects the page, the link every host that matches",
+            run: async (s) => {
+                await s.click(s.app.getByRole("checkbox", { name: s.t("Select the page") }));
+                const all = s.app.getByRole("button", { name: /120/ });
+                await s.see(all);
+                await s.page.screenshot({ path: "/out/hostkeys-page-selected.png" });
+                await s.click(all);
+                await s.see(s.app.getByText(/120/).first());
+                await s.click(s.app.getByRole("button", { name: s.t("Clear the selection") }));
+            },
+        },
+        {
+            name: "a filter goes back to the first page; a closed inventory is one row",
+            run: async (s) => {
+                await s.type(s.app.getByRole("textbox", { name: s.t("Filter hosts") }), "192.0.2.1");
+                await s.see(s.app.getByText("192.0.2.1", { exact: true }));
+                await count(s, "Trusted host keys", 32);
+                await s.click(s.app.getByRole("button", { name: s.t("Clear all filters") }).first());
+                await s.click(s.app.getByRole("button", { name: s.t("Inventory"), exact: true }));
+                await s.click(s.app.getByRole("button", { name: "sede" }).first());
+                await count(s, "Trusted host keys", 0);
+                await s.see(s.app.getByRole("checkbox", { name: s.t("Select {{name}}", { name: "sede" }) }));
+                await s.page.screenshot({ path: "/out/hostkeys-closed.png" });
+                await s.click(s.app.getByRole("button", { name: s.t("Host"), exact: true }));
+            },
+        },
+        {
+            name: "the hosts, 50 a page, the last page the rest",
+            run: async (s) => {
+                await s.section("Nodes", "Hosts");
+                await s.click(s.app.getByRole("button", { name: s.t("Hosts"), exact: true }));
+                await count(s, "Hosts", 50);
+                await s.page.screenshot({ path: "/out/hosts.png" });
+                await s.click(s.app.getByRole("button", { name: s.t("Go to the last page") }).first());
+                await count(s, "Hosts", 20);
+                await s.page.screenshot({ path: "/out/hosts-last.png", fullPage: true });
+            },
+        },
+        {
+            name: "the assets, 100 a page once chosen, kept",
+            run: async (s) => {
+                await s.section("Nodes", "Assets");
+                await count(s, "Assets", 50);
+                await s.click(s.app.getByRole("button", { name: s.t("Items per page") }).first());
+                await s.click(s.app.getByRole("menuitem", { name: /100/ }));
+                await count(s, "Assets", 100);
+                await s.page.screenshot({ path: "/out/assets.png" });
+                await s.refresh();
+                await count(s, "Assets", 100);
+            },
+        },
+    ],
+};
