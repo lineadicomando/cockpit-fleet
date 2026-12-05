@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    DEFAULT_WORKFLOWS_VIEW, inScope, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepOutcome,
+    DEFAULT_WORKFLOWS_VIEW, graphLayout, inScope, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepOutcome,
     stepsSummary, templateGroups,
     withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, type WorkflowNames, type WorkflowsView,
 } from "../src/lib/workflow.ts";
@@ -16,6 +16,69 @@ test("steps go in columns after the longest chain they follow", () => {
         { from: "a", to: "d", condition: "always" as const },
     ];
     assert.deepEqual(layers(["a", "b", "c", "d", "e"], edges), [["a", "e"], ["b", "c"], ["d"]]);
+});
+
+const link = (from: string, to: string, condition: "success" | "failure" | "always" = "success") => ({ from, to, condition });
+const placesOf = (layout: ReturnType<typeof graphLayout>) =>
+    layout.layers.map(layer => layer.map(place => place.step ?? `link ${place.link}`));
+
+test("a chain of steps is laid out one step to a layer, in one row", () => {
+    const layout = graphLayout(["a", "b", "c"], [link("a", "b"), link("b", "c")]);
+    assert.deepEqual(placesOf(layout), [["a"], ["b"], ["c"]]);
+    assert.equal(layout.tracks, 2);
+    assert.deepEqual([...layout.steps.values()].map(cell => cell.track), [0, 0, 0]);
+    assert.deepEqual(layout.links[1].cells, [{ layer: 1, track: 0 }, { layer: 2, track: 0 }]);
+    assert.equal(layout.crossings, 0);
+});
+
+test("a link that skips a layer goes through a place of its own there", () => {
+    const edges = [link("a", "b"), link("b", "c"), link("a", "c", "always")];
+    const layout = graphLayout(["a", "b", "c"], edges);
+    assert.deepEqual(placesOf(layout), [["a"], ["b", "link 2"], ["c"]]);
+    assert.equal(layout.tracks, 4);
+    // A layer of fewer places is centred: one place in four tracks starts at the second.
+    assert.deepEqual(layout.links[2].cells, [{ layer: 0, track: 1 }, { layer: 1, track: 2 }, { layer: 2, track: 1 }]);
+    assert.equal(layout.links[2].edge.condition, "always");
+});
+
+test("the places of a layer are ordered so that links cross less", () => {
+    const crossed = graphLayout(["a", "b", "c", "d"], [link("a", "d"), link("b", "c")]);
+    assert.deepEqual(placesOf(crossed), [["a", "b"], ["d", "c"]]);
+    assert.equal(crossed.crossings, 0);
+    // Through the place of a long link too.
+    const long = graphLayout(["x", "a", "b", "c"], [link("a", "b"), link("b", "c"), link("x", "c", "failure")]);
+    assert.deepEqual(placesOf(long), [["x", "a"], ["link 2", "b"], ["c"]]);
+    assert.equal(long.crossings, 0);
+});
+
+test("steps keep the order given where no link crosses, and crossings that cannot go are counted", () => {
+    assert.deepEqual(placesOf(graphLayout(["a", "b", "c", "d"], [link("a", "c"), link("b", "d")])), [["a", "b"], ["c", "d"]]);
+    assert.deepEqual(placesOf(graphLayout(["a", "b", "c"], [])), [["a", "b", "c"]]);
+    const full = graphLayout(["a", "b", "c", "d"], [link("a", "c"), link("a", "d"), link("b", "c"), link("b", "d")]);
+    assert.equal(full.crossings, 1);
+});
+
+test("a link to a step that is not there is left out, and an empty graph has no layers", () => {
+    const layout = graphLayout(["a", "b"], [link("a", "gone"), link("a", "b")]);
+    assert.deepEqual(layout.links.map(one => one.edge.to), ["b"]);
+    assert.deepEqual(placesOf(layout), [["a"], ["b"]]);
+    const empty = graphLayout([], []);
+    assert.deepEqual(empty.layers, []);
+    assert.equal(empty.tracks, 0);
+});
+
+test("fifty steps and two hundred links are laid out with no fewer places than links need", () => {
+    const nodes = Array.from({ length: 50 }, (_, n) => `s${n}`);
+    const edges = Array.from({ length: 200 }, (_, n) => {
+        const from = (n * 7) % 49, to = from + 1 + ((n * 13) % (49 - from));
+        return link(`s${from}`, `s${to}`);
+    }).filter((edge, n, all) => all.findIndex(other => other.from === edge.from && other.to === edge.to) === n);
+    const layout = graphLayout(nodes, edges);
+    assert.equal(layout.steps.size, 50);
+    for (const one of layout.links) {
+        const layers = one.cells.map(cell => cell.layer);
+        assert.deepEqual(layers, layers.map((_, at) => layers[0] + at));
+    }
 });
 
 test("a new step takes the first id not taken", () => {

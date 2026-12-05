@@ -28,6 +28,125 @@ export function layers(nodes: string[], edges: WorkflowEdge[]): string[][] {
     return columns.filter(column => column);
 }
 
+// --- the graph of a workflow ----------------------------------------------------
+
+// A place in a layer of the graph: a step, or a cell a link crosses on its way
+// to a later layer (link: its index among the edges given).
+export type GraphPlace = { step: string; link?: undefined } | { step?: undefined; link: number };
+
+// Where a place goes in the grid: its layer (a column across), and the first of
+// the two tracks it spans in it, so that a layer of fewer places is centred.
+export interface GraphCell {
+    layer: number;
+    track: number;
+}
+
+export interface GraphLink {
+    edge: WorkflowEdge;
+    // The cells it goes through, from its step to the one it leads to.
+    cells: GraphCell[];
+}
+
+export interface GraphLayout {
+    // The places of each layer, in their order.
+    layers: GraphPlace[][];
+    // The grid: a track per half place of the widest layer.
+    tracks: number;
+    steps: Map<string, GraphCell>;
+    links: GraphLink[];
+    crossings: number;
+}
+
+const SWEEPS = 8;
+
+// The graph laid out: the layers of layers(), a place in each layer a link
+// crosses, and the places of each layer ordered so that links cross less,
+// each by the mean position of its neighbours in the layer before, then in
+// the one after (barycentres), the best order of the sweeps kept. Steps
+// start in the order given, so a graph that need not cross keeps it.
+export function graphLayout(nodes: string[], edges: WorkflowEdge[]): GraphLayout {
+    const known = new Set(nodes);
+    const kept = edges.map((edge, index) => ({ edge, index })).filter(({ edge }) => known.has(edge.from) && known.has(edge.to));
+    const columns = layers(nodes, kept.map(({ edge }) => edge));
+    const layerOf = new Map(columns.flatMap((column, at) => column.map(id => [id, at] as const)));
+    const keyOf = (place: GraphPlace) => place.step !== undefined ? `s:${place.step}` : `l:${place.link}`;
+
+    const order: GraphPlace[][] = columns.map(column => column.map(step => ({ step })));
+    // Each link as the places it goes through, one per layer.
+    const routes = kept.map(({ edge, index }) => {
+        const from = layerOf.get(edge.from)!, to = layerOf.get(edge.to)!;
+        const route: string[] = [`s:${edge.from}`];
+        for (let at = from + 1; at < to; at++) {
+            order[at].push({ link: index });
+            route.push(`l:${index}`);
+        }
+        route.push(`s:${edge.to}`);
+        return route;
+    });
+    const segments: [string, string][] = routes.flatMap(route => route.slice(1).map((key, at) => [route[at], key] as [string, string]));
+    const before = new Map<string, string[]>(), after = new Map<string, string[]>();
+    for (const [up, down] of segments) {
+        before.set(down, [...(before.get(down) ?? []), up]);
+        after.set(up, [...(after.get(up) ?? []), down]);
+    }
+
+    const positions = (layout: GraphPlace[][]) => new Map(layout.flatMap(layer => layer.map((place, at) => [keyOf(place), at] as const)));
+    // Two segments between the same layers cross when their ends are in opposite orders.
+    const crossingsOf = (layout: GraphPlace[][]) => {
+        const at = positions(layout);
+        const layer = new Map(layout.flatMap((places, index) => places.map(place => [keyOf(place), index] as const)));
+        const byLayer = new Map<number, [string, string][]>();
+        for (const segment of segments) {
+            const index = layer.get(segment[0])!;
+            byLayer.set(index, [...(byLayer.get(index) ?? []), segment]);
+        }
+        let count = 0;
+        for (const between of byLayer.values()) {
+            for (let i = 0; i < between.length; i++) {
+                for (let j = i + 1; j < between.length; j++) {
+                    const [a, b] = between[i], [c, d] = between[j];
+                    if ((at.get(a)! - at.get(c)!) * (at.get(b)! - at.get(d)!) < 0) count++;
+                }
+            }
+        }
+        return count;
+    };
+    const reorder = (layout: GraphPlace[][], index: number, neighbours: Map<string, string[]>) => {
+        const at = positions(layout);
+        const weighed = layout[index].map((place, current) => {
+            const near = neighbours.get(keyOf(place)) ?? [];
+            const centre = near.length ? near.reduce((sum, key) => sum + at.get(key)!, 0) / near.length : current;
+            return { place, centre, current };
+        });
+        weighed.sort((a, b) => a.centre - b.centre || a.current - b.current);
+        layout[index] = weighed.map(({ place }) => place);
+    };
+
+    let best = order.map(layer => [...layer]);
+    let fewest = crossingsOf(best);
+    const layout = order.map(layer => [...layer]);
+    for (let sweep = 0; sweep < SWEEPS && fewest > 0; sweep++) {
+        if (sweep % 2 === 0) for (let index = 1; index < layout.length; index++) reorder(layout, index, before);
+        else for (let index = layout.length - 2; index >= 0; index--) reorder(layout, index, after);
+        const count = crossingsOf(layout);
+        if (count < fewest) {
+            fewest = count;
+            best = layout.map(layer => [...layer]);
+        }
+    }
+
+    const widest = Math.max(0, ...best.map(layer => layer.length));
+    const cells = new Map(best.flatMap((layer, index) =>
+        layer.map((place, at) => [keyOf(place), { layer: index, track: widest - layer.length + 2 * at }] as const)));
+    return {
+        layers: best,
+        tracks: 2 * widest,
+        steps: new Map(best.flat().filter(place => place.step !== undefined).map(place => [place.step!, cells.get(keyOf(place))!])),
+        links: kept.map(({ edge }, at) => ({ edge, cells: routes[at].map(key => cells.get(key)!) })),
+        crossings: fewest,
+    };
+}
+
 // An id for a new step: s1, s2 … the first one not taken.
 export function nextStepId(taken: string[]): string {
     for (let n = 1; ; n++) {
