@@ -239,7 +239,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Workflows: the page of a workflow's run draws its steps as a graph where
   they fit across: a card per step, an arrow per link, solid on success,
   dashed with a cross on failure, dotted with ± either way, explained under
-  it; a link that skips steps goes around them. Where they do not fit, and
+  it; a link that skips steps goes around them. The links the run took are
+  drawn thicker, those it left faded. Where they do not fit, and
   in the assistant's panel, the steps stay listed layer after layer.
 
 ### Changed

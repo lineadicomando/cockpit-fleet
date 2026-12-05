@@ -275,6 +275,10 @@ $fleet-wf-gap: 1.5rem; // --pf-t--global--spacer--lg
     overflow: visible;
 }
 .fleet-wfg-link path { fill: none; stroke: currentColor; stroke-width: 2; }
+// In a run: a link taken thicker, one left faded and thinner, one waiting as drawn.
+.fleet-wfg-link.fleet-wfg-taken path { stroke-width: 3; }
+.fleet-wfg-link.fleet-wfg-left { opacity: 0.35; }
+.fleet-wfg-link.fleet-wfg-left path { stroke-width: 1.5; }
 .fleet-wfg-link.fleet-wfg-failure path { stroke-dasharray: 8 4; }
 .fleet-wfg-link.fleet-wfg-always path { stroke-dasharray: 1 5; stroke-linecap: round; }
 .fleet-wfg-success { color: var(--pf-t--global--icon--color--regular); }

@@ -31,7 +31,7 @@ import { useCan } from "../lib/session.tsx";
 import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
 import { OUTCOMES, type Outcome } from "../lib/templates.ts";
 import {
-    EACH_STEPS_OWN, inScope, isWorkflowGroupOpen, lastWorkflowRun, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
+    EACH_STEPS_OWN, inScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
     stepOutcome, stepsSummary,
     stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowProjects,
     type StepCell, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
@@ -686,6 +686,8 @@ export function WorkflowStepsView({ id, progress, shown = "", onShow, graph = fa
     const summary = stepsSummary(data.nodes);
     const now = Date.now() / 1000;
     const resumable = ["failed", "error", "canceled"].includes(data.run.status) && can("workflow.resume");
+    const states = new Map(data.nodes.map(node => [node.id, node.state]));
+    const ended = data.run.status !== "running";
 
     async function resume() {
         setError(null);
@@ -747,7 +749,7 @@ export function WorkflowStepsView({ id, progress, shown = "", onShow, graph = fa
                 ].filter(Boolean).join(" · ")}
             </Content>
             {/* Across, a column per layer where they all fit, else down: see .fleet-wf in app.scss. */}
-            <StepsShape nodes={data.nodes.map(node => node.id)} edges={data.edges} graph={graph} card={card} list={
+            <StepsShape nodes={data.nodes.map(node => node.id)} edges={data.edges} graph={graph} card={card} state={edge => linkState(edge, states, ended)} list={
                 <ol className={`fleet-wf-steps fleet-wf-cols-${columns.length}`} aria-label={t("Steps")}>
                     {columns.map((column, index) => (
                         <li key={index} className="fleet-wf-layer">
