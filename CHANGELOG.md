@@ -239,6 +239,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Projects: "Check for updates" shows a spinner and stays disabled until
+  the server of every project asked about has answered.
 - Workflows: the steps of a run go down, layer after layer, where they do
   not all fit across, as in the assistant's panel of the runs' output,
   which cut a chain of four steps off; a line joins each layer to the one
