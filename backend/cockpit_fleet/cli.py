@@ -528,6 +528,7 @@ def load_commands() -> dict[str, Command]:
         agents,
         approvals,
         archiving,
+        backups,
         chat,
         checks,
         cmdb,

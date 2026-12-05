@@ -139,6 +139,13 @@ the code of a project used with a credential, can make a run use that
 credential. Secrets are safe at rest, in backups and from the page; not
 from a malicious administrator of Fleet. Backups of secrets: [backup.md](backup.md).
 
+The backups the controller makes of itself (`/var/backups/cockpit-fleet/`,
+the service account's alone, mode `0700`) hold the whole database, the
+projects and the configuration, never the secrets; administrators of Fleet
+download them (`backup.read`, audited). Wherever they are copied, keep
+them as you keep the controller: what they hold is everything but the
+secrets.
+
 ## What is recorded
 
 Every command that changes something, and every refusal (by role, by the

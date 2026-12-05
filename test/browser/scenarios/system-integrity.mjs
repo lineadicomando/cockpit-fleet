@@ -1,7 +1,7 @@
 // A damaged database (architecture/maintenance.md, "Integrity"): first among
 // what is to be done on the overview, which leads to the System tab, where the
 // health says what SQLite found and the way back; a full check asked again;
-// the event a rule for everything can tell about.
+// the events a rule for everything can tell about (a backup that failed too).
 // Data: 'browser.sh setup integrity'.
 
 export default {
@@ -34,7 +34,8 @@ export default {
             run: async (s) => {
                 await s.open("#/notifications");
                 await s.click(s.app.getByRole("button", { name: s.t("New rule") }));
-                const damaged = s.app.getByRole("checkbox", { name: s.t("Found damaged") });
+                await s.see(s.app.getByRole("checkbox", { name: s.t("Could not be backed up") }));
+                const damaged = s.app.getByRole("checkbox", { name: s.t("Is found damaged") });
                 await s.see(damaged);
                 if (await damaged.isDisabled()) throw new Error("disabled for everything");
                 await s.page.screenshot({ path: "/out/rule.png" });

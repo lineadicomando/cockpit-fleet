@@ -33,7 +33,7 @@ const KINDS: ChannelKind[] = ["telegram", "webhook", "smtp", "matrix"];
 const RUN_EVENTS: RunEvent[] = ["failed", "changed", "succeeded", "canceled", "approval"];
 const CHECK_EVENTS: CheckEvent[] = ["problem", "recovery", "reminder"];
 const SYSTEM_EVENTS: SystemEvent[] = ["late", "caught_up", "unprepared", "prepared"];
-const DATABASE_EVENTS: DatabaseEvent[] = ["damaged"];
+const DATABASE_EVENTS: DatabaseEvent[] = ["damaged", "backup_failed"];
 // The scopes in which what happens to check cycles can be told about.
 const SYSTEM_SCOPES: RuleScope[] = ["all", "inventory"];
 // Scopes that only runs have, and those that only checks have.
@@ -70,6 +70,7 @@ function useLabels() {
             unprepared: t("Cannot start"),
             prepared: t("Start again"),
             damaged: t("Database damaged"),
+            backup_failed: t("Backup failed"),
             test: t("Test"),
         } as Record<NotifyEvent | "test", string>,
         scopes: {
@@ -324,13 +325,13 @@ function RuleModal({ rule, channels, onClose, onDone }: { rule?: NotifyRule; cha
                 ))}
                 <Help>{t("Falling behind: cycles still running when their checks are due again, as many times in a row as the configuration says. Back on time: a cycle ends with nothing skipped. Cannot start: a cycle could not be prepared (a project the scheduler cannot see, say), which leaves its checks unknown. Start again: one could. For everything or for one inventory.")}</Help>
             </FormGroup>
-            <FormGroup label={t("When the controller's database is")} role="group" isStack fieldId="rule-database-events">
+            <FormGroup label={t("When the controller's database")} role="group" isStack fieldId="rule-database-events">
                 {DATABASE_EVENTS.map(event => (
-                    <Checkbox key={event} id={`rule-event-${event}`} label={t("Found damaged")} isChecked={events.includes(event)}
+                    <Checkbox key={event} id={`rule-event-${event}`} label={event === "damaged" ? t("Is found damaged") : t("Could not be backed up")} isChecked={events.includes(event)}
                         isDisabled={scope !== "all"}
                         onChange={(_e, on) => setEvents(current => on ? [...current, event] : current.filter(item => item !== event))} />
                 ))}
-                <Help>{t("By the daily check of the scheduler or a full one asked in System; told once, again only if a check found it sound in between. For everything only.")}</Help>
+                <Help>{t("Damaged: by the daily check of the scheduler or a full one asked in System. Not backed up: the backup of the day, or one asked, failed. Each is told once, again only after a check found it sound or a backup was made. For everything only.")}</Help>
             </FormGroup>
             <FormGroup label={t("About what")} fieldId="rule-scope">
                 <FormSelect id="rule-scope" value={scope} onChange={(_e, value) => changeScope(value as RuleScope)}>

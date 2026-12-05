@@ -103,6 +103,15 @@
 #state_changes_days = 365
 #audit_days = 365
 
+[backup]
+# A backup a day, made by the scheduler at this hour (local time) into
+# /var/backups/cockpit-fleet/: the database, projects, inventories, documents
+# and the files of /etc/cockpit-fleet but its secrets, as one .tar.gz that
+# 'tar -C / -xzf' puts back (docs/backup.md). The last 'keep' are kept; 0
+# makes none. Copy them to another machine: a disk that fails takes them too.
+#hour = 3
+#keep = 7
+
 [metrics]
 # Days the values the checks measure are kept as they came, then as hourly
 # and daily aggregates (lowest, highest, average). They must not decrease.

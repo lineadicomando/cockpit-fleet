@@ -40,7 +40,35 @@ and vault passwords, in **Notifications** for the token of each channel,
 and in **Variables** for the secret variables of each set. The list of
 credentials says which secrets each one should have and which are missing.
 
+## The backups the controller makes
+
+Once a day, at `[backup] hour` (3, local time), the scheduler writes a
+backup into `/var/backups/cockpit-fleet/` and keeps the last `[backup]
+keep` (7; 0 makes none); the first comes at the first tick after the
+package is installed. One `cockpit-fleet-YYYYMMDD-HHMMSS.tar.gz` holds:
+
+- the database, copied with SQLite's backup and checked before it goes in;
+- projects, inventories, documents (with `documents.git`);
+- the files of `/etc/cockpit-fleet` but `secrets/`.
+
+Not the store, the output of runs nor the archive: copy those as below
+if you need them. A backup is not made while the last integrity check
+found the database damaged (the ones kept are better than a copy of the
+damage), nor are old ones deleted until a new one is written and read
+back. One that fails is in the system's health, in the journal, and told
+to the notification rules for everything that ask for "Backup failed"
+(`backup_failed`); it is tried again an hour later.
+
+The System tab lists them for administrators, downloads each and makes
+one now ("Back up now"); at a terminal `fleet backup list`, `fleet backup
+now` and `fleet backup read --path NAME --output FILE`. They are on the
+controller's own disk: copy them to another machine (`rsync` from
+`/var/backups/cockpit-fleet/`, as root), or mount another disk there. A
+purge of the package leaves them.
+
 ## Copying the database
+
+To copy it by hand, or more often than once a day:
 
 The database is in WAL mode and may be written at any time (the scheduler
 ticks every minute). Copy it with SQLite's backup, which gives a consistent
@@ -108,7 +136,16 @@ python3 -c 'import sqlite3; print(sqlite3.connect("/var/backups/cockpit-fleet/fl
    systemctl list-units 'cockpit-fleet-run@*'      # until there is none
    ```
 
-3. Put the files back, owned by the service account:
+3. From a backup the controller made, put it back as it is:
+
+   ```sh
+   rm -f /var/lib/cockpit-fleet/fleet.db-wal /var/lib/cockpit-fleet/fleet.db-shm
+   tar -C / -xzf /var/backups/cockpit-fleet/cockpit-fleet-20261205-030000.tar.gz
+   chown -R cockpit-fleet:cockpit-fleet /var/lib/cockpit-fleet
+   ```
+
+   From a copy made by hand, put the files back, owned by the service
+   account:
 
    ```sh
    tar -C / -xzf /root/cockpit-fleet-2026-10-25.tar.gz

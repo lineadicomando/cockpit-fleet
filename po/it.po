@@ -5844,11 +5844,53 @@ msgstr "Il database del controller è danneggiato"
 msgid "Database damaged"
 msgstr "Database danneggiato"
 
-msgid "When the controller's database is"
-msgstr "Quando il database del controller è"
+msgid "When the controller's database"
+msgstr "Quando il database del controller"
 
-msgid "Found damaged"
-msgstr "Trovato danneggiato"
+msgid "Is found damaged"
+msgstr "Risulta danneggiato"
 
-msgid "By the daily check of the scheduler or a full one asked in System; told once, again only if a check found it sound in between. For everything only."
-msgstr "Dal controllo giornaliero dello scheduler o da uno completo chiesto in Sistema; notificato una volta, di nuovo solo se nel frattempo un controllo lo ha trovato integro. Solo per Tutto."
+msgid "Could not be backed up"
+msgstr "Non si riesce a farne il backup"
+
+msgid "Damaged: by the daily check of the scheduler or a full one asked in System. Not backed up: the backup of the day, or one asked, failed. Each is told once, again only after a check found it sound or a backup was made. For everything only."
+msgstr "Danneggiato: dal controllo giornaliero dello scheduler o da uno completo chiesto in Sistema. Backup: quello del giorno, o uno chiesto, è fallito. Ognuno è notificato una volta, di nuovo solo dopo un controllo che lo ha trovato integro o un backup riuscito. Solo per Tutto."
+
+msgid "Backup failed"
+msgstr "Backup fallito"
+
+msgid "Backup"
+msgstr "Backup"
+
+msgid "Backups"
+msgstr "Backup"
+
+msgid "Back up now"
+msgstr "Esegui backup ora"
+
+msgid "The backup failed"
+msgstr "Il backup è fallito"
+
+msgid "Last"
+msgstr "Ultimo"
+
+msgid "Made"
+msgstr "Eseguito"
+
+msgid "Not made"
+msgstr "Non eseguito"
+
+msgid "{{when}}, {{size}} in {{seconds}}"
+msgstr "{{when}}, {{size}} in {{seconds}}"
+
+msgid "None yet: the scheduler makes one at its next tick"
+msgstr "Ancora nessuno: lo scheduler ne fa uno al prossimo tick"
+
+msgid "Turned off ([backup] keep = 0)"
+msgstr "Disattivato ([backup] keep = 0)"
+
+msgid "Every day at {{hour}}:00, the last {{keep}} kept in {{dir}}"
+msgstr "Ogni giorno alle {{hour}}:00, gli ultimi {{keep}} conservati in {{dir}}"
+
+msgid "The scheduler backs up the controller once a day: the database, projects, inventories, documents and the configuration but its secrets, as one .tar.gz that 'tar -C / -xzf' puts back (docs/backup.md). Not the store, the output of runs nor the archive. Copy these files to another machine: a disk that fails takes them too."
+msgstr "Lo scheduler fa il backup del controller una volta al giorno: database, progetti, inventari, documenti e configurazione esclusi i segreti, in un .tar.gz che 'tar -C / -xzf' rimette a posto (docs/backup.md). Non lo store, l'output delle run né l'archivio. Copia questi file su un'altra macchina: un disco che si guasta li perde insieme al resto."

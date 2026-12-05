@@ -56,6 +56,10 @@ NOTIFY_LOCK = STATE_DIR / "notify.lock"
 SWEEP_STAMP = STATE_DIR / "sweep.stamp"
 # The outcome of the last check of the database (integrity.py).
 INTEGRITY_FILE = STATE_DIR / "integrity.json"
+# The backups the controller makes of itself (backups.py), and the outcome of
+# the last one tried. Fixed: the scheduler's unit may write there alone.
+BACKUP_DIR = Path("/var/backups/cockpit-fleet")
+BACKUP_STATE = STATE_DIR / "backup.json"
 CONFIG_FILE = Path("/etc/cockpit-fleet/config.toml")
 LIBEXEC_DIR = Path("/usr/libexec/cockpit-fleet")
 

@@ -20,6 +20,7 @@ import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import type { Check, CheckStatus, Health, HealthGroup, HealthLane, ImportReport, Integrity } from "../lib/types.ts";
 import { ArchiveSection } from "./ArchiveSection.tsx";
+import { BackupSection, LastBackup } from "./BackupSection.tsx";
 import { useKindNames } from "./ChecksPage.tsx";
 import { message, SectionHeader } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
@@ -164,6 +165,12 @@ function HealthSection() {
                             <DescriptionListTerm>{t("Integrity")}</DescriptionListTerm>
                             <DescriptionListDescription>
                                 <IntegrityOutcome integrity={data.database.integrity} onChecked={reload} />
+                            </DescriptionListDescription>
+                        </DescriptionListGroup>
+                        <DescriptionListGroup>
+                            <DescriptionListTerm>{t("Backup")}</DescriptionListTerm>
+                            <DescriptionListDescription>
+                                <LastBackup last={data.database.backup} kept={data.database.backups_kept} />
                             </DescriptionListDescription>
                         </DescriptionListGroup>
                     </DescriptionList>
@@ -327,6 +334,7 @@ export function SystemPage() {
     return (
         <>
             <HealthSection />
+            {can("backup.list") && <BackupSection />}
             {can("archive.list") && <ArchiveSection />}
             <Flex justifyContent={{ default: "justifyContentSpaceBetween" }} style={{ marginBlockStart: "2rem" }}>
                 <FlexItem>

@@ -97,4 +97,4 @@ class IntegrityTest(NotifyBase):
         self.assertEqual(self.code("rule.create", {**base, "scope": "inventory",
                                                    "scope_id": inventory["id"]}), "bad_request")
         self.assertEqual(self.ok("rule.create", base)["events"], ["damaged"])
-        self.assertEqual(self.ok("channel.list", role="viewer")["database_events"], ["damaged"])
+        self.assertEqual(self.ok("channel.list", role="viewer")["database_events"], ["damaged", "backup_failed"])

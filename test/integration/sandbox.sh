@@ -87,6 +87,7 @@ done
 echo "proc_steal=\$stolen"
 echo "foreign_procs=\$(ps -eo args= 2>/dev/null | grep -c '[w]ait_for')"
 try read_store        ls $SECRETS
+try read_backups      ls /var/backups/cockpit-fleet
 try decrypt_copy      systemd-creds decrypt --name= $RUNS/$A/creds/connection_password -
 echo "state_dir=\$(ls /var/lib/cockpit-fleet | tr '\n' ' ')"
 echo "runs_dir=\$(ls $RUNS | tr '\n' ' ')"
@@ -135,6 +136,7 @@ check list_other_creds no             "cannot list the credentials of a concurre
 check proc_steal       no             "cannot reach a concurrent run's secrets through /proc"
 check foreign_procs    0              "does not see the processes of a concurrent run"
 check read_store       no             "cannot read the secret store"
+check read_backups     no             "cannot read the controller's backups"
 check decrypt_copy     no             "cannot decrypt ciphertext by itself"
 check state_dir        "runs "        "state directory shows only runs/"
 check runs_dir         "$A "          "runs/ shows only this run"

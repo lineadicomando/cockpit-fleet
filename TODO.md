@@ -27,8 +27,11 @@ commit.
       the three, scenario `system-integrity`. Left for both, under SELinux
       on `alma10` or `fed44`: `archive.sh` and `integrity.sh` (the files
       the tick writes in the state directory).
-   2. A backup made by the controller itself (SQLite's backup API, as
-      `docs/backup.md` does by hand): where, how often, how many kept.
+   2. A backup made by the controller itself ("Backups"): done,
+      `backup.sh` and `sandbox.sh` (runs cannot list the backups) in
+      containers on the three, scenario `system-backup`. Left: on the
+      VMs, `backup.sh` under SELinux (the tick writes `/var/backups`) and
+      `sandbox.sh` on its own kernel.
    3. A `VACUUM` on request, for an administrator (the tick only gives
       pages back a few at a time).
 2. Smaller items left:

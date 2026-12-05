@@ -14,6 +14,9 @@ StandardOutput=null
 UMask=0077
 ProtectSystem=strict
 ReadWritePaths=/var/lib/cockpit-fleet
+# The backups it makes ([backup]); "-" for a controller whose packages did not
+# make the directory yet.
+ReadWritePaths=-/var/backups/cockpit-fleet
 # fleet-unit, through sudo, copies the ciphertext of the run it starts there.
 ReadWritePaths=-/run/cockpit-fleet/creds
 ProtectHome=yes
