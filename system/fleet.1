@@ -169,13 +169,15 @@ and a value may follow its letter
 .RB ( \-lweb01 ).
 .PP
 .nf
-\-a  \-\-answer          \-k  \-\-kind            \-s  \-\-serial
-\-c  \-\-comment         \-l  \-\-limit           \-t  \-\-tags
-\-C  \-\-check           \-m  \-\-message         \-T  \-\-skip\-tags
-\-d  \-\-detach          \-n  \-\-name            \-u  \-\-update
-\-D  \-\-diff            \-o  \-\-output          \-v  \-\-verbosity
-\-f  \-\-follow          \-p  \-\-path            \-w  \-\-wait
-\-i  \-\-inventory(\-id)  \-r  \-\-revision        \-y  \-\-yes
+\-a  \-\-answer          \-j  \-\-json            \-s  \-\-serial
+\-b  \-\-become          \-k  \-\-kind            \-t  \-\-tags
+\-c  \-\-comment         \-l  \-\-limit           \-T  \-\-skip\-tags
+\-C  \-\-check           \-m  \-\-message         \-u  \-\-update
+\-d  \-\-detach          \-n  \-\-name            \-v  \-\-verbosity
+\-D  \-\-diff            \-o  \-\-output          \-w  \-\-wait
+\-f  \-\-follow          \-p  \-\-path            \-y  \-\-yes
+\-H  \-\-host(\-id)       \-P  \-\-project\-id
+\-i  \-\-inventory(\-id)  \-r  \-\-revision
 .fi
 .PP
 .B \-v
@@ -187,7 +189,15 @@ is
 is the inventory by name or id: of
 .B fleet launch
 the one to run on, of a command of the backend its
-.BR \-\-inventory\-id .
+.BR \-\-inventory\-id ;
+.B \-H
+a host, as
+.B \-\-host\-id
+or
+.B \-\-host
+whichever the command takes.
+.B \-j
+stands alone.
 .B fleet help
 .I area verb
 shows the letters of a command.
@@ -324,7 +334,7 @@ the one it names). It needs an agent with a program for a terminal in
 config.toml.
 .SH OPTIONS
 .TP
-.B \-\-json
+.BR \-j ", " \-\-json
 Prints the answer as the backend gives it, for a program.
 .SH EXIT STATUS
 0 when the command succeeded and, for a run that was followed, when the run

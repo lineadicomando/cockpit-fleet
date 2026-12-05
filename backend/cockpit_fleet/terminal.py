@@ -111,13 +111,16 @@ _STREAM_SET = ("size", "offset", "progress")
 # it: the shortcuts declare them to argparse, the commands of the backend have
 # them spelled out (spell_out). Ansible's letters where it has one; -v counts,
 # as there: -vv is --verbosity 2. -i is the inventory, of a launch by name or
-# id, of a command of the backend by its id. -h stays the help.
+# id, of a command of the backend by its id; -H a host, by its name or its id.
+# -j is --json, which every command takes, alone. -h stays the help.
 SHORT_OPTIONS = {
-    "a": ("answer",), "c": ("comment",), "C": ("check",), "d": ("detach",), "D": ("diff",),
-    "f": ("follow",), "i": ("inventory", "inventory-id"), "k": ("kind",), "l": ("limit",),
-    "m": ("message",), "n": ("name",), "o": ("output",), "p": ("path",), "r": ("revision",),
-    "s": ("serial",), "t": ("tags",), "T": ("skip-tags",), "u": ("update",),
-    "v": ("verbosity",), "w": ("wait",), "y": ("yes",),
+    "a": ("answer",), "b": ("become",), "c": ("comment",), "C": ("check",),
+    "d": ("detach",), "D": ("diff",), "f": ("follow",), "H": ("host-id", "host"),
+    "i": ("inventory", "inventory-id"), "j": ("json",), "k": ("kind",), "l": ("limit",),
+    "m": ("message",), "n": ("name",), "o": ("output",), "p": ("path",),
+    "P": ("project-id",), "r": ("revision",), "s": ("serial",), "t": ("tags",),
+    "T": ("skip-tags",), "u": ("update",), "v": ("verbosity",), "w": ("wait",),
+    "y": ("yes",),
 }
 
 # What the id of an area names, for the areas whose things have a name: the
@@ -523,6 +526,8 @@ def spell_out(command: Command, args: list[str]) -> list[str]:
         while letters:
             letter, letters = letters[0], letters[1:]
             name = _short(letter, options)
+            if letter == "j":
+                raise Usage("-j, --json, stands alone")
             if name is None:
                 raise Usage(f"{command.name.replace('.', ' ')} has no option -{letter}")
             if name == "verbosity":
@@ -680,7 +685,7 @@ def describe(command: Command) -> str:
                       " --data."]
     if command.stream not in ("out", "session"):
         lines += ["", "A text or JSON value may be read from a file: @path, or @- for stdin.",
-                  "--json prints the answer as the backend gives it."]
+                  "-j, --json prints the answer as the backend gives it."]
     return "\n".join(lines) + "\n"
 
 
@@ -701,7 +706,9 @@ def overview(commands: dict[str, Command], allowed: list[str] | None) -> str:
                    if name not in _UNLISTED and (allowed is None or name in allowed))
     for name in names:
         lines.append(f"  {name.replace('.', ' '):<22}{summary(commands[name])}")
-    lines += ["", "Every command takes --json, to print the answer as the backend gives it."]
+    lines += ["", "Every command takes --json (-j), to print the answer as the backend gives it.",
+              "The options used most have a letter, the same in every command: -l is --limit,"
+              " -p --path...;", "fleet help AREA VERB shows a command's own."]
     return "\n".join(lines) + "\n"
 
 
@@ -1911,8 +1918,8 @@ def main(argv: list[str]) -> int:
             return answer["data"]
         print("\n".join(complete(commands, words[1:], lookup)))
         return OK
-    as_json = "--json" in words
-    words = [word for word in words if word != "--json"]
+    as_json = "--json" in words or "-j" in words
+    words = [word for word in words if word not in ("--json", "-j")]
     term = Terminal(interactive=sys.stdin.isatty(), color=sys.stdout.isatty(),
                     width=shutil.get_terminal_size((0, 0)).columns if sys.stdout.isatty() else 0,
                     as_json=as_json)
