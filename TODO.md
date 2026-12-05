@@ -49,7 +49,8 @@ backend, 409 frontend tests; passed on 4 December, CI at `4f5b456`).
   the runs' output. Data of `test/browser/setup/` only (public
   repository); the chat needs a real agent: a lab VM with one logged in.
 - The output of the runs beside the chat (`architecture/chat-page.md`): to
-  see in the field in Firefox and with the steps of a workflow.
+  see in the field in Firefox (a workflow's steps and the output of one:
+  seen in a container, `chat-runs`).
 - The web for the assistant: a release of `win_workman` (role `uup_wim`),
   its pin in `win_edulab` (skill `win-edulab-wim-repair`), then the whole
   way from the chat of a controller (so far by parts, `history/chat.md`).
