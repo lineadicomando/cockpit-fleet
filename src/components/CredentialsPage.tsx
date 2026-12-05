@@ -6,7 +6,9 @@ import { call, deleteSecret, setSecret } from "../lib/fleet.ts";
 import { useLoad } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import type { Credential, CredentialKind } from "../lib/types.ts";
+import { credentialFacets, matchesCredential } from "../lib/resources.ts";
 import { ConfirmDelete, FormModal, ListState, SecretInput, SectionHeader } from "./common.tsx";
+import { FilterBar, NothingMatches, useListFilters, usePaged } from "./ListView.tsx";
 import { ActionsColumn, Button } from "./pf.tsx";
 
 const FIELDS: Record<CredentialKind, string[]> = {
@@ -158,6 +160,14 @@ export function CredentialsPage() {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<Credential | null>(null);
     const [deleting, setDeleting] = useState<Credential | null>(null);
+    const filters = useListFilters("credentials", credentialFacets);
+    const all = list.data?.credentials ?? [];
+    const shown = all.filter(credential => filters.passes(credential) && matchesCredential(credential, filters.search));
+    const paged = usePaged("credentials", shown, [filters.search, filters.selection]);
+    const menus = [
+        filters.menu(all, "kind", t("Type"), Object.keys(FIELDS), kind => labels.kinds[kind as CredentialKind]),
+        filters.menu(all, "use", t("Use"), ["used", "unused"], use => use === "used" ? t("In use") : t("Not used")),
+    ];
     const userKinds: Record<Credential["used_by"][number]["kind"], string> = {
         project: t("Project"), inventory: t("Inventory"), template: t("Job template"), check: t("Check"),
     };
@@ -191,38 +201,52 @@ export function CredentialsPage() {
                 emptyTitle={t("No credentials")}
                 emptyBody={t("A credential holds what a run needs to log in to the nodes, to open an Ansible Vault or to fetch a git repository. Secrets are encrypted and can never be read back.")}>
                 {data => (
-                    <Table variant="compact" aria-label={t("Credentials")}>
-                        <Thead>
-                            <Tr>
-                                <Th>{t("Name")}</Th><Th>{t("Type")}</Th><Th>{t("User name")}</Th><Th>{t("Secrets set")}</Th><Th screenReaderText={t("Actions")} />
-                            </Tr>
-                        </Thead>
-                        <Tbody>
-                            {data.credentials.map(credential => (
-                                <Tr key={credential.id}>
-                                    <Td dataLabel={t("Name")}>{credential.name}</Td>
-                                    <Td dataLabel={t("Type")}>
-                                        {labels.kinds[credential.kind]}
-                                        {credential.vault_id && <> <code>{credential.vault_id}</code></>}
-                                    </Td>
-                                    <Td dataLabel={t("User name")}>{credential.username}</Td>
-                                    <Td dataLabel={t("Secrets set")}>
-                                        {Object.entries(credential.secrets).filter(([, isSet]) => isSet).map(([field]) => (
-                                            <Label key={field} isCompact style={{ marginInlineEnd: "0.25rem" }}>{labels.fields[field]}</Label>
+                    <>
+                        <FilterBar search={filters.search} onSearch={filters.setSearch}
+                            placeholder={t("Name, user, vault ID, what uses it…")} label={t("Filter credentials")}
+                            menus={menus} selection={filters.selection} onSelection={filters.choose}
+                            shown={shown.length} total={data.credentials.length} />
+                        {shown.length === 0 ? (
+                            <NothingMatches title={t("No credential matches the filters")} onClearAll={filters.clearAll} />
+                        ) : (
+                            <>
+                                {paged.pages("top")}
+                                <Table variant="compact" aria-label={t("Credentials")}>
+                                    <Thead>
+                                        <Tr>
+                                            <Th>{t("Name")}</Th><Th>{t("Type")}</Th><Th>{t("User name")}</Th><Th>{t("Secrets set")}</Th><Th screenReaderText={t("Actions")} />
+                                        </Tr>
+                                    </Thead>
+                                    <Tbody>
+                                        {paged.items.map(credential => (
+                                            <Tr key={credential.id}>
+                                                <Td dataLabel={t("Name")}>{credential.name}</Td>
+                                                <Td dataLabel={t("Type")}>
+                                                    {labels.kinds[credential.kind]}
+                                                    {credential.vault_id && <> <code>{credential.vault_id}</code></>}
+                                                </Td>
+                                                <Td dataLabel={t("User name")}>{credential.username}</Td>
+                                                <Td dataLabel={t("Secrets set")}>
+                                                    {Object.entries(credential.secrets).filter(([, isSet]) => isSet).map(([field]) => (
+                                                        <Label key={field} isCompact style={{ marginInlineEnd: "0.25rem" }}>{labels.fields[field]}</Label>
+                                                    ))}
+                                                </Td>
+                                                <Td isActionCell>
+                                                    {can("credential.update") && (
+                                                        <ActionsColumn items={[
+                                                            { title: t("Edit"), onClick: () => setEditing(credential) },
+                                                            { title: t("Delete"), onClick: () => setDeleting(credential) },
+                                                        ]} />
+                                                    )}
+                                                </Td>
+                                            </Tr>
                                         ))}
-                                    </Td>
-                                    <Td isActionCell>
-                                        {can("credential.update") && (
-                                            <ActionsColumn items={[
-                                                { title: t("Edit"), onClick: () => setEditing(credential) },
-                                                { title: t("Delete"), onClick: () => setDeleting(credential) },
-                                            ]} />
-                                        )}
-                                    </Td>
-                                </Tr>
-                            ))}
-                        </Tbody>
-                    </Table>
+                                    </Tbody>
+                                </Table>
+                                {paged.pages("bottom")}
+                            </>
+                        )}
+                    </>
                 )}
             </ListState>
             {creating && <CredentialModal onClose={() => setCreating(false)} onDone={list.reload} />}

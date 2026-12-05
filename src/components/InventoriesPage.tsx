@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import cockpit from "cockpit";
 import { useTranslation } from "react-i18next";
-import { FormGroup, FormHelperText, FormSelect, FormSelectOption, HelperText, HelperTextItem, Label, Radio, TextInput } from "@patternfly/react-core";
+import {
+    Content, Flex, FlexItem, FormGroup, FormHelperText, FormSelect, FormSelectOption, HelperText, HelperTextItem, Label, Radio, TextInput,
+} from "@patternfly/react-core";
 import { ExpandableRowContent, Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
@@ -13,7 +15,10 @@ import { CodeEditor } from "./CodeEditor.tsx";
 import { ProbeModal } from "./NetworkPage.tsx";
 import { ConfirmDelete, DuplicateModal, FormModal, StarterLabel, StarterModal, ListState, SectionHeader, message } from "./common.tsx";
 import { PathInput } from "./PathInput.tsx";
-import { ActionsColumn, Alert, Button, ExpandCell } from "./pf.tsx";
+import { foundValues } from "../lib/filters.ts";
+import { INVENTORY_STATES, inventoryFacets, matchesInventory, matchesInventoryHost } from "../lib/resources.ts";
+import { FilterBar, NothingMatches, useListFilters, usePaged } from "./ListView.tsx";
+import { ActionsColumn, Alert, Button, ExpandCell, SearchInput } from "./pf.tsx";
 import { StarterSelect } from "./StarterSelect.tsx";
 import { SetOrderField } from "./VariablesPage.tsx";
 
@@ -140,9 +145,16 @@ function InventoryModal({ inventory, onClose, onDone }: { inventory?: Inventory;
     );
 }
 
+// From this many hosts up, the hosts of an inventory can be filtered.
+const HOSTS_FILTERED = 10;
+
 function Hosts({ id }: { id: string }) {
     const { t } = useTranslation();
     const detail = useLoad(() => call<Inventory>("inventory.get", { id }));
+    const [search, setSearch] = useState("");
+    const all = detail.data?.hosts ?? [];
+    const found = all.filter(host => matchesInventoryHost(host, search));
+    const paged = usePaged("inventory-hosts", found, search);
     if (detail.error) return <Alert variant="danger" isInline title={detail.error.message} />;
     if (!detail.data) return null;
     if (detail.data.parse_error) {
@@ -153,18 +165,31 @@ function Hosts({ id }: { id: string }) {
         );
     }
     return (
-        <Table variant="compact" borders={false} aria-label={t("Hosts")}>
-            <Thead><Tr><Th>{t("Host")}</Th><Th>{t("Address")}</Th><Th>{t("Groups")}</Th></Tr></Thead>
-            <Tbody>
-                {(detail.data.hosts ?? []).map(host => (
-                    <Tr key={host.name}>
-                        <Td>{host.name}</Td>
-                        <Td>{host.address}</Td>
-                        <Td>{host.groups.map(group => <Label key={group} isCompact style={{ marginInlineEnd: "0.25rem" }}>{group}</Label>)}</Td>
-                    </Tr>
-                ))}
-            </Tbody>
-        </Table>
+        <>
+            {all.length >= HOSTS_FILTERED && (
+                <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlockEnd: "0.5rem" }}>
+                    <FlexItem style={{ width: "18rem" }}>
+                        <SearchInput aria-label={t("Filter hosts")} placeholder={t("Name, address, group…")} value={search}
+                            onChange={(_e, value) => setSearch(value)} onClear={() => setSearch("")} />
+                    </FlexItem>
+                    {search.trim() && <Content component="small">{t("Shown: {{shown}} of {{total}}", { shown: found.length, total: all.length })}</Content>}
+                </Flex>
+            )}
+            {paged.pages("top")}
+            <Table variant="compact" borders={false} aria-label={t("Hosts")}>
+                <Thead><Tr><Th>{t("Host")}</Th><Th>{t("Address")}</Th><Th>{t("Groups")}</Th></Tr></Thead>
+                <Tbody>
+                    {paged.items.map(host => (
+                        <Tr key={host.name}>
+                            <Td>{host.name}</Td>
+                            <Td>{host.address}</Td>
+                            <Td>{host.groups.map(group => <Label key={group} isCompact style={{ marginInlineEnd: "0.25rem" }}>{group}</Label>)}</Td>
+                        </Tr>
+                    ))}
+                </Tbody>
+            </Table>
+            {paged.pages("bottom")}
+        </>
     );
 }
 
@@ -201,6 +226,23 @@ export function InventoriesPage() {
     const read = (inventory: Inventory) => act(async () => { await call("inventory.parse", { id: inventory.id }); refresh(); });
     const edit = (inventory: Inventory) => act(async () => setEditing(await call<Inventory>("inventory.get", { id: inventory.id })));
 
+    // A file inventory is found by its project's name too.
+    const projects = useLoad(() => call<{ projects: Project[] }>("project.list").catch(() => ({ projects: [] as Project[] })));
+    const projectName = (projectId: string) => projects.data?.projects.find(project => project.id === projectId)?.name ?? projectId;
+    const filters = useListFilters("inventories", inventoryFacets);
+    const all = list.data?.inventories ?? [];
+    const shown = all.filter(inventory => filters.passes(inventory) && matchesInventory(inventory, filters.search, projectName));
+    const paged = usePaged("inventories", shown, [filters.search, filters.selection]);
+    const stateNames: Record<string, string> = {
+        read: t("Read"), failed: t("Not readable"), unread: t("Not read yet"), starter: t("Starter"),
+    };
+    const ofProjects = foundValues(all, inventoryFacets[2]);
+    const menus = [
+        filters.menu(all, "kind", t("Source"), ["managed", "file"], kind => kind === "managed" ? t("Written here") : t("File of a project")),
+        filters.menu(all, "state", t("State"), INVENTORY_STATES, state => stateNames[state]),
+        ...(ofProjects.length > 0 ? [filters.menu(all, "project", t("Project"), ofProjects, projectName)] : []),
+    ];
+
     return (
         <>
             <SectionHeader title={t("Inventories")}>
@@ -211,51 +253,65 @@ export function InventoriesPage() {
                 emptyTitle={t("No inventories")}
                 emptyBody={t("An inventory lists the nodes Ansible works on and their groups. It can be written here or be a file of a project.")}>
                 {data => (
-                    <Table variant="compact" aria-label={t("Inventories")}>
-                        <Thead>
-                            <Tr><Th screenReaderText={t("Show hosts")} /><Th>{t("Name")}</Th><Th>{t("Source")}</Th><Th>{t("Hosts")}</Th><Th>{t("Read")}</Th><Th screenReaderText={t("Actions")} /></Tr>
-                        </Thead>
-                        {data.inventories.map((inventory, index) => (
-                            <Tbody key={inventory.id} isExpanded={expanded === inventory.id}>
-                                <Tr>
-                                    <ExpandCell isExpanded={expanded === inventory.id} onToggle={() => setExpanded(expanded === inventory.id ? null : inventory.id)} />
-                                    <Td dataLabel={t("Name")}>
-                                        {inventory.kind === "managed" && can("file.list")
-                                            ? <Button variant="link" isInline onClick={() => cockpit.location.go(["inventories", inventory.id])}>{inventory.name}</Button>
-                                            : inventory.name}
-                                        {inventory.starter && <StarterLabel />}
-                                    </Td>
-                                    <Td dataLabel={t("Source")}>
-                                        {inventory.kind === "managed"
-                                            ? (inventory.path ? t("Written here: {{path}}", { path: inventory.path }) : t("Written here"))
-                                            : inventory.path}
-                                    </Td>
-                                    <Td dataLabel={t("Hosts")}>
-                                        {inventory.parse_error ? t("Not readable") : inventory.parsed_at ? inventory.host_count : t("Not read yet")}
-                                    </Td>
-                                    <Td dataLabel={t("Read")}>{formatTime(inventory.parsed_at, i18n.language)}</Td>
-                                    <Td isActionCell>
-                                        <ActionsColumn items={[
-                                            ...(inventory.kind === "managed" && can("file.list") ? [{ title: t("Files"), onClick: () => cockpit.location.go(["inventories", inventory.id]) }] : []),
-                                            ...(can("inventory.parse") ? [{ title: t("Read again"), onClick: () => read(inventory) }] : []),
-                                            ...(can("netscan.probe") && inventory.host_count > 0 ? [{ title: t("Probe the hosts"), onClick: () => setProbing(inventory) }] : []),
-                                            ...(can("inventory.update") ? [{ title: t("Edit"), onClick: () => edit(inventory) }] : []),
-                                            ...(inventory.kind === "managed" && can("inventory.duplicate") ? [{ title: t("Duplicate"), onClick: () => setDuplicating(inventory) }] : []),
-                                            ...(inventory.kind === "managed" && can("inventory.starter") ? [{ title: inventory.starter ? t("Use in runs again") : t("Use as starter"), onClick: () => setMarking(inventory) }] : []),
-                                            ...(can("inventory.delete") ? [{ title: t("Delete"), onClick: () => setDeleting(inventory) }] : []),
-                                        ]} />
-                                    </Td>
-                                </Tr>
-                                <Tr isExpanded={expanded === inventory.id}>
-                                    <Td colSpan={6}>
-                                        <ExpandableRowContent>
-                                            {expanded === inventory.id && <Hosts key={`${inventory.id}-${inventory.parsed_at}`} id={inventory.id} />}
-                                        </ExpandableRowContent>
-                                    </Td>
-                                </Tr>
-                            </Tbody>
-                        ))}
-                    </Table>
+                    <>
+                        <FilterBar search={filters.search} onSearch={filters.setSearch}
+                            placeholder={t("Name, source, project…")} label={t("Filter inventories")}
+                            menus={menus} selection={filters.selection} onSelection={filters.choose}
+                            shown={shown.length} total={data.inventories.length} />
+                        {shown.length === 0 ? (
+                            <NothingMatches title={t("No inventory matches the filters")} onClearAll={filters.clearAll} />
+                        ) : (
+                            <>
+                                {paged.pages("top")}
+                                <Table variant="compact" aria-label={t("Inventories")}>
+                                    <Thead>
+                                        <Tr><Th screenReaderText={t("Show hosts")} /><Th>{t("Name")}</Th><Th>{t("Source")}</Th><Th>{t("Hosts")}</Th><Th>{t("Read")}</Th><Th screenReaderText={t("Actions")} /></Tr>
+                                    </Thead>
+                                    {paged.items.map((inventory, index) => (
+                                        <Tbody key={inventory.id} isExpanded={expanded === inventory.id}>
+                                            <Tr>
+                                                <ExpandCell isExpanded={expanded === inventory.id} onToggle={() => setExpanded(expanded === inventory.id ? null : inventory.id)} />
+                                                <Td dataLabel={t("Name")}>
+                                                    {inventory.kind === "managed" && can("file.list")
+                                                        ? <Button variant="link" isInline onClick={() => cockpit.location.go(["inventories", inventory.id])}>{inventory.name}</Button>
+                                                        : inventory.name}
+                                                    {inventory.starter && <StarterLabel />}
+                                                </Td>
+                                                <Td dataLabel={t("Source")}>
+                                                    {inventory.kind === "managed"
+                                                        ? (inventory.path ? t("Written here: {{path}}", { path: inventory.path }) : t("Written here"))
+                                                        : inventory.path}
+                                                </Td>
+                                                <Td dataLabel={t("Hosts")}>
+                                                    {inventory.parse_error ? t("Not readable") : inventory.parsed_at ? inventory.host_count : t("Not read yet")}
+                                                </Td>
+                                                <Td dataLabel={t("Read")}>{formatTime(inventory.parsed_at, i18n.language)}</Td>
+                                                <Td isActionCell>
+                                                    <ActionsColumn items={[
+                                                        ...(inventory.kind === "managed" && can("file.list") ? [{ title: t("Files"), onClick: () => cockpit.location.go(["inventories", inventory.id]) }] : []),
+                                                        ...(can("inventory.parse") ? [{ title: t("Read again"), onClick: () => read(inventory) }] : []),
+                                                        ...(can("netscan.probe") && inventory.host_count > 0 ? [{ title: t("Probe the hosts"), onClick: () => setProbing(inventory) }] : []),
+                                                        ...(can("inventory.update") ? [{ title: t("Edit"), onClick: () => edit(inventory) }] : []),
+                                                        ...(inventory.kind === "managed" && can("inventory.duplicate") ? [{ title: t("Duplicate"), onClick: () => setDuplicating(inventory) }] : []),
+                                                        ...(inventory.kind === "managed" && can("inventory.starter") ? [{ title: inventory.starter ? t("Use in runs again") : t("Use as starter"), onClick: () => setMarking(inventory) }] : []),
+                                                        ...(can("inventory.delete") ? [{ title: t("Delete"), onClick: () => setDeleting(inventory) }] : []),
+                                                    ]} />
+                                                </Td>
+                                            </Tr>
+                                            <Tr isExpanded={expanded === inventory.id}>
+                                                <Td colSpan={6}>
+                                                    <ExpandableRowContent>
+                                                        {expanded === inventory.id && <Hosts key={`${inventory.id}-${inventory.parsed_at}`} id={inventory.id} />}
+                                                    </ExpandableRowContent>
+                                                </Td>
+                                            </Tr>
+                                        </Tbody>
+                                    ))}
+                                </Table>
+                                {paged.pages("bottom")}
+                            </>
+                        )}
+                    </>
                 )}
             </ListState>
             {probing && <ProbeModal inventory={probing} onClose={() => setProbing(null)} />}

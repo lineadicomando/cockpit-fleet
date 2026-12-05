@@ -341,9 +341,7 @@ the name is taken (the project exists: close and sync it from the list);
 whose refusal is the only message; pages that take `Button` from
 PatternFly rather than `pf.tsx` have its spinner announced in English
 ("Loading...").
-Tables with a row per host are drawn a page at a time (5 December) but
-the hosts of an inventory opened in Inventories, all at once inside its
-row; the checkbox of a row of a scan's hosts is labelled by PatternFly in
+The checkbox of a row of a scan's hosts is labelled by PatternFly in
 English ("Select row 3").
 
 ## CMDB

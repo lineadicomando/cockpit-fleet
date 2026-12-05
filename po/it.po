@@ -5932,3 +5932,69 @@ msgstr "Seguito"
 
 msgid "Not taken"
 msgstr "Non seguito"
+
+msgid "A secret not set"
+msgstr "Segreto non impostato"
+
+msgid "Collections not installed"
+msgstr "Collection non installate"
+
+msgid "Filter credentials"
+msgstr "Filtra le credenziali"
+
+msgid "Filter inventories"
+msgstr "Filtra gli inventari"
+
+msgid "Filter projects"
+msgstr "Filtra i progetti"
+
+msgid "Filter sets of variables"
+msgstr "Filtra gli insiemi di variabili"
+
+msgid "In use"
+msgstr "In uso"
+
+msgid "Not used"
+msgstr "Non in uso"
+
+msgid "Name, address, group…"
+msgstr "Nome, indirizzo, gruppo…"
+
+msgid "Name, description, variable, what uses it…"
+msgstr "Nome, descrizione, variabile, chi lo usa…"
+
+msgid "Name, source, project…"
+msgstr "Nome, sorgente, progetto…"
+
+msgid "Name, URL, directory, revision…"
+msgstr "Nome, URL, directory, revisione…"
+
+msgid "Name, user, vault ID, what uses it…"
+msgstr "Nome, utente, vault ID, chi la usa…"
+
+msgid "No credential matches the filters"
+msgstr "Nessuna credenziale corrisponde ai filtri"
+
+msgid "No inventory matches the filters"
+msgstr "Nessun inventario corrisponde ai filtri"
+
+msgid "No project matches the filters"
+msgstr "Nessun progetto corrisponde ai filtri"
+
+msgid "No set of variables matches the filters"
+msgstr "Nessun insieme di variabili corrisponde ai filtri"
+
+msgid "No secret variables"
+msgstr "Senza variabili segrete"
+
+msgid "With secret variables"
+msgstr "Con variabili segrete"
+
+msgid "Nothing to report"
+msgstr "Nulla da segnalare"
+
+msgid "Secrets"
+msgstr "Segreti"
+
+msgid "Use"
+msgstr "Uso"

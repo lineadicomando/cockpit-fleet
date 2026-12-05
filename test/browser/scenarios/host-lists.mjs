@@ -1,6 +1,6 @@
 // Long lists drawn a page at a time (architecture/interface.md, "Long
-// lists"): the host keys, the hosts, the assets and a check's hosts of an
-// inventory of 120, 50 rows a page; the head of the host keys selects the page, a link every
+// lists"): the host keys, the hosts, the assets, a check's hosts and the
+// hosts of the inventory opened in Inventories, of an inventory of 120, 50 rows a page; the head of the host keys selects the page, a link every
 // host that matches; a filter goes back to the first page.
 // Data: 'browser.sh setup lists'.
 
@@ -101,6 +101,22 @@ export default {
                 await s.page.screenshot({ path: "/out/check-hosts.png" });
                 await s.type(s.app.getByRole("textbox", { name: s.t("Filter hosts") }), "pc1");
                 await count(s, "On its hosts", 21);
+            },
+        },
+        {
+            name: "the hosts of an inventory opened in its row, 50 a page, filtered",
+            run: async (s) => {
+                await s.section("Resources", "Inventories");
+                await s.click(s.app.getByRole("button", { name: s.t("State"), exact: true }));
+                await s.click(s.app.getByRole("menuitem", { name: new RegExp(`^${s.t("Read")}`) }));
+                await s.see(s.app.getByText(s.t("Shown: {{shown}} of {{total}}", { shown: 1, total: 1 })));
+                await s.page.keyboard.press("Escape");
+                await s.click(s.app.getByRole("button", { name: s.t("Details") }).first());
+                await count(s, "Hosts", 50);
+                await s.page.screenshot({ path: "/out/inventory-hosts.png" });
+                await s.type(s.app.getByRole("textbox", { name: s.t("Filter hosts") }), "pc11");
+                await count(s, "Hosts", 10);
+                await s.see(s.app.getByText(s.t("Shown: {{shown}} of {{total}}", { shown: 10, total: 120 })));
             },
         },
     ],

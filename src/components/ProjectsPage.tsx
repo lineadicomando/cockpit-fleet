@@ -10,6 +10,8 @@ import { useLoad, usePolling } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import type { Credential, Project, Starter } from "../lib/types.ts";
 import { uploadArchive } from "../lib/upload.ts";
+import { matchesProject, projectFacets, PROJECT_STATES } from "../lib/resources.ts";
+import { FilterBar, NothingMatches, useListFilters, usePaged } from "./ListView.tsx";
 import { AtTerminal, ConfirmDelete, DuplicateModal, FormModal, StarterLabel, StarterModal, ListState, SectionHeader, message, announceRun } from "./common.tsx";
 import { uploadCommand } from "../lib/terminal.ts";
 import { ActionsColumn, Alert, Button, FileUpload } from "./pf.tsx";
@@ -185,6 +187,21 @@ export function ProjectsPage() {
     const answering = asked !== null && waiting > 0
         && (list.data?.projects ?? []).some(project => project.id in asked && project.remote.checked_at === asked[project.id]);
     const checking = asking || answering;
+    const filters = useListFilters("projects", projectFacets);
+    const all = list.data?.projects ?? [];
+    const shown = all.filter(project => filters.passes(project) && matchesProject(project, filters.search));
+    const paged = usePaged("projects", shown, [filters.search, filters.selection]);
+    const kindNames: Record<Project["kind"], string> = {
+        git: t("Git repository"), local: t("Directory on this server"), managed: t("Written here"), archive: t("Uploaded archive"),
+    };
+    const stateNames: Record<string, string> = {
+        failed: t("Last update failed"), update: t("Update available"), collections: t("Collections not installed"),
+        starter: t("Starter"), ok: t("Nothing to report"),
+    };
+    const menus = [
+        filters.menu(all, "kind", t("Source"), Object.keys(kindNames), kind => kindNames[kind as Project["kind"]]),
+        filters.menu(all, "state", t("State"), PROJECT_STATES, state => stateNames[state]),
+    ];
 
     // Both are jobs: the next thing to look at is how they go.
     async function start(command: "project.sync" | "project.collections", project: Project) {
@@ -260,53 +277,67 @@ export function ProjectsPage() {
                 emptyTitle={t("No projects")}
                 emptyBody={t("A project is where playbooks, roles and inventory files come from: a git repository, a directory of this server, files written here or an uploaded archive.")}>
                 {data => (
-                    <Table variant="compact" aria-label={t("Projects")}>
-                        <Thead>
-                            <Tr><Th>{t("Name")}</Th><Th>{t("Source")}</Th><Th>{t("Revision")}</Th><Th>{t("Updated")}</Th><Th>{t("Collections")}</Th><Th screenReaderText={t("Actions")} /></Tr>
-                        </Thead>
-                        <Tbody>
-                            {data.projects.map(project => (
-                                <Tr key={project.id}>
-                                    <Td dataLabel={t("Name")}>
-                                        {can("file.list")
-                                            ? <Button variant="link" isInline onClick={() => cockpit.location.go(["projects", project.id])}>{project.name}</Button>
-                                            : project.name}
-                                        {project.starter && <StarterLabel />}
-                                    </Td>
-                                    <Td dataLabel={t("Source")}>
-                                        {project.kind === "git" ? <GitSource project={project} /> : project.kind === "local" ? project.path : project.kind === "archive" ? t("Uploaded archive") : t("Written here")}
-                                    </Td>
-                                    <Td dataLabel={t("Revision")}>
-                                        {project.sync_error
-                                            ? <span title={project.sync_error}>{t("Last update failed")}</span>
-                                            : project.kind === "local"
-                                                ? t("Read at each run")
-                                                : project.revision
-                                                    ? <code>{project.revision.slice(0, 10)}</code>
-                                                    : project.kind === "git" ? t("Not fetched yet") : project.kind === "archive" ? t("No archive yet") : t("No changes yet")}
-                                        {remote(project)}
-                                    </Td>
-                                    <Td dataLabel={t("Updated")}>{formatTime(project.synced_at, i18n.language)}</Td>
-                                    <Td dataLabel={t("Collections")}>{collections(project)}</Td>
-                                    <Td isActionCell>
-                                        {can("project.delete") && (
-                                            <ActionsColumn items={[
-                                                ...(project.kind === "git" ? [{ title: t("Update from git"), onClick: () => start("project.sync", project) }] : []),
-                                                ...(checksForUpdates(project) && can("project.check") ? [{ title: t("Check for updates"), onClick: () => checkUpdates(project), isDisabled: checking }] : []),
-                                                ...(project.collections.file ? [{ title: t("Install collections"), onClick: () => start("project.collections", project) }] : []),
-                                                ...(project.kind === "archive" ? [{ title: t("Upload an archive"), onClick: () => setUploading(project) }] : []),
-                                                { title: t("Files"), onClick: () => cockpit.location.go(["projects", project.id]) },
-                                                { title: t("Edit"), onClick: () => setEditing(project) },
-                                                ...(project.kind === "managed" && can("project.duplicate") ? [{ title: t("Duplicate"), onClick: () => setDuplicating(project) }] : []),
-                                                ...(project.kind === "managed" && can("project.starter") ? [{ title: project.starter ? t("Use in runs again") : t("Use as starter"), onClick: () => setMarking(project) }] : []),
-                                                { title: t("Delete"), onClick: () => setDeleting(project) },
-                                            ]} />
-                                        )}
-                                    </Td>
-                                </Tr>
-                            ))}
-                        </Tbody>
-                    </Table>
+                    <>
+                        <FilterBar search={filters.search} onSearch={filters.setSearch}
+                            placeholder={t("Name, URL, directory, revision…")} label={t("Filter projects")}
+                            menus={menus} selection={filters.selection} onSelection={filters.choose}
+                            shown={shown.length} total={data.projects.length} />
+                        {shown.length === 0 ? (
+                            <NothingMatches title={t("No project matches the filters")} onClearAll={filters.clearAll} />
+                        ) : (
+                            <>
+                                {paged.pages("top")}
+                                <Table variant="compact" aria-label={t("Projects")}>
+                                    <Thead>
+                                        <Tr><Th>{t("Name")}</Th><Th>{t("Source")}</Th><Th>{t("Revision")}</Th><Th>{t("Updated")}</Th><Th>{t("Collections")}</Th><Th screenReaderText={t("Actions")} /></Tr>
+                                    </Thead>
+                                    <Tbody>
+                                        {paged.items.map(project => (
+                                            <Tr key={project.id}>
+                                                <Td dataLabel={t("Name")}>
+                                                    {can("file.list")
+                                                        ? <Button variant="link" isInline onClick={() => cockpit.location.go(["projects", project.id])}>{project.name}</Button>
+                                                        : project.name}
+                                                    {project.starter && <StarterLabel />}
+                                                </Td>
+                                                <Td dataLabel={t("Source")}>
+                                                    {project.kind === "git" ? <GitSource project={project} /> : project.kind === "local" ? project.path : project.kind === "archive" ? t("Uploaded archive") : t("Written here")}
+                                                </Td>
+                                                <Td dataLabel={t("Revision")}>
+                                                    {project.sync_error
+                                                        ? <span title={project.sync_error}>{t("Last update failed")}</span>
+                                                        : project.kind === "local"
+                                                            ? t("Read at each run")
+                                                            : project.revision
+                                                                ? <code>{project.revision.slice(0, 10)}</code>
+                                                                : project.kind === "git" ? t("Not fetched yet") : project.kind === "archive" ? t("No archive yet") : t("No changes yet")}
+                                                    {remote(project)}
+                                                </Td>
+                                                <Td dataLabel={t("Updated")}>{formatTime(project.synced_at, i18n.language)}</Td>
+                                                <Td dataLabel={t("Collections")}>{collections(project)}</Td>
+                                                <Td isActionCell>
+                                                    {can("project.delete") && (
+                                                        <ActionsColumn items={[
+                                                            ...(project.kind === "git" ? [{ title: t("Update from git"), onClick: () => start("project.sync", project) }] : []),
+                                                            ...(checksForUpdates(project) && can("project.check") ? [{ title: t("Check for updates"), onClick: () => checkUpdates(project), isDisabled: checking }] : []),
+                                                            ...(project.collections.file ? [{ title: t("Install collections"), onClick: () => start("project.collections", project) }] : []),
+                                                            ...(project.kind === "archive" ? [{ title: t("Upload an archive"), onClick: () => setUploading(project) }] : []),
+                                                            { title: t("Files"), onClick: () => cockpit.location.go(["projects", project.id]) },
+                                                            { title: t("Edit"), onClick: () => setEditing(project) },
+                                                            ...(project.kind === "managed" && can("project.duplicate") ? [{ title: t("Duplicate"), onClick: () => setDuplicating(project) }] : []),
+                                                            ...(project.kind === "managed" && can("project.starter") ? [{ title: project.starter ? t("Use in runs again") : t("Use as starter"), onClick: () => setMarking(project) }] : []),
+                                                            { title: t("Delete"), onClick: () => setDeleting(project) },
+                                                        ]} />
+                                                    )}
+                                                </Td>
+                                            </Tr>
+                                        ))}
+                                    </Tbody>
+                                </Table>
+                                {paged.pages("bottom")}
+                            </>
+                        )}
+                    </>
                 )}
             </ListState>
             {creating && <ProjectModal roots={list.data?.local_roots ?? []} onClose={() => setCreating(false)} onDone={() => { list.reload(); setWaiting(15); }} onUpload={setUploading} />}

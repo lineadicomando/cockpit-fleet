@@ -10,6 +10,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Resources: projects, inventories, sets of variables and credentials can
+  be filtered by text (a set also by the names of its variables) and by
+  source, type, state or use, chosen in menus and kept in the address; the
+  hosts of an inventory opened in its row by name, address or group. Past
+  50 rows each list is drawn a page at a time.
 - Terminal: the options used most have a letter, the same in every command
   of `fleet`, Ansible's where it has one: `fleet launch site -i lab -l web01
   -CD -vv`, `fleet file write -p site.yml -m "..."`; the table in fleet(1),

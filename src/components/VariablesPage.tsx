@@ -12,7 +12,9 @@ import { useCan } from "../lib/session.tsx";
 import type { VariableSecret, VariableSet } from "../lib/types.ts";
 import { effectiveVariables, moved, parseVariables } from "../lib/variables.ts";
 import { CodeEditor } from "./CodeEditor.tsx";
+import { matchesVarset, setUsers, varsetFacets } from "../lib/resources.ts";
 import { ConfirmDelete, FormModal, ListState, SecretInput, SectionHeader } from "./common.tsx";
+import { FilterBar, NothingMatches, useListFilters, usePaged } from "./ListView.tsx";
 import { ActionsColumn } from "./pf.tsx";
 
 const shown = (value: unknown) => JSON.stringify(value);
@@ -26,7 +28,6 @@ interface SecretRow {
     value: string;
 }
 
-const usedBy = (set: VariableSet) => [...set.templates, ...(set.inventories ?? []), ...(set.workflows ?? [])].map(one => one.name);
 
 function SecretVariables({ rows, onChange }: { rows: SecretRow[]; onChange: (rows: SecretRow[]) => void }) {
     const { t } = useTranslation();
@@ -125,8 +126,8 @@ function VariableSetModal({ set, onClose, onDone }: { set?: VariableSet; onClose
                 <FormHelperText><HelperText><HelperTextItem>{t("A JSON object, which every role sees: a secret goes among the secret variables below.")}</HelperTextItem></HelperText></FormHelperText>
             </FormGroup>
             <SecretVariables rows={secrets} onChange={setSecrets} />
-            {set && usedBy(set).length > 0 && (
-                <Content component="p">{t("A change applies to the next runs of: {{templates}}.", { templates: usedBy(set).join(", ") })}</Content>
+            {set && setUsers(set).length > 0 && (
+                <Content component="p">{t("A change applies to the next runs of: {{templates}}.", { templates: setUsers(set).join(", ") })}</Content>
             )}
         </FormModal>
     );
@@ -139,6 +140,15 @@ export function VariablesPage() {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<VariableSet | null>(null);
     const [deleting, setDeleting] = useState<VariableSet | null>(null);
+    const filters = useListFilters("variables", varsetFacets);
+    const all = list.data?.variable_sets ?? [];
+    const found = all.filter(set => filters.passes(set) && matchesVarset(set, filters.search));
+    const paged = usePaged("variables", found, [filters.search, filters.selection]);
+    const secretNames: Record<string, string> = { with: t("With secret variables"), unset: t("A secret not set"), without: t("No secret variables") };
+    const menus = [
+        filters.menu(all, "use", t("Use"), ["used", "unused"], use => use === "used" ? t("In use") : t("Not used")),
+        filters.menu(all, "secrets", t("Secrets"), ["with", "unset", "without"], value => secretNames[value]),
+    ];
 
     return (
         <>
@@ -149,47 +159,61 @@ export function VariablesPage() {
                 emptyTitle={t("No sets of variables")}
                 emptyBody={t("A set of variables holds extra variables, secret ones too, that job templates, inventories and workflows take, so that a value common to many of them is written once. A run takes its inventory's sets, then its template's, in order, then the template's own variables, then, for a step of a workflow, the workflow's sets and variables; a later one wins. Variables that depend on the hosts belong in the group_vars of an inventory instead.")}>
                 {data => (
-                    <Table variant="compact" aria-label={t("Sets of variables")}>
-                        <Thead>
-                            <Tr>
-                                <Th>{t("Name")}</Th><Th>{t("Variables")}</Th><Th>{t("Used by")}</Th><Th screenReaderText={t("Actions")} />
-                            </Tr>
-                        </Thead>
-                        <Tbody>
-                            {data.variable_sets.map(set => (
-                                <Tr key={set.id}>
-                                    <Td dataLabel={t("Name")}>
-                                        {set.name}
-                                        {set.description && <Content component="small" style={{ display: "block" }}>{set.description}</Content>}
-                                    </Td>
-                                    <Td dataLabel={t("Variables")}>
-                                        {Object.keys(set.variables).map(name => (
-                                            <Label key={name} isCompact style={{ marginInlineEnd: "0.25rem" }}><code>{name}</code></Label>
+                    <>
+                        <FilterBar search={filters.search} onSearch={filters.setSearch}
+                            placeholder={t("Name, description, variable, what uses it…")} label={t("Filter sets of variables")}
+                            menus={menus} selection={filters.selection} onSelection={filters.choose}
+                            shown={found.length} total={data.variable_sets.length} />
+                        {found.length === 0 ? (
+                            <NothingMatches title={t("No set of variables matches the filters")} onClearAll={filters.clearAll} />
+                        ) : (
+                            <>
+                                {paged.pages("top")}
+                                <Table variant="compact" aria-label={t("Sets of variables")}>
+                                    <Thead>
+                                        <Tr>
+                                            <Th>{t("Name")}</Th><Th>{t("Variables")}</Th><Th>{t("Used by")}</Th><Th screenReaderText={t("Actions")} />
+                                        </Tr>
+                                    </Thead>
+                                    <Tbody>
+                                        {paged.items.map(set => (
+                                            <Tr key={set.id}>
+                                                <Td dataLabel={t("Name")}>
+                                                    {set.name}
+                                                    {set.description && <Content component="small" style={{ display: "block" }}>{set.description}</Content>}
+                                                </Td>
+                                                <Td dataLabel={t("Variables")}>
+                                                    {Object.keys(set.variables).map(name => (
+                                                        <Label key={name} isCompact style={{ marginInlineEnd: "0.25rem" }}><code>{name}</code></Label>
+                                                    ))}
+                                                    {(set.secrets ?? []).map(secret => (
+                                                        <Label key={secret.name} isCompact color={secret.set ? "purple" : "orange"} icon={<LockIcon />}
+                                                            style={{ marginInlineEnd: "0.25rem" }}
+                                                            title={secret.set ? t("Secret") : t("Secret, not set: runs that take it stop")}>
+                                                            <code>{secret.name}</code>{!secret.set && <> {t("not set")}</>}
+                                                        </Label>
+                                                    ))}
+                                                </Td>
+                                                <Td dataLabel={t("Used by")}>{setUsers(set).join(", ") || "—"}</Td>
+                                                <Td isActionCell>
+                                                    {can("varset.update") && (
+                                                        <ActionsColumn items={[
+                                                            { title: t("Edit"), onClick: () => setEditing(set) },
+                                                            {
+                                                                title: t("Delete"), onClick: () => setDeleting(set), isAriaDisabled: setUsers(set).length > 0,
+                                                                tooltipProps: setUsers(set).length > 0 ? { content: t("Job templates, inventories or workflows use it") } : undefined,
+                                                            },
+                                                        ]} />
+                                                    )}
+                                                </Td>
+                                            </Tr>
                                         ))}
-                                        {(set.secrets ?? []).map(secret => (
-                                            <Label key={secret.name} isCompact color={secret.set ? "purple" : "orange"} icon={<LockIcon />}
-                                                style={{ marginInlineEnd: "0.25rem" }}
-                                                title={secret.set ? t("Secret") : t("Secret, not set: runs that take it stop")}>
-                                                <code>{secret.name}</code>{!secret.set && <> {t("not set")}</>}
-                                            </Label>
-                                        ))}
-                                    </Td>
-                                    <Td dataLabel={t("Used by")}>{usedBy(set).join(", ") || "—"}</Td>
-                                    <Td isActionCell>
-                                        {can("varset.update") && (
-                                            <ActionsColumn items={[
-                                                { title: t("Edit"), onClick: () => setEditing(set) },
-                                                {
-                                                    title: t("Delete"), onClick: () => setDeleting(set), isAriaDisabled: usedBy(set).length > 0,
-                                                    tooltipProps: usedBy(set).length > 0 ? { content: t("Job templates, inventories or workflows use it") } : undefined,
-                                                },
-                                            ]} />
-                                        )}
-                                    </Td>
-                                </Tr>
-                            ))}
-                        </Tbody>
-                    </Table>
+                                    </Tbody>
+                                </Table>
+                                {paged.pages("bottom")}
+                            </>
+                        )}
+                    </>
                 )}
             </ListState>
             {creating && <VariableSetModal onClose={() => setCreating(false)} onDone={list.reload} />}

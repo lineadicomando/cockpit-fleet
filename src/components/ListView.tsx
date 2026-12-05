@@ -9,10 +9,11 @@ import {
 } from "@patternfly/react-core";
 import { CompressIcon, ExpandIcon, ListIcon } from "@patternfly/react-icons";
 import { Tbody, Td, Tr } from "@patternfly/react-table";
-import { useStoredState } from "../lib/hooks.ts";
-import { toggled } from "../lib/filters.ts";
-import type { Selection } from "../lib/filters.ts";
-import { PER_PAGE, pageOf, readPerPage, type Group, type PagedGroup } from "../lib/listview.ts";
+import cockpit from "cockpit";
+import { useCockpitLocation, useStoredState } from "../lib/hooks.ts";
+import { facetCounts, passes, readSelection, selectionOptions, toggled } from "../lib/filters.ts";
+import type { Facet, Selection } from "../lib/filters.ts";
+import { PER_PAGE, pageOf, readObject, readPerPage, readText, type Group, type PagedGroup } from "../lib/listview.ts";
 import { SessionContext, useSession } from "../lib/session.tsx";
 import { Button, ExpandCell, Pagination, SearchInput } from "./pf.tsx";
 
@@ -79,6 +80,34 @@ export function usePaged<T>(name: string, items: T[], resetOn: unknown = null) {
     const { items: shown, page } = pageOf(items, paging.page, paging.perPage);
     const pages = (where: "top" | "bottom") => <ListPagination id={name} rows={items.length} page={page} paging={paging} where={where} />;
     return { items: shown, pages };
+}
+
+const readSearch = (text: string | null) => readText(readObject(text).search);
+
+// The filters of a short list that has a section of its own: its facets in
+// the address of SECTION (a choice is a link, and Back undoes it), its text
+// kept in the browser, as the other lists keep theirs.
+export function useListFilters<T>(section: string, facets: Facet<T>[]) {
+    const options = useCockpitLocation().options;
+    const selection = readSelection(options, facets.map(facet => facet.key));
+    const [view, setView] = useStoredView(`${section}-filter`, text => ({ search: readSearch(text) }));
+    const choose = (next: Selection) => cockpit.location.go([section], selectionOptions(next));
+    return {
+        selection,
+        choose,
+        search: view.search,
+        setSearch: (search: string) => setView({ search }),
+        passes: (item: T) => passes(item, facets, selection),
+        clearAll: () => {
+            setView({ search: "" });
+            choose({});
+        },
+        // A menu of a facet, each value with how many items it would leave.
+        menu: (items: T[], key: string, name: string, values: readonly string[], label: (value: string) => string): FacetMenu => {
+            const counts = facetCounts(items, facets, selection, key);
+            return { key, name, options: values.map(value => ({ value, label: label(value), count: counts.get(value) ?? 0 })) };
+        },
+    };
 }
 
 // Once the whole page is selected and more items match than it holds, a

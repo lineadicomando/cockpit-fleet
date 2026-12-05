@@ -86,7 +86,8 @@ matching).
 the files are: Host keys, Hosts, Assets (`pageGroups`, `usePaging`,
 `ListPagination`), a check's hosts, a run's and a cycle's result per host,
 a scan's and a probe's hosts, the packages found and a host's packages,
-services, updates and changes (`usePaged`). 50 rows by default, up to 500,
+services, updates and changes, the hosts of an inventory opened in
+Inventories, and the lists of Resources (`usePaged`). 50 rows by default, up to 500,
 kept per list and user; a row is an item of an open group or a closed
 group, so a group split between pages leads both with its whole count;
 any change of filters, view or grouping goes back to the first page. In
@@ -137,6 +138,23 @@ cannot be translated.
     inventory's states. Text and grouping by inventory (the default, open
     at first, offered only with more than one inventory) stay in the
     browser; a host of two inventories is a row of each (`GroupedRows`).
+- The lists of Resources (projects, inventories, sets of variables,
+  credentials; `src/lib/resources.ts`) are short, so their bar has a text
+  and two or three facets, with no grouping: `useListFilters` of
+  `ListView.tsx` keeps the facets in the address of the section (a choice
+  is a link, Back undoes it) and the text in the browser. The text finds
+  every word in what a row shows or names: a project by name, URL,
+  directory, reference or the revision shown; an inventory by name,
+  source or its project's name; a set by name, description, the names of
+  its variables and secrets (never their values) and what takes it; a
+  credential by name, user, vault ID and what uses it. Facets: a project's
+  source and state (update failed, update available, collections not
+  installed, starter, or nothing to report; several at once); an
+  inventory's source, state (read, not readable, not read yet, starter)
+  and project (offered when one is of a project); a set's use and secrets
+  (some, one not set, none); a credential's type and use. The hosts of an
+  inventory opened in its row are filtered by name, address or group from
+  ten of them up, with the text kept in the row alone.
 - Runs are paged by the backend, so their facets are parameters of
   `run.list` (type, status or a group of them, `since`, template, a host
   they failed on: one value each, `runSelection` of `src/lib/runs.ts`),
