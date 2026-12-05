@@ -46,6 +46,7 @@ import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, Sta
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
 import { SurveyAnswers } from "./SurveyEditor.tsx";
+import { StepsShape } from "./WorkflowGraph.tsx";
 import { FilterChips, GroupByChoice, GroupRow, NothingMatches, useStoredView } from "./ListView.tsx";
 import { ActionsColumn, Alert, SearchInput } from "./pf.tsx";
 import { useOutcomeNames } from "./TemplatesPage.tsx";
@@ -667,8 +668,9 @@ export function WorkflowSteps({ id }: { id: string }) {
 
 // A step's name opens its run's page; given onShow, it shows the step's
 // output where the steps are instead (shown: the step whose it is).
-export function WorkflowStepsView({ id, progress, shown = "", onShow }: {
-    id: string; progress: Loaded<WorkflowProgress>; shown?: string; onShow?: (step: string) => void;
+// With graph, the steps are drawn as a graph where it fits (WorkflowGraph.tsx).
+export function WorkflowStepsView({ id, progress, shown = "", onShow, graph = false }: {
+    id: string; progress: Loaded<WorkflowProgress>; shown?: string; onShow?: (step: string) => void; graph?: boolean;
 }) {
     const { t, i18n } = useTranslation();
     const can = useCan();
@@ -745,7 +747,7 @@ export function WorkflowStepsView({ id, progress, shown = "", onShow }: {
                 ].filter(Boolean).join(" · ")}
             </Content>
             {/* Across, a column per layer where they all fit, else down: see .fleet-wf in app.scss. */}
-            <div className="fleet-wf">
+            <StepsShape nodes={data.nodes.map(node => node.id)} edges={data.edges} graph={graph} card={card} list={
                 <ol className={`fleet-wf-steps fleet-wf-cols-${columns.length}`} aria-label={t("Steps")}>
                     {columns.map((column, index) => (
                         <li key={index} className="fleet-wf-layer">
@@ -755,7 +757,7 @@ export function WorkflowStepsView({ id, progress, shown = "", onShow }: {
                         </li>
                     ))}
                 </ol>
-            </div>
+            } />
             {resumable && (
                 <div style={{ marginBlockStart: "1rem" }}>
                     <Button variant="secondary" onClick={resume}>{t("Resume from the failed steps")}</Button>

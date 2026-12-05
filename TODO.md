@@ -21,14 +21,10 @@ commit.
 
 1. The graph of a workflow (`decisions.md`, "Graph of a workflow";
    `architecture/workflows.md`, "The interface", for what is there now):
-   1. The graph on the run's page, where it fits: cards in the CSS grid
-      of `graphLayout()`, arrows in an SVG over it measured from the cards
-      (`aria-hidden`), a link's condition by its stroke and a mark; the
-      list of layers elsewhere (the chat's panel).
-   2. In a run, the links taken, left and still waiting.
-   3. The same graph as the preview of the workflow's form; a step's card
-      leads to its fields. A scenario of `test/browser/` with a branched
-      workflow, both themes; the limit gone from `limits.md` ("Workflows").
+   1. In a run, the links taken, left and still waiting.
+   2. The same graph as the preview of the workflow's form; a step's card
+      leads to its fields; the scenario `workflow-graph` extended to it;
+      the limit gone from `limits.md` ("Workflows").
 2. Smaller items left:
    - Production, when the user asks: the review of the Overview
      (`architecture/overview-page.md`) and of the bar of filters of Hosts,

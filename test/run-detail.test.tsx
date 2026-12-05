@@ -97,6 +97,48 @@ test("a workflow's page shows the output of its step running, another chosen by 
     assert.equal(cockpit.location.path.join("/"), path);
 });
 
+test("a workflow's page draws its steps as a graph where it fits, the conditions of its links told", async () => {
+    const step = (id: string, name: string, status: string) => ({
+        id, name, state: "active", carried: false, error: "", approval: "none", inventory: "", limit: "",
+        run: { id: `run-${id}`, kind: "playbook", status, title: name, started_at: 1_700_000_000, finished_at: null, pruned_at: null },
+    });
+    setSpawnHandler((call: SpawnCall) => {
+        const data: Record<string, unknown> = {
+            "run.get": {
+                id: "r1", kind: "workflow", status: "running", title: "maintain", created_at: 1_700_000_000,
+                started_at: 1_700_000_000, finished_at: null, created_by: "anna", options: {}, stats: {},
+            },
+            "workflow.progress": {
+                run: { id: "r1", status: "running" }, resumed_from: null,
+                nodes: [step("a", "chkdsk", "failed"), step("b", "optimize", "successful"), step("c", "report", "running")],
+                edges: [{ from: "a", to: "b", condition: "success" }, { from: "a", to: "c", condition: "failure" }, { from: "b", to: "c", condition: "always" }],
+            },
+            "run.log": { text: "", offset: 0, more: false },
+        };
+        return JSON.stringify({ ok: true, data: data[last(call.args)] ?? null });
+    });
+    // happy-dom lays nothing out: a box as wide as a large screen.
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 2000 });
+    try {
+        await act(async () => {
+            render(<SessionContext.Provider value={{ user: "anna", role: "operator", rights: [], version: "0", commands: ["run.get", "run.log", "workflow.progress"], chat: false }}>
+                <RunDetailPage id="r1" />
+            </SessionContext.Provider>);
+        });
+        await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+        assert.equal(document.querySelector(".fleet-wfg") !== null, true);
+        assert.equal(document.querySelectorAll(".fleet-wfg-arrows .fleet-wfg-link > path").length, 3);
+        assert.equal(document.querySelector(".fleet-wfg-arrows")?.getAttribute("aria-hidden"), "true");
+        assert.equal(screen.getByRole("list", { name: "Steps" }).textContent?.includes("after chkdsk, if it fails"), true);
+        // Each condition by its mark, not by colour alone.
+        assert.equal([...document.querySelectorAll(".fleet-wfg-legend > li")].map(item => item.textContent).join("|"), "On success|✕On failure|±Either way");
+    } finally {
+        if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
+        else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+    }
+});
+
 test("a run on many hosts shows its result per host a page at a time, those that failed first", async () => {
     const stats: Record<string, object> = {};
     for (let n = 1; n <= 120; n++) stats[`pc${String(n).padStart(3, "0")}`] = n === 77 ? { failures: 1 } : { ok: 1 };

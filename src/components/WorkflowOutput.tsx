@@ -58,7 +58,8 @@ export function WorkflowOutput({ id, contained = false }: { id: string; containe
     return (
         <>
             <div className={contained ? "fleet-chat-run-steps" : undefined} ref={steps}>
-                <WorkflowStepsView id={id} progress={progress} shown={shown?.id} onShow={step => setChosen(step === followed ? "" : step)} />
+                <WorkflowStepsView id={id} progress={progress} shown={shown?.id} graph={!contained}
+                    onShow={step => setChosen(step === followed ? "" : step)} />
             </div>
             {progress.data && (shown?.run
                 ? (

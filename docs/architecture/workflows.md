@@ -134,7 +134,7 @@ the sets of variables by name ([Export](export.md)).
 columns: "Long lists" in [the interface](interface.md); Launch always opens
 the launch dialog, with the steps in sight ("Runs started and opened",
 there). The steps of a run (`WorkflowStepsView`, on the run's page and in the
-chat's panel) are an `<ol>` of the layers of `layers()`, the steps of a
+chat's panel) are, where the graph below is not drawn, an `<ol>` of the layers of `layers()`, the steps of a
 layer in a `<ul>`, a line from each layer to the one before it. Across, a
 column per layer, only where all the columns fit (16rem each, and the
 gaps); else down, each layer's steps side by side as they fit. The width
@@ -154,18 +154,32 @@ instead of opening its page ("Open the step's run" does that); only in
 the panel is the step shown scrolled into sight, not to move a page
 under its reader.
 
-**The graph's layout** (`graphLayout`, a pure function, for the graph with
-arrows: `decisions.md`, "Graph of a workflow"; not drawn yet). The layers
-of `layers()`, each a column across; a link that skips layers goes through
-a place of its own in each layer between (an empty cell of the grid, which
-its arrow passes), so no arrow crosses a step. The places of each layer are
-ordered so that links cross less: sweeps down then up, each place by the
-mean position of its neighbours in the layer before, then after
-(barycentres), a place with none keeping its own; at most 8 sweeps, the
-order with the fewest crossings kept, the steps' own order first, so a
+**The graph** (`decisions.md`, "Graph of a workflow"), on the run's page
+(`WorkflowOutput` asks for it; not in the chat's panel), where all its
+layers fit across the box (`graphFits`: 16rem a layer and 3rem a gap, two
+layers at least), else the list above. `graphLayout`, a pure function,
+places it: the layers of `layers()`, each a column; a link that skips layers
+goes through a place of its own in each layer between (an empty cell of
+the grid, named by link and layer), so no arrow crosses a card. The places
+of each layer are ordered so that links cross less: sweeps down then up,
+each place by the mean position of its neighbours in the layer before, then
+after (barycentres), a place with none keeping its own; at most 8 sweeps,
+the order with the fewest crossings kept, the steps' own order first, so a
 graph that need not cross keeps it, and stopping at none. Crossings are
-counted between segments of the same two layers. In the grid a place spans
-two tracks, a track for each half place of the widest layer, so a layer of
-fewer places is centred by whole tracks; `links` gives each link the cells
-it goes through, from its step to the next, which the arrows are drawn
-along. Fifty steps and two hundred links take about 2 ms.
+counted between segments of the same two layers. Fifty steps and two
+hundred links take about 2 ms.
+
+`WorkflowGraph.tsx` draws it: the cards in a CSS grid, a column per layer,
+a place spanning two tracks, a track per half place of the widest layer,
+so a layer of fewer places is centred by whole tracks; layers and their
+steps stay an `<ol>` and `<ul>`s, set on the grid's tracks by subgrids. The
+arrows are an SVG over the grid, hidden from assistive technology (each
+card says in words how it is reached), drawn from where the cards and
+places are, measured after every render and every change of size: from the
+side of a step, across each place, to the side of the next (`linkPath`: a
+curve across a gap, level at both ends, a straight line across a place). A
+link's condition is told by its stroke and a mark halfway across its last
+gap, not by colour alone: solid on success, dashed with ✕ on failure,
+dotted with ± either way, in a legend under the graph when a link is not on
+success. The SVG is placed by physical sides, as the rectangles it measures
+(no right-to-left language is offered).

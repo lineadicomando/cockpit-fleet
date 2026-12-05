@@ -236,6 +236,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Assistant: a message may carry images (a screenshot pasted, dropped or
   chosen: PNG, JPEG, GIF, WebP) and texts (a log; of a long one, its end),
   which go to the provider of the model with it. No PDF, not at a terminal.
+- Workflows: the page of a workflow's run draws its steps as a graph where
+  they fit across: a card per step, an arrow per link, solid on success,
+  dashed with a cross on failure, dotted with ± either way, explained under
+  it; a link that skips steps goes around them. Where they do not fit, and
+  in the assistant's panel, the steps stay listed layer after layer.
 
 ### Changed
 

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    DEFAULT_WORKFLOWS_VIEW, graphLayout, inScope, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepOutcome,
+    DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, linkPath, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepOutcome,
     stepsSummary, templateGroups,
     withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, type WorkflowNames, type WorkflowsView,
 } from "../src/lib/workflow.ts";
@@ -51,6 +51,17 @@ test("the places of a layer are ordered so that links cross less", () => {
     assert.equal(long.crossings, 0);
 });
 
+test("a link that skips several layers has a place of its own in each, ordered there by its neighbours", () => {
+    const edges = [link("prepara", "controlla"), link("prepara", "pulisci"), link("controlla", "ripara"), link("ripara", "avvisa", "failure"),
+        link("pulisci", "rapporto", "always"), link("avvisa", "rapporto", "always"), link("prepara", "rapporto", "failure")];
+    const layout = graphLayout(["prepara", "controlla", "pulisci", "ripara", "avvisa", "rapporto"], edges);
+    assert.deepEqual(placesOf(layout), [["prepara"], ["controlla", "pulisci", "link 6"], ["ripara", "link 4", "link 6"], ["avvisa", "link 4", "link 6"], ["rapporto"]]);
+    assert.equal(layout.crossings, 0);
+    const long = layout.links[6];
+    assert.equal(new Set(long.places).size, 5);
+    assert.deepEqual(long.cells.map(cell => cell.track), [2, 4, 4, 4, 2]);
+});
+
 test("steps keep the order given where no link crosses, and crossings that cannot go are counted", () => {
     assert.deepEqual(placesOf(graphLayout(["a", "b", "c", "d"], [link("a", "c"), link("b", "d")])), [["a", "b"], ["c", "d"]]);
     assert.deepEqual(placesOf(graphLayout(["a", "b", "c"], [])), [["a", "b", "c"]]);
@@ -79,6 +90,23 @@ test("fifty steps and two hundred links are laid out with no fewer places than l
         const layers = one.cells.map(cell => cell.layer);
         assert.deepEqual(layers, layers.map((_, at) => layers[0] + at));
     }
+});
+
+test("the graph is drawn where all its layers fit, and only with two at least", () => {
+    // Three layers of 16rem and two gaps of 3rem: 54rem, 864 px.
+    assert.equal(graphFits(3, 864, 16), true);
+    assert.equal(graphFits(3, 863, 16), false);
+    assert.equal(graphFits(3, 1080, 20), true);
+    assert.equal(graphFits(1, 5000, 16), false);
+});
+
+test("an arrow curves across a gap and goes straight across a place, its mark halfway across the last gap", () => {
+    const direct = linkPath([{ x: 100, y: 20 }, { x: 148, y: 60 }]);
+    assert.equal(direct.d, "M 100 20 C 124 20 124 60 148 60");
+    assert.deepEqual(direct.mark, { x: 124, y: 40 });
+    const through = linkPath([{ x: 100, y: 20 }, { x: 148, y: 40 }, { x: 400, y: 40 }, { x: 448, y: 20 }]);
+    assert.equal(through.d, "M 100 20 C 124 20 124 40 148 40 L 400 40 C 424 40 424 20 448 20");
+    assert.deepEqual(through.mark, { x: 424, y: 30 });
 });
 
 test("a new step takes the first id not taken", () => {

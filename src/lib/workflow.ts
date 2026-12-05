@@ -31,8 +31,8 @@ export function layers(nodes: string[], edges: WorkflowEdge[]): string[][] {
 // --- the graph of a workflow ----------------------------------------------------
 
 // A place in a layer of the graph: a step, or a cell a link crosses on its way
-// to a later layer (link: its index among the edges given).
-export type GraphPlace = { step: string; link?: undefined } | { step?: undefined; link: number };
+// to a later layer (link: its index among the edges given; layer: which).
+export type GraphPlace = { step: string; link?: undefined } | { step?: undefined; link: number; layer: number };
 
 // Where a place goes in the grid: its layer (a column across), and the first of
 // the two tracks it spans in it, so that a layer of fewer places is centred.
@@ -43,9 +43,13 @@ export interface GraphCell {
 
 export interface GraphLink {
     edge: WorkflowEdge;
-    // The cells it goes through, from its step to the one it leads to.
+    // The places it goes through (placeKey), from its step to the one it leads to, and their cells.
+    places: string[];
     cells: GraphCell[];
 }
+
+// A name for a place, unique in its graph.
+export const placeKey = (place: GraphPlace) => place.step !== undefined ? `s:${place.step}` : `l:${place.link}:${place.layer}`;
 
 export interface GraphLayout {
     // The places of each layer, in their order.
@@ -53,6 +57,8 @@ export interface GraphLayout {
     // The grid: a track per half place of the widest layer.
     tracks: number;
     steps: Map<string, GraphCell>;
+    // Every place's, by placeKey.
+    cells: Map<string, GraphCell>;
     links: GraphLink[];
     crossings: number;
 }
@@ -69,7 +75,7 @@ export function graphLayout(nodes: string[], edges: WorkflowEdge[]): GraphLayout
     const kept = edges.map((edge, index) => ({ edge, index })).filter(({ edge }) => known.has(edge.from) && known.has(edge.to));
     const columns = layers(nodes, kept.map(({ edge }) => edge));
     const layerOf = new Map(columns.flatMap((column, at) => column.map(id => [id, at] as const)));
-    const keyOf = (place: GraphPlace) => place.step !== undefined ? `s:${place.step}` : `l:${place.link}`;
+    const keyOf = placeKey;
 
     const order: GraphPlace[][] = columns.map(column => column.map(step => ({ step })));
     // Each link as the places it goes through, one per layer.
@@ -77,8 +83,8 @@ export function graphLayout(nodes: string[], edges: WorkflowEdge[]): GraphLayout
         const from = layerOf.get(edge.from)!, to = layerOf.get(edge.to)!;
         const route: string[] = [`s:${edge.from}`];
         for (let at = from + 1; at < to; at++) {
-            order[at].push({ link: index });
-            route.push(`l:${index}`);
+            order[at].push({ link: index, layer: at });
+            route.push(`l:${index}:${at}`);
         }
         route.push(`s:${edge.to}`);
         return route;
@@ -141,11 +147,50 @@ export function graphLayout(nodes: string[], edges: WorkflowEdge[]): GraphLayout
     return {
         layers: best,
         tracks: 2 * widest,
+        cells,
         steps: new Map(best.flat().filter(place => place.step !== undefined).map(place => [place.step!, cells.get(keyOf(place))!])),
-        links: kept.map(({ edge }, at) => ({ edge, cells: routes[at].map(key => cells.get(key)!) })),
+        links: kept.map(({ edge }, at) => ({ edge, places: routes[at], cells: routes[at].map(key => cells.get(key)!) })),
         crossings: fewest,
     };
 }
+
+// The graph's columns, in rem: a layer's, at least, and the gap the arrows cross.
+export const GRAPH_LAYER_REM = 16;
+export const GRAPH_GAP_REM = 3;
+
+// Whether the graph of this many layers fits a box this wide (px, a rem being
+// rem px); one layer has nothing to draw and is listed.
+export function graphFits(layerCount: number, width: number, rem: number): boolean {
+    return layerCount > 1 && width >= (layerCount * GRAPH_LAYER_REM + (layerCount - 1) * GRAPH_GAP_REM) * rem;
+}
+
+export interface Point {
+    x: number;
+    y: number;
+}
+
+// An arrow through the points of its cells: the side of its step, then the two
+// sides of each place it crosses, then the side of the step it leads to. Across
+// a gap a curve that leaves and arrives level; across a place a straight line.
+// Its mark goes halfway across the last gap.
+export function linkPath(points: Point[]): { d: string; mark: Point } {
+    const at = (point: Point) => `${round(point.x)} ${round(point.y)}`;
+    const parts = [`M ${at(points[0])}`];
+    for (let index = 1; index < points.length; index++) {
+        const from = points[index - 1], to = points[index];
+        if (index % 2 === 0) {
+            parts.push(`L ${at(to)}`);
+            continue;
+        }
+        const middle = (from.x + to.x) / 2;
+        parts.push(`C ${at({ x: middle, y: from.y })} ${at({ x: middle, y: to.y })} ${at(to)}`);
+    }
+    const last = points.length - 2;
+    const from = points[Math.max(0, last)], to = points[points.length - 1];
+    return { d: parts.join(" "), mark: { x: round((from.x + to.x) / 2), y: round((from.y + to.y) / 2) } };
+}
+
+const round = (value: number) => Math.round(value * 10) / 10;
 
 // An id for a new step: s1, s2 … the first one not taken.
 export function nextStepId(taken: string[]): string {
