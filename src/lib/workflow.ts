@@ -5,7 +5,7 @@
 import { byGroupName, byGroupOrder, isOpen, oneOf, readObject, readOpen, readText, rowInventory, withOpen, type Group } from "./listview.ts";
 import type { SearchGroup } from "./search.ts";
 import { OUTCOMES, outcomeOfRun, type Outcome } from "./templates.ts";
-import type { ApprovalMode, StepCondition, Template, Workflow, WorkflowEdge, WorkflowRun } from "./types.ts";
+import type { ApprovalMode, RunStatus, StepCondition, StepState, Template, Workflow, WorkflowEdge, WorkflowRun } from "./types.ts";
 
 // The steps in columns: each one after the longest chain of steps it follows.
 export function layers(nodes: string[], edges: WorkflowEdge[]): string[][] {
@@ -98,6 +98,55 @@ export function stepColumns<N extends { id: string }>(nodes: N[], edges: Workflo
         const node = byId.get(id)!;
         return { id, name: name(node), branch: branchOf(id), approval: approval(node) };
     }));
+}
+
+// --- the steps of a workflow run ---------------------------------------------
+
+// Where a step of a run is: its run's status when it has one, else the state
+// the workflow gives it (a step done in the run resumed has none).
+export type StepOutcome = "successful" | "failed" | "current" | "not_run" | "waiting";
+
+export function stepOutcome(node: { state: StepState; run: { status: RunStatus } | null }): StepOutcome {
+    if (node.run) {
+        const status = node.run.status;
+        if (status === "successful") return "successful";
+        return status === "running" || status === "queued" || status === "pending_approval" ? "current" : "failed";
+    }
+    const byState: Record<StepState, StepOutcome> = {
+        success: "successful", failure: "failed", active: "current", ready: "current", skipped: "not_run", waiting: "waiting",
+    };
+    return byState[node.state];
+}
+
+// What a run's steps came to, and the inventory, when every step has the same.
+export interface StepsSummary {
+    count: number;
+    successful: number;
+    failed: number;
+    notRun: number;
+    inventory: string;
+}
+
+export function stepsSummary(nodes: { state: StepState; run: { status: RunStatus } | null; inventory: string }[]): StepsSummary {
+    const outcomes = nodes.map(stepOutcome);
+    const inventories = new Set(nodes.map(node => node.inventory));
+    const [only] = inventories;
+    return {
+        count: nodes.length,
+        successful: outcomes.filter(one => one === "successful").length,
+        failed: outcomes.filter(one => one === "failed").length,
+        notRun: outcomes.filter(one => one === "not_run").length,
+        inventory: inventories.size === 1 ? only : "",
+    };
+}
+
+// Whether the links that reach a step say no more than the line drawn to it:
+// one, on success, from the only step of the layer before, to the only step of its own.
+export function plainLink(id: string, columns: string[][], edges: WorkflowEdge[]): boolean {
+    const at = columns.findIndex(column => column.includes(id));
+    const reaching = edges.filter(edge => edge.to === id);
+    return at > 0 && columns[at].length === 1 && columns[at - 1].length === 1
+        && reaching.length === 1 && reaching[0].condition === "success" && reaching[0].from === columns[at - 1][0];
 }
 
 // How a step waits for a person: by its own mode or its template's, whichever asks more.

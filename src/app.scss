@@ -205,6 +205,13 @@ $fleet-wf-gap: 1.5rem; // --pf-t--global--spacer--lg
     block-size: $fleet-wf-gap;
     border-inline-start: var(--pf-t--global--border--width--strong) solid var(--pf-t--global--border--color--default);
 }
+// The step running, and one that failed, stand out by their frame too; the
+// label says which, in words. PatternFly's rules come after these: the card's
+// class too.
+.pf-v6-c-card.fleet-wf-current, .pf-v6-c-card.fleet-wf-failed { --pf-v6-c-card--BorderWidth: var(--pf-t--global--border--width--strong); }
+.pf-v6-c-card.fleet-wf-current { --pf-v6-c-card--BorderColor: var(--pf-t--global--border--color--status--info--default); }
+.pf-v6-c-card.fleet-wf-failed { --pf-v6-c-card--BorderColor: var(--pf-t--global--border--color--status--danger--default); }
+.fleet-wf-summary { margin-block-end: var(--pf-t--global--spacer--md); }
 @for $n from 2 through 8 {
     @container (min-width: #{$n * $fleet-wf-step + ($n - 1) * $fleet-wf-gap}) {
         .fleet-wf-cols-#{$n} {

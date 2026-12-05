@@ -141,4 +141,9 @@ gaps); else down, each layer's steps side by side as they fit. The width
 is the box's, not the window's: a CSS container query on `.fleet-wf`, one
 per number of layers up to 8 (`app.scss`); more go down. Nothing is cut
 off or scrolled sideways, as the panel beside the chat did with a chain of
-four steps.
+four steps. Above them, how many succeeded of how many, failed, not run,
+and the inventory when all share it (`stepsSummary`), which the steps then
+leave out; each step its start and how long it took, the one running
+`aria-current="step"`, framed as the one that failed (`stepOutcome`); how
+a step is reached is written under it unless the line says it all
+(`plainLink`: on success, from the lone step of the layer before).

@@ -2670,6 +2670,21 @@ msgstr "Ancora nessun workflow"
 msgid "Not yet"
 msgstr "Non ancora"
 
+msgid "steps_successful_count"
+msgid_plural "steps_successful_count_plural"
+msgstr[0] "Passi riusciti: {{successful}} su {{count}}"
+msgstr[1] "Passi riusciti: {{successful}} su {{count}}"
+
+msgid "steps_failed_count"
+msgid_plural "steps_failed_count_plural"
+msgstr[0] "{{count}} fallito"
+msgstr[1] "{{count}} falliti"
+
+msgid "steps_not_run_count"
+msgid_plural "steps_not_run_count_plural"
+msgstr[0] "{{count}} non eseguito"
+msgstr[1] "{{count}} non eseguiti"
+
 msgid "Resume from the failed steps"
 msgstr "Riprendi dai passi falliti"
 
