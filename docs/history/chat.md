@@ -144,3 +144,16 @@ box), and it touched the splitter.
 beside the conversation, and a workflow's step on its run's page, as
 designed; `[chat] web` the whole way from the chat of the controller, no
 longer by parts: the assistant solved a real problem with it.
+
+**The frame that reloaded, not reproduced** (9 December, the lab's Debian
+13, Cockpit 337, Chromium through Playwright, Claude). On 1 December the
+plugin's frame alone reloaded within milliseconds of a text message, once
+in three tries: its first call (`whoami`) failed as "disconnected", so the
+page showed "Server has closed the connection." and "Try again". The page
+has no form to submit and does not change its location on sending; it
+cuts what it sends into frames of 64 KiB. Tried, the frame watched by a
+mark in its window, frame navigations, WebSocket closes and console
+errors logged: 20 messages in two conversations, 10 each the first of a
+new conversation, 3 after the plugin's `manifest.json` changed under an
+open page, 3 after the package was installed again under it (`lab.sh
+deploy`). Every message answered, the frame never reloaded.

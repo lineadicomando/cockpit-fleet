@@ -43,10 +43,9 @@ Each step designed in its architecture file first, then a commit.
   workflow and the hosts a rescue let pass (a step of `win_edulab` with
   `wf_tolerant` and a PC off shows both); a run that fills the disk no
   longer gives "database is locked" (`architecture/backend.md`,
-  "Database").
-- The plugin's frame alone reloaded within milliseconds of a message to
-  the assistant (1 of 3 tries, Cockpit 337): "Server has closed the
-  connection" until "Retry"; a reload of the whole page not tried.
+  "Database"); whether the plugin's frame ever reloads again on a message
+  to the assistant (seen once on 1 December, not reproduced since:
+  `history/chat.md`), and then the browser's console and the journal.
 
 ## Integration
 
