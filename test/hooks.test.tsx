@@ -28,7 +28,8 @@ function Poller({ ms, active, count }: { ms: number; active: boolean; count: { n
 test("a page polls while its tab is shown, not while it is hidden", async () => {
     const count = { n: 0 };
     render(<Poller ms={30} active count={count} />);
-    await wait(100);
+    // Up to a second: a busy runner can hold back a timer well past its time.
+    for (let waited = 0; count.n < 2 && waited < 1000; waited += 20) await wait(20);
     assert.ok(count.n >= 2, `polled ${count.n} times`);
 
     await show(false);

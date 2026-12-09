@@ -180,6 +180,12 @@ expect_run "a copy over 1 GiB is a job, in the sandbox of a run" "$run" 300 succ
 expect_eq "  the copy is there, whole" "$(same "$STORE/many/large.img" "$STORE/many/large-copy.img")" same
 expect_eq "  in the list of downloads and copies" "$(get "$(ctl itoperator store.downloads)" 'a["data"]["downloads"][0]["kind"], a["data"]["downloads"][0]["status"]')" "copy successful"
 expect_eq "  its links are gone with the job" "$(test -e "/var/lib/cockpit-fleet/runs/$run/copy" && echo left || echo gone)" gone
+# The digests of the large files taken first: a tick of the timer taking
+# them between the two listings changes the token.
+for _ in 1 2 3 4 5; do
+    [ "$(listed "sum(x['sha256'] is None for x in f.values())")" = 0 ] && break
+    admin scheduler.tick > /dev/null
+done
 token=$(get "$(ctl itviewer store.list)" 'a["data"]["token"]')
 expect_eq "a listing answers unchanged to its token" "$(get "$(ctl itviewer store.list "{\"since\": \"$token\"}")" 'a["data"].get("unchanged")')" True
 sudo -u itviewer sudo -n -u cockpit-fleet "$FLEETCTL" store.archive many/c2 many/setup.msi > "$WORK/out/a.tar"

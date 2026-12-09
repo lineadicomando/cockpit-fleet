@@ -624,6 +624,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   that had stopped, with "Discard", and could not be canceled.
 - Store: "Resume" on a canceled upload left it, and those after it,
   waiting for ever.
+- Store: the list no longer goes back to an older version for ten seconds
+  when a check for changes, started before "Refresh" or a reload, answers
+  after it.
 
 ### Security
 

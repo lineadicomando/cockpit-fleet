@@ -16,7 +16,7 @@ documents checked against the code, the changelog sorted (`autonomous_runs`,
 `readme-chat`, `architecture/browser-tests.md`).
 
 To resume: `git status`, `git log origin/main..`; `make check` (996
-backend, 474 frontend tests; passed on 5 December, pushed with this file).
+backend, 475 frontend tests; passed on 6 December, pushed with this file).
 
 ## Next
 
@@ -44,13 +44,6 @@ Each step designed in its architecture file first, then a commit.
   `wf_tolerant` and a PC off shows both); a run that fills the disk no
   longer gives "database is locked" (`architecture/backend.md`,
   "Database").
-- Store page (read in the code, not reproduced): a poll of `store.list`
-  started before a reload and ended after it puts back the older listing
-  until the next poll (10 s); "Refresh" fixes it.
-- Flaky once: the frontend test "a page polls while its tab is shown, not
-  while it is hidden" (CI, 29 November); `store.sh`, "a listing answers
-  unchanged to its token" (Debian, 3 December; likely the tick digesting a
-  1.1 GB copy between the two listings).
 - The plugin's frame alone reloaded within milliseconds of a message to
   the assistant (1 of 3 tries, Cockpit 337): "Server has closed the
   connection" until "Retry"; a reload of the whole page not tried.

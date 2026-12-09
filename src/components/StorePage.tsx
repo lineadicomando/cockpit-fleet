@@ -69,7 +69,10 @@ export function StorePage({ directory }: { directory: string }) {
         downloads.reload();
     };
 
+    // Each listing loaded anew: a poll asked of an earlier one answers too late.
+    const loaded = useRef(0);
     useEffect(() => {
+        loaded.current++;
         setFresh(null);
     }, [list.data]);
     const data = fresh ?? list.data;
@@ -79,7 +82,9 @@ export function StorePage({ directory }: { directory: string }) {
     usePolling(async () => {
         const base = fresh ?? list.data;
         if (!base?.token) return;
+        const asked = loaded.current;
         const answer = await call<StoreList | StoreUnchanged>("store.list", { since: base.token });
+        if (asked !== loaded.current) return;
         if (!("unchanged" in answer)) setFresh(answer);
         else if (answer.free !== base.free) setFresh({ ...base, free: answer.free });
     }, REFRESH, !!list.data && !dialog && !listDialog);

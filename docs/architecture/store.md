@@ -243,7 +243,8 @@ tick taking the digests. `store.downloads` lists copies beside downloads.
 free space; given back as `since`, the answer is `unchanged` (with the
 free space) when nothing changed. The walk is done either way; what is
 saved is the answer and the redraw. The page asks every 10 s while shown,
-so what a run or a hand put there appears.
+so what a run or a hand put there appears; an answer to a listing the
+page has since loaded again is dropped.
 
 **Archives, and paths in a playbook.** `store.archive` (viewers) writes
 files and directories of the store as one uncompressed tar (installers
