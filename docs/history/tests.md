@@ -36,6 +36,8 @@ controller in UTC no schedule was ever due.
   AlmaLinux `checks` (72 checks, 496 s), `cmdb`, `multihost`, `store`
   passed; `store` and `multihost` on Debian and Fedora too. `store` on
   Debian on 6 December, with the token taken after the digests.
+- 9 December, `make ct-lifecycle` from 0.4.0: Debian (40 checks, the
+  backups left by a purge among them) and AlmaLinux (37) passed.
 - 6 December, containers, to settle doubts of the review of the
   documents: `checks` on Debian passed alone in 502 s; on AlmaLinux it
   failed again because the nested podman no longer builds the nodes'
