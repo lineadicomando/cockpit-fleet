@@ -51,12 +51,7 @@ Each step designed in its architecture file first, then a commit.
 ## Integration
 
 Last runs: `docs/history/tests.md`; known failures:
-`architecture/tests.md`. Not yet on the lab's VMs (the containers passed
-them on the three): under SELinux on `alma10` or `fed44`, `archive`,
-`integrity` and `backup` (files the tick writes in the state directory and
-`/var/backups`); `sandbox` on its own kernel (runs cannot list the
-backups; also the fixes of the review of 29 November, with `runs`, on
-`alma10`).
+`architecture/tests.md`. Nothing waits for the lab's VMs.
 
 ## Future
 
