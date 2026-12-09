@@ -4,19 +4,18 @@ What is left. How each closed phase was shown:
 `docs/architecture/acceptance.md`; a developer's workstation and lab VMs:
 `CLAUDE.local.md` (not tracked).
 
-## Status (6 December 2026)
+## Status (9 December 2026)
 
 Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
 "Freeze of features"): refinements from field use, toward 1.0.0. Last
 release 0.4.0 (18 November); the next is 0.5.0 (`[Unreleased]` has Added
-and Breaking), `make release` only when asked. Last done, for it: the
-documents checked against the code, the changelog sorted (`autonomous_runs`,
-`[checks] keep_days` and the profiles of `fleet-mcp` judged not Breaking),
-`README.md` reviewed and its screenshots made again (scenarios `readme`,
-`readme-chat`, `architecture/browser-tests.md`).
+and Breaking), `make release` only when asked. Last done: runs filtered by
+inventory (`architecture/interface.md`, "Long lists"; schema 47), installed
+in production on 9 December; before it, the documents checked against the
+code and `README.md` with its screenshots made again (6 December).
 
 To resume: `git status`, `git log origin/main..`; `make check` (996
-backend, 475 frontend tests; passed on 6 December, pushed with this file).
+backend, 475 frontend tests; passed on 9 December, CI green on `bc98276`).
 
 ## Next
 
@@ -26,7 +25,7 @@ Each step designed in its architecture file first, then a commit.
   (`architecture/overview-page.md`) and of the bar of filters of Hosts,
   Assets and Runs (`architecture/interface.md`, "Long lists"); the grid's
   choice of an inventory not yet seen in a browser (the test setup has
-  one). Checks keep their own filters.
+  one); the new menu of inventories of Runs. Checks keep their own filters.
 - Files of a project extracted into a home (`architecture/terminal.md`,
   "A project's tools in a home"; works in production): a scenario of
   `test/browser/` for the dialog; in `win_edulab` (sibling repository)
@@ -34,7 +33,7 @@ Each step designed in its architecture file first, then a commit.
 
 ## Open
 
-- To see in the field (installed on 5 December): a workflow's graph with a
+- To see in the field (installed on 9 December): a workflow's graph with a
   real one (`win_edulab`: more than five layers fall back to the list), and
   its steps moved with the arrows of the form;
   tables of hosts a page at a time (scenario `host-lists`), whether 50 is

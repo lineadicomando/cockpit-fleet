@@ -175,9 +175,11 @@ cannot be translated.
   text, no count of all that match; 50 at first, 50 more at each "Show
   older notifications", up to the 500 the backend gives at once.
 - Runs are paged by the backend, so their facets are parameters of
-  `run.list` (type, status or a group of them, `since`, template, a host
-  they failed on: one value each, `runSelection` of `src/lib/runs.ts`),
-  and the list says how many runs they select (`total`).
+  `run.list` (type, status or a group of them, `since`, template,
+  inventory, a host they failed on: one value each, `runSelection` of
+  `src/lib/runs.ts`; template and inventory over the indexes
+  `runs_template` and `runs_inventory`, schema 47), and the list says how
+  many runs they select (`total`).
 - Job templates are grouped by inventory (the default), project, last
   run's outcome or not at all, every group open at first; filtered by text
   (name, playbook, project, inventory, tags), project, inventory, a feature

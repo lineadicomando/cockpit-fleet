@@ -82,17 +82,16 @@ needs the user's explicit agreement.
 
 ## Adding things
 
-Before adding a backend command, a parameter or a job kind, a page, or a
-translated string, read `docs/architecture/adding.md` (which files, which
-tables of tests). Always: a schema change is appended to `MIGRATIONS` in
-`db.py`, a released entry is never edited; error codes (`errors.py`) are
-added, never renamed; the frontend calls the backend only through
-`call("area.verb", params)` (`src/lib/fleet.ts`; the one exception,
-`src/lib/extract.ts`, spawns `fleet` as the user) and takes what `pf.tsx`
-wraps from there, not from PatternFly; a string goes through `t()`, with
-its Italian in `po/it.po`, then `make pot && make po-compile`. A component
-test asserts on booleans and strings, never on an element (a failing
-assertion prints it whole: gigabytes of happy-dom).
+Before adding a backend command, a parameter, a job kind, a page or a
+translated string: `docs/architecture/adding.md` (which files, which
+tables of tests). Always: a schema change appended to `MIGRATIONS`
+(`db.py`), a released entry never edited; error codes (`errors.py`)
+added, never renamed; the frontend reaches the backend only through
+`call("area.verb", params)` (`src/lib/fleet.ts`; `src/lib/extract.ts` the
+one exception) and PatternFly through `pf.tsx`; strings through `t()`,
+Italian in `po/it.po`. A component test asserts on booleans and strings,
+never on an element (a failing assertion prints it whole: gigabytes of
+happy-dom).
 
 ## Commands
 
