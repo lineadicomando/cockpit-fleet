@@ -10,6 +10,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Runs: the list can be filtered by inventory, from a menu of the page or
+  `fleet run list -i NAME`, kept in the address like the other filters.
 - Resources: projects, inventories, sets of variables and credentials can
   be filtered by text (a set also by the names of its variables) and by
   source, type, state or use, chosen in menus and kept in the address; the

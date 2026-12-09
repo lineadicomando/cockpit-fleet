@@ -58,6 +58,7 @@ export function RunsPage() {
     const key = JSON.stringify(runListParams(filters));
     const list = useLoad(() => call<{ runs: Run[]; more: boolean; total: number | null }>("run.list", { limit, ...runListParams(filters) }), [key, limit]);
     const templates = useLoad(async () => (await call<{ templates: Template[] }>("template.list")).templates);
+    const inventories = useLoad(async () => (await call<{ inventories: { id: string; name: string }[] }>("inventory.list")).inventories);
     const anyActive = list.data?.runs.some(run => isActive(run.status)) ?? false;
     usePolling(list.reload, 3000, anyActive);
     const now = Date.now() / 1000;
@@ -97,6 +98,11 @@ export function RunsPage() {
             key: "template_id", name: t("Job template"), single: true,
             options: (templates.data ?? []).map(item => ({ value: item.id, label: item.name }))
                 .concat(filters.template_id && !templates.data?.some(item => item.id === filters.template_id) ? [{ value: filters.template_id, label: filters.template_id }] : []),
+        },
+        {
+            key: "inventory_id", name: t("Inventory"), single: true,
+            options: (inventories.data ?? []).map(item => ({ value: item.id, label: item.name }))
+                .concat(filters.inventory_id && !inventories.data?.some(item => item.id === filters.inventory_id) ? [{ value: filters.inventory_id, label: filters.inventory_id }] : []),
         },
         // A host comes from a link of the Overview only: its menu holds it alone.
         ...(filters.host ? [{ key: "host", name: t("Failed on"), single: true, options: [{ value: filters.host, label: filters.host }] }] : []),

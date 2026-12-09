@@ -883,6 +883,15 @@ class RunTest(Base):
         self.assertEqual([run["id"] for run in older["runs"]], [ids[0]])
         self.assertEqual([r["id"] for r in self.ok("run.list", {"status": "failed"})["runs"]], [ids[0]])
         self.assertEqual(self.code("run.list", {"status": "nope"}), "bad_request")
+        inventory = self.ok("inventory.create", {"name": "elsewhere", "kind": "managed",
+                                                  "content": "all:\n  hosts:\n    b:\n"})
+        other = self.ok("template.create", {"name": "other", "project_id": template["project_id"],
+                                            "playbook": "site.yml",
+                                            "inventory_id": inventory["id"]})
+        moved = self.ok("run.start", {"template_id": other["id"]})["id"]
+        on = self.ok("run.list", {"inventory_id": inventory["id"]}, role="viewer")
+        self.assertEqual(([r["id"] for r in on["runs"]], on["total"]), ([moved], 1))
+        self.assertEqual(self.ok("run.list", {"inventory_id": template["inventory_id"]})["total"], 3)
 
     def test_inventory_job_stores_hosts_without_their_variables(self):
         inventory = self.ok("inventory.create", {"name": "inv", "kind": "managed", "content": "x"})

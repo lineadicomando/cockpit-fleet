@@ -42,10 +42,10 @@ test("recapSummary names the hosts a rescue or ignore_errors let pass, also coun
 
 test("the filters of the runs come from the address, each checked", () => {
     assert.deepEqual(readRunFilters({}), NO_RUN_FILTERS);
-    const read = readRunFilters({ outcome: "failed", since: "1700000000", template_id: "t-1", host: "pc01", status: "queued", kind: "playbook" });
+    const read = readRunFilters({ outcome: "failed", since: "1700000000", template_id: "t-1", inventory_id: "i-1", host: "pc01", status: "queued", kind: "playbook" });
     // An outcome is a group of statuses: a status beside it is dropped.
-    assert.deepEqual(read, { kind: "playbook", status: "", outcome: "failed", since: 1700000000, template_id: "t-1", host: "pc01" });
-    assert.deepEqual(readRunFilters({ outcome: "lost", since: "-3", status: "Bad Status", template_id: "a/b", kind: "x".repeat(30) }), NO_RUN_FILTERS);
+    assert.deepEqual(read, { kind: "playbook", status: "", outcome: "failed", since: 1700000000, template_id: "t-1", inventory_id: "i-1", host: "pc01" });
+    assert.deepEqual(readRunFilters({ outcome: "lost", since: "-3", status: "Bad Status", template_id: "a/b", inventory_id: "../i", kind: "x".repeat(30) }), NO_RUN_FILTERS);
     assert.equal(readRunFilters({ since: "1.5" }).since, null);
     // An empty value is no time at all, not 1970.
     assert.equal(readRunFilters({ since: "" }).since, null);
@@ -61,8 +61,8 @@ test("the filters go to the address and to run.list as they are, those not in us
 });
 
 test("the filters of the runs go through the bar of filters unchanged", () => {
-    const filters = readRunFilters({ outcome: "failed", since: "1700000000", template_id: "t1", host: "pc01", kind: "playbook" });
-    assert.deepEqual(runSelection(filters), { kind: ["playbook"], status: ["@failed"], since: ["1700000000"], template_id: ["t1"], host: ["pc01"] });
+    const filters = readRunFilters({ outcome: "failed", since: "1700000000", template_id: "t1", inventory_id: "i1", host: "pc01", kind: "playbook" });
+    assert.deepEqual(runSelection(filters), { kind: ["playbook"], status: ["@failed"], since: ["1700000000"], template_id: ["t1"], inventory_id: ["i1"], host: ["pc01"] });
     assert.deepEqual(selectionFilters(runSelection(filters)), filters);
     // A status chosen in place of a group, and a filter removed.
     assert.deepEqual(selectionFilters({ ...runSelection(filters), status: ["queued"], host: [] }),

@@ -1100,6 +1100,10 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE projects ADD COLUMN remote_checked_at REAL",
         "ALTER TABLE projects ADD COLUMN remote_error TEXT NOT NULL DEFAULT ''",
     ],
+    [
+        # The runs on an inventory, as run.list filters them (inventory_id).
+        "CREATE INDEX runs_inventory ON runs (inventory_id) WHERE inventory_id IS NOT NULL",
+    ],
 ]
 
 

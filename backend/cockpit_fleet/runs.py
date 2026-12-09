@@ -371,6 +371,7 @@ def run_cancel(ctx: Context, params: Values) -> dict:
              "kind": Str(default="", max_length=20),
              "since": Int(0, 2**62, "Only the runs created at this time or after"),
              "template_id": Id("Only the runs of this job template", required=False),
+             "inventory_id": Id("Only the runs on this inventory", required=False),
              "host": Str("Only the runs that failed on this host, or could not reach it",
                          default="", max_length=255),
              "check_id": Id("Only the check cycles that held this check", required=False),
@@ -401,6 +402,9 @@ def run_list(ctx: Context, params: Values) -> dict:
     if params["template_id"]:
         where.append("template_id = ?")
         args.append(params["template_id"])
+    if params["inventory_id"]:
+        where.append("inventory_id = ?")
+        args.append(params["inventory_id"])
     if params["host"]:
         # As the Overview counts the hosts that fail most.
         where.append("EXISTS (SELECT 1 FROM json_each(runs.stats) WHERE key = ?"

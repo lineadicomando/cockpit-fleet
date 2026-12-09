@@ -58,10 +58,15 @@ export interface RunFilters {
     // Created at this time (seconds) or after.
     since: number | null;
     template_id: string;
+    inventory_id: string;
     host: string;
 }
 
-export const NO_RUN_FILTERS: RunFilters = { kind: "", status: "", outcome: "", since: null, template_id: "", host: "" };
+export const NO_RUN_FILTERS: RunFilters = { kind: "", status: "", outcome: "", since: null, template_id: "", inventory_id: "", host: "" };
+
+function id(value: unknown): string {
+    return typeof value === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : "";
+}
 
 function word(value: unknown): string {
     return typeof value === "string" && /^[a-z_]{1,20}$/.test(value) ? value : "";
@@ -78,7 +83,8 @@ export function readRunFilters(options: Record<string, unknown>): RunFilters {
         status: outcome ? "" : word(options.status),
         outcome,
         since,
-        template_id: typeof options.template_id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(options.template_id) ? options.template_id : "",
+        template_id: id(options.template_id),
+        inventory_id: id(options.inventory_id),
         host: typeof options.host === "string" ? options.host.slice(0, 255) : "",
     };
 }
@@ -110,6 +116,7 @@ export function runSelection(filters: RunFilters): Selection {
         status: one(filters.outcome ? `@${filters.outcome}` : filters.status),
         since: one(filters.since === null ? "" : String(Math.floor(filters.since))),
         template_id: one(filters.template_id),
+        inventory_id: one(filters.inventory_id),
         host: one(filters.host),
     };
 }
@@ -123,6 +130,7 @@ export function selectionFilters(selection: Selection): RunFilters {
         ...(status.startsWith("@") ? { outcome: status.slice(1) } : { status }),
         since: first("since"),
         template_id: first("template_id"),
+        inventory_id: first("inventory_id"),
         host: first("host"),
     });
 }
