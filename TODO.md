@@ -56,10 +56,7 @@ them on the three): under SELinux on `alma10` or `fed44`, `archive`,
 `integrity` and `backup` (files the tick writes in the state directory and
 `/var/backups`); `sandbox` on its own kernel (runs cannot list the
 backups; also the fixes of the review of 29 November, with `runs`, on
-`alma10`); `make ct-lifecycle` (a purge leaves the backups). On AlmaLinux
-the nested podman of the container no longer builds the nodes' image
-(kernel 7.3.6; again on 6 December): `checks`, `cmdb`, `multihost`,
-`store` to look into, and to run on `alma10`.
+`alma10`); `make ct-lifecycle` (a purge leaves the backups).
 
 ## Future
 

@@ -29,6 +29,13 @@ controller in UTC no schedule was ever due.
 
 ## Runs of the integration scripts
 
+- 9 December, containers: the nested podman of AlmaLinux (6.1.4) builds
+  the nodes' image again once `/var/tmp` is a volume, as its storage was
+  (the build context went under an overlay on the container's overlay:
+  "invalid argument" with `userxattr`, kernels 7.3.6 and 7.3.8). Then on
+  AlmaLinux `checks` (72 checks, 496 s), `cmdb`, `multihost`, `store`
+  passed; `store` and `multihost` on Debian and Fedora too. `store` on
+  Debian on 6 December, with the token taken after the digests.
 - 6 December, containers, to settle doubts of the review of the
   documents: `checks` on Debian passed alone in 502 s; on AlmaLinux it
   failed again because the nested podman no longer builds the nodes'

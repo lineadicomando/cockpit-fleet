@@ -35,9 +35,10 @@ run_one() {  # run_one DISTRO SCRIPT: one script in its own container
     name=$PREFIX-$distro-$script-$$
     log=it-results/$distro/$script.log
     # The nodes' images go on a volume: podman cannot put overlay on the
-    # container's own overlay everywhere.
+    # container's own overlay everywhere. So does /var/tmp, where a build
+    # puts its context under an overlay (AlmaLinux's podman 6).
     podman run -d --name "$name" --hostname "fleet-$distro" --systemd=always --privileged \
-        -v /var/lib/containers -v "$PWD/test/integration:/it:ro,Z" "$PREFIX:$distro" >/dev/null
+        -v /var/lib/containers -v /var/tmp -v "$PWD/test/integration:/it:ro,Z" "$PREFIX:$distro" >/dev/null
     # Until systemd has booted, is-system-running fails at once: poll it.
     # "degraded" is what a container reaches (some mounts of /sys fail).
     n=0

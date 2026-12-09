@@ -117,7 +117,10 @@ within the user's namespace: unprivileged, the run unit fails at
 boot (`make-rshared.service`): systemd moves a unit's credentials into
 `/run/credentials` from a namespace of its own, which reaches the unit
 only through shared propagation; on podman's private `/` a run silently
-gets no secret.
+gets no secret. Nested podman keeps its storage and `/var/tmp` on volumes:
+on the container's own overlay, AlmaLinux's podman 6 cannot build the
+nodes' image ("mounting an overlay over build context directory ...
+invalid argument"), and every script with nodes fails.
 
 Left to machines: SELinux and the kernel (a container has the host's and
 reports SELinux disabled), the interface in a browser on a VM, Windows
@@ -132,13 +135,7 @@ that of the commit under test.
 
 Known failures: under the load of another script (`CT_JOBS` 2),
 `checks.sh` may miss a timing of its own (Fedora, 29 November; passes
-alone). On AlmaLinux in a container on a Fedora 44 host, podman no longer
-builds the nodes' image (since 27 November; again on 6 December,
-kernel 7.3.6) ("mounting an overlay over build context
-directory ... invalid argument"), failing every script with nodes, some
-only after long timeouts (`store.sh`: "no container with name or ID
-fleet-node-1", then downloads that time out): stop it and use the VM
-`alma10`. The Fedora image keeps root's linger so that
+alone). The Fedora image keeps root's linger so that
 `/run/user/0` stays mounted for the nodes' podman (without it, netavark's
 "invalid namespace path" in `cmdb.sh`).
 

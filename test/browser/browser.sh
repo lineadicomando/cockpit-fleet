@@ -103,7 +103,7 @@ RUN $install && rm -rf /tmp/pkg \
  && echo '$BROWSER_USER:$BROWSER_PASSWORD' | chpasswd
 CONTAINERFILE
     podman run -d --name "$NAME" --hostname fleet --systemd=always --privileged \
-        -p "127.0.0.1:$PORT:9090" -v /var/lib/containers \
+        -p "127.0.0.1:$PORT:9090" -v /var/lib/containers -v /var/tmp \
         -v "$ROOT/test/integration:/it:ro,Z" -v "$ROOT/test/browser:/browser:ro,Z" "$NAME:$distro" >/dev/null
     n=0
     until podman exec "$NAME" systemctl is-system-running 2>/dev/null | grep -qE '^(running|degraded)$' ||
