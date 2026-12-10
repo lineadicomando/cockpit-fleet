@@ -221,7 +221,7 @@ def _check_edges(nodes: list[dict], edges: list[dict]) -> list[dict]:
 
 # The last run of a workflow on each inventory: the one chosen at launch or its
 # own, "" for each step's own.
-_LAST_RUNS = ("SELECT r.id, r.status, r.created_at, m.inventory FROM runs r"
+_LAST_RUNS = ("SELECT r.id, r.status, r.warnings, r.created_at, m.inventory FROM runs r"
               " JOIN (SELECT MAX(rowid) AS last, coalesce(json_extract(options, '$.inventory'),"
               " json_extract(options, '$.scope.inventory_id'), '') AS inventory"
               " FROM runs WHERE workflow_id = ? AND kind = 'workflow' GROUP BY inventory) m"
@@ -230,9 +230,11 @@ _LAST_RUNS = ("SELECT r.id, r.status, r.created_at, m.inventory FROM runs r"
 
 def _workflow(ctx: Context, row) -> dict:
     last = ctx.conn.execute(
-        "SELECT id, status, created_at FROM runs WHERE workflow_id = ? AND kind = 'workflow'"
+        "SELECT id, status, warnings, created_at FROM runs"
+        " WHERE workflow_id = ? AND kind = 'workflow'"
         " ORDER BY created_at DESC, rowid DESC LIMIT 1", (row["id"],)).fetchone()
-    last_runs = {one["inventory"]: {key: one[key] for key in ("id", "status", "created_at")}
+    last_runs = {one["inventory"]: {key: one[key] for key in ("id", "status", "warnings",
+                                                              "created_at")}
                  for one in ctx.conn.execute(_LAST_RUNS, (row["id"],)).fetchall()}
     return {"id": row["id"], "name": row["name"], "description": row["description"],
             "project_id": row["project_id"], "inventory_id": row["inventory_id"],
@@ -627,6 +629,7 @@ def _advance(ctx: Context, run_id: str) -> None:
     if any(state == "active" or (state == "ready" and not run["cancel_requested"])
            for state in states.values()):
         return
+    warnings = 0
     if run["cancel_requested"]:
         status, error = "canceled", ""
     else:
@@ -640,7 +643,13 @@ def _advance(ctx: Context, run_id: str) -> None:
         error = ("; ".join(f"{_label(nodes[node], steps.get(node))}: "
                            + (failures.get(node) or steps[node]["status"]) for node in unhandled)
                  if unhandled else "")
-    jobs.finish(ctx, run_id, status, error)
+        # Successful, and something was let pass: a step's hosts, or a
+        # step's failure that a step after it handled.
+        if not unhandled:
+            warnings = sum(1 for node, state in states.items()
+                           if (state == "success" and steps[node]["warnings"] > 0)
+                           or (state == "failure" and node in handled))
+    jobs.finish(ctx, run_id, status, error, warnings)
 
 
 def _label(node: dict, step) -> str:

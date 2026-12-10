@@ -73,9 +73,9 @@ kept in the run (`options.failures`). The workflow ends `failed` when a
 step failed (or was rejected, expired, canceled) and no `failure` link
 leaves it: an `always` link, such as one to a step that reports the
 outcome, does not handle it. Otherwise `successful`.
-A successful run with steps that let hosts pass, or with a failure a
-link handled, is to end with warnings ([Runs with warnings](warnings.md),
-not built yet).
+A successful run counts in `warnings` its steps that let hosts pass
+and those whose failure a `failure` link handled, carried steps included
+([Runs with warnings](warnings.md)).
 
 **Variables of a workflow.** A workflow takes sets of variables
 (`workflow_variable_sets`, in order) and extra variables of its own

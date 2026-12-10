@@ -13,7 +13,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Runs: a successful run of a playbook counts the hosts it let pass (a
   `rescue` took a failure, or an error was ignored), as `warnings` in
   `run.get` and `run.list`, which filters them with `outcome=warning`;
-  runs before the upgrade are counted from what they kept.
+  runs before the upgrade are counted from what they kept. A successful
+  workflow run counts its steps that let hosts pass and those whose
+  failure a `failure` link handled; templates and workflows give it for
+  their last runs.
 - Runs: the list can be filtered by inventory, from a menu of the page or
   `fleet run list -i NAME`, kept in the address like the other filters.
 - Resources: projects, inventories, sets of variables and credentials can

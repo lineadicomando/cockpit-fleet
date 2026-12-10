@@ -1,6 +1,7 @@
 # Runs with warnings
 
-Designed on 10 December; built: a run's count (step 1). The steps are in
+Designed on 10 December; built: the count of a run and of a workflow run
+(steps 1 and 2). The steps are in
 [TODO.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/TODO.md), "Next"; the decision in
 [decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md), "Runs with warnings".
 

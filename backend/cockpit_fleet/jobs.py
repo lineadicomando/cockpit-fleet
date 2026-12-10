@@ -789,9 +789,9 @@ def _finish(ctx, run_id: str, status: str, rc: int | None, error: str = "",
         _advance(ctx, row["workflow_run_id"])
 
 
-def finish(ctx, run_id: str, status: str, error: str = "") -> None:
+def finish(ctx, run_id: str, status: str, error: str = "", warnings: int = 0) -> None:
     """Record the end of a run that has no unit: a workflow run."""
-    _finish(ctx, run_id, status, None, error)
+    _finish(ctx, run_id, status, None, error, {"warnings": warnings})
 
 
 def _advance(ctx, workflow_run_id: str) -> None:

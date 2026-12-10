@@ -1073,8 +1073,8 @@ def template_vaults(ctx: Context, template_id: str) -> list:
 
 
 # The last run of each template on each inventory (null for one deleted since).
-_LAST_RUN = ("SELECT r.rowid AS n, r.template_id, r.inventory_id, r.id, r.status, r.created_at,"
-             " r.finished_at FROM runs r"
+_LAST_RUN = ("SELECT r.rowid AS n, r.template_id, r.inventory_id, r.id, r.status, r.warnings,"
+             " r.created_at, r.finished_at FROM runs r"
              " JOIN (SELECT MAX(rowid) AS last FROM runs WHERE template_id IS NOT NULL{only}"
              " GROUP BY template_id, inventory_id) m ON r.rowid = m.last")
 
@@ -1089,8 +1089,8 @@ def _last_runs(ctx: Context, template_id: str | None = None) -> dict:
                                 (template_id,)).fetchall()
     found: dict = {}
     for row in rows:
-        run = {key: row[key] for key in ("id", "status", "created_at", "finished_at",
-                                         "inventory_id")}
+        run = {key: row[key] for key in ("id", "status", "warnings", "created_at",
+                                         "finished_at", "inventory_id")}
         entry = found.setdefault(row["template_id"], {"n": -1, "last": None, "by": {}})
         if row["inventory_id"] is not None:
             entry["by"][row["inventory_id"]] = run

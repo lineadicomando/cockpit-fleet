@@ -49,11 +49,12 @@ class WorkflowBase(ApprovalBase):
         return {node["id"]: (node["state"], node["run"]["id"] if node["run"] else None)
                 for node in progress["nodes"]}
 
-    def end(self, run_id, rc=0, artifacts=None):
+    def end(self, run_id, rc=0, artifacts=None, hosts=None):
         directory = paths.RUNS_DIR / run_id
-        if artifacts is not None:
+        if artifacts is not None or hosts is not None:
             (directory / "events.jsonl").write_text(json.dumps(
-                {"event": "stats", "hosts": {"a": {"ok": 1}}, "artifacts": artifacts}) + "\n")
+                {"event": "stats", "hosts": hosts or {"a": {"ok": 1}},
+                 "artifacts": artifacts or {}}) + "\n")
         self.finish(run_id, rc)
         self.ok("run.list", role="viewer")  # reconcile, as a page polling would
 
@@ -89,7 +90,7 @@ class WorkflowTest(WorkflowBase):
         self.end(steps["c"][1])
         ended = self.ok("run.get", {"id": run["id"]})
         # b failed, and nothing after it was for its failure.
-        self.assertEqual(ended["status"], "failed")
+        self.assertEqual((ended["status"], ended["warnings"]), ("failed", 0))
         self.assertIn("migrate: failed", ended["error"])
         listed = self.ok("workflow.list", role="viewer")["workflows"][0]
         self.assertEqual(listed["last_run"]["status"], "failed")
@@ -102,7 +103,32 @@ class WorkflowTest(WorkflowBase):
         self.assertEqual((steps["b"][0], steps["c"][0], steps["x"][0]),
                          ("skipped", "skipped", "active"))
         self.end(steps["x"][1])
-        self.assertEqual(self.ok("run.get", {"id": run["id"]})["status"], "successful")
+        ended = self.ok("run.get", {"id": run["id"]})
+        # Successful, and a step failed on the way: a warning.
+        self.assertEqual((ended["status"], ended["warnings"]), ("successful", 1))
+
+    def test_a_workflow_counts_its_steps_that_let_hosts_pass(self):
+        workflow = self.chain()
+        run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
+        self.end(self.steps(run["id"])["a"][1], hosts={"a": {"ok": 1, "rescued": 1},
+                                                      "b": {"ok": 1, "ignored": 1}})
+        self.end(self.steps(run["id"])["b"][1], hosts={"a": {"ok": 1}})
+        self.end(self.steps(run["id"])["c"][1], hosts={"a": {"ok": 1, "ignored": 1}})
+        ended = self.ok("run.get", {"id": run["id"]})
+        self.assertEqual((ended["status"], ended["warnings"]), ("successful", 2))
+        progress = self.ok("workflow.progress", {"id": run["id"]}, role="viewer")
+        self.assertEqual({node["id"]: node["run"]["warnings"] for node in progress["nodes"]
+                          if node["run"]}, {"a": 2, "b": 0, "c": 1})
+        listed = self.ok("workflow.list", role="viewer")["workflows"][0]
+        self.assertEqual((listed["last_run"]["warnings"], listed["last_runs"][""]["warnings"]),
+                         (2, 2))
+        template = next(one for one in self.ok("template.list", role="viewer")["templates"]
+                        if one["id"] == self.first["id"])
+        self.assertEqual(template["last_run"]["warnings"], 2)
+        self.assertEqual({one["id"] for one in self.ok("run.list", {"outcome": "warning"},
+                                                       role="viewer")["runs"]},
+                         {ended["id"], self.steps(run["id"])["c"][1],
+                          self.steps(run["id"])["a"][1]})
 
     def test_three_steps_with_an_approval_at_the_second(self):
         workflow = self.chain(needs_approval=True)
@@ -194,7 +220,7 @@ class WorkflowTest(WorkflowBase):
         workflow = self.chain()
         run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
         first = self.steps(run["id"])["a"][1]
-        self.end(first, artifacts={"version": "2"})
+        self.end(first, artifacts={"version": "2"}, hosts={"a": {"ok": 1, "rescued": 1}})
         self.end(self.steps(run["id"])["b"][1], rc=2)
         self.end(self.steps(run["id"])["c"][1])
         self.assertEqual(self.ok("run.get", {"id": run["id"]})["status"], "failed")
@@ -210,7 +236,9 @@ class WorkflowTest(WorkflowBase):
         self.assertEqual(spec["workflow_vars"], {"version": "2"})
         self.end(nodes["b"]["run"]["id"])
         self.end(self.steps(again["id"])["c"][1])
-        self.assertEqual(self.ok("run.get", {"id": again["id"]})["status"], "successful")
+        # The step carried let a host pass in the run resumed: so did this one.
+        self.assertEqual(tuple(self.ok("run.get", {"id": again["id"]})[key]
+                               for key in ("status", "warnings")), ("successful", 1))
         self.assertEqual(self.code("workflow.resume", {"id": again["id"]}), "conflict")
 
     def test_a_step_that_cannot_start_counts_as_failed(self):
@@ -389,7 +417,7 @@ class WorkflowTest(WorkflowBase):
         self.assertEqual({key: run["id"] for key, run in workflows["fixed"]["last_runs"].items()},
                          {lab["id"]: on_fixed["id"]})
         self.assertEqual(set(workflows["fixed"]["last_runs"][lab["id"]]),
-                         {"id", "status", "created_at"})
+                         {"id", "status", "warnings", "created_at"})
 
     def test_a_step_with_no_default_inventory_needs_one_chosen(self):
         lab = self.ok("inventory.create", {"name": "lab", "kind": "managed", "content": ""})
