@@ -1,7 +1,7 @@
 # Runs with warnings
 
-Designed on 10 December; built: the count of a run and of a workflow run
-(steps 1 and 2). The steps are in
+Designed on 10 December; built: the count of a run and of a workflow run,
+notifications (steps 1 to 3). The steps are in
 [TODO.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/TODO.md), "Next"; the decision in
 [decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md), "Runs with warnings".
 
@@ -99,9 +99,11 @@ A new event `warned`, between `failed` and `changed` in `notify.EVENTS`
 `succeeded` too (and `changed`, if it changed something): a rule that
 names `succeeded` alone matches it as before; one that names `warned`
 tells about it as such, "Run with warnings" / "Run con avvisi". The payload
-gains `warnings` and, in `hosts`, how many hosts were let pass and which
-(at most 10, as the failed ones); a webhook template sees them in
-`"$events"`. A rule saved or imported with the old events stays valid.
+gains `warnings` and, in `hosts.warned`, which hosts were let pass (at
+most 10, as the failed ones); the text says "Let pass: …" / "Lasciati
+passare: …", and for a workflow "Steps with warnings: N". A webhook
+template sees them in `"$events"`. A rule saved or imported with the old
+events stays valid; the rule's form offers "With warnings" / "Con avvisi".
 
 ## Interface
 

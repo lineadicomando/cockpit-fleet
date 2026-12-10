@@ -582,6 +582,7 @@
   "When the secret is not in the URL, it is sent in this header, as it is: write \"Bearer …\" if the service wants that.": "Se il segreto non è nell'URL, viene inviato così com'è in questa intestazione: scrivi \"Bearer …\" se il servizio lo vuole.",
   "Where the message is sent. Write $secret where the secret goes when the service wants it in the address, as Slack and Discord do.": "Dove viene inviato il messaggio. Scrivi $secret dove va il segreto, se il servizio lo vuole nell'indirizzo come fanno Slack e Discord.",
   "With changes": "Con modifiche",
+  "With warnings": "Con avvisi",
   "given_up_count_one": "{{count}} abbandonata",
   "given_up_count_many": "{{count}} abbandonate",
   "given_up_count_other": "{{count}} abbandonate",

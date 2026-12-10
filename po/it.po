@@ -1749,6 +1749,9 @@ msgstr "Dove viene inviato il messaggio. Scrivi $secret dove va il segreto, se i
 msgid "With changes"
 msgstr "Con modifiche"
 
+msgid "With warnings"
+msgstr "Con avvisi"
+
 msgid "given_up_count"
 msgid_plural "given_up_count_plural"
 msgstr[0] "{{count}} abbandonata"

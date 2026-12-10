@@ -1986,6 +1986,7 @@
   "With questions": "With questions",
   "With secret variables": "With secret variables",
   "With security updates": "With security updates",
+  "With warnings": "With warnings",
   "With your confirmation it scans the subnets Fleet allows: what it finds (addresses, names, MAC addresses, open ports) goes to the provider of the model.": "With your confirmation it scans the subnets Fleet allows: what it finds (addresses, names, MAC addresses, open ports) goes to the provider of the model.",
   "Without it the metadata the host already has is used. Not needed on Windows.": "Without it the metadata the host already has is used. Not needed on Windows.",
   "Without questions": "Without questions",

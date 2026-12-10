@@ -32,7 +32,7 @@ import { FilterBar, NothingMatches, useListFilters, usePaged, type FacetMenu } f
 import { ActionsColumn, Alert, NumberInput } from "./pf.tsx";
 
 const KINDS: ChannelKind[] = ["telegram", "webhook", "smtp", "matrix"];
-const RUN_EVENTS: RunEvent[] = ["failed", "changed", "succeeded", "canceled", "approval"];
+const RUN_EVENTS: RunEvent[] = ["failed", "warned", "changed", "succeeded", "canceled", "approval"];
 const CHECK_EVENTS: CheckEvent[] = ["problem", "recovery", "reminder"];
 const SYSTEM_EVENTS: SystemEvent[] = ["late", "caught_up", "unprepared", "prepared"];
 const DATABASE_EVENTS: DatabaseEvent[] = ["damaged", "backup_failed"];
@@ -60,6 +60,7 @@ function useLabels() {
         } as Record<ChannelKind, string>,
         events: {
             failed: t("Failed"),
+            warned: t("With warnings"),
             changed: t("With changes"),
             succeeded: t("Successful"),
             canceled: t("Canceled"),

@@ -74,7 +74,7 @@ const channel = (id: string, name: string, kind: string, settings: Record<string
 let went: Record<string, string | string[]>[] = [];
 let asked: Record<string, unknown>[] = [];
 
-async function draw(page: React.ReactElement, options: Record<string, string | string[]> = {}, more = false) {
+async function draw(page: React.ReactElement, options: Record<string, string | string[]> = {}, more = false, session = SESSION) {
     window.localStorage.clear();
     went = [];
     asked = [];
@@ -97,7 +97,7 @@ async function draw(page: React.ReactElement, options: Record<string, string | s
         return JSON.stringify({ ok: true, data: data[command] ?? null });
     });
     await act(async () => {
-        render(<SessionContext.Provider value={SESSION}>{page}</SessionContext.Provider>);
+        render(<SessionContext.Provider value={session}>{page}</SessionContext.Provider>);
     });
 }
 
@@ -127,4 +127,12 @@ test("older notifications are asked for 50 at a time", async () => {
     assert.equal(asked.some(params => params.channel_id === "c1" && params.limit === 50), true);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show older notifications" })));
     assert.equal(asked.some(params => params.channel_id === "c1" && params.limit === 100), true);
+});
+
+test("a rule may tell about a run with warnings, between failed and with changes", async () => {
+    await draw(<NotificationsPage />, {}, false, { ...SESSION, role: "admin", commands: ["rule.create"] });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "New rule" })));
+    const offered = within(screen.getByRole("dialog")).getAllByRole("checkbox")
+        .map(box => (box as HTMLInputElement).labels?.[0]?.textContent ?? "");
+    assert.deepEqual(offered.slice(0, 4), ["Failed", "With warnings", "With changes", "Successful"]);
 });

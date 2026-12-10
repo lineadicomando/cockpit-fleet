@@ -16,7 +16,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
   runs before the upgrade are counted from what they kept. A successful
   workflow run counts its steps that let hosts pass and those whose
   failure a `failure` link handled; templates and workflows give it for
-  their last runs.
+  their last runs. Notifications: a rule may tell about a run with
+  warnings ("With warnings"), with the hosts let pass; a rule on
+  successful runs alone is told as before.
 - Runs: the list can be filtered by inventory, from a menu of the page or
   `fleet run list -i NAME`, kept in the address like the other filters.
 - Resources: projects, inventories, sets of variables and credentials can

@@ -24,10 +24,11 @@ from .cli import Bool, Choice, Context, Id, Int, Obj, Str, Strs, Values, command
 from .errors import BadRequest, Conflict, NotFound, Unavailable
 from .validators import check_group
 
-# In the order of preference, when a run is more than one: with changes before succeeded.
-# The ends of a run, then a run that waits for someone to approve it.
-EVENTS = ("failed", "changed", "succeeded", "canceled", "approval")
-_ENDS = EVENTS[:4]
+# In the order of preference, when a run is more than one: with warnings before
+# with changes, and both before succeeded (a run with warnings or changes also
+# succeeded). The ends of a run, then a run that waits for someone to approve it.
+EVENTS = ("failed", "warned", "changed", "succeeded", "canceled", "approval")
+_ENDS = EVENTS[:5]
 # What the states of checks give: a problem, its end, and a problem nobody
 # acknowledged that is told again.
 CHECK_EVENTS = ("problem", "recovery", "reminder")
@@ -66,6 +67,8 @@ _PASSES = 10
 _WORDS = {
     "en": {
         "failed": "Run failed", "succeeded": "Run succeeded", "changed": "Run with changes",
+        "warned": "Run with warnings", "warned_hosts": "Let pass",
+        "warned_steps": "Steps with warnings: {count}",
         "canceled": "Run canceled", "approval": "Run waiting for approval",
         "test": "Test message",
         "test_text": "The channel {channel} of Fleet on {host} works.",
@@ -84,6 +87,8 @@ _WORDS = {
     },
     "it": {
         "failed": "Run fallita", "succeeded": "Run riuscita", "changed": "Run con modifiche",
+        "warned": "Run con avvisi", "warned_hosts": "Lasciati passare",
+        "warned_steps": "Step con avvisi: {count}",
         "canceled": "Run annullata", "approval": "Run in attesa di approvazione",
         "test": "Messaggio di prova",
         "test_text": "Il canale {channel} di Fleet su {host} funziona.",
@@ -129,8 +134,8 @@ def _link(base: str, event: dict | None) -> str:
     return f"{base}/fleet#/runs/{run_id}" if run_id else f"{base}/fleet#/runs"
 
 
-def _hosts(stats: dict) -> dict:
-    """How many hosts ended in each way, and which failed."""
+def _hosts(stats: dict, warned: bool = False) -> dict:
+    """How many hosts ended in each way, which failed and which were let pass."""
     counts = {"ok": 0, "changed": 0, "failed": 0, "unreachable": 0}
     failed = []
     for host, numbers in sorted(stats.items()):
@@ -146,7 +151,10 @@ def _hosts(stats: dict) -> dict:
             counts["changed"] += 1
         else:
             counts["ok"] += 1
-    return {"counts": counts, "failed": failed[:10]}
+    # Let pass: those of a run that counted warnings (jobs.warned).
+    from . import jobs  # it builds on this module
+    return {"counts": counts, "failed": failed[:10],
+            "warned": jobs.warned(stats)[:10] if warned else []}
 
 
 def _time(when: float, day: bool = True) -> str:
@@ -209,6 +217,10 @@ def _details(words: dict, event: dict) -> list[str]:
         lines.append(words["hosts"].format(**hosts["counts"]))
         if hosts["failed"]:
             lines.append(f"{words['failed_hosts']}: {', '.join(hosts['failed'])}")
+        if hosts.get("warned"):
+            lines.append(f"{words['warned_hosts']}: {', '.join(hosts['warned'])}")
+    if event.get("kind") == "workflow" and event.get("warnings"):
+        lines.append(words["warned_steps"].format(count=event["warnings"]))
     if event.get("error"):
         lines.append(f"{words['error']}: {event['error'][:300]}")
     return lines
@@ -255,7 +267,7 @@ def wake() -> None:
 
 def _run_events(run) -> set[str]:
     if run["status"] == "successful":
-        found = {"succeeded"}
+        found = {"succeeded", "warned"} if run["warnings"] else {"succeeded"}
         stats = store.loads(run["stats"], {})
         if any(isinstance(numbers, dict) and numbers.get("changed")
                for numbers in stats.values()):
@@ -289,7 +301,9 @@ def _payload(ctx: Context, run, event: str) -> dict:
         "inventory": name("inventories", run["inventory_id"]),
         "schedule": name("schedules", run["schedule_id"]),
         "created_by": run["created_by"], "check": bool(options.get("check")),
-        "hosts": _hosts(store.loads(run["stats"], {})), "error": run["error"][:500],
+        "hosts": _hosts(store.loads(run["stats"], {}), run["warnings"] > 0),
+        "warnings": run["warnings"],
+        "error": run["error"][:500],
         "started_at": run["started_at"], "finished_at": run["finished_at"],
     }
 
@@ -647,6 +661,7 @@ _RULE_PARAMS = {
     "name": Str(required=True, max_length=200),
     "channel_id": Id("The channel the notifications go through"),
     "events": Strs("What to tell about: the ends of a run, " + ", ".join(_ENDS)
+                   + " (warned: successful, with hosts or steps let pass)"
                    + "; a run that waits for approval, approval"
                    + "; the states of checks, " + ", ".join(CHECK_EVENTS)
                    + "; check cycles that fall behind and catch up, late, caught_up"

@@ -621,7 +621,7 @@ export interface Chunk {
 }
 
 export type ChannelKind = "telegram" | "webhook" | "smtp" | "matrix";
-export type RunEvent = "failed" | "changed" | "succeeded" | "canceled" | "approval";
+export type RunEvent = "failed" | "warned" | "changed" | "succeeded" | "canceled" | "approval";
 // What the states of checks give.
 export type CheckEvent = "problem" | "recovery" | "reminder";
 // What the controller says of itself: check cycles falling behind, and back on

@@ -189,6 +189,45 @@ class OutboxTest(NotifyBase):
         self.assertEqual(len(self.sent), 1)
         self.assertEqual(self.sent[0][3].title, "Fleet: 2 run terminate")
 
+    def test_a_run_with_warnings_is_told_as_such_where_asked(self):
+        ops, hook = self.channel(), self.channel("hook", WEBHOOK, secret="")
+        mine = self.channel("mine", language="it")
+        template = self.template()
+        self.rule(ops, ("warned", "changed", "succeeded"))
+        self.rule(hook, ("succeeded",))  # a rule from before: told as before
+        self.rule(mine, ("warned",))
+        self.run_ending(stats={"a": {"ok": 1, "changed": 1, "rescued": 1},
+                               "b": {"ok": 1, "ignored": 1}, "c": {"ok": 2}}, template=template)
+        found = {n["channel"]: n["event"] for n in self.notifications()}
+        self.assertEqual(found, {"ops": "warned", "hook": "succeeded", "mine": "warned"})
+        self.deliver()
+        titles = {message.title: message for _k, _s, _secret, message, _r in self.sent}
+        self.assertEqual(set(titles), {"Fleet: Run with warnings: deploy",
+                                       "Fleet: Run succeeded: deploy",
+                                       "Fleet: Run con avvisi: deploy"})
+        warned = titles["Fleet: Run with warnings: deploy"]
+        self.assertIn("Let pass: a, b", warned.text)
+        self.assertEqual((warned.events[0]["warnings"], warned.events[0]["hosts"]["warned"]),
+                         (2, ["a", "b"]))
+        self.assertIn("Lasciati passare: a, b", titles["Fleet: Run con avvisi: deploy"].text)
+
+        # Without warnings: not warned, and no line of hosts let pass.
+        self.sent.clear()
+        self.run_ending(stats={"a": {"ok": 1, "changed": 1}}, template=template)
+        self.deliver()
+        self.assertEqual(sorted(message.title for _k, _s, _secret, message, _r in self.sent),
+                         ["Fleet: Run succeeded: deploy", "Fleet: Run with changes: deploy"])
+        self.assertFalse(any("Let pass" in message.text for *_, message, _r in self.sent))
+
+    def test_a_workflow_with_warnings_tells_its_steps(self):
+        event = {"event": "warned", "run_id": "r1", "kind": "workflow", "title": "release",
+                 "warnings": 2, "hosts": {"counts": dict.fromkeys(
+                     ("ok", "changed", "failed", "unreachable"), 0), "failed": [], "warned": []}}
+        self.assertIn("Steps with warnings: 2", notify.compose("en", [event], "").text)
+        self.assertIn("Step con avvisi: 2", notify.compose("it", [event], "").text)
+        several = notify.compose("en", [event, {**event, "event": "failed"}], "")
+        self.assertEqual(several.title, "Fleet: 2 runs ended")
+
     def test_scope_and_kind_of_job(self):
         ops = self.channel()
         template = self.template()

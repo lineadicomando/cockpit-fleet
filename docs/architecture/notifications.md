@@ -1,7 +1,8 @@
 # Notifications
 
 A rule (`notify.py`) names the ends of a run to tell about (`failed`, which
-covers `error`; `changed`; `succeeded`; `canceled`, which covers a run
+covers `error`; `warned`, successful with warnings, [Runs with
+warnings](warnings.md); `changed`; `succeeded`; `canceled`, which covers a run
 rejected or expired before it started), a run waiting for approval
 (`approval`), which runs (all, or those of one project, template, schedule
 or inventory) and a channel. What a rule says about checks and about check
@@ -44,7 +45,9 @@ Discord); otherwise the secret goes in a header the channel names.
 **The outbox.** One row per run and channel, however many rules match (a
 workflow run and each step are runs of their own); a run with changes that
 one rule wants as `changed` and another as `succeeded` is told once, as
-`changed`. A delivery tries channels one after the other, each request step
+`changed`; one with warnings, as `warned` before either (`EVENTS` is the
+order). A run with warnings or changes is `succeeded` too: a rule that
+names `succeeded` alone tells it as before. A delivery tries channels one after the other, each request step
 waiting 15 s at most (`channels.TIMEOUT`), so one that does not answer
 delays the next by that much and is not tried again in the same delivery
 (the unit's `TimeoutStartSec=10min` bounds the rest). A failure is retried
@@ -70,7 +73,9 @@ notifications wait until one more may go, then leave as one. A test
 **Messages.** English or Italian per channel, written in the backend
 (`notify._WORDS`): outcome, the run's id, template, project, inventory, schedule, who
 launched, start, end (its time alone on the same day) and duration in the
-controller's time zone, hosts by outcome and which failed; a link
+controller's time zone, hosts by outcome, which failed and which were
+let pass (a workflow: how many steps had warnings; the payload's
+`warnings` and `hosts.warned`); a link
 `<[notifications] url>/fleet#/runs/ID` only when `url` is set (a controller
 is mostly reached on the local network, by a name a phone cannot open; 2
 December), otherwise `$link` is empty. A webhook body is a JSON template whose
