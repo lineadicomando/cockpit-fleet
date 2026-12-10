@@ -19,6 +19,8 @@ let drafted: { path: string; conflict: boolean }[];
 // The merges the backend refuses, and the paths it was last asked to merge.
 let refusals = 0;
 let merged: string[] | null = null;
+// How the syntax check asked for goes: still running, then this.
+let checkRun: { status: string; lint?: string } = { status: "running" };
 const change = (path: string, content: string | null) => {
     if (content === null) saved.delete(path);
     else saved.set(path, content);
@@ -32,6 +34,7 @@ beforeEach(() => {
     drafted = [];
     refusals = 0;
     merged = null;
+    checkRun = { status: "running" };
     inventory++;
 });
 afterEach(cleanup);
@@ -74,6 +77,9 @@ function backend(call: SpawnCall): string {
             if (params.expected !== (now === undefined ? "" : `sha of ${now}`)) return refuse("conflict", "hosts.yaml was changed by someone else: reload it");
             change(params.path, params.content);
             return answer({ revision: `r${revision}`, sha256: `sha of ${params.content}`, check_run_id: null });
+        case "file.check": return answer({ run_id: "c1" });
+        case "run.get": return answer({ id: "c1", status: checkRun.status, options: { lint: checkRun.lint }, error: null });
+        case "run.log": return answer({ text: "", offset: 0, more: false });
         default: return answer(null);
     }
 }
@@ -190,6 +196,23 @@ test("a file with Windows line ends opens with nothing to save", async () => {
     saved.set("hosts.yaml", "one: 1\r\ntwo: 2\r\n");
     await openHosts();
     assert.equal(saveOff(), true);
+});
+
+const checkButton = () => screen.getByRole("button", { name: /Check syntax/ }) as HTMLButtonElement;
+
+test("the button of a syntax check waits for it, then takes the colour of how it went", async t => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    await openHosts();
+    await act(async () => fireEvent.click(checkButton()));
+    assert.equal(checkButton().disabled, true);
+    assert.equal(checkButton().classList.contains("pf-m-in-progress"), true);
+    checkRun = { status: "successful", lint: "findings" };
+    for (let turn = 0; turn < 3; turn++) await act(async () => { t.mock.timers.tick(1000); });
+    assert.equal(checkButton().disabled, false);
+    assert.equal(checkButton().className.includes("fleet-check-warning"), true);
+    assert.equal(says("The syntax is correct; ansible-lint has remarks"), true);
+    await type("# mine\n");
+    assert.equal(checkButton().className.includes("fleet-check-"), false);
 });
 
 const DRAFT = "A draft of the assistant changes this file";

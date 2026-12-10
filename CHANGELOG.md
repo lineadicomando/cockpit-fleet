@@ -261,6 +261,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Files: “Check syntax” shows a spinner and stays disabled while the
+  check runs, then takes the colour and symbol of how it went, since the
+  message below the editor may be out of sight.
 - Inventories: the name of an internal inventory opens its files, as
   “Files” in its menu does.
 - Starters: the Linux and Windows inventories set SSH keepalives

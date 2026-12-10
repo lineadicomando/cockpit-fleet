@@ -46,6 +46,7 @@ import { DraftOnFile, DraftReview, DraftsNotice } from "./Drafts.tsx";
 import { ExtractModal } from "./ExtractModal.tsx";
 import { Output } from "./Output.tsx";
 import { Diff } from "./RunsPage.tsx";
+import { CheckCircleIcon, ExclamationCircleIcon, ExclamationTriangleIcon } from "@patternfly/react-icons";
 import { Alert, AlertActionCloseButton, Button, FileUpload, Modal, SearchInput, Spinner, TabPanel, Tabs } from "./pf.tsx";
 
 // Up to this many files the tree starts open: there is nothing to look for.
@@ -89,11 +90,27 @@ async function wholeLog(id: string): Promise<string> {
     return text;
 }
 
+// How a syntax check went, shown on its button too: its alert below the
+// editor may be out of sight.
+type CheckOutcome = "success" | "warning" | "danger";
+
+const CHECK_ICONS: Record<CheckOutcome, React.ReactNode> = {
+    success: <CheckCircleIcon />,
+    warning: <ExclamationTriangleIcon />,
+    danger: <ExclamationCircleIcon />,
+};
+
 // The outcome of a syntax check, which is a job: it is followed until it ends.
-function CheckResult({ id }: { id: string }) {
+function CheckResult({ id, onOutcome }: { id: string; onOutcome: (outcome: CheckOutcome | null) => void }) {
     const { t } = useTranslation();
     const { run, active } = useRunEnd(id);
     const [log, setLog] = useState("");
+
+    const outcome: CheckOutcome | null = run.error ? "danger"
+        : active || !run.data ? null
+            : run.data.status === "successful" ? (run.data.options.lint === "findings" ? "warning" : "success")
+                : "danger";
+    useEffect(() => onOutcome(outcome), [outcome]);
 
     useEffect(() => {
         if (active) return;
@@ -393,6 +410,9 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
     const [problem, setProblem] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [checkId, setCheckId] = useState<string | null>(null);
+    // How the check of checkId went, and whether one is being asked for.
+    const [checked, setChecked] = useState<{ id: string; outcome: CheckOutcome | null } | null>(null);
+    const [askingCheck, setAskingCheck] = useState(false);
     const [importId, setImportId] = useState<string | null>(null);
     const [dialog, setDialog] = useState<Dialog | null>(null);
     // The tabs as last drawn, for what goes on after an answer.
@@ -417,6 +437,8 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
     const waiting = drafts.data?.drafts ?? [];
     const tab = tabs.find(candidate => candidate.path === current) ?? null;
     const anyDirty = tabs.some(isDirty);
+    const checkOutcome = checked && checked.id === checkId ? checked.outcome : null;
+    const checking = askingCheck || (!!checkId && !checkOutcome);
     // Into the home of whoever is logged in: what an administrator runs at the terminal.
     const extractable = !ofInventory && !draft && can("file.download");
 
@@ -659,7 +681,9 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
 
     async function check() {
         if (!current) return;
+        setAskingCheck(true);
         await attempt(async () => setCheckId((await call<{ run_id: string }>("file.check", { id, path: current, ...inDraft })).run_id));
+        setAskingCheck(false);
     }
 
     function toggle(path: string) {
@@ -805,7 +829,12 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                                                         {isDirty(tab) && <Label isCompact color="orange" style={{ marginInlineStart: "0.5rem" }}>{t("Not saved")}</Label>}
                                                     </FlexItem>
                                                     <Flex gap={{ default: "gapSm" }}>
-                                                        {(ofInventory ? !tab.file?.binary : isYaml(tab.path)) && <Button variant="secondary" onClick={check} isDisabled={!tab.file || tab.theirs === null || isDirty(tab)}>{t("Check syntax")}</Button>}
+                                                        {(ofInventory ? !tab.file?.binary : isYaml(tab.path)) && (
+                                                            <Button variant="secondary" onClick={check} isLoading={checking}
+                                                                className={checkOutcome && !isDirty(tab) ? `fleet-check-${checkOutcome}` : undefined}
+                                                                icon={checkOutcome && !isDirty(tab) ? CHECK_ICONS[checkOutcome] : undefined}
+                                                                isDisabled={checking || !tab.file || tab.theirs === null || isDirty(tab)}>{t("Check syntax")}</Button>
+                                                        )}
                                                         {editable && <Button variant="secondary" onClick={() => setDialog({ kind: "history", path: tab.path })}>{t("Changes")}</Button>}
                                                         {!draft && <Button variant="secondary" onClick={() => download(tab.path)}>{t("Download")}</Button>}
                                                         {extractable && <Button variant="secondary" onClick={() => setDialog({ kind: "extract", path: tab.path })}>{t("Extract")}</Button>}
@@ -842,7 +871,7 @@ export function FilesPage({ id, draft = "" }: { id: string; draft?: string }) {
                                                         onSave={() => { if (editable && isDirty(tab) && !saving) save(); }} />
                                                 )}
                                                 {!tab.file && !tab.error && <Spinner aria-label={t("Loading")} />}
-                                                {checkId && <CheckResult key={checkId} id={checkId} />}
+                                                {checkId && <CheckResult key={checkId} id={checkId} onOutcome={outcome => setChecked({ id: checkId, outcome })} />}
                                             </Flex>
                                         )}
                                     </TabPanel>
