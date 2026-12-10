@@ -1104,6 +1104,28 @@ MIGRATIONS: list[list[str]] = [
         # The runs on an inventory, as run.list filters them (inventory_id).
         "CREATE INDEX runs_inventory ON runs (inventory_id) WHERE inventory_id IS NOT NULL",
     ],
+    [
+        # A successful run that let something pass (jobs.warned): hosts of a
+        # playbook run rescued or whose errors were ignored, steps of a
+        # workflow run. The runs before it from what they kept; a workflow
+        # run from its own steps alone (not a failure a link handled, nor a
+        # step carried by a resume).
+        "ALTER TABLE runs ADD COLUMN warnings INTEGER NOT NULL DEFAULT 0",
+        """
+        UPDATE runs SET warnings = (
+            SELECT count(*) FROM json_each(runs.stats) AS host
+            WHERE coalesce(json_extract(runs.stats, host.fullkey || '.rescued'), 0) > 0
+               OR coalesce(json_extract(runs.stats, host.fullkey || '.ignored'), 0) > 0)
+        WHERE kind = 'playbook' AND status = 'successful' AND json_valid(stats)
+          AND json_type(stats) = 'object'
+        """,
+        """
+        UPDATE runs SET warnings = (
+            SELECT count(DISTINCT step.workflow_node) FROM runs AS step
+            WHERE step.workflow_run_id = runs.id AND step.warnings > 0)
+        WHERE kind = 'workflow' AND status = 'successful'
+        """,
+    ],
 ]
 
 

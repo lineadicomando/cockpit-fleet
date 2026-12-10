@@ -722,6 +722,19 @@ def _stats(directory: Path) -> dict:
     return _last_stats(directory).get("hosts", {})
 
 
+def warned(stats: dict) -> list[str]:
+    """The hosts a successful playbook run let pass: a task of theirs failed
+    and a rescue took it, or its error was ignored (ignore_errors,
+    ignore_unreachable), as Ansible counts them."""
+    def counted(numbers: dict, key: str) -> bool:
+        value = numbers.get(key)
+        return type(value) is int and value > 0
+    if not isinstance(stats, dict):
+        return []
+    return sorted(host for host, numbers in stats.items() if isinstance(numbers, dict)
+                  and (counted(numbers, "rescued") or counted(numbers, "ignored")))
+
+
 def _artifacts(directory: Path) -> str:
     """What the playbook set with set_stats, as JSON: too much is dropped."""
     found = _last_stats(directory).get("artifacts", {})
@@ -825,7 +838,8 @@ def _collect(ctx, run) -> None:
         status = "canceled"
     else:
         status = "successful" if rc in done and not result.get("error") else "failed"
-    extra = {"stats": json.dumps(_stats(directory))}
+    stats = _stats(directory)
+    extra = {"stats": json.dumps(stats)}
     if run["kind"] == "playbook":
         extra["artifacts"] = _artifacts(directory)
     error = str(result.get("error", ""))
@@ -895,6 +909,8 @@ def _collect(ctx, run) -> None:
             store.update(ctx.conn, "projects", run["project_id"],
                          {"collections_error": error}, "project")
 
+    if run["kind"] == "playbook" and status == "successful":
+        extra["warnings"] = len(warned(stats))
     _finish(ctx, run_id, status, rc, error, extra)
     if run["kind"] == "check":
         from . import checks

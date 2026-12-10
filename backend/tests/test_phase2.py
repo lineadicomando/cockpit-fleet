@@ -487,6 +487,41 @@ class RunTest(Base):
         self.assertFalse((directory / "creds").exists())
         self.assertTrue((directory / "stdout.log").exists())
 
+    def test_a_successful_run_counts_the_hosts_it_let_pass(self):
+        self.config = dataclasses.replace(self.config, max_concurrent_runs=10)
+        template = self.template()
+        clean = {"ok": 3, "failures": 0, "rescued": 0, "ignored": 0}
+        cases = (
+            ("rescued and ignored", 0, {"a": {**clean, "rescued": 1}, "b": {**clean, "ignored": 2},
+                                        "c": {**clean, "rescued": 1, "ignored": 1}, "d": clean},
+             3),
+            ("none", 0, {"a": clean, "b": {"ok": 1}}, 0),
+            ("failed", 2, {"a": {**clean, "rescued": 1, "failures": 1}}, 0),
+            ("not counts", 0, {"a": {"rescued": "1", "ignored": True}, "b": [1]}, 0),
+        )
+        ids = {}
+        for name, rc, hosts, expected in cases:
+            run = self.ok("run.start", {"template_id": template["id"]})
+            ids[name] = run["id"]
+            (paths.RUNS_DIR / run["id"] / "events.jsonl").write_text(
+                json.dumps({"event": "stats", "hosts": hosts}) + "\n")
+            self.finish(run["id"], rc=rc)
+            done = self.ok("run.get", {"id": run["id"]}, role="viewer")
+            self.assertEqual(done["warnings"], expected, name)
+        listed = self.ok("run.list", {"outcome": "warning"}, role="viewer")
+        self.assertEqual(([run["id"] for run in listed["runs"]], listed["total"]),
+                         ([ids["rescued and ignored"]], 1))
+        # Still successful: the outcome keeps them, as the Overview counts them.
+        self.assertEqual(self.ok("run.list", {"outcome": "successful"})["total"], 3)
+
+        # Only a playbook: an ad-hoc command has no rescue of its own.
+        adhoc = self.ok("run.adhoc", {"inventory_id": template["inventory_id"], "limit": "all",
+                                      "module": "ansible.builtin.ping"})
+        (paths.RUNS_DIR / adhoc["id"] / "events.jsonl").write_text(json.dumps(
+            {"event": "stats", "hosts": {"a": {**clean, "ignored": 1}}}) + "\n")
+        self.finish(adhoc["id"], rc=0)
+        self.assertEqual(self.ok("run.get", {"id": adhoc["id"]})["warnings"], 0)
+
     def test_failed_and_lost_runs(self):
         template = self.template()
         failed = self.ok("run.start", {"template_id": template["id"]})

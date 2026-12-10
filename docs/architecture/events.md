@@ -8,7 +8,9 @@ The callback `lineadicomando.fleet.events` appends one JSON object per line:
 backend takes the totals per host and the artifacts from the last line,
 `stats`, read backwards a chunk at a time (`jobs._last_line`, 64 MiB at most,
 `MAX_STATS_LINE`): about 130 bytes a host, so the line of many thousands of
-hosts is read whole.
+hosts is read whole. A successful playbook run counts in `warnings` the
+hosts whose totals have `rescued` or `ignored` (`jobs.warned`; [Runs with
+warnings](warnings.md)).
 
 What a task changed, or would change in a dry run, is the field `diff` of the
 host's event, or of the element's for a loop: a unified diff as text, as

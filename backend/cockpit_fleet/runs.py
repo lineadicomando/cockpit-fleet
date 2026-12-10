@@ -36,6 +36,9 @@ OUTCOMES = {
     "stopped": ("canceled", "rejected", "expired"),
     "waiting": ("pending_approval", "queued", "running"),
 }
+# Successful, and something let pass (jobs.warned): a filter of run.list,
+# not an outcome of its own; "successful" keeps these runs too.
+WARNING = "warning"
 
 
 # What a launch may set in place of its template's values. One left out keeps
@@ -70,7 +73,7 @@ def run_row(row) -> dict:
                                       "inventory_id", "created_by", "created_at", "started_at",
                                       "finished_at", "rc", "revision", "error", "schedule_id",
                                       "priority", "pruned_at", "workflow_id", "workflow_run_id",
-                                      "workflow_node")}
+                                      "workflow_node", "warnings")}
     data["options"] = store.loads(row["options"], {})
     data["stats"] = store.loads(row["stats"], {})
     return data
@@ -365,9 +368,11 @@ def run_cancel(ctx: Context, params: Values) -> dict:
              "limit": Int(1, 200, default=50),
              "before": Int(0, 2**62),
              "status": Str(default="", max_length=20),
-             "outcome": Choice(("", *OUTCOMES), "Only the runs of this outcome: successful;"
-                               " failed (or error); stopped (canceled, rejected, expired);"
-                               " waiting (for approval, queued or running)", default=""),
+             "outcome": Choice(("", *OUTCOMES, WARNING), "Only the runs of this outcome:"
+                               " successful; failed (or error); stopped (canceled, rejected,"
+                               " expired); waiting (for approval, queued or running);"
+                               " warning (successful, with hosts or steps let pass)",
+                               default=""),
              "kind": Str(default="", max_length=20),
              "since": Int(0, 2**62, "Only the runs created at this time or after"),
              "template_id": Id("Only the runs of this job template", required=False),
@@ -396,6 +401,8 @@ def run_list(ctx: Context, params: Values) -> dict:
     if statuses:
         where.append(f"status IN ({', '.join('?' * len(statuses))})")
         args += statuses
+    if params["outcome"] == WARNING:
+        where.append("status = 'successful' AND warnings > 0")
     if params["since"] is not None:
         where.append("created_at >= ?")
         args.append(params["since"])

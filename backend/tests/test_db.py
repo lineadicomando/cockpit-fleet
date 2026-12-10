@@ -105,6 +105,40 @@ class DatabaseTest(unittest.TestCase):
                          .fetchone()[0], "[]")
         self.assertEqual(conn.execute("SELECT mode FROM approvals").fetchone()[0], "other")
 
+    def test_the_runs_before_warnings_count_what_they_let_pass(self):
+        with mock.patch.object(db, "MIGRATIONS", db.MIGRATIONS[:47]):
+            conn = db.connect(self.path)
+        conn.execute("PRAGMA foreign_keys = OFF")
+        hosts = {"a.lab": {"ok": 2, "rescued": 1}, "b": {"ok": 1, "ignored": 3},
+                 'c "x"': {"ok": 1, "rescued": 1, "ignored": 1}, "d": {"ok": 4}, "e": [1]}
+        runs = (
+            ("playbook", "successful", json.dumps(hosts), None, ""),
+            ("clean", "successful", json.dumps({"d": {"ok": 1}}), None, ""),
+            ("failed", "failed", json.dumps(hosts), None, ""),
+            ("adhoc", "successful", json.dumps(hosts), None, ""),
+            ("broken", "successful", "not json", None, ""),
+            ("list", "successful", "[1]", None, ""),
+            ("step1", "successful", json.dumps(hosts), "wf", "one"),
+            ("step2", "successful", json.dumps(hosts), "wf", "two"),
+            ("step3", "successful", "{}", "wf", "three"),
+            ("wf", "successful", "{}", None, ""),
+            ("wf-clean", "successful", "{}", None, ""),
+        )
+        for run_id, status, stats, parent, node in runs:
+            kind = ("adhoc" if run_id == "adhoc" else
+                    "workflow" if run_id.startswith("wf") else "playbook")
+            conn.execute("INSERT INTO runs (id, kind, status, title, created_by, created_at,"
+                         " stats, workflow_run_id, workflow_node)"
+                         " VALUES (?, ?, ?, 'x', 'anna', 1, ?, ?, ?)",
+                         (run_id, kind, status, stats, parent, node))
+        conn.commit()
+        conn.close()
+        conn = self.opened(db.connect(self.path))
+        self.assertEqual(dict(conn.execute("SELECT id, warnings FROM runs").fetchall()),
+                         {"playbook": 3, "clean": 0, "failed": 0, "adhoc": 0, "broken": 0,
+                          "list": 0, "step1": 3, "step2": 3, "step3": 0, "wf": 2,
+                          "wf-clean": 0})
+
     def test_schedules_keep_their_rows_and_runs_when_rebuilt(self):
         with mock.patch.object(db, "MIGRATIONS", db.MIGRATIONS[:32]):
             conn = db.connect(self.path)
