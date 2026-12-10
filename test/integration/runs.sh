@@ -78,6 +78,31 @@ cat > "$SRC/demo/hosts.yml" <<'YAML'
     - ansible.builtin.debug:
         msg: here
 YAML
+# What a run lets pass: a failure a rescue takes, an error ignored; a probe
+# that may fail says so with failed_when and lets nothing pass.
+cat > "$SRC/demo/tolerant.yml" <<'YAML'
+- hosts: all
+  gather_facts: false
+  connection: local
+  tasks:
+    - name: A probe that is not a problem
+      ansible.builtin.command: test -e /nonexistent
+      changed_when: false
+      failed_when: false
+    - name: A failure the rescue takes
+      when: mode == "rescue"
+      block:
+        - ansible.builtin.fail:
+            msg: broken on purpose
+      rescue:
+        - ansible.builtin.debug:
+            msg: rescued
+    - name: An error ignored
+      when: mode == "ignore"
+      ansible.builtin.command: "false"
+      changed_when: false
+      ignore_errors: true
+YAML
 chmod -R a+rX "$SRC"
 
 # --- credential, host key, project, inventory -----------------------------------
@@ -97,7 +122,7 @@ project_id=$(get "$project" 'a["data"]["id"]')
 expect_eq "local project is accepted under an allowed root" "$(get "$project" 'a["ok"]')" True
 expect_eq "local project is refused elsewhere" \
     "$(get "$(admin project.create '{"name": "etc", "kind": "local", "path": "/etc"}')" 'a["error"]["code"]')" conflict
-expect_eq "project files are listed" "$(get "$(admin project.files "{\"id\": \"$project_id\"}")" 'sorted(a["data"]["files"])')" "['hosts.yml', 'secret.yml', 'short.yml', 'site.yml', 'wait.yml']"
+expect_eq "project files are listed" "$(get "$(admin project.files "{\"id\": \"$project_id\"}")" 'sorted(a["data"]["files"])')" "['hosts.yml', 'secret.yml', 'short.yml', 'site.yml', 'tolerant.yml', 'wait.yml']"
 
 inventory=$(admin inventory.create '{"name": "self", "kind": "managed", "format": "ini", "content": "[local]\nself ansible_host=127.0.0.1\n"}')
 inventory_id=$(get "$inventory" 'a["data"]["id"]')
@@ -155,6 +180,29 @@ expect_eq "the events hold the difference as text" \
     "$(get "$events" 'sorted(d for d in (json.loads(l).get("diff", "") for l in a["data"]["text"].splitlines()) if d)[0].split("\n")[1]')" \
     "+++ after: /tmp/fleet-it-marker"
 if grep -q 'TopSecretValue' "/var/lib/cockpit-fleet/runs/$run_id/events.jsonl"; then fail "a no_log value is in a difference"; else pass "no_log values are in no difference"; fi
+
+# --- what a successful run let pass: warnings -------------------------------------
+tolerant=$(admin template.create "{\"name\": \"tolerant\", \"project_id\": \"$project_id\", \"playbook\": \"tolerant.yml\", \"inventory_id\": \"$inventory_id\", \"survey\": [{\"name\": \"mode\", \"type\": \"text\", \"required\": true}]}")
+tolerant_id=$(get "$tolerant" 'a["data"]["id"]')
+tolerant_run() {  # tolerant_run MODE: the id of a run of tolerant.yml, launched
+    get "$(ctl itoperator run.start "{\"template_id\": \"$tolerant_id\", \"answers\": {\"mode\": \"$1\"}}")" 'a["data"]["id"]'
+}
+counts() { get "$(ctl itoperator run.get "{\"id\": \"$1\"}")" 'a["data"]["warnings"], a["data"]["stats"]["self"].get("rescued", 0), a["data"]["stats"]["self"].get("ignored", 0)'; }
+rescued=$(tolerant_run rescue)
+expect_run "a run whose rescue took a failure succeeds" "$rescued" 120 successful
+ignored=$(tolerant_run ignore)
+expect_run "a run that ignored an error succeeds" "$ignored" 120 successful
+clean=$(tolerant_run none)
+expect_run "a run with a probe that may fail succeeds" "$clean" 120 successful
+expect_eq "a failure a rescue took is a warning" "$(counts "$rescued")" "1 1 0"
+expect_eq "an error ignored is a warning" "$(counts "$ignored")" "1 0 1"
+expect_eq "a probe with failed_when is none" "$(counts "$clean")" "0 0 0"
+expect_eq "run.list filters the runs with warnings" \
+    "$(get "$(ctl itoperator run.list '{"outcome": "warning"}')" '" ".join(sorted(r["id"] for r in a["data"]["runs"]))')" \
+    "$(printf '%s\n' "$rescued" "$ignored" | sort | tr '\n' ' ' | sed 's/ $//')"
+said=$(sudo -u itoperator fleet result "$rescued" 2>&1); code=$?
+expect_eq "fleet says what a run let pass, and exits 0" \
+    "$code $(printf '%s\n' "$said" | grep -c 'successful, 1 host with warnings')" "0 1"
 
 # --- sets of variables: taken before the template's own -------------------------
 varset=$(admin varset.create '{"name": "greetings", "variables": {"greeting": "from-set"}}')
@@ -346,7 +394,7 @@ expect_eq "and exports the same again" \
     "$(get "$(admin config.export)" '{k: v for k, v in a["data"].items() if k != "exported_at"}')" \
     "$(get "$exported" '{k: v for k, v in a["data"].items() if k != "exported_at"}')"
 expect_eq "an imported credential has no secret" "$(get "$(admin credential.list)" '[c["secrets"]["password"] for c in a["data"]["credentials"] if c["name"] == "local ssh"]')" "[False]"
-expect_eq "each thing imported is in the audit log" "$(get "$(admin audit.list)" 'sum(1 for e in a["data"]["entries"] if e["command"] == "template.create")')" 7
+expect_eq "each thing imported is in the audit log" "$(get "$(admin audit.list)" 'sum(1 for e in a["data"]["entries"] if e["command"] == "template.create")')" 8
 
 # --- git project ---------------------------------------------------------------
 if [ -n "${IT_GIT_URL:-}" ]; then

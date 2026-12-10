@@ -109,6 +109,33 @@ expect_eq "the late channel got it once it answered" "$(count http.jsonl '"port"
 expect_eq "and nothing went twice" "$(count http.jsonl '"method"')" 4
 expect_eq "five notifications sent" "$(db "SELECT count(*) FROM notifications WHERE state = 'sent'")" 5
 
+# --- a run with warnings ---------------------------------------------------------
+cat > "$SRC/notify/tolerant.yml" <<'YAML'
+- hosts: all
+  gather_facts: false
+  tasks:
+    - block:
+        - ansible.builtin.fail:
+            msg: broken on purpose
+      rescue:
+        - ansible.builtin.debug:
+            msg: rescued
+YAML
+chmod a+r "$SRC/notify/tolerant.yml"
+warned_rule=$(get "$(admin rule.create "{\"name\":\"warned\",\"channel_id\":\"$webhook\",\"events\":[\"warned\"]}")" 'a["data"]["id"]')
+tolerant=$(admin template.create "{\"name\":\"tolerant\",\"project_id\":\"$(get "$project" 'a["data"]["id"]')\",\"playbook\":\"tolerant.yml\",\"inventory_id\":\"$(get "$inventory" 'a["data"]["id"]')\"}")
+wid=$(get "$(op run.start "{\"template_id\":\"$(get "$tolerant" 'a["data"]["id"]')\"}")" 'a["data"]["id"]')
+expect_run "a run whose rescue took a failure succeeds" "$wid" 60 successful
+wait_count http.jsonl 'Run with warnings: tolerant' 1 20
+expect_eq "the webhook is told it had warnings" "$(count http.jsonl 'Run with warnings: tolerant')" 1
+warned=$(grep 'Run with warnings: tolerant' "$SINKS/http.jsonl" | head -n 1)
+expect_eq "with the hosts it let pass" \
+    "$(get "$warned" 'json.loads(a["body"])["events"][0]["hosts"]["warned"], json.loads(a["body"])["events"][0]["warnings"]')" \
+    "['localhost'] 1"
+expect_eq "and the channels with a rule on failures alone are not" \
+    "$(db "SELECT count(*) FROM notifications WHERE run_id = '$wid'")" 1
+admin rule.delete "{\"id\":\"$warned_rule\"}" >/dev/null  # the rules as they were
+
 # --- a test message -------------------------------------------------------------
 denied=$(op channel.test "{\"id\":\"$telegram\"}")
 expect_eq "an operator does not send a test" "$(get "$denied" 'a["error"]["code"]')" forbidden

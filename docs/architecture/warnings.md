@@ -1,9 +1,7 @@
 # Runs with warnings
 
-Designed on 10 December; built: the count of a run and of a workflow run,
-notifications, the interface, the terminal and the assistant (steps 1 to
-5). The steps are in
-[TODO.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/TODO.md), "Next"; the decision in
+Designed and built on 10 December (schema 48); not yet seen in the field
+([TODO.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/TODO.md), "Open"). The decision in
 [decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md), "Runs with warnings".
 
 A run ends `successful` or `failed` on the exit code of `ansible-playbook`
@@ -171,5 +169,6 @@ when hosts failed: the stricter choice stays the project's.
 | `test_notify` | `warned` chosen before `changed` and `succeeded`; a rule with `succeeded` alone; words in both languages; payload |
 | `test_terminal` | the exit status and the line printed |
 | frontend | `RunStatusLabel`, `stepOutcome`, `stepsSummary`, `stepFollowed`, the filters' options |
-| integration (`runs.sh`) | a playbook with a `rescue` and one with `ignore_errors` on a host that cannot be reached, on the three distributions (`make ct-test`) |
+| integration | `runs.sh`: a `rescue`, an `ignore_errors`, a probe with `failed_when: false` (none), `outcome=warning`, `fleet result`; `notify.sh`: a webhook told `warned` with the hosts; on the three distributions (`make ct-test`) |
+| browser | scenario `runs-warnings` ([Tests in a browser](browser-tests.md)) |
 | field | `win_edulab`: a workflow of tolerant steps with a PC switched off |

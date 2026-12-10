@@ -34,7 +34,7 @@ logins over SSH.
 | `sandbox.sh` | run sandbox, secrets, SSH (IT_SSH_USER, IT_SSH_PASSWORD; optional) |  |
 | `roles.sh` | roles, audit, sudoers (creates and removes test accounts) |  |
 | `negative.sh` | hostile input to every command as each role (`negative-inputs.py`), the caller's environment, secrets typed in clear, an agent held to its profile | yes |
-| `runs.sh` | a whole run through fleetctl (IT_SSH_USER, IT_SSH_PASSWORD; IT_GIT_URL, IT_GIT_REF for a git project) | yes |
+| `runs.sh` | a whole run through fleetctl, runs with warnings (a rescue, an error ignored) (IT_SSH_USER, IT_SSH_PASSWORD; IT_GIT_URL, IT_GIT_REF for a git project) | yes |
 | `files.sh` | a project written in the interface, syntax checks, starters | yes |
 | `upload.sh` | a project uploaded as an archive, hostile archives | yes |
 | `archive.sh` | old audit records and a run archived by the installed tick, the directory's owner and mode, `archive.*` and `fleet archive` by role | yes |
@@ -51,7 +51,7 @@ logins over SSH.
 | `cli.sh` | `fleet` at a terminal: setup, launch, exit statuses, roles, secrets on stdin, completion | yes |
 | `workflows.sh` | an approval by another user, a confirmation by who launched it, set_stats passed on, a failure step, resume, the variables of a workflow, cancel | yes |
 | `schedules.sh` | the timer, ten schedules on one minute, a workflow, missed times, overlap (about 3 min) | yes |
-| `notify.sh` | stand-ins of the four channels (`notify-sinks.py`), a retry by the tick (about 3 min) | yes |
+| `notify.sh` | stand-ins of the four channels (`notify-sinks.py`), a retry by the tick (about 3 min), a run with warnings told | yes |
 | `checks.sh` | checks on container nodes, a playbook of the user, a full disk told about, a cycle falling behind, a check turned off until a time and a host paused by a window (IT_KEEP; about 9 min) | yes |
 | `cmdb.sh` | CMDB, updates and drift of container nodes, changes by hand (IT_KEEP; about 6 min) | yes |
 | `multihost.sh` | IT_NODES container nodes (5): vaults, passphrase key, key changes | yes |

@@ -227,6 +227,18 @@ a variable (`wf_tolerant`, say) set in the **workflow's** extra variables,
 not the template's: run alone, the template should still fail when a host
 does. A workflow's own variables reach each of its steps and nothing else.
 
+**Runs with warnings.** A run that succeeds although a `rescue` took a
+host's failure, or `ignore_errors` (or `ignore_unreachable`) let it pass,
+ends "With warnings": yellow in the interface, a notification event of
+its own (`warned`), `fleet result` naming how many hosts, exit status 0
+all the same. So does a workflow with such a step, or with a step that
+failed and a step "on failure" handled. A tolerant workflow therefore
+shows what it let pass without a report step; one that fails at the end
+(as `wf_report.yaml` of `win_edulab` does when hosts failed) stays the
+stricter choice. A task that may fail without anything being wrong (a
+probe, `command: test -f …`) says so with `failed_when: false`, not
+`ignore_errors`, or every run of it would end with warnings.
+
 A workflow may name an inventory, or let the launch choose among those
 every step allows: one workflow (wake, update, shut down) then serves
 every lab. Write its playbooks on groups every such inventory has

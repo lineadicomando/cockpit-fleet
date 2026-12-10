@@ -4,47 +4,27 @@ What is left. How each closed phase was shown:
 `docs/architecture/acceptance.md`; a developer's workstation and lab VMs:
 `CLAUDE.local.md` (not tracked).
 
-## Status (9 December 2026)
+## Status (10 December 2026)
 
 Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
 "Freeze of features"): refinements from field use, toward 1.0.0. Last
 release 0.4.0 (18 November); the next is 0.5.0 (`[Unreleased]` has Added
-and Breaking), `make release` only when asked. Last done: runs filtered by
-inventory (`architecture/interface.md`, "Long lists"; schema 47), installed
-in production on 9 December; before it, the documents checked against the
-code and `README.md` with its screenshots made again (6 December).
+and Breaking), `make release` only when asked. Last done: runs with
+warnings (`architecture/warnings.md`; schema 48), not yet in production;
+before it, runs filtered by inventory (schema 47), installed in production
+on 9 December.
 
-To resume: `git status`, `git log origin/main..`; `make check` (996
-backend, 475 frontend tests; passed on 9 December, CI green on `bc98276`).
+To resume: `git status`, `git log origin/main..`; `make check` (1006
+backend, 479 frontend tests; passed on 10 December; `ct-test` on the three
+the same day; CI last green on `bc98276`).
 
 ## Next
 
 Each step designed in its architecture file first, then a commit.
 
-- **Runs with warnings** (`architecture/warnings.md`, designed on 10
-  December; `decisions.md`, "Runs with warnings"). A commit per step,
-  each with its tests and its line under `[Unreleased]` (Added):
-  1. Backend of a run: migration 48 (`runs.warnings`, old runs from
-     their `stats`), `jobs.warned`, `_collect`, `run_row`, `run.list`
-     `outcome=warning`; `test_db`, `test_phase2`.
-  2. Workflows: the count at the end of `_advance` (steps with warnings,
-     failures a link handled), `workflow.list`'s last runs; `test_workflows`.
-  3. Notifications: event `warned`, its words, the payload, the rule's
-     form; `test_notify`, `notify.sh`.
-  4. Interface: `RunStatusLabel` on the run, `stepOutcome`,
-     `stepsSummary`, `stepFollowed`, the filters of runs, templates and
-     workflows; `po/it.po` ("Con avvisi"); frontend tests.
-  5. Terminal and assistant: the line printed, exit 0; the agent's
-     instructions; `test_terminal`.
-  6. Documents for administrators (`projects.md`: `failed_when: false`
-     for probes, `wf_report.yaml` stays the stricter choice) and the
-     architecture files the steps touched (`jobs.md`, `workflows.md`,
-     `notifications.md`, `interface.md`), `warnings.md` no longer "not
-     built"; `runs.sh` with a `rescue` and an `ignore_errors`; `make
-     ct-test` on the three; a scenario of `test/browser/` for the label
-     and the steps framed yellow.
-  7. Field: a workflow of `win_edulab` with `wf_tolerant` and a PC off,
-     in production when the user asks.
+- Runs with warnings (`architecture/warnings.md`), built and tested on
+  10 December (`ct-test` on the three, scenario `runs-warnings`): into
+  production when the user asks, then seen in the field (below, "Open").
 
 - Production, when the user asks: the review of the Overview
   (`architecture/overview-page.md`) and of the bar of filters of Hosts,
@@ -58,6 +38,11 @@ Each step designed in its architecture file first, then a commit.
 
 ## Open
 
+- To see in the field, once installed: runs with warnings, a workflow of
+  `win_edulab` with `wf_tolerant` and a PC off ending "Con avvisi", its
+  steps framed yellow, a rule on `warned`, whether `ignore_errors` in real
+  playbooks gives false alarms (then a signal of the playbook's own:
+  `architecture/warnings.md`, "Left out").
 - To see in the field (installed on 9 December): a workflow's graph with a
   real one (`win_edulab`: more than five layers fall back to the list), and
   its steps moved with the arrows of the form;
