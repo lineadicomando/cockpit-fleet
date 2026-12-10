@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { TextInput } from "@patternfly/react-core";
-import { FormModal, ListState, SecretInput, SectionHeader, StartedRuns, announceRun } from "../src/components/common.tsx";
+import { FormModal, ListState, RunStatusLabel, SecretInput, SectionHeader, StartedRuns, announceRun } from "../src/components/common.tsx";
 
 afterEach(() => cleanup());
 
@@ -104,4 +104,17 @@ test("a section's help shows only once its icon is pressed", async () => {
     cleanup();
     render(<SectionHeader title="Runs" />);
     assert.equal(screen.queryAllByRole("button", { name: "About this page" }).length, 0);
+});
+
+test("a successful run that let something pass says so; any other status as ever", () => {
+    const shown = (element: React.ReactElement) => {
+        const { container } = render(element);
+        const text = container.textContent ?? "";
+        cleanup();
+        return text;
+    };
+    assert.equal(shown(<RunStatusLabel status="successful" warnings={2} />), "With warnings");
+    assert.equal(shown(<RunStatusLabel status="successful" warnings={0} />), "Successful");
+    assert.equal(shown(<RunStatusLabel status="successful" />), "Successful");
+    assert.equal(shown(<RunStatusLabel status="failed" warnings={2} />), "Failed");
 });

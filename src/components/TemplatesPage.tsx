@@ -300,7 +300,7 @@ export function LaunchModal({ template, limit: initialLimit = "", inventory: ini
 export function useOutcomeNames(): Record<Outcome, string> {
     const { t } = useTranslation();
     return {
-        failed: t("Last run failed"), active: t("Last run under way"), canceled: t("Last run canceled"),
+        failed: t("Last run failed"), warning: t("Last run with warnings"), active: t("Last run under way"), canceled: t("Last run canceled"),
         successful: t("Last run successful"), never: t("Never launched"),
     };
 }
@@ -460,7 +460,7 @@ export function TemplatesPage() {
 
                     const runLink = (run: TemplateRun) => (
                         <Button variant="link" isInline onClick={() => openRun(run.id)}>
-                            <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} /> <When inline seconds={run.created_at} /></span>
+                            <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} warnings={run.warnings} /> <When inline seconds={run.created_at} /></span>
                         </Button>
                     );
                     // Under an inventory, or filtered on one, the last run there, or the last elsewhere, muted;

@@ -335,6 +335,10 @@ test("the view of the workflows is read back, groups open and filters cleared", 
 test("a step of a run is where its run is, else where the workflow put it", () => {
     const step = (state: StepState, status: RunStatus | null = null) => stepOutcome({ state, run: status ? { status } : null });
     assert.equal(step("success", "successful"), "successful");
+    // Hosts let pass: successful, with warnings; a failure is not.
+    assert.equal(stepOutcome({ state: "success", run: { status: "successful", warnings: 2 } }), "warning");
+    assert.equal(stepOutcome({ state: "success", run: { status: "successful", warnings: 0 } }), "successful");
+    assert.equal(stepOutcome({ state: "failure", run: { status: "failed", warnings: 2 } }), "failed");
     for (const status of ["running", "queued", "pending_approval"] as const) assert.equal(step("active", status), "current");
     for (const status of ["failed", "error", "canceled", "rejected", "expired"] as const) assert.equal(step("failure", status), "failed");
     // Done in the run resumed, or not started at all.
@@ -348,7 +352,10 @@ test("a step of a run is where its run is, else where the workflow put it", () =
 test("the steps of a run are counted by outcome, the inventory named only when they share it", () => {
     const step = (state: StepState, status: RunStatus | null, inventory = "room") => ({ state, run: status ? { status } : null, inventory });
     const nodes = [step("success", "successful"), step("failure", "failed"), step("skipped", null), step("skipped", null)];
-    assert.deepEqual(stepsSummary(nodes), { count: 4, successful: 1, failed: 1, notRun: 2, inventory: "room" });
+    assert.deepEqual(stepsSummary(nodes), { count: 4, successful: 1, warnings: 0, failed: 1, notRun: 2, inventory: "room" });
+    // One with warnings is among the successful, and counted apart too.
+    const warned = { state: "success" as StepState, run: { status: "successful" as RunStatus, warnings: 1 }, inventory: "room" };
+    assert.deepEqual([stepsSummary([...nodes, warned]).successful, stepsSummary([...nodes, warned]).warnings], [2, 1]);
     assert.equal(stepsSummary([...nodes, step("waiting", null, "lab")]).inventory, "");
     assert.equal(stepsSummary([]).inventory, "");
 });
@@ -369,12 +376,14 @@ test("a link is plain where the line between two lone steps says it: on success,
     assert.equal(plainLink("d", layers(["a", "b", "c", "d"], skip), skip), false);
 });
 
-test("the step followed is the last started of those running, else the first failed, else the last ended", () => {
-    const step = (id: string, status: RunStatus | null, started = 0, finished: number | null = null) =>
-        ({ id, state: "waiting" as StepState, run: status ? { status, started_at: started, finished_at: finished } : null });
+test("the step followed is the last started of those running, else the first failed, else the first with warnings, else the last ended", () => {
+    const step = (id: string, status: RunStatus | null, started = 0, finished: number | null = null, warnings = 0) =>
+        ({ id, state: "waiting" as StepState, run: status ? { status, started_at: started, finished_at: finished, warnings } : null });
     assert.equal(stepFollowed([]), "");
     assert.equal(stepFollowed([step("a", null)]), "");
     assert.equal(stepFollowed([step("a", "successful", 1, 5), step("b", "successful", 2, 4)]), "a");
     assert.equal(stepFollowed([step("a", "failed", 1, 2), step("b", "failed", 3, 4), step("c", "successful", 5, 6)]), "a");
     assert.equal(stepFollowed([step("a", "failed", 1, 2), step("b", "running", 3), step("c", "queued", 4)]), "c");
+    assert.equal(stepFollowed([step("a", "successful", 1, 2), step("b", "successful", 3, 4, 1), step("c", "successful", 5, 6, 2)]), "b");
+    assert.equal(stepFollowed([step("a", "successful", 1, 2, 1), step("b", "failed", 3, 4)]), "b");
 });

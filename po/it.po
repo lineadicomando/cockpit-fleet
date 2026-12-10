@@ -2685,6 +2685,11 @@ msgid_plural "steps_not_run_count_plural"
 msgstr[0] "{{count}} non eseguito"
 msgstr[1] "{{count}} non eseguiti"
 
+msgid "steps_warnings_count"
+msgid_plural "steps_warnings_count_plural"
+msgstr[0] "{{count}} con avvisi"
+msgstr[1] "{{count}} con avvisi"
+
 msgid "Output of {{step}}"
 msgstr "Output di {{step}}"
 
@@ -2914,6 +2919,9 @@ msgstr "Chiudi tutti i gruppi"
 
 msgid "Last run failed"
 msgstr "Ultima run fallita"
+
+msgid "Last run with warnings"
+msgstr "Ultima run con avvisi"
 
 msgid "Last run under way"
 msgstr "Ultima run in corso"

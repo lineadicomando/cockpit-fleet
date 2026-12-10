@@ -184,8 +184,9 @@ cannot be translated.
   run's outcome or not at all, every group open at first; filtered by text
   (name, playbook, project, inventory, tags), project, inventory, a feature
   (an approval, questions, scheduled or not, from `schedule.list`) and the
-  last run's outcome (failed or error; under way, waiting for approval
-  included; canceled, rejected or expired; successful; never launched);
+  last run's outcome (failed or error; successful with warnings; under
+  way, waiting for approval included; canceled, rejected or expired;
+  successful; never launched);
   under an inventory, or filtered on one, the outcome of the last run there
   ([Inventories](inventories.md)); filtered on an inventory, its group
   alone, though a template is under each it allows. `template.list` gives each template its
@@ -242,7 +243,8 @@ nor was unreachable but had a failure taken by a rescue block, or by
 `ignore_errors`, is also named, in yellow ("rescued", "with errors
 ignored"), and comes in the table right after those that failed: a
 playbook that carries on without a broken host passes, and the run would
-otherwise look as if every host had done everything.
+otherwise look as if every host had done everything. Its status then says
+"With warnings" ([Runs with warnings](warnings.md)).
 
 **Pages that follow changes.** Nothing tells a page that something
 changed: it asks again with `usePolling` (`src/lib/hooks.ts`), which waits

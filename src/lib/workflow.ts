@@ -4,7 +4,7 @@
 
 import { byGroupName, byGroupOrder, isOpen, oneOf, readObject, readOpen, readText, rowInventory, withOpen, type Group } from "./listview.ts";
 import type { SearchGroup } from "./search.ts";
-import { OUTCOMES, outcomeOfRun, type Outcome } from "./templates.ts";
+import { hasWarnings, OUTCOMES, outcomeOfRun, type Outcome } from "./templates.ts";
 import type { ApprovalMode, RunStatus, StepCondition, StepState, Template, Workflow, WorkflowEdge, WorkflowRun } from "./types.ts";
 
 // The steps in columns: each one after the longest chain of steps it follows.
@@ -294,13 +294,16 @@ export function stepColumns<N extends { id: string }>(nodes: N[], edges: Workflo
 // --- the steps of a workflow run ---------------------------------------------
 
 // Where a step of a run is: its run's status when it has one, else the state
-// the workflow gives it (a step done in the run resumed has none).
-export type StepOutcome = "successful" | "failed" | "current" | "not_run" | "waiting";
+// the workflow gives it (a step done in the run resumed has none). "warning":
+// successful, and hosts let pass.
+export type StepOutcome = "successful" | "warning" | "failed" | "current" | "not_run" | "waiting";
 
-export function stepOutcome(node: { state: StepState; run: { status: RunStatus } | null }): StepOutcome {
+type StepRun = { status: RunStatus; warnings?: number };
+
+export function stepOutcome(node: { state: StepState; run: StepRun | null }): StepOutcome {
     if (node.run) {
         const status = node.run.status;
-        if (status === "successful") return "successful";
+        if (status === "successful") return hasWarnings(node.run) ? "warning" : "successful";
         return status === "running" || status === "queued" || status === "pending_approval" ? "current" : "failed";
     }
     const byState: Record<StepState, StepOutcome> = {
@@ -312,19 +315,22 @@ export function stepOutcome(node: { state: StepState; run: { status: RunStatus }
 // What a run's steps came to, and the inventory, when every step has the same.
 export interface StepsSummary {
     count: number;
+    // Those with warnings among them.
     successful: number;
+    warnings: number;
     failed: number;
     notRun: number;
     inventory: string;
 }
 
-export function stepsSummary(nodes: { state: StepState; run: { status: RunStatus } | null; inventory: string }[]): StepsSummary {
+export function stepsSummary(nodes: { state: StepState; run: StepRun | null; inventory: string }[]): StepsSummary {
     const outcomes = nodes.map(stepOutcome);
     const inventories = new Set(nodes.map(node => node.inventory));
     const [only] = inventories;
     return {
         count: nodes.length,
-        successful: outcomes.filter(one => one === "successful").length,
+        successful: outcomes.filter(one => one === "successful" || one === "warning").length,
+        warnings: outcomes.filter(one => one === "warning").length,
         failed: outcomes.filter(one => one === "failed").length,
         notRun: outcomes.filter(one => one === "not_run").length,
         inventory: inventories.size === 1 ? only : "",
@@ -333,14 +339,17 @@ export function stepsSummary(nodes: { state: StepState; run: { status: RunStatus
 
 // The step whose output is worth showing: the one running (the last
 // started, of several), else the first that failed, in the order of the
-// steps, else the last that ended; "" before any has a run.
-export function stepFollowed(nodes: { id: string; state: StepState; run: { status: RunStatus; started_at: number | null; finished_at: number | null } | null }[]): string {
+// steps, else the first with warnings, else the last that ended; "" before
+// any has a run.
+export function stepFollowed(nodes: { id: string; state: StepState; run: StepRun & { started_at: number | null; finished_at: number | null } | null }[]): string {
     const withRun = nodes.filter(node => node.run);
     const latest = (key: "started_at" | "finished_at") => (a: typeof withRun[number], b: typeof withRun[number]) => (b.run![key] ?? 0) - (a.run![key] ?? 0);
     const current = withRun.filter(node => stepOutcome(node) === "current").sort(latest("started_at"));
     if (current.length) return current[0].id;
     const failed = withRun.find(node => stepOutcome(node) === "failed");
     if (failed) return failed.id;
+    const warned = withRun.find(node => stepOutcome(node) === "warning");
+    if (warned) return warned.id;
     return [...withRun].sort(latest("finished_at"))[0]?.id ?? "";
 }
 

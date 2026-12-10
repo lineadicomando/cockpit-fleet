@@ -45,8 +45,9 @@ export function runFollowed(runs: ChatSessionRuns | null): string {
     return newest(runs.not_ended.filter(run => run.status === "running")) ?? newest(runs.ended) ?? newest(runs.not_ended) ?? "";
 }
 
-// The statuses by outcome, as run.list takes them (OUTCOMES of runs.py).
-export const RUN_OUTCOMES = ["successful", "failed", "stopped", "waiting"] as const;
+// The statuses by outcome, as run.list takes them (OUTCOMES of runs.py), and
+// "warning": successful with warnings, among the successful too (WARNING there).
+export const RUN_OUTCOMES = ["successful", "warning", "failed", "stopped", "waiting"] as const;
 export type RunOutcome = typeof RUN_OUTCOMES[number];
 
 // The filters of the list of runs, kept in its address (#/runs?outcome=failed&since=…)

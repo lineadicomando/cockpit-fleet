@@ -58,6 +58,9 @@ test("the filters go to the address and to run.list as they are, those not in us
     assert.deepEqual(runFilterOptions({ since: 1700000000.7 }), { since: "1700000000" });
     assert.deepEqual(runListParams(filters), { outcome: "failed", since: 1700000000 });
     assert.deepEqual(readRunFilters(runFilterOptions(filters)), filters);
+    // Successful with warnings: an outcome run.list takes.
+    assert.deepEqual(runListParams(readRunFilters({ outcome: "warning" })), { outcome: "warning" });
+    assert.deepEqual(runSelection(readRunFilters({ outcome: "warning" })).status, ["@warning"]);
 });
 
 test("the filters of the runs go through the bar of filters unchanged", () => {

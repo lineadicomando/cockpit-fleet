@@ -1,7 +1,7 @@
 # Runs with warnings
 
 Designed on 10 December; built: the count of a run and of a workflow run,
-notifications (steps 1 to 3). The steps are in
+notifications, the interface (steps 1 to 4). The steps are in
 [TODO.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/TODO.md), "Next"; the decision in
 [decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md), "Runs with warnings".
 
@@ -107,22 +107,28 @@ events stays valid; the rule's form offers "With warnings" / "Con avvisi".
 
 ## Interface
 
-- **The label.** `RunStatusLabel` takes the run (`status`, `warnings`)
-  instead of the status: successful with warnings is "With warnings" /
-  "Con avvisi", tone `warning` (yellow, its icon; not colour alone). 14 uses
-  in 10 files.
+- **The label.** `RunStatusLabel` takes `warnings` beside the status:
+  successful with warnings is "With warnings" / "Con avvisi", tone
+  `warning` (yellow, its icon; not colour alone). Given where a run's
+  warnings are known: the list of runs and a run's page, the chat's panel,
+  a workflow's steps, the last runs of templates and workflows. Not the
+  last run of a schedule (`schedule.list` gives its status alone) nor
+  check cycles and scans, which have none.
 - **A run's page.** The line under the title already lists the hosts
-  rescued and ignored; for a workflow, "N steps with warnings" beside the
-  steps' summary (`stepsSummary`).
+  rescued and ignored; for a workflow, "N with warnings" in the steps'
+  summary (`stepsSummary`: such a step is among the successful, and
+  counted apart).
 - **A workflow's steps.** `stepOutcome` gains `warning`: the card framed
   yellow (`fleet-wf-warning`), in the graph and in the list. A step that
   failed and was handled stays framed as failed. `stepFollowed` follows,
   after the one running and the first failed, the first with warnings.
-- **Filters.** Runs: "With warnings" in the menu of statuses (`@warning`).
-  Workflows and templates: "With warnings" among the outcomes of the last
-  run, and as a group when grouped by outcome.
+- **Filters.** Runs: "With warnings" in the menu of statuses (`@warning`),
+  the successful still all of them, as in `run.list`. Workflows and
+  templates: "Last run with warnings" among the outcomes of the last run
+  (`outcomeOfRun`), and its group when grouped by outcome, after the
+  failed; there the outcomes are apart, so it is not among the successful.
 - **The Overview** is unchanged: a run with warnings counts as successful
-  in its days, as in `run.list`; its list of last runs shows the label.
+  in its days, as in `run.list`; its list names recent failures only.
 
 ## At a terminal and for the assistant
 

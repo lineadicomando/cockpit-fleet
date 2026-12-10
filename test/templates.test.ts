@@ -38,6 +38,11 @@ const view = (more: Partial<TemplatesView> = {}) => ({ ...DEFAULT_TEMPLATES_VIEW
 
 test("the last run says how a template went", () => {
     assert.deepEqual(TEMPLATES.map(item => outcomeOf(item)), ["failed", "successful", "active", "never", "canceled"]);
+    // Successful, with hosts let pass: a group of its own, before those under way.
+    const warned = { ...TEMPLATES[1], last_run: { ...TEMPLATES[1].last_run!, warnings: 2 } };
+    assert.equal(outcomeOf(warned), "warning");
+    assert.deepEqual(groupTemplates([...TEMPLATES, { ...warned, id: "w" }], "outcome", NAMES).map(group => group.key),
+        ["failed", "warning", "active", "canceled", "successful", "never"]);
 });
 
 test("a stored view of templates that is not understood falls back to the default", () => {

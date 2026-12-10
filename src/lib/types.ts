@@ -366,6 +366,7 @@ export interface Template {
 export interface TemplateRun {
     id: string;
     status: RunStatus;
+    warnings?: number;
     created_at: number;
     finished_at: number | null;
     inventory_id: string | null;
@@ -427,6 +428,7 @@ export interface Workflow {
 export interface WorkflowRun {
     id: string;
     status: RunStatus;
+    warnings?: number;
     created_at: number;
 }
 
@@ -542,6 +544,9 @@ export interface Run {
     workflow_id: string | null;
     workflow_run_id: string | null;
     workflow_node: string;
+    // Successful, and something let pass: hosts of a playbook run (rescued,
+    // or errors ignored), steps of a workflow run. 0 otherwise.
+    warnings?: number;
     rc: number | null;
     revision: string;
     error: string;

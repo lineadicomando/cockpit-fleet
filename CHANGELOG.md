@@ -18,7 +18,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
   failure a `failure` link handled; templates and workflows give it for
   their last runs. Notifications: a rule may tell about a run with
   warnings ("With warnings"), with the hosts let pass; a rule on
-  successful runs alone is told as before.
+  successful runs alone is told as before. The interface shows such a run
+  as "With warnings" in yellow, frames its workflow steps in yellow, counts
+  them in a workflow run's summary, and filters runs, templates and
+  workflows by it.
 - Runs: the list can be filtered by inventory, from a menu of the page or
   `fleet run list -i NAME`, kept in the address like the other filters.
 - Resources: projects, inventories, sets of variables and credentials can

@@ -82,7 +82,7 @@ function RunOutput({ id, listed }: { id: string; listed: string }) {
         <>
             <StaleAlert loaded={run} />
             <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }}>
-                <FlexItem><RunStatusLabel status={data.status} /></FlexItem>
+                <FlexItem><RunStatusLabel status={data.status} warnings={data.warnings} /></FlexItem>
                 {data.started_at && <FlexItem>{runDuration(data, now)}</FlexItem>}
                 <FlexItem><Button variant="link" isInline onClick={() => openRun(id)}>{t("Open the run")}</Button></FlexItem>
             </Flex>

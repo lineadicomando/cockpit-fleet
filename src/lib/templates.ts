@@ -5,8 +5,9 @@ import { byGroupName, byGroupOrder, groupItems, isOpen, oneOf, readObject, readO
 import type { Overrides, RunStatus, Template, TemplateRun } from "./types.ts";
 
 // How the last run of a template went, in the order its groups are shown.
-export type Outcome = "failed" | "active" | "canceled" | "successful" | "never";
-export const OUTCOMES: Outcome[] = ["failed", "active", "canceled", "successful", "never"];
+// With warnings: successful, and something let pass; not among the successful.
+export type Outcome = "failed" | "warning" | "active" | "canceled" | "successful" | "never";
+export const OUTCOMES: Outcome[] = ["failed", "warning", "active", "canceled", "successful", "never"];
 
 const OUTCOME_OF: Record<RunStatus, Outcome> = {
     failed: "failed", error: "failed",
@@ -21,8 +22,15 @@ export function lastRunOf(template: Template, where?: string): TemplateRun | nul
 }
 
 // How a last run went, for templates and workflows alike.
-export function outcomeOfRun(run: { status: RunStatus } | null | undefined): Outcome {
-    return run ? OUTCOME_OF[run.status] ?? "failed" : "never";
+export function outcomeOfRun(run: { status: RunStatus; warnings?: number } | null | undefined): Outcome {
+    if (!run) return "never";
+    if (run.status === "successful" && hasWarnings(run)) return "warning";
+    return OUTCOME_OF[run.status] ?? "failed";
+}
+
+// A run that succeeded and let something pass.
+export function hasWarnings(run: { status: RunStatus; warnings?: number }): boolean {
+    return run.status === "successful" && (run.warnings ?? 0) > 0;
 }
 
 export function outcomeOf(template: Template, where?: string): Outcome {

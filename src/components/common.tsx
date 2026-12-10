@@ -364,7 +364,8 @@ export function StarterModal({ name, starter, what, onConfirm, onClose }: {
     );
 }
 
-export function RunStatusLabel({ status }: { status: RunStatus }) {
+// Given its warnings, a successful run that let something pass says so.
+export function RunStatusLabel({ status, warnings = 0 }: { status: RunStatus; warnings?: number }) {
     const { t } = useTranslation();
     const text: Record<RunStatus, string> = {
         pending_approval: t("Waiting for approval"),
@@ -377,6 +378,7 @@ export function RunStatusLabel({ status }: { status: RunStatus }) {
         rejected: t("Rejected"),
         expired: t("Expired"),
     };
+    if (status === "successful" && warnings > 0) return <StatusLabel tone="warning">{t("With warnings")}</StatusLabel>;
     const tone = RUN_TONE[status];
     if (tone) return <StatusLabel tone={tone}>{text[status]}</StatusLabel>;
     return (

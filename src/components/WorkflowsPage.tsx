@@ -39,7 +39,7 @@ import {
 } from "../lib/workflow.ts";
 import { rowInventory } from "../lib/listview.ts";
 import { parseVariables } from "../lib/variables.ts";
-import type { ApprovalMode, Inventory, Project, Run, Schedule, StepCondition, Template, VariableSet, Workflow, WorkflowEdge, WorkflowProgress, StepState } from "../lib/types.ts";
+import type { ApprovalMode, Inventory, Project, Run, Schedule, StepCondition, Template, VariableSet, Workflow, WorkflowEdge, WorkflowProgress, WorkflowRun, StepState } from "../lib/types.ts";
 import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
 import { CodeEditor } from "./CodeEditor.tsx";
 import { SetOrderField } from "./VariablesPage.tsx";
@@ -561,9 +561,9 @@ export function WorkflowsPage() {
                     });
                     const title = (group: WorkflowGroup) => view.groupBy === "outcome" ? outcomeNames[group.key as Outcome] : group.name;
 
-                    const runLink = (run: { id: string; status: Run["status"]; created_at: number }) => (
+                    const runLink = (run: WorkflowRun) => (
                         <Button variant="link" isInline onClick={() => openRun(run.id)}>
-                            <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} /> <When inline seconds={run.created_at} /></span>
+                            <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} warnings={run.warnings} /> <When inline seconds={run.created_at} /></span>
                         </Button>
                     );
                     // Under an inventory, or filtered on one, the last run there, or the last elsewhere, muted.
@@ -733,7 +733,7 @@ const STATE_TONE: Record<StepState, Tone | null> = {
 
 function StepStateLabel({ node }: { node: WorkflowProgress["nodes"][number] }) {
     const { t } = useTranslation();
-    if (node.run) return <RunStatusLabel status={node.run.status} />;
+    if (node.run) return <RunStatusLabel status={node.run.status} warnings={node.run.warnings} />;
     const text: Record<StepState, string> = {
         success: t("Successful"), failure: t("Could not start"), active: t("Running"), ready: t("Starting"),
         waiting: t("Not yet"), skipped: t("Not run"),
@@ -832,6 +832,7 @@ export function WorkflowStepsView({ id, progress, shown = "", onShow, graph = fa
             <Content component="p" className="fleet-wf-summary">
                 {[
                     t("steps_successful_count", { count: summary.count, successful: summary.successful }),
+                    summary.warnings > 0 && t("steps_warnings_count", { count: summary.warnings }),
                     summary.failed > 0 && t("steps_failed_count", { count: summary.failed }),
                     summary.notRun > 0 && t("steps_not_run_count", { count: summary.notRun }),
                     summary.inventory && `${t("Inventory")}: ${summary.inventory}`,

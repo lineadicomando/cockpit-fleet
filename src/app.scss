@@ -223,10 +223,11 @@ $fleet-wf-gap: 1.5rem; // --pf-t--global--spacer--lg
     block-size: $fleet-wf-gap;
     border-inline-start: var(--pf-t--global--border--width--strong) solid var(--pf-t--global--border--color--default);
 }
-// The step running, and one that failed, stand out by their frame too; the
-// label says which, in words. PatternFly's rules come after these: the card's
-// class too.
-.pf-v6-c-card.fleet-wf-current, .pf-v6-c-card.fleet-wf-failed { --pf-v6-c-card--BorderWidth: var(--pf-t--global--border--width--strong); }
+// The step running, one that failed and one with warnings stand out by their
+// frame too; the label says which, in words. PatternFly's rules come after
+// these: the card's class too.
+.pf-v6-c-card.fleet-wf-current, .pf-v6-c-card.fleet-wf-failed, .pf-v6-c-card.fleet-wf-warning { --pf-v6-c-card--BorderWidth: var(--pf-t--global--border--width--strong); }
+.pf-v6-c-card.fleet-wf-warning { --pf-v6-c-card--BorderColor: var(--pf-t--global--border--color--status--warning--default); }
 .pf-v6-c-card.fleet-wf-current { --pf-v6-c-card--BorderColor: var(--pf-t--global--border--color--status--info--default); }
 .pf-v6-c-card.fleet-wf-failed { --pf-v6-c-card--BorderColor: var(--pf-t--global--border--color--status--danger--default); }
 // The step whose output is shown beside the chat.

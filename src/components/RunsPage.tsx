@@ -70,7 +70,7 @@ export function RunsPage() {
     };
     // Groups of statuses, as the Overview counts them.
     const outcomes: Record<RunOutcome, string> = {
-        successful: t("Successful"), failed: t("Failed or error"), stopped: t("Stopped"), waiting: t("Not ended yet"),
+        successful: t("Successful"), warning: t("With warnings"), failed: t("Failed or error"), stopped: t("Stopped"), waiting: t("Not ended yet"),
     };
     const selection = runSelection(filters);
     const choose = (next: Selection) => cockpit.location.go(["runs"], runFilterOptions(selectionFilters(next)));
@@ -135,7 +135,7 @@ export function RunsPage() {
                                             {run.options.check && <Label isCompact color="blue" style={{ marginInlineStart: "0.5rem" }}>{t("Dry run")}</Label>}
                                         </Td>
                                         <Td dataLabel={t("Status")}>
-                                            <RunStatusLabel status={run.status} />
+                                            <RunStatusLabel status={run.status} warnings={run.warnings} />
                                             {run.waiting_for && <Content component="small" style={{ display: "block" }}>{t("After {{title}}", { title: run.waiting_for.title })}</Content>}
                                         </Td>
                                         <Td dataLabel={t("Type")}>{kinds[run.kind]}</Td>
@@ -432,7 +432,7 @@ export function RunDetailPage({ id }: { id: string }) {
                     <DescriptionList isHorizontal isCompact columnModifier={{ default: "2Col" }}>
                         <DescriptionListGroup>
                             <DescriptionListTerm>{t("Status")}</DescriptionListTerm>
-                            <DescriptionListDescription><RunStatusLabel status={data.status} /></DescriptionListDescription>
+                            <DescriptionListDescription><RunStatusLabel status={data.status} warnings={data.warnings} /></DescriptionListDescription>
                         </DescriptionListGroup>
                         <DescriptionListGroup>
                             <DescriptionListTerm>{t("Type")}</DescriptionListTerm>
