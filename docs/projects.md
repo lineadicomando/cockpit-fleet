@@ -143,7 +143,10 @@ from them ([install.md](install.md), "Configuration"). Every playbook run
 as `fleet_store`, the path of a copy made of hard links: free whatever the
 size. Read from it with `copy`, `win_copy`, `unarchive`; what a run writes
 there (a new file, or one replaced) is taken into the store when the run
-ends and recorded as the run's. A run never deletes from it.
+ends and recorded as the run's. A file changed in place, through its link
+(appended to, say), changes the store at once, before the run ends: write
+a new file rather than editing one that other runs may be reading. A run
+never deletes from it.
 
 ```yaml
 - name: Install the agent
@@ -180,6 +183,13 @@ says so at the head of its output, and `fleet_store` is then undefined:
 user with a role reads it. The editor completes paths after
 `{{ fleet_store }}/`.
 
+Without a playbook, an operator downloads a file into the store from a URL
+in the Store page ("Download from a URL", with a SHA-256 to check if
+known; `fleet store fetch`). The file keeps its URL as its source: "Check
+the sources" asks the server whether it changed and takes the new one if
+so, by hand or every day, week or month. Large files go through the browser or an SFTP client
+([install.md](install.md), "The store from an SFTP client").
+
 ## Workflows: passing data on
 
 A workflow chains templates: a step runs after another on success,
@@ -214,9 +224,11 @@ and the next step runs on them:
   hosts: "{{ to_update | default('all') }}"
 ```
 
-What a step passes on (64 kB of JSON at most) reaches every step after it
-in the graph that its success leads to, as extra variables after the
-survey's: it wins. Its strings are tagged `!unsafe`, and it is kept in
+What a step passes on reaches every step after it in the graph that its
+success leads to, as extra variables after the survey's: it wins. Only a
+step that succeeded passes data on. A name that is not a valid variable
+name, or that begins with `ansible_`, is dropped without a word; more than
+64 kB of JSON drops the whole set, not the part beyond. Its strings are tagged `!unsafe`, and it is kept in
 clear with the run: no secrets. It travels between steps only:
 `set_stats` sets no variable for the later plays of the same playbook.
 
@@ -242,7 +254,15 @@ probe, `command: test -f …`) says so with `failed_when: false`, not
 A workflow may name an inventory, or let the launch choose among those
 every step allows: one workflow (wake, update, shut down) then serves
 every lab. Write its playbooks on groups every such inventory has
-(`hosts: all`, `hosts: windows`), not on the names of one.
+(`hosts: all`, `hosts: windows`), not on the names of one. A workflow may
+also name a project, and then takes its steps from that project's
+templates only.
+
+A workflow run that failed, ended in error or was canceled can be resumed
+("Resume from the failed steps" on its page, `fleet workflow resume`): a new run with the same steps, links,
+inventory and variables, where the steps that succeeded count as done,
+with what they passed on, and the others run again. A step may ask for an
+approval as a template does; the run waits there.
 
 ## Checks
 
@@ -334,7 +354,8 @@ use it, since the assistant is told only names and descriptions and reads
 a text when its work matches. Other `.md` or `.txt` files go beside
 `SKILL.md`, not in a subdirectory, which is not reached; nothing in a
 skill is ever run. A collection may carry skills the same way, in its own
-`.fleet/skills/`, reaching every project that installs it. The index is
+`.fleet/skills/`, reaching every project that installs it through its
+requirements (not one the project carries in its own `collections/`). The index is
 made when a session starts (a new skill reaches the next one); a text is
 read when asked for, as the project is then. A project's `CLAUDE.md`,
 `AGENTS.md` or `.claude/` is not read: `.fleet/skills/` is the one place.
@@ -359,6 +380,10 @@ extracted code runs outside the sandbox, as the administrator.
   and runs `ansible-lint` when the controller has it; the result is beside
   the file.
 - Launch first with a limit of one host and "Dry run".
+- A git project: the controller asks its server every `[projects]
+  check_updates_hours` whether the branch or tag moved on, and the list
+  says "Update available" ("Check for updates" asks now, `fleet project
+  check`); a run uses what was last fetched ("Update from git").
 - A run's output and its outcome by host are on its page; `fleet log` and
   `fleet result` at a terminal (`fleet launch` launches and follows).
 - Variables: the form of a template lists what a run gets, and from where.

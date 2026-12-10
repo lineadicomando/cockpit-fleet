@@ -47,7 +47,7 @@ sudo dnf install ./cockpit-fleet-X.Y.Z-1.el10.noarch.rpm      # AlmaLinux
 It installs:
 
 - the page, "Fleet" in Cockpit's menu, and the command `fleet` with its
-  manual (`man fleet`);
+  manual (`man fleet`) and the completion of its words in bash;
 - these pages, in `/usr/share/doc/cockpit-fleet/docs` (compressed on
   Debian);
 - the account `cockpit-fleet`, which owns the data and runs Ansible, and
@@ -73,8 +73,8 @@ domain); what they may do in Fleet comes from the groups of that account:
 
 | Group | May |
 |---|---|
-| `cockpit-fleet-viewer` | see projects, inventories, templates, schedules, the outcome of runs, hosts and the states of their checks; read the documents and download the files of the store; talk to the assistant, when it is on; not read the output of runs |
-| `cockpit-fleet-operator` | also launch templates (narrowing the hosts, a dry run, answering the survey, other tags, forks or output detail for that run) and workflows, read the output of runs, cancel them, acknowledge problems, open maintenance windows, run a check or a schedule now, turn checks off for a while and on again, switch schedules on and off, probe the hosts of an inventory, put files in the store, write and arrange the documents, approve the skills the assistant wrote |
+| `cockpit-fleet-viewer` | see projects, inventories, templates, schedules, the outcome of runs, hosts and the states of their checks; read the documents and download the files of the store; talk to the assistant, when it is on; not read the output of runs nor the differences of configuration drift (they may hold the content of files) |
+| `cockpit-fleet-operator` | also launch templates (narrowing the hosts, a dry run, answering the survey, other tags, forks or output detail for that run) and workflows, read the output of runs, cancel them, acknowledge problems, open maintenance windows, run a check or a schedule now, turn checks off for a while and on again, switch schedules on and off, probe the hosts of an inventory, read an inventory again, put files in the store (also downloaded from a URL, once or followed), write and arrange the documents, approve the skills the assistant wrote |
 | `cockpit-fleet-admin` | everything: projects, inventories, credentials and their secrets, sets of variables and their secret variables, host keys, templates, schedules, checks, notifications, ad-hoc commands, scans of the network, the assistant's drafts, the audit log, the archive of old runs, state changes and audit records, backups of the controller, a full integrity check and compacting the database, export and import |
 | `cockpit-fleet-approver` | approve or reject the runs of templates that ask for it, beside any role or alone |
 
@@ -82,7 +82,9 @@ The highest of the three roles wins; the approver group adds to it. A
 template or a step of a workflow asks either for a confirmation, which who
 launched the run may give, or for another person: then nobody approves
 their own launch but an administrator (unless `[approvals] admins_exempt =
-false`).
+false`). A run nobody approves expires after `[approvals] expire_hours`
+(24) and never starts; one rejected or expired is told to the rules as
+canceled ([Notifications](#notifications)).
 
 ```sh
 sudo usermod -aG cockpit-fleet-operator anna
@@ -148,6 +150,14 @@ needs restarting. The parts most often changed:
 - `[adhoc] modules`: the modules of ad-hoc commands; an empty list turns
   them off.
 - `[mcp]` and `[chat]`: agents, off as installed ([chat.md](chat.md)).
+- `[runs] default_forks`, `max_forks`: the forks of a template that names
+  none (5), and the most a template or a launch may ask (50).
+- `[projects] max_upload_mb` (20, at most 50), `[store] max_downloads` (2
+  at a time), `[documents] max_mb` (1024): the size of an uploaded
+  project, downloads into the store going at once, the space of the
+  documents.
+- `[inventories] scripts`: whether an inventory may be a script of a
+  project (off as installed; [security.md](security.md)).
 - `[store] max_gb`: how much the store may take. The store
   (`/var/lib/cockpit-fleet/store`) must be on the file system of the runs
   (`/var/lib/cockpit-fleet/runs`): a run gets its files as hard links. To
@@ -188,7 +198,9 @@ As an administrator, in the page:
 
 1. **System**: the self-check should find no problem.
 2. **Host keys**: scan the nodes (one, or every SSH host of an inventory)
-   and trust their keys. A run connects only to hosts whose key is trusted.
+   and trust their keys. A run connects only to hosts whose key is trusted;
+   the page names the SSH hosts of each inventory that have none, and
+   exports the trusted keys as a `known_hosts` file.
 3. **Credentials**: a machine credential with the user Ansible logs in as,
    and its secrets (a private key, a password, the password for `become`).
    A secret is written, never read back. Vault passwords and the token or
@@ -202,14 +214,98 @@ As an administrator, in the page:
 6. **Job templates**: a playbook of a project, an inventory, a credential
    (or the inventory's), and a survey if the launch needs answers. A
    template may allow other inventories, chosen at launch, to serve
-   several alike. Then launch it.
+   several alike. Then launch it: the form takes the survey's answers, a
+   limit of hosts, a dry run, and for that run other tags, forks or
+   output detail. "Start after the runs already launched on this
+   inventory", ticked by default, keeps two runs from working on the same
+   hosts at once (`fleet launch --serial`). The run's page follows its
+   output live and gives its outcome by host, the differences of a dry
+   run, and a button to cancel it; **Runs** lists them, filtered by
+   outcome, kind, template, inventory or host.
 
 The **Overview** then shows every role the state of the fleet: hosts, open
 problems, runs by day and outcome, what fails most, what is coming up, and
 whether the controller keeps up. To watch the nodes, add checks in
-**Checks** ([checks.md](checks.md)), and in **Notifications** a channel and
-a rule that says what to tell it. At a terminal, `fleet help` lists what
+**Checks** ([checks.md](checks.md)); to be told, a channel and a rule in
+**Notifications** (below); to launch at set times, **Schedules** (below). At a terminal, `fleet help` lists what
 the user's role may do.
+
+## Schedules
+
+A schedule launches a job template or a workflow at the times of a
+calendar: every night, every quarter of an hour, on the first of the month.
+The form builds the calendar (every few minutes, hour, day, week, month)
+or takes a systemd calendar expression as `OnCalendar=` reads it, or a
+cron line it converts; it shows the next times before saving. A time zone
+may follow; empty, the controller's.
+
+- **What it launches**: for a template, the survey's answers, a limit
+  (which narrows the template's own), a dry run, other tags, forks or
+  output detail; an inventory among those the template allows. A template
+  that asks for a secret at launch cannot be scheduled: a schedule never
+  stores a secret. A workflow runs its steps as they are, and only if none
+  needs an approval, since nobody is there to give it.
+- **If the previous run is not over**: skip this time (as installed), queue
+  this one too, or cancel the previous one.
+- **Missed times**: the scheduler wakes every minute; a time more than five
+  minutes late (the controller was off) is "missed", or launched once for
+  all the times lost if the schedule catches up.
+- **Priority** in the queue, and a **random delay** of up to 6 hours, to
+  spread schedules of many inventories.
+
+Each schedule shows its next and last time and how its last run went. An
+operator turns a schedule on or off and runs it now (its next time stays as
+it is); only an administrator creates and changes one, or turns on one of
+a template that needs an approval. Runs a schedule launched are by
+`schedule:NAME` in the list of runs. `fleet schedule list`, `run`, `enable`
+and `disable` at a terminal.
+
+## Notifications
+
+A **channel** is where messages go; a **rule** says what to tell it. Both
+in **Notifications**, by an administrator; every role sees them, and the
+recent notifications with when each was sent, or why not.
+
+| Channel | It needs | Its secret |
+|---|---|---|
+| Telegram | the number of the chat or group (negative for a group) or the `@name` of a channel, with the bot a member of it; the Bot API server only if you run your own | the bot's token |
+| Webhook | a URL, a method, a JSON body in which `$title`, `$text`, `$link`, `$count` and `"$events"` are replaced | optional: in the header the channel names (`Authorization`), or in the URL where it says `$secret` (Slack, Discord) |
+| Mail (SMTP) | server, port, security (STARTTLS, TLS, or none on a trusted network, port 25), from, up to 20 recipients | optional: the password of the user name; never sent without TLS |
+| Matrix | the homeserver's client API, the identifier of a room that the token's account has joined | its access token |
+
+The secret is encrypted on the controller and never shown again (`fleet
+secret --channel`). A channel writes its messages in English or Italian,
+may group what comes within a window (0 sends each at once, up to an hour)
+into one message, and sends at most a number of messages an hour (20 as
+installed): beyond it, the rest wait and leave together. "Send a test"
+sends at once. A message names the run, template, project, inventory,
+schedule, who launched it, when and how long, and its hosts by outcome;
+with `[notifications] url` set it links to the run's page.
+
+A rule chooses a channel, what to tell and about what:
+
+- **When a run ends**: failed (an error too), with warnings (hosts a
+  `rescue` or an ignored error let pass: [projects.md](projects.md)), with
+  changes, successful, canceled (rejected or expired before it started), and
+  when a run waits for approval. A run is told once per channel, as the
+  first that fits in that order; a rule on "successful" alone also takes
+  those with changes or warnings. Playbook runs, ad-hoc commands and
+  workflows are told (each step of a workflow is a run of its own); not
+  the jobs of projects, check cycles or scans.
+- **About**: everything, or the runs of one project, job template or
+  schedule, or the runs and checks of one inventory.
+- **Checks**: a problem, its recovery, a reminder while nobody
+  acknowledged it, for one check or the hosts of a group;
+  cycles falling behind or that cannot start ([checks.md](checks.md),
+  "Problems, notifications, maintenance").
+- **The controller** (about everything only): the database found damaged,
+  a backup that failed ([backup.md](backup.md)).
+
+A notification that cannot be sent is tried again after 1, 2, 4… minutes,
+at most an hour apart, for a day; then it is given up, and "Try again"
+sends it once more. Notifications are kept 90 days. A rule or a channel can
+be turned off; deleting a channel deletes its secret, its rules and its
+notifications.
 
 ## Starters
 

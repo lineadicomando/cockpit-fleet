@@ -17,7 +17,9 @@ then runs in the sandbox). `ANSIBLE_INVENTORY_UNPARSED_FAILED` is set: an
 inventory nothing can read fails the job instead of a playbook succeeding
 on no host.
 
-The reading is `ansible-inventory --list --export`, which holds every
+An operator may also ask for a reading by hand (`inventory.parse`, a
+job; "Read again" in the page), as a project's fetch or an inventory's
+save does by itself. The reading is `ansible-inventory --list --export`, which holds every
 variable, a Vault-encrypted file's in clear (inline `!vault` values stay
 encrypted). So it is written in the run's runtime directory, gone with the
 unit; `fleet-run` writes to the run's directory only hosts, groups and the

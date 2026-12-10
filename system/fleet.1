@@ -52,6 +52,15 @@ fleet \- drive Ansible through cockpit-fleet from a terminal
 .br
 .B fleet store sftp
 .br
+.BR "fleet project" | inventory
+.B clone
+.I name
+.RI [ directory ]
+.br
+.BR "fleet project" | inventory
+.BR pull | push
+.RI [ directory ]
+.br
 .B fleet project extract
 .I project path
 .RB [ \-\-to
@@ -263,7 +272,9 @@ under
 of config.toml (~/fleet), or
 .BI \-\-to " dir" ,
 in a folder named after the project, with the path and the executable bit
-it has there:
+it has there;
+.B \-\-dry\-run
+says where each file would go and writes nothing:
 .PP
 .nf
 fleet project extract win_edulab tools/win_usb.sh
@@ -278,8 +289,9 @@ another command), with
 .B \-\-diff
 how;
 .B \-\-update
-shows the changes and asks before writing them, and leaves alone a file
-changed in the home.
+shows the changes and asks before writing them
+.RB ( \-y
+writes them without asking), and leaves alone a file changed in the home.
 .B \-\-forget
 forgets what was extracted of a project; the files stay.
 .SH SHORTCUTS

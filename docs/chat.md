@@ -89,7 +89,10 @@ nothing: this does, when an administrator runs it.
   file is written only if the backend accepts it.
 
 Running it again changes nothing; a later package may name a newer Node.js
-or adapter, which running it again then installs. `-e
+or adapter, which running it again then installs. Its
+other variables: `chat_agent_dir` (`/opt/cockpit-fleet-agent`),
+`chat_agent_name` and `chat_agent_label` (`claude`, `Claude`: the agent's
+name and label in `config.toml`), `chat_agent_node_version`. `-e
 chat_agent_state=absent` removes everything it wrote, but leaves `[mcp]`
 as it is, since other agents may use it. Behind a proxy, add
 `https_proxy=…` after `env` in the command (not tried). A named agent that
@@ -114,11 +117,12 @@ comments of `config.toml`, say what each does):
 #[chat.agents.NAME]          # command, label, login, terminal
 ```
 
-`autonomous` is `true` only while `profiles` is left out: a `profiles`
-written without `autonomous = true` beside it turns "Without questions"
-off. At most 8 agents, each named with lower case letters, digits, `-` and
+`autonomous` is `true` only while `profiles` is left out, or lists the
+old profile `autonomous` (now `assisted` with that mode): a `profiles`
+written without either turns "Without questions" off. At most 8 agents, each named with lower case letters, digits, `-` and
 `_` (32 at most); `command` and `terminal` are lists whose first item is
-an absolute path; `label` one line of 60 characters at most.
+an absolute path; `label` one line of 60 characters at most, `login` of
+200. `web_domains` names 100 sites at most.
 
 `[mcp] adhoc_modules` lists the modules of the ad-hoc commands of
 `diagnostic`, full names (by default `ansible.builtin.ping`,
@@ -172,7 +176,7 @@ in, open Fleet again from Cockpit's menu and send the message again.
   | Profile | Offered to | May | Asked |
   |---|---|---|---|
   | `observer` | every role | read | changes to the documents |
-  | `assisted` (default) | operators and administrators | also launch and cancel what is defined: templates, workflows, checks, schedules on or off | launches and cancels, with "always" for the conversation |
+  | `assisted` (default) | operators and administrators | also launch and cancel what is defined: templates, workflows, checks, schedules on or off; acknowledge problems, open and close maintenance windows, turn checks off and on | launches and cancels, with "always" for the conversation |
   | `diagnostic` | administrators | also ad-hoc commands of `[mcp] adhoc_modules`, without become or `{{ }}` in their arguments (run without become whatever the inventory says); scans of a subnet allowed by `[network]` ([security.md](security.md)) | as `assisted`; those ad-hoc commands unasked, each scan every time |
   | `administrator` | administrators | whatever the role allows: ad-hoc commands, changes to templates, inventories and the rest, files, projects, credentials, deletes | launches as `assisted`; scans, ad-hoc commands, changes, files, deletes every time, never "always" |
 
@@ -204,8 +208,9 @@ in, open Fleet again from Cockpit's menu and send the message again.
     and more allowed from the page), counting those made before it was
     turned on; none on an inventory in a maintenance window; no
     acknowledging, no maintenance window, no check turned off or on, no
-    schedule turned on; dry runs
-    only with `autonomous_dry_run`; at most `autonomous_writes` changes to
+    schedule turned on; with
+    `autonomous_dry_run`, templates launched as dry runs, checks run, and
+    no workflow, resume, schedule run or ad-hoc command; at most `autonomous_writes` changes to
     the documents, deletes included, each restored from their history.
     Cancelling a run (any its role may cancel) and turning a schedule off
     (those of checks too) stay unasked and uncounted. Role operator.

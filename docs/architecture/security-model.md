@@ -52,6 +52,18 @@ the command.
 
 ## Secrets
 
+**Credentials** (`resources.py`; `credential.create`, `update`, `delete`,
+admin, class `code`) are rows of three kinds, each with the secret fields
+it may have (`CREDENTIAL_FIELDS`): `machine` (a user name; `private_key`,
+`key_passphrase`, `password`, `become_password`), `vault` (a vault id;
+`vault_password`), `source`, for git (`private_key`, `key_passphrase`,
+`token`). The row holds no secret: each field is a file of `fleet-secret`,
+entered afterwards by a person (the Credentials page, `fleet secret`);
+`credential.list` tells which are set, never their value. A credential
+that a project, an inventory, a template or a check names
+(`_CREDENTIAL_USERS`) is not deleted, nor one whose secrets are still
+there.
+
 - `fleet-secret set` encrypts with `systemd-creds` (host key, plus the
   TPM2 when usable), without an embedded name, since one secret is loaded
   under different credential names by purpose; at most 64 KiB. Nothing

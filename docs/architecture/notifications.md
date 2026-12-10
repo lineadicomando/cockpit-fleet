@@ -89,9 +89,12 @@ plus what a program that only talks to the network can bear:
 runs, projects and inventories. HTTP goes through `[network] proxy`; mail
 goes straight to its server.
 
-**Roles.** An administrator creates channels and rules, sets secrets,
+**Roles.** An administrator creates channels and rules (`channel.create`,
+`update`, `delete`, `test`; `rule.create`, `update`, `delete`), sets secrets,
 sends tests and retries; any role sees channels (not their secrets), rules
-and notifications. A rule or a channel turned off (`enabled`; a rule also
+and notifications (`channel.list`, `rule.list`, `notification.list`). A
+channel is deleted once its secret is (`conflict` otherwise; the page
+deletes both); `max_per_hour` takes 1 to 600. A rule or a channel turned off (`enabled`; a rule also
 from a switch in its row) matches nothing; a channel turned off fails what
 it had pending and takes no test or retry. Channels and rules are exported without secrets
 ([Export](export.md)). Tests: `notify.sh` ([Tests](tests.md)).

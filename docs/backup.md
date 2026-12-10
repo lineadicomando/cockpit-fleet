@@ -19,6 +19,8 @@ command here runs as root.
 | What the assistant is told on this controller: its instructions and skills ([chat.md](chat.md)) | `/etc/cockpit-fleet/assistant.md`, `/etc/cockpit-fleet/skills/` | yes, if you wrote them |
 | Local projects | the directories of `[projects] local_roots` | with the rest of the machine's data |
 | Files of projects extracted by administrators, and the record of them | `[projects] extract_dir` (`~/fleet`) and `~/.local/state/cockpit-fleet/extracted.json` in each home | with the homes; they can be extracted again |
+| The assistant: each user's login to the model, conversations and attachments; conversations at a terminal | `~/.claude` and `~/.local/state/cockpit-fleet/assistant` in each home | with the homes, if they matter; a login can be made again |
+| The assistant's programs ([chat.md](chat.md)) | `/opt/cockpit-fleet-agent` | no: the playbook installs them again |
 | Secrets, encrypted | `/etc/cockpit-fleet/secrets/` | only for this same machine (below) |
 
 The rest of `/var/lib/cockpit-fleet` (`cache/`, locks, stamps) is made

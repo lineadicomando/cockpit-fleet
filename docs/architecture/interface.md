@@ -34,7 +34,15 @@ of tabs for six groups and, under a group of more than one section, a row
 of subtabs (`GROUPS` in `src/lib/sections.ts`). The URL names the section
 alone (`#/runs`), so links do not depend on the grouping; a group of one
 section is keyed by it, so its tab names the content's panel. A section a
-role cannot see leaves its group, and an empty group goes. The manifest's
+role cannot see leaves its group, and an empty group goes. The groups:
+Overview; Nodes (checks, assets, hosts, host keys, network); Automation
+(templates, workflows, schedules, runs); Resources (projects, inventories,
+store, documents, variables, credentials); Administration (system,
+notifications, audit); Assistant. Audit and Network need their command
+(`audit.list`, `netscan.result`: administrators); the Assistant shows when
+`config.toml` names an agent, and to administrators always, who find there
+how to set one up. An approver with no role sees only what waits for
+approval (`src/app.tsx`). The manifest's
 keywords lead from Cockpit's search to a section: a `goto` without a
 leading slash is the page's hash (`"goto": "runs"` opens `/fleet#runs`).
 The shell translates a package's keywords only with a `po.manifest` of

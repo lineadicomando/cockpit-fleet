@@ -216,7 +216,10 @@ runs a check now (`check.run`, on every host or one) and opens and closes
 maintenance windows (`maintenance.create`, `maintenance.delete`: a host, or
 a group of an inventory, at most 90 days; `maintenance.list` shows them to
 viewers, with those ended in the last week) and turns checks off and on
-(below); an administrator configures checks. Checks are in the exported
+(below); an administrator configures checks (`check.create`, `update`,
+`delete`, from the kinds of `check.catalog`, which every role reads: the
+catalog's kinds, their parameters and defaults, for the form and the
+agents). Checks are in the exported
 document, maintenance windows are not.
 
 **Turned off, paused.** For hosts switched off for days (field use: a

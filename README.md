@@ -1,7 +1,8 @@
 # cockpit-fleet
 
 Cockpit plugin to run Ansible from the web console and to watch a fleet of
-nodes through Ansible alone, without installing an agent on them.
+nodes through Ansible alone, without installing an agent on them. In
+English and Italian.
 
 > **Status: early releases (0.x).** Tested on Debian 13, Fedora 44 and
 > AlmaLinux 10; what changed is in [CHANGELOG.md](CHANGELOG.md), what is
@@ -39,13 +40,17 @@ nodes through Ansible alone, without installing an agent on them.
 
 - **Run playbooks** — projects from git, a local directory, an in-browser
   editor (empty, from a starter or a copy of another) or an uploaded
-  archive; inventories, credentials, job templates with survey forms, dry
-  runs with diff, schedules, workflows and approvals.
+  archive; inventories, credentials, sets of variables (secret ones too),
+  trusted host keys, job templates with survey forms, dry runs with diff,
+  ad-hoc commands with the help of each module, schedules, workflows
+  (resumed from the step that failed) and approvals; runs that let a host
+  pass tell so.
 - **Keep files for the nodes** — a store of installers and images of any
   size, uploaded from the browser or an SFTP client (WinSCP, sshfs) or
   written by playbooks, that every run can copy to nodes.
 - **Keep documents** — reports and notes in Markdown, written by people
-  or the assistant, in folders, each change in a history of its own.
+  or the assistant, in folders, each change in a history of its own;
+  linking runs and hosts, printed or saved as PDF.
 - **Watch the fleet** — health checks with states, hardware and software
   inventory, pending updates, configuration drift, with history and charts;
   checks paused by maintenance windows or turned off while PCs are off.
@@ -55,7 +60,11 @@ nodes through Ansible alone, without installing an agent on them.
 - **Find the hosts** — scan a subnet for the hosts that answer (names,
   MAC addresses, open ports), make an inventory of them, and probe the
   hosts of an inventory to tell why one does not answer.
-- **Notify** — Telegram, generic webhook, email, Matrix.
+- **Notify** — Telegram, generic webhook, email, Matrix: failed runs, runs
+  with warnings or changes, approvals, problems of the checks, a damaged
+  database or a failed backup.
+- **Who may do what** — four roles from Unix groups (viewer, operator,
+  administrator, approver), and an audit log of every change.
 - **Look after itself** — a daily backup, an archive of old runs and
   records, a check of the database, all in the System tab.
 - **Ask an assistant** (optional) — below.

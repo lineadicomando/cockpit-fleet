@@ -46,7 +46,7 @@ metrics; the summary says in a line what it found.
 | `uptime` | time since boot, whether a reboot is required | | `reboot_required` 1 / – |
 | `certificates` | days before certificates expire: PEM or DER files, directories, a Windows store such as `Cert:\LocalMachine\My` | `paths`, required | `days_left` 30 / 7 |
 | `clock` | how far the node's clock is from the controller's, in seconds, network delay included | | `offset` 10 / 60 |
-| `cmdb` | hardware, packages and services, kept in **Assets** with their changes | | warning for one cycle when the hardware changed |
+| `cmdb` | hardware, packages and services, kept in **Assets** with their changes (Assets exports its list as CSV or JSON, and finds a package across hosts) | | warning for one cycle when the hardware changed |
 | `updates` | updates available (apt, dnf, zypper, Windows Update searched without installing) | `refresh` (needs become) | `security_updates` 1 / –, `updates` – / – |
 
 A list parameter takes at most 100 entries, each a line of at most 512
