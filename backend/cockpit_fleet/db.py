@@ -1109,13 +1109,16 @@ MIGRATIONS: list[list[str]] = [
         # playbook run rescued or whose errors were ignored, steps of a
         # workflow run. The runs before it from what they kept; a workflow
         # run from its own steps alone (not a failure a link handled, nor a
-        # step carried by a resume).
+        # step carried by a resume). Each host's value, not a path made of
+        # json_each's fullkey: SQLite 3.46 (Debian 13) quotes a
+        # name with a '"' there in a way its own json_extract cannot read.
         "ALTER TABLE runs ADD COLUMN warnings INTEGER NOT NULL DEFAULT 0",
         """
         UPDATE runs SET warnings = (
             SELECT count(*) FROM json_each(runs.stats) AS host
-            WHERE coalesce(json_extract(runs.stats, host.fullkey || '.rescued'), 0) > 0
-               OR coalesce(json_extract(runs.stats, host.fullkey || '.ignored'), 0) > 0)
+            WHERE host.type = 'object'
+              AND (coalesce(json_extract(host.value, '$.rescued'), 0) > 0
+                OR coalesce(json_extract(host.value, '$.ignored'), 0) > 0))
         WHERE kind = 'playbook' AND status = 'successful' AND json_valid(stats)
           AND json_type(stats) = 'object'
         """,
