@@ -158,7 +158,7 @@ modules support check mode; the playbook needs no `fleet_result`.
   open problem. **Hosts** lists the problems of the others, and says how
   many hosts cannot be reached, with a link to them; the Overview counts
   open problems the same way (confirmed ones: a problem not confirmed yet
-  is listed, not counted).
+  is listed, not counted, and its link shows the confirmed ones alone).
 - A check that changes state in half of its last 20 results (10 at least)
   flaps, and is not told about until its changes fall to a quarter.
 - A maintenance window (a host, or a group, up to 90 days) keeps its hosts

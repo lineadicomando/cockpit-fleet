@@ -178,7 +178,8 @@ export function figureLinks(data: Overview) {
     return {
         hosts: { path: ["hosts"], options: { show: "hosts", checks: "on" } } as Link,
         unreachable: { path: ["hosts"], options: { show: "hosts", checks: "on", reach: "unreachable" } } as Link,
-        problems: { path: ["hosts"], options: { show: "problems" } } as Link,
+        // The confirmed ones: the list also has those not confirmed yet.
+        problems: { path: ["hosts"], options: { show: "problems", confirmed: "yes" } } as Link,
         runs: runs({ since }),
         failed: runs({ outcome: "failed", since }),
         queue: runs({ outcome: "waiting" }),
@@ -207,7 +208,8 @@ export function todo(data: Overview): Todo[] {
     const today = data.runs.days[data.runs.days.length - 1];
     const items: Todo[] = [
         { key: "damaged", tone: "danger", count: data.controller.damaged, link: { path: ["system"], options: {} } },
-        { key: "problems", tone: "danger", count: data.problems.to_handle, link: links.problems },
+        { key: "problems", tone: "danger", count: data.problems.to_handle,
+            link: { path: ["hosts"], options: { ...links.problems.options, handling: "to_handle" } } },
         { key: "behind", tone: "danger", count: data.controller.behind, link: { path: ["system"], options: {} } },
         { key: "unprepared", tone: "danger", count: data.controller.unprepared, link: { path: ["system"], options: {} } },
         { key: "approval", tone: "warning", count: data.runs.queue.pending_approval, link: { path: ["runs"], options: runFilterOptions({ status: "pending_approval" }) } },

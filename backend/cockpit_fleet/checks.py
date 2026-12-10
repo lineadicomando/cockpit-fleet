@@ -1402,9 +1402,12 @@ def _state(row, now: float, maintenance: bool, paused: bool = False) -> dict:
 # expected (a PC switched off): it is counted apart, never as a problem, nor
 # are the checks it could not run. Over check_states s, checks c, hosts h.
 OPEN_PROBLEM = "c.enabled = 1 AND coalesce(h.reachable, 1) != 0 AND s.hard_state != 0"
-# What the list of problems shows: the open ones, and those not confirmed yet.
+# What the list of problems shows: the open ones, and those not confirmed yet
+# (soft). A result kept while the host could not be reached leaves the state
+# hard and ok: once another cycle reaches the host, it is no problem either.
 LISTED_PROBLEM = ("c.enabled = 1 AND coalesce(h.reachable, 1) != 0"
-                  " AND (coalesce(s.state, 0) != 0 OR s.hard_state != 0)")
+                  " AND (s.hard_state != 0"
+                  " OR (s.state_type = 'soft' AND coalesce(s.state, 0) != 0))")
 
 
 def is_open_problem(row) -> bool:

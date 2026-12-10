@@ -223,6 +223,22 @@ class OverviewTest(CheckBase):
         self.assertEqual(found["checks"]["states"]["critical"], 0)
         self.assertEqual(self.ok("state.list", {"problems": True}, role="viewer")["states"], [])
 
+    def test_a_check_a_host_could_not_run_is_no_problem_once_it_is_reached_again(self):
+        inventory = self.inventory()
+        self.check(inventory, group="web", max_attempts=3)
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": "unreachable", "web02": {"disk": disk(10)}})
+        state = self.states()[("web01", "disk")]
+        self.assertEqual((state["state"], state["hard_state"], state["state_type"]),
+                         ("unknown", "ok", "hard"))
+        # The cycle of another check reaches it, before this one runs again:
+        # what it could not run is neither open nor waiting to be confirmed.
+        conn = self.ctx().conn
+        conn.execute("UPDATE hosts SET reachable = 1 WHERE name = 'web01'")
+        conn.commit()
+        self.assertEqual(self.ok("state.list", {"problems": True}, role="viewer")["states"], [])
+        self.assertEqual(self.overview()["problems"]["open"], 0)
+
 
     def test_hosts_whose_checks_are_all_off_count_nowhere(self):
         inventory = self.inventory()

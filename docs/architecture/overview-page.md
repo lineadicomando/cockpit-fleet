@@ -65,7 +65,8 @@ address, its total the figure (`figureLinks` of `src/lib/overview.ts`;
 `FoundAgainTest` of `test_overview.py` holds each figure to its list's
 total): hosts (`#/hosts?show=hosts&checks=on`: `checked` of `host.list` and
 `cmdb.list`, the filter "Checks" of Hosts and Assets), those that cannot
-be reached (`&reach=unreachable`), open problems (`?show=problems`: `OPEN_PROBLEM` of
+be reached (`&reach=unreachable`), open problems (`?show=problems&confirmed=yes`, and `&handling=to_handle` from
+what is to do: `OPEN_PROBLEM` of
 `checks.py`, shared with `state.list`), the runs of the window
 (`#/runs?since=T`), those that failed (`&outcome=failed`: `OUTCOMES` of
 `runs.py`, shared with `run.list`), the queue (`?outcome=waiting`, runs

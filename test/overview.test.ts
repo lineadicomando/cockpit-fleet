@@ -102,6 +102,7 @@ test("each figure leads to the list filtered as overview.get counts it", () => {
     assert.deepEqual(links.queue.options, { outcome: "waiting" });
     assert.deepEqual(links.template("t1").options, { outcome: "failed", since: "1700000000", template_id: "t1" });
     assert.deepEqual(readRunFilters(links.host("pc 01").options).host, "pc 01");
+    assert.deepEqual(links.problems, { path: ["hosts"], options: { show: "problems", confirmed: "yes" } });
     assert.deepEqual(links.unreachable, { path: ["hosts"], options: { show: "hosts", checks: "on", reach: "unreachable" } });
     assert.deepEqual(links.security, { path: ["assets"], options: { checks: "on", updates: "security" } });
     assert.deepEqual(links.drifted, { path: ["assets"], options: { compliance: "drifted" } });
@@ -123,6 +124,8 @@ test("what is to do, the worst first, each leading to what it counts", () => {
     ]);
     assert.deepEqual(items[3].link, { path: ["runs"], options: { outcome: "failed", since: "87400" } });
     assert.deepEqual(items[2].link.options, { status: "pending_approval" });
+    // The problems to handle: confirmed, neither acknowledged nor in maintenance.
+    assert.deepEqual(items[0].link, { path: ["hosts"], options: { show: "problems", confirmed: "yes", handling: "to_handle" } });
     // A damaged database comes before everything, to the System tab.
     const damaged = todo({ ...data, controller: { ...data.controller, damaged: 1 } });
     assert.deepEqual([damaged[0].key, damaged[0].tone, damaged[0].link.path.join("/")], ["damaged", "danger", "system"]);

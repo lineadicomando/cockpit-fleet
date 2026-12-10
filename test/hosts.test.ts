@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    DEFAULT_HOSTS_VIEW, hostGroups, hostMatches, isHostGroupOpen, readHostListView, readHostsView, stateMatches, withHostGroupsOpen,
+    DEFAULT_HOSTS_VIEW, hostGroups, hostMatches, isHostGroupOpen, problemSince, readHostListView, readHostsView, stateMatches, withHostGroupsOpen,
 } from "../src/lib/hosts.ts";
 import type { CheckState, FleetHost } from "../src/lib/types.ts";
 
@@ -39,6 +39,14 @@ test("a state matches by its host, its check or what it found", () => {
     // A host not loaded is matched by the name the state carries.
     assert.ok(stateMatches(state, undefined, "db0"));
     assert.ok(!stateMatches(state, undefined, "alma"));
+});
+
+test("a problem is since its hard state changed once confirmed, else since its last result", () => {
+    const state = { open_problem: true, changed_at: 100, checked_at: 300 } as CheckState;
+    assert.equal(problemSince(state), 100);
+    assert.equal(problemSince({ ...state, changed_at: null }), 300);
+    // changed_at is when it last became ok: not when this result came.
+    assert.equal(problemSince({ ...state, open_problem: false }), 300);
 });
 
 test("hosts are grouped by inventory, by name, or not at all", () => {

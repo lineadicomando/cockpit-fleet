@@ -469,6 +469,12 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Hosts: a check a host could not run while switched off is no longer
+  listed among the problems, as not confirmed, once another check reaches
+  the host again; the Overview's open problems lead to the confirmed ones
+  alone (those to handle, from what is to do), so that the list has as
+  many as the figure; "Since" of a problem not confirmed yet is its last
+  result.
 - Store and Documents: the column of the checkboxes and that of the
   menus are as narrow as their content, and the name takes the room.
 - Terminal: `fleet workflow progress` and `fleet workflow resume` take the

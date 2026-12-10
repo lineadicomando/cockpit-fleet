@@ -247,8 +247,12 @@ the counters are `state.list`'s for the inventory chosen, by hard state with
 the checks of hosts that cannot be reached apart (`hard_counts`, as the
 Overview's ring), not for the text or facets, since the problems alone are
 loaded outside the grid. The problems are those of `state.list` with
-`problems` (`LISTED_PROBLEM` of `checks.py`): not ok, confirmed or not, on a
-host not known to be unreachable; those confirmed carry `open_problem`
+`problems` (`LISTED_PROBLEM` of `checks.py`): confirmed (hard) and not ok,
+or not confirmed yet (soft), on a host not known to be unreachable; a result
+kept while the host could not be reached (hard and ok, "the host is
+unreachable") is neither, even once the cycle of another check reaches the
+host again. "Since" is when the hard state changed for those confirmed,
+the last result for the others. Those confirmed carry `open_problem`
 (`OPEN_PROBLEM`), what the Overview counts. A host that cannot be reached is
 expected (`decisions.md`, "Overview: figures that can be found again"): its
 states, a hard problem it had before included, are not listed; a line over

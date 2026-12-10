@@ -117,6 +117,12 @@ export function problemState(state: CheckState): StateName | "pending" {
     return state.open_problem ? state.hard_state : state.state ?? "pending";
 }
 
+// Since when a problem is what it shows: the change of its hard state once
+// confirmed; else its last result, as changed_at is of the hard state (ok).
+export function problemSince(state: CheckState): number | null {
+    return state.open_problem ? state.changed_at ?? state.checked_at : state.checked_at;
+}
+
 const system = (host: FleetHost | undefined) => [host?.os ?? ""];
 
 export function hostFacets(checksOf: (host: FleetHost) => string[]): Facet<FleetHost>[] {

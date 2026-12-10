@@ -30,7 +30,7 @@ import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
 import { originPath } from "../lib/sections.ts";
 import { anyChosen, facetCounts, foundValues, passes, readSelection, selectionOptions, type Selection } from "../lib/filters.ts";
 import {
-    HOSTS_FACETS, hostFacets, hostGroups, hostMatches, isHostGroupOpen, problemFacets, readHostsView, selectionOfView, stateMatches, withHostGroupsOpen,
+    HOSTS_FACETS, hostFacets, hostGroups, hostMatches, isHostGroupOpen, problemFacets, problemSince, readHostsView, selectionOfView, stateMatches, withHostGroupsOpen,
     type Handling, type HostsShow, type HostsView, type Reach,
 } from "../lib/hosts.ts";
 import type { CheckCounts, CountName } from "../lib/overview.ts";
@@ -255,7 +255,7 @@ function Problems({ groups, grouping, onChanged, onError }: {
                         </Td>
                         <Td dataLabel={t("Which check")}><Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openCheck(state.check_id)}>{state.check}</Button></Td>
                         <Td dataLabel={t("What it found")}>{state.summary}</Td>
-                        <Td dataLabel={t("Since")} modifier="nowrap"><Since seconds={state.changed_at ?? state.checked_at} /></Td>
+                        <Td dataLabel={t("Since")} modifier="nowrap"><Since seconds={problemSince(state)} /></Td>
                         <Td isActionCell><StateActions state={state} onChanged={onChanged} onError={onError} /></Td>
                     </Tr>
                 )} />
