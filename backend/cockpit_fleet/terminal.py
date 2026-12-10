@@ -882,7 +882,17 @@ def _parser(name: str, description: str) -> _Parser:
 
 
 def _status_code(status: str) -> int:
+    # A run with warnings succeeded: a script that tests 0 goes on.
     return OK if status in ("successful", *ACTIVE) else NOT_SUCCESSFUL
+
+
+def _status_text(run: dict) -> str:
+    """The status, and what a successful run let pass: hosts, or a workflow's steps."""
+    warnings = run.get("warnings") or 0
+    if run["status"] != "successful" or not warnings:
+        return run["status"]
+    what = "step" if run.get("kind") == "workflow" else "host"
+    return f"successful, {warnings} {what}{'' if warnings == 1 else 's'} with warnings"
 
 
 def _typed(question: dict, text: str) -> object:
@@ -1094,7 +1104,7 @@ def _result(term: Terminal, args: list[str]) -> int:
         term.show(result)
         return _status_code(result["status"])
     rc = "" if result["rc"] is None else f", rc {result['rc']}"
-    term.say(f"\n{result['id']}  {result['title']}: {result['status']}{rc}")
+    term.say(f"\n{result['id']}  {result['title']}: {_status_text(result)}{rc}")
     if result["error"]:
         term.say(f"error: {result['error']}")
     if result.get("pruned_at"):
@@ -1102,6 +1112,10 @@ def _result(term: Terminal, args: list[str]) -> int:
     stats = result["stats"]
     if stats:
         columns = ["host", "ok", "changed", "failures", "unreachable", "skipped"]
+        # Rescued and ignored only where a host has them: what a run let pass.
+        columns += [key for key in ("rescued", "ignored")
+                    if any(isinstance(counts, dict) and counts.get(key)
+                           for counts in stats.values())]
         rows = [{"host": host, **counts} for host, counts in stats.items()]
         term.say()
         term.out.write(table(rows, columns, term.width))

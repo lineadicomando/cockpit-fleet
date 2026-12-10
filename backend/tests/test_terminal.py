@@ -407,6 +407,28 @@ class LaunchTest(unittest.TestCase):
         self.assertEqual(terminal.run(t, COMMANDS, ["result", "r1", "--wait"]), terminal.OK)
         self.assertEqual((len(fake.calls), slept), (3, [5]))
 
+    def test_a_run_with_warnings_succeeds_and_says_what_it_let_pass(self):
+        warned = {**RESULT, "kind": "playbook", "status": "successful", "rc": 0, "warnings": 1,
+                  "tasks": [], "stats": {"a": {"ok": 2, "changed": 0, "failures": 0,
+                                               "unreachable": 0, "skipped": 0, "rescued": 1,
+                                               "ignored": 0}}}
+        t = term(Fake({"run.result": warned}))
+        self.assertEqual(terminal.run(t, COMMANDS, ["result", "r1"]), terminal.OK)
+        out = t.out.getvalue()
+        self.assertIn("r1  Say hello: successful, 1 host with warnings, rc 0", out)
+        self.assertIn("RESCUED", out)
+        self.assertNotIn("IGNORED", out)
+        steps = {**warned, "kind": "workflow", "warnings": 2, "rc": None, "stats": {}}
+        t = term(Fake({"run.result": steps}))
+        self.assertEqual(terminal.run(t, COMMANDS, ["result", "r1"]), terminal.OK)
+        self.assertIn("Say hello: successful, 2 steps with warnings\n", t.out.getvalue())
+        # None: as ever, and no column of them.
+        t = term(Fake({"run.result": {**warned, "warnings": 0, "stats": {
+            "a": {"ok": 1, "rescued": 0, "ignored": 0}}}}))
+        terminal.run(t, COMMANDS, ["result", "r1"])
+        self.assertIn("Say hello: successful, rc 0", t.out.getvalue())
+        self.assertNotIn("RESCUED", t.out.getvalue())
+
     def test_result_waits_until_the_end(self):
         fake = Fake({"run.result": [{**RESULT, "status": "running", "done": False},
                                     {**RESULT, "status": "successful"}]})

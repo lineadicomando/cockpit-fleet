@@ -291,6 +291,8 @@ and, task by task (300 at most), how many hosts went each way and what was
 said where one failed (500 characters); with `wait` it answers when the run
 ends or after 50 s at most; a run waiting for an approval is answered at
 once, with the mode and the expiry. Built from the events, not the output.
+Its description tells the agent what `warnings` above 0 means and to name
+what was let pass ([Runs with warnings](warnings.md)).
 The output is `run_log`, whose description says to read `run_result`
 first, then search, and read it all only when asked. For an agent it
 answers 16 KiB at a time, cut at a line, without colour codes, with `size`

@@ -72,7 +72,10 @@ channel or a set of variables; `assistant` starts the chat's agent here
 ([The chat](chat.md)). The streams of `fleet store`, `fleet doc` and
 `fleet draft diff`: [The store](store.md), [Documents](documents.md),
 [Agents](agents.md). The exit status tells a run that failed (1) from a
-wrong command line (2) and a refusal or an unreachable backend (3).
+wrong command line (2) and a refusal or an unreachable backend (3); a run
+with warnings succeeded (0), its line saying `successful, 2 hosts with
+warnings` (a workflow: steps), its table of hosts the columns `rescued`
+and `ignored` where a host has them ([Runs with warnings](warnings.md)).
 
 **Secrets stay off the command line.** A secret question of a survey is
 never taken from `-a`: it is asked for at the terminal, with no echo, and

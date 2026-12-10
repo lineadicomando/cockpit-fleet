@@ -265,7 +265,12 @@ def summarize(lines) -> list[dict]:
          })
 def run_result(ctx: Context, params: Values) -> dict:
     """How a run went: its status, the outcome per host and, task by task,
-    how many hosts went each way and what was said where one failed. With
+    how many hosts went each way and what was said where one failed.
+    "warnings" above 0 on a successful run: it let something pass, and the
+    person should hear which: hosts of a playbook whose failure a rescue
+    took or whose errors were ignored (rescued, ignored in their counts),
+    steps of a workflow that did, or that failed and a step after them
+    handled (workflow.progress). With
     wait it answers when the run ends or after that many seconds; "done"
     tells which. A run that waits for an approval is not done: it is
     answered at once, with "approval" saying in which mode it waits (confirm:

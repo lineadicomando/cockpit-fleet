@@ -1,7 +1,8 @@
 # Runs with warnings
 
 Designed on 10 December; built: the count of a run and of a workflow run,
-notifications, the interface (steps 1 to 4). The steps are in
+notifications, the interface, the terminal and the assistant (steps 1 to
+5). The steps are in
 [TODO.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/TODO.md), "Next"; the decision in
 [decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md), "Runs with warnings".
 
@@ -132,10 +133,14 @@ events stays valid; the rule's form offers "With warnings" / "Con avvisi".
 
 ## At a terminal and for the assistant
 
-`fleet launch --wait`, `fleet run show` and the other shortcuts exit 0 for
-a run with warnings, and print `successful, 2 hosts with warnings` (a
-workflow: steps). The assistant's tools return `warnings` in each run; the
-instructions given to the agent (`instructions.py`) say what it means.
+`fleet launch`, `fleet result` and the other shortcuts exit 0 for a run
+with warnings (`terminal._status_code`), and print `successful, 2 hosts
+with warnings` (a workflow: steps; `_status_text`), with the columns
+`rescued` and `ignored` in the table of hosts where a host has them. `fleet
+run list --outcome warning` lists them, its table of runs as ever. The
+assistant's tools return `warnings` in each run; the description of
+`run.result`, which the agent reads, says what it means and to tell the
+person what was let pass: not the instructions sent with every message.
 
 ## For a project
 
