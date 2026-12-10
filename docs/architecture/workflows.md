@@ -144,7 +144,8 @@ layer to the one before. Across, a column per layer, where all fit (16rem
 each and the gaps: a container query on `.fleet-wf`, one per count of
 layers up to 8, `app.scss`); else down, a layer's steps side by side.
 Nothing is cut off or scrolled sideways. Above them `stepsSummary`
-(succeeded of how many, failed, not run, the inventory when shared); each
+(succeeded of how many, with warnings, failed, not run, the inventory
+when shared); each
 step its start and duration, the one running `aria-current="step"`,
 framed as one that failed (`stepOutcome`); how it is reached written under
 it unless the line says it (`plainLink`). Below, the output of one step:

@@ -14,7 +14,7 @@ a last step fails it (`wf_report.yaml`), which turns it into a failure.
 A run with warnings is the state in between: successful, and something
 was let pass.
 
-## What is already there
+## What it is built on
 
 - **The counts.** The callback emits `stats.summarize(host)` for every host
   ([Events](events.md)), which `jobs._collect` keeps in `runs.stats`:
@@ -47,10 +47,10 @@ playbook runs: an ad-hoc command has no `rescue` and no `ignore_errors`;
 a check cycle has its own states ([Checks](checks.md)); the other jobs
 are not playbooks of a project.
 
-A failure handled by a `failure` link counts for the workflow: today that
-run ends successful and only its graph shows that a step failed. A failure
-followed only by an `always` link already fails the workflow, and still
-does.
+A failure handled by a `failure` link counts for the workflow: the run
+ends successful with warnings (before, only its graph showed that a step
+failed). A failure followed only by an `always` link fails the workflow,
+as it did before.
 
 ## Not a status
 
@@ -84,8 +84,8 @@ difference reads the new column:
   `states`, the steps' rows and `handled`, in the same place as `unhandled`.
   `workflow.progress` gives each step's `warnings` through `run_row`.
 - **Output.** `run_row` gives `warnings`, so do `run.get`, `run.list`,
-  `workflow.progress`, `workflow.list` (`last_run`, `last_runs`), the
-  Overview's last runs and what the assistant's tools return.
+  `workflow.progress`, `workflow.list` (`last_run`, `last_runs`) and what
+  the assistant's tools return.
 - **`run.list`**: `outcome` takes `warning` (successful and `warnings` >
   0). `successful` keeps every successful run, with warnings or not, so the
   Overview's figures and their links stay the same. `host` (runs that
@@ -142,7 +142,8 @@ person what was let pass: not the instructions sent with every message.
 
 ## For a project
 
-`docs/projects.md`, "What a run gives a project": a `rescue` or
+`docs/projects.md`, "Workflows: passing data on" (its "Runs with
+warnings"): a `rescue` or
 `ignore_errors` that takes a failure makes the run one with warnings; a
 probe that is not a problem (`command: test -f …`) says so with
 `failed_when: false`, not `ignore_errors`. A workflow of tolerant steps ends

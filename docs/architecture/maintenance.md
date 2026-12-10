@@ -20,7 +20,7 @@ the others.
 | Runs, state changes, audit | `[archive]` (365 days; 0 keeps them) | archived, then deleted (below) |
 | The outcome of the last integrity check | until the next one | `integrity.json`, rewritten (below) |
 | Backups of the controller | the last `[backup] keep` (7; 0 makes none) | deleted once a newer one is written (below) |
-| A network scan | until an administrator deletes it | `netscan.delete`, [The network](network.md) |
+| A network scan | its row and hosts until an administrator deletes it; its output as other runs | `netscan.delete`, [The network](network.md) |
 
 A run whose output was deleted says so in its page, in `fleet log` and in
 `fleet result`: its status, rc and outcome per host stay in its row.
@@ -100,8 +100,9 @@ size and files, how long each table keeps its rows, each file by month
 and content; each file downloaded (`archive.read`, streamed like
 `store.read`) or deleted (`archive.delete`, confirmed, audited). There is
 no limit and nothing deletes an archive by itself. `fleet archive list |
-read | delete` for the same from a shell. Backups include the directory
-([backup.md](../backup.md)).
+read | delete` for the same from a shell. The controller's own backups
+leave the directory out; the copy by hand of [backup.md](../backup.md)
+includes it.
 
 ## Integrity
 
@@ -164,8 +165,9 @@ package leaves them.
 
 **When.** At the first tick from `[backup] hour` (3, local time) each day,
 and at the first tick after installation; again an hour after one that
-failed, not at each tick. Not while the last integrity check found the
-database damaged. The new file is written under a temporary name, read
+failed, not at each tick. While the last integrity check finds the
+database damaged a backup fails on purpose (those kept stay as they are):
+in the journal, told as `backup_failed` once, tried again each hour. The new file is written under a temporary name, read
 back whole, then renamed; only then are those beyond `[backup] keep`
 deleted, oldest first. Its outcome is kept in `backup.json` of the state
 directory, and in the audit trail (`backup.write`).

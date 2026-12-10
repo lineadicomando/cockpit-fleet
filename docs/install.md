@@ -96,8 +96,8 @@ then shows `root`, not the person: give people a group instead.
 ## Configuration
 
 `/etc/cockpit-fleet/config.toml` holds the limits an administrator of the
-machine sets. As installed it shows every key with its default, commented
-out, and what each does; an unknown key is an error, which the System tab
+machine sets. As installed it shows every key commented out, with its default (or,
+where there is none, an example) and what each does; an unknown key is an error, which the System tab
 and `fleet selfcheck` show. The backend reads it at each call: nothing
 needs restarting. The parts most often changed:
 

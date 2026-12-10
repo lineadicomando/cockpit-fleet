@@ -74,9 +74,12 @@ updates looked for, a backup, an integrity check); `scan`
 (`netscan.start`, [The network](network.md)); `adhoc` (`run.adhoc`);
 `config` (create and change templates, inventories, schedules, rules,
 channels, checks, sets of variables, workflows, what a scan adds to an
-inventory); `code` (files of projects, projects, credentials, host keys,
-the store's writes (no tools), `config.import`, and every delete but `maintenance.delete` and
-`doc.delete`); and apart, `doc`: changes to the documents
+inventory, testing a channel; and, no tools, reading and deleting the
+archive, reading a backup, `system.vacuum`, `chat.consent`); `code` (files
+of projects, projects, duplicating an inventory or making one from a
+starter, credentials, host keys, the store's writes (no tools),
+`config.import`, and every delete but `maintenance.delete`, `doc.delete`
+and `archive.delete`); and apart, `doc`: changes to the documents
 ([Documents](documents.md)), in every profile, since a text is not run and
 has its history. Undeclared, a command that changes nothing is `read`, one
 that changes something `run` for an operator and `config` for an
@@ -275,7 +278,7 @@ read the database). Sources: `controller`, `project:ID`,
 skills.
 
 **Templates as tools.** Each job template is also a tool,
-`launch_<name>_<id>`, for whoever may launch it: its description says what
+`launch_<slug of the name>_<last six characters of the id>`, for whoever may launch it: its description says what
 it runs and where; its parameters are the survey's questions, typed and
 bounded as the survey is, the limit, the dry run, and `inventory_id` (an
 enum, the description naming each) when it allows more than one inventory

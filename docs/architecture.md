@@ -21,7 +21,7 @@ way): [history/](https://github.com/lineadicomando/cockpit-fleet/tree/main/docs/
 | [schedules.md](architecture/schedules.md) | The timer and `scheduler.tick`, missed times, overlap |
 | [approvals.md](architecture/approvals.md) | Approvals and their modes |
 | [workflows.md](architecture/workflows.md) | Workflows: steps, a workflow's variables, `set_stats`, failure, resume; the steps of a run, the graph, moving a step in the form |
-| [warnings.md](architecture/warnings.md) | Runs with warnings: hosts let pass by `rescue` or `ignore_errors`, steps of a workflow with warnings or whose failure a link handled (designed, not built) |
+| [warnings.md](architecture/warnings.md) | Runs with warnings: hosts let pass by `rescue` or `ignore_errors`, steps of a workflow with warnings or whose failure a link handled |
 | [notifications.md](architecture/notifications.md) | Channels, rules, the outbox and its delivery |
 | [checks.md](architecture/checks.md) | The catalog, `fleet_result`, cycles, states, sizing, falling behind, measures at scale |
 | [inventory-of-hosts.md](architecture/inventory-of-hosts.md) | CMDB, updates, drift |
@@ -39,6 +39,6 @@ way): [history/](https://github.com/lineadicomando/cockpit-fleet/tree/main/docs/
 | [windows.md](architecture/windows.md) | Windows nodes over SSH |
 | [packaging.md](architecture/packaging.md) | `.deb`, `.rpm`, versions, other distributions |
 | [interface.md](architecture/interface.md) | Language, accessibility, navigation, long lists, their bar of filters and their pages |
-| [tests.md](architecture/tests.md) | Unit, frontend and integration tests, containers and the lab |
+| [tests.md](architecture/tests.md) | Unit, frontend and integration tests, negative tests, containers and the lab, CI and the release job |
 | [browser-tests.md](architecture/browser-tests.md) | Tests in a browser: scenarios driven by Playwright |
 | [acceptance.md](architecture/acceptance.md) | What each closed phase had to show, and how it was shown |

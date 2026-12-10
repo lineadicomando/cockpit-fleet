@@ -121,8 +121,9 @@ off. At most 8 agents, each named with lower case letters, digits, `-` and
 an absolute path; `label` one line of 60 characters at most.
 
 `[mcp] adhoc_modules` lists the modules of the ad-hoc commands of
-`diagnostic` (by default `ping`, `setup`, `service_facts`,
-`package_facts`, `ansible.windows.win_ping`, `ansible.windows.setup` and
+`diagnostic`, full names (by default `ansible.builtin.ping`,
+`ansible.builtin.setup`, `ansible.builtin.service_facts`,
+`ansible.builtin.package_facts`, `ansible.windows.win_ping`, `ansible.windows.setup` and
 `lineadicomando.fleet.net_probe`, less those `[adhoc] modules` leaves
 out). An agent is any program that speaks the Agent Client Protocol on its
 stdio: another one can be named in the same way, installed by other means.

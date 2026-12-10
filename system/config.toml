@@ -1,5 +1,6 @@
 # cockpit-fleet: limits set by the administrator of this machine.
-# Every value shown is the default. An unknown key is an error.
+# Every value shown is the default, or an example where there is none.
+# An unknown key is an error.
 
 [runs]
 # Runs executing at the same time; further runs wait in the queue.
@@ -42,8 +43,8 @@
 #check_updates_hours = 6
 
 [network]
-# Proxy for outgoing connections (git, ansible-galaxy, notifications over
-# HTTP; mail goes straight to its server).
+# Proxy for outgoing connections (git, ansible-galaxy, downloads into the
+# store, notifications over HTTP; mail goes straight to its server).
 #proxy = "http://proxy.example.org:3128"
 # The scan of a subnet (Nodes, Network), by administrators of Fleet and by
 # the assistant in the profiles diagnostic and administrator: IPv4 only,

@@ -313,9 +313,12 @@ Prints the output of a run;
 follows it while the run goes on, then says how it went.
 .TP
 .B result
-How a run went, per host and task by task;
+How a run went, per host and task by task (with the hosts a
+.B rescue
+or an ignored error let pass);
 .B \-\-wait
-waits for its end.
+waits for its end. A successful run that let hosts (or a workflow's steps)
+pass is told "successful, N hosts with warnings".
 .TP
 .B secret
 Sets a secret of a credential, or with
@@ -339,8 +342,9 @@ config.toml.
 .BR \-j ", " \-\-json
 Prints the answer as the backend gives it, for a program.
 .SH EXIT STATUS
-0 when the command succeeded and, for a run that was followed, when the run
-succeeded; 1 when that run failed, was canceled or ended in error; 2 for a
+0 when the command succeeded and, for a run that was followed or asked
+about, when the run succeeded (with warnings too) or has not ended yet; 1
+when that run failed, was canceled, rejected or expired, or ended in error; 2 for a
 mistake in the command line; 3 when the backend refused the command or could
 not be reached; 130 when interrupted (Ctrl-C), a run that was followed going
 on.
