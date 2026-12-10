@@ -9,52 +9,50 @@ What is left. How each closed phase was shown:
 Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
 "Freeze of features"): refinements from field use, toward 1.0.0. Last
 release 0.4.0 (18 November); the next is 0.5.0 (`[Unreleased]` has Added
-and Breaking), `make release` only when asked. Last done: runs with
-warnings (`architecture/warnings.md`; schema 48), not yet in production;
-before it, runs filtered by inventory (schema 47), installed in production
-on 9 December.
+and Breaking), `make release` only when asked.
+
+Last done (10 December): runs with warnings (`architecture/warnings.md`;
+schema 48, not yet in production, where schema 47 runs since 9 December);
+its migration fixed for SQLite 3.46 (`5811b9f`, CI had been red since
+`852d00d`); a review of the documentation against the code, the user
+guides completed (schedules and notifications in `install.md`, workflows
+and the store in `projects.md`, the README's list of features).
 
 To resume: `git status`, `git log origin/main..`; `make check` (1006
-backend, 479 frontend tests; passed on 10 December; `ct-test` on the three
-the same day; CI last green on `bc98276`).
+backend, 479 frontend tests); `ct-test` on the three on 10 December; CI
+green on `5811b9f`.
 
 ## Next
 
 Each step designed in its architecture file first, then a commit.
 
-- Runs with warnings (`architecture/warnings.md`), built and tested on
-  10 December (`ct-test` on the three, scenario `runs-warnings`): into
-  production when the user asks, then seen in the field (below, "Open").
-
-- Production, when the user asks: the review of the Overview
-  (`architecture/overview-page.md`) and of the bar of filters of Hosts,
-  Assets and Runs (`architecture/interface.md`, "Long lists"); the grid's
-  choice of an inventory not yet seen in a browser (the test setup has
-  one); the new menu of inventories of Runs. Checks keep their own filters.
+- Production, when the user asks: runs with warnings; the review of the
+  Overview (`architecture/overview-page.md`) and of the bar of filters of
+  Hosts, Assets and Runs (`architecture/interface.md`, "Long lists"); the
+  grid's choice of an inventory, not yet seen in a browser (the test setup
+  has one); the menu of inventories of Runs. Checks keep their own filters.
 - Files of a project extracted into a home (`architecture/terminal.md`,
   "A project's tools in a home"; works in production): a scenario of
   `test/browser/` for the dialog; in `win_edulab` (sibling repository)
   `docs/playbooks.md` to say `fleet project extract`, not `fleet file read`.
 
-## Open
+## Open: to see in the field
 
-- To see in the field, once installed: runs with warnings, a workflow of
-  `win_edulab` with `wf_tolerant` and a PC off ending "Con avvisi", its
-  steps framed yellow, a rule on `warned`, whether `ignore_errors` in real
-  playbooks gives false alarms (then a signal of the playbook's own:
-  `architecture/warnings.md`, "Left out").
-- To see in the field (installed on 9 December): a workflow's graph with a
-  real one (`win_edulab`: more than five layers fall back to the list), and
-  its steps moved with the arrows of the form;
-  tables of hosts a page at a time (scenario `host-lists`), whether 50 is
-  the right default; checks turned off and paused over a closure
-  (`checks-off`), and the Italian of their list; the variables of a
-  workflow and the hosts a rescue let pass (a step of `win_edulab` with
-  `wf_tolerant` and a PC off shows both); a run that fills the disk no
-  longer gives "database is locked" (`architecture/backend.md`,
-  "Database"); whether the plugin's frame ever reloads again on a message
-  to the assistant (seen once on 1 December, not reproduced since:
-  `history/chat.md`), and then the browser's console and the journal.
+- Runs with warnings, once installed: a `win_edulab` workflow with
+  `wf_tolerant` and a PC off ends "Con avvisi", its steps framed yellow, a
+  rule on `warned`; whether `ignore_errors` in real playbooks gives false
+  alarms (then a signal of the playbook's own: `architecture/warnings.md`,
+  "Left out"). The same run shows the workflow's variables and the hosts a
+  rescue let pass.
+- Installed on 9 December: a real workflow's graph (more than five layers
+  fall back to the list) and its steps moved with the form's arrows; hosts
+  a page at a time (scenario `host-lists`; is 50 right?); checks turned off
+  and paused over a closure (`checks-off`) and the Italian of their list;
+  no "database is locked" on a full disk (`architecture/backend.md`,
+  "Database").
+- The plugin's frame reloading on a message to the assistant: seen once
+  on 1 December, not since (`history/chat.md`); if again, the browser's
+  console and the journal.
 
 ## Integration
 

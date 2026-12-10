@@ -57,7 +57,11 @@ answer and take their path(s) in argv; `store.sftp` speaks SFTP on its input and
   a writer. Locks are waited for 30 s (`BUSY_TIMEOUT`): the checkpoint of
   the last connection that closes keeps out who opens for as long as its
   fsync takes, seconds on a busy disk. The kinds of projects and of runs
-  are checked by the commands, not the schema.
+  are checked by the commands, not the schema. SQLite is the
+  distribution's: 3.46 on Debian 13 (CI's), newer on Fedora 44; a
+  migration that uses JSON functions is tested on 3.46 too (its
+  `json_extract` cannot read a path from `json_each.fullkey` for a key
+  with a `"`: read `value` instead, as migration 48 does).
 - **Configuration.** `/etc/cockpit-fleet/config.toml`, root-owned. A missing
   file means defaults; an unknown key is an error, so a typo cannot leave a
   limit at its default. `config.show` (admin) gives the values in force.

@@ -1,6 +1,6 @@
 # Runs with warnings
 
-Designed and built on 10 December (schema 48); not yet seen in the field
+Built on 10 December (schema 48); not yet seen in the field
 ([TODO.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/TODO.md), "Open"). The decision in
 [decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md), "Runs with warnings".
 
@@ -54,18 +54,10 @@ as it did before.
 
 ## Not a status
 
-`warnings` is a column beside `status`, not a tenth status. What reads
-`status` stays right as it is, and only what wants to tell the
-difference reads the new column:
-
-| Reads `status` | With a new status it would have to change |
-|---|---|
-| the links of a workflow (`workflows._state`, `_fires`) | a step with warnings must still take `success` links |
-| `workflow.resume` (`RESUMABLE`), what a resume carries (`_ENDED_WELL`), what is passed on (`_artifacts`) | a step with warnings is done and passes on |
-| the `CHECK` constraint on `runs.status` (`db.py`) | a table rebuild, as schemas 5 and 16 did |
-| `OUTCOMES` (`runs.py`): `run.list`, the Overview's counts, its links | every sum of successes |
-| `fleet launch --wait` and the other shortcuts (exit status 0, `terminal._status_code`) | a script that tests 0 would break |
-| notifications (`notify._run_events`), `system.health`, checks (`checks.py`, the last successful run of a group) | each one |
+`warnings` is a column beside `status`, not a tenth status: what reads
+`status` (workflow links, resume, `OUTCOMES`, exit codes, notifications,
+health, checks) stays right as it is, and only what wants the difference
+reads the column. Why, case by case: [history/warnings.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/history/warnings.md).
 
 ## Backend
 
@@ -75,7 +67,8 @@ difference reads the new column:
   runs that ended successful from the steps that are theirs
   (`workflow_run_id`) with `warnings` above 0. That leaves out, for runs
   before the migration, the failures a link handled and the steps carried
-  from the run a resume took up. Archived runs (`archiving.py` writes rows
+  from the run a resume took up. Each host's counts are read from
+  `json_each`'s `value` ([Backend](backend.md), "Database"). Archived runs (`archiving.py` writes rows
   whole) take the column with them.
 - **`jobs._collect`** computes `warnings` from the same `stats` it writes,
   in the same `_finish`. A small function `jobs.warned(stats) -> list[str]`
@@ -161,15 +154,8 @@ when hosts failed: the stricter choice stays the project's.
 
 ## Tests
 
-| Where | What |
-|---|---|
-| `test_phase2` | `_collect` with counts rescued, ignored, both, none; failed with rescued (0); a check cycle and an ad-hoc command (0) |
-| `test_workflows` | the end of a run: a step with warnings, a failure handled by a `failure` link, one followed by `always` alone (failed, as today), a step carried by a resume |
-| `test_phase2` | `run_row`; `outcome=warning`; `successful` still all |
-| `test_db` | migration 48 on a database of schema 47 with runs of each kind |
-| `test_notify` | `warned` chosen before `changed` and `succeeded`; a rule with `succeeded` alone; words in both languages; payload |
-| `test_terminal` | the exit status and the line printed |
-| frontend | `RunStatusLabel`, `stepOutcome`, `stepsSummary`, `stepFollowed`, the filters' options |
-| integration | `runs.sh`: a `rescue`, an `ignore_errors`, a probe with `failed_when: false` (none), `outcome=warning`, `fleet result`; `notify.sh`: a webhook told `warned` with the hosts; on the three distributions (`make ct-test`) |
-| browser | scenario `runs-warnings` ([Tests in a browser](browser-tests.md)) |
-| field | `win_edulab`: a workflow of tolerant steps with a PC switched off |
+Unit tests in `test_phase2`, `test_workflows`, `test_db` (migration 48),
+`test_notify`, `test_terminal` and the frontend's; `runs.sh` and
+`notify.sh` on a controller ([Tests](tests.md)); the scenario
+`runs-warnings` ([Tests in a browser](browser-tests.md)); in the field, a
+`win_edulab` workflow of tolerant steps with a PC switched off.
