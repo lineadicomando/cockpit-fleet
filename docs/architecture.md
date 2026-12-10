@@ -21,6 +21,7 @@ way): [history/](https://github.com/lineadicomando/cockpit-fleet/tree/main/docs/
 | [schedules.md](architecture/schedules.md) | The timer and `scheduler.tick`, missed times, overlap |
 | [approvals.md](architecture/approvals.md) | Approvals and their modes |
 | [workflows.md](architecture/workflows.md) | Workflows: steps, a workflow's variables, `set_stats`, failure, resume; the steps of a run, the graph, moving a step in the form |
+| [warnings.md](architecture/warnings.md) | Runs with warnings: hosts let pass by `rescue` or `ignore_errors`, steps of a workflow with warnings or whose failure a link handled (designed, not built) |
 | [notifications.md](architecture/notifications.md) | Channels, rules, the outbox and its delivery |
 | [checks.md](architecture/checks.md) | The catalog, `fleet_result`, cycles, states, sizing, falling behind, measures at scale |
 | [inventory-of-hosts.md](architecture/inventory-of-hosts.md) | CMDB, updates, drift |
