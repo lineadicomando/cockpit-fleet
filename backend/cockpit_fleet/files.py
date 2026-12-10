@@ -986,7 +986,7 @@ def file_read(ctx: Context, params: Values) -> dict:
              "content": Str(required=True, max_length=MAX_FILE),
              "expected": Str(required=True, max_length=64),
              "path": Str(required=True, max_length=1024),
-             "message": Str(default="", max_length=200),
+             "message": Str(default="", max_length=80),
              "draft": Str(_DRAFT_DOC, default="", max_length=16),
          })
 def file_write(ctx: Context, params: Values) -> dict:
@@ -1011,7 +1011,7 @@ def file_write(ctx: Context, params: Values) -> dict:
          params={
              "id": Id(),
              "path": Str(required=True, max_length=1024),
-             "message": Str(default="", max_length=200),
+             "message": Str(default="", max_length=80),
              "draft": Str(_DRAFT_DOC, default="", max_length=16),
          })
 def file_delete(ctx: Context, params: Values) -> dict:
@@ -1028,7 +1028,7 @@ def file_delete(ctx: Context, params: Values) -> dict:
              "id": Id(),
              "path": Str(required=True, max_length=1024),
              "to": Str(required=True, max_length=1024),
-             "message": Str(default="", max_length=200),
+             "message": Str(default="", max_length=80),
              "draft": Str(_DRAFT_DOC, default="", max_length=16),
          })
 def file_move(ctx: Context, params: Values) -> dict:
@@ -1054,7 +1054,7 @@ def file_move(ctx: Context, params: Values) -> dict:
                  max_items=MAX_OPERATIONS),
              "revision": Str("The revision of the project the changes were made on;"
                              " refused if it changed meanwhile", default="", max_length=64),
-             "message": Str(default="", max_length=200),
+             "message": Str(default="", max_length=80),
              "draft": Str(_DRAFT_DOC, default="", max_length=16),
          })
 def file_change(ctx: Context, params: Values) -> dict:
@@ -1083,7 +1083,7 @@ def file_change(ctx: Context, params: Values) -> dict:
              "path": Str(required=True, max_length=1024),
              "revision": Str("The commit to take the file or directory from",
                              required=True, max_length=64),
-             "message": Str(default="", max_length=200),
+             "message": Str(default="", max_length=80),
              "draft": Str(_DRAFT_DOC, default="", max_length=16),
          })
 def file_restore(ctx: Context, params: Values) -> dict:
@@ -1228,7 +1228,7 @@ def file_download(ctx: Context, params: Values) -> dict:
                          required=True, max_length=_MAX_BUNDLE_TEXT),
              "into": Str("The directory to unpack it into; empty for the top",
                          default="", max_length=1024),
-             "message": Str(default="", max_length=200),
+             "message": Str(default="", max_length=80),
          })
 def file_import(ctx: Context, params: Values) -> dict:
     """Unpack an archive into a managed project or inventory, as one commit

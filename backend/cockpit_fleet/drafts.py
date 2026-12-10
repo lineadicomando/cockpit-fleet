@@ -194,7 +194,7 @@ def _tidy(ours: dict[str, str], removed: list[str]):
                              " reviewed", required=True, max_length=64),
              "paths": Strs("The files and directories of the draft to take; all if empty",
                            max_items=MAX_PATHS),
-             "message": Str(default="", max_length=200),
+             "message": Str(default="", max_length=80),
          })
 def draft_merge(ctx: Context, params: Values) -> dict:
     """Take a draft, or some of its files, into main as one commit by the

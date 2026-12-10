@@ -469,6 +469,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Documents: `doc.write` refused for its message (longer than 80
+  characters, or with a control character) no longer writes the text all
+  the same, out of the history; the message of a change, of documents,
+  project files and drafts, is declared at most 80 characters, as it is
+  checked, so that an agent's tool says so.
 - Hosts: a check a host could not run while switched off is no longer
   listed among the problems, as not confirmed, once another check reaches
   the host again; the Overview's open problems lead to the confirmed ones

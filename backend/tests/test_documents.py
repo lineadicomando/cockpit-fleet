@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+from pathlib import PurePosixPath
 from unittest import mock
 
 from test_phase2 import Base
@@ -90,6 +91,15 @@ class DocumentsTest(Base):
                          "conflict")
         self.assertEqual([c["subject"] for c in self.history("a.md")],
                          ["Second thoughts", "Create a.md"])
+
+    def test_a_write_refused_for_its_message_leaves_nothing_behind(self):
+        self.written("a.md", "one")
+        for message in ("x" * 81, "tab\there"):
+            self.assertEqual(self.write("b.md", "two", message=message)["error"]["code"],
+                             "bad_request", message)
+            self.assertIsNone(documents._status(PurePosixPath("b.md")), message)
+        self.written("b.md", "two", message="x" * 80)
+        self.assertEqual([c["subject"] for c in self.history()], ["x" * 80, "Create a.md"])
 
     def test_viewers_read_operators_write_and_only_texts_are_written(self):
         self.assertEqual(self.write("a.md", "x", role="viewer")["error"]["code"], "forbidden")

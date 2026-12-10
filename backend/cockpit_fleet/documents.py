@@ -540,7 +540,7 @@ def doc_render(ctx: Context, params: Values) -> dict:
              "content": Str("The whole text, in Markdown", required=True, max_length=MAX_TEXT),
              "expected": Str("The digest (sha256) doc.read gave of the text this replaces;"
                              " empty for a new one", default="", max_length=64),
-             "message": Str(_MESSAGE_DOC, default="", max_length=200),
+             "message": Str(_MESSAGE_DOC, default="", max_length=80),
          })
 def doc_write(ctx: Context, params: Values) -> dict:
     """Write a text of the documents whole, as one change of their history
@@ -554,6 +554,8 @@ def doc_write(ctx: Context, params: Values) -> dict:
     if len(data) > MAX_TEXT:
         raise BadRequest(f"a text is at most {MAX_TEXT // 1024} KiB")
     expected = params["expected"].lower()
+    # Checked before the tree is touched: one refused leaves nothing written.
+    message = _message(params, "")
     with _locked():
         _settle(ctx)
         status = _status(path)
@@ -570,7 +572,7 @@ def doc_write(ctx: Context, params: Values) -> dict:
         _room(ctx, len(data), status.st_size if status is not None else 0)
         _write(path, data)
         verb = "Write" if status is not None else "Create"
-        revision = _commit(_message(params, f"{verb} {path}"), ctx.caller.user, _agent(ctx))
+        revision = _commit(message or f"{verb} {path}", ctx.caller.user, _agent(ctx))
     return {"path": str(path), "sha256": _digest(data), "size": len(data),
             "created": status is None, "revision": revision}
 
