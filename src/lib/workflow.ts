@@ -241,24 +241,30 @@ export function inScope(template: Pick<Template, "project_id" | "inventory_id" |
             || (template.inventory_ids ?? []).includes(scope.inventory_id));
 }
 
-// The job templates a step may take, by inventory unless the workflow names one, by name in each,
-// each with its project and playbook under it. A group with no label is the one of a workflow that
-// names its inventory; those with no default inventory are under noDefault.
+// The job templates a choice may take, by name in groups, each with what is not its group under it.
+// By inventory (a workflow's steps): by default inventory unless the workflow names one, those with
+// none under noDefault, project and playbook under each. By project (schedules, rules of
+// notifications): by project unless the scope names one, default inventory and playbook under each.
+// A group with no label is the one of a scope that names what groups them.
 export function templateGroups(offered: Template[], scope: StepScope, inventories: Map<string, string>, projects: Map<string, string>,
-    noDefault = ""): SearchGroup[] {
+    noDefault = "", by: "inventory" | "project" = "inventory"): SearchGroup[] {
     const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
     const groups = new Map<string | null, Template[]>();
     for (const item of offered) {
-        const key = scope.inventory_id ? "" : item.inventory_id;
+        const key = by === "project" ? (scope.project_id ? "" : item.project_id) : scope.inventory_id ? "" : item.inventory_id;
         groups.set(key, [...(groups.get(key) ?? []), item]);
     }
+    const names = by === "project" ? projects : inventories;
+    const under = (item: Template) => by === "project"
+        ? [item.inventory_id === null ? "" : inventories.get(item.inventory_id) ?? "", item.playbook]
+        : [projects.get(item.project_id) ?? "", item.playbook];
     return [...groups.entries()]
         .map(([id, items]) => ({
-            label: id === null ? noDefault : id ? inventories.get(id) ?? id : "",
+            label: id === null ? noDefault : id ? names.get(id) ?? id : "",
             options: [...items].sort((a, b) => byName(a.name, b.name)).map(item => ({
                 id: item.id,
                 label: item.name,
-                description: [projects.get(item.project_id) ?? "", item.playbook].filter(Boolean).join(" · "),
+                description: under(item).filter(Boolean).join(" · "),
             })),
         }))
         .sort((a, b) => byName(a.label, b.label));
@@ -410,7 +416,7 @@ export interface WorkflowsView {
 }
 
 export const DEFAULT_WORKFLOWS_VIEW: WorkflowsView = {
-    search: "", project: "", inventory: "", trait: "", outcome: "", groupBy: "inventory", sort: "name", descending: false, open: {},
+    search: "", project: "", inventory: "", trait: "", outcome: "", groupBy: "project", sort: "name", descending: false, open: {},
 };
 
 export function readWorkflowsView(text: string | null): WorkflowsView {
@@ -452,6 +458,13 @@ export function workflowInventories(workflow: Workflow, usable: string[]): strin
     if (workflow.inventory_id) return [workflow.inventory_id];
     const chosen = workflow.inventory_ids === null ? usable : workflow.inventory_ids.filter(id => usable.includes(id));
     return workflow.needs_inventory ? [...chosen] : [...chosen, EACH_STEPS_OWN];
+}
+
+// The same by name, each step's own last.
+export function workflowInventoriesByName(workflow: Workflow, usable: string[], name: (id: string) => string): string[] {
+    const all = workflowInventories(workflow, usable);
+    const named = all.filter(id => id !== EACH_STEPS_OWN).sort((a, b) => name(a).localeCompare(name(b), undefined, { numeric: true }));
+    return all.includes(EACH_STEPS_OWN) ? [...named, EACH_STEPS_OWN] : named;
 }
 
 // Its project, else those of the templates of its steps.

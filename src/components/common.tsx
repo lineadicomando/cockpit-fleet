@@ -23,12 +23,16 @@ import {
     Tooltip,
     type TextInputProps,
 } from "@patternfly/react-core";
-import { AngleLeftIcon, ExternalLinkAltIcon, EyeIcon, EyeSlashIcon, HelpIcon } from "@patternfly/react-icons";
+import {
+    AngleLeftIcon, BanIcon, CheckCircleIcon, ExclamationCircleIcon, ExclamationTriangleIcon, ExternalLinkAltIcon, EyeIcon, EyeSlashIcon, HelpIcon,
+    InProgressIcon, OutlinedCircleIcon,
+} from "@patternfly/react-icons";
 import type { Loaded } from "../lib/hooks.ts";
 import { formatRelative, formatTime } from "../lib/format.ts";
 import { detailLocation, runLocation } from "../lib/sections.ts";
 import { shellPage } from "../lib/shell.ts";
 import type { RunStatus } from "../lib/types.ts";
+import type { InventoryOutcome, Outcome } from "../lib/templates.ts";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { Label } from "@patternfly/react-core";
 import { Alert, AlertActionCloseButton, Button, ClipboardCopy, Modal, Popover, Spinner } from "./pf.tsx";
@@ -386,6 +390,48 @@ export function RunStatusLabel({ status, warnings = 0 }: { status: RunStatus; wa
             icon={status === "running" ? <Spinner size="sm" aria-hidden /> : undefined}>
             {text[status]}
         </Label>
+    );
+}
+
+const OUTCOME_ICON: Record<Outcome, React.ReactNode> = {
+    failed: <ExclamationCircleIcon />, warning: <ExclamationTriangleIcon />, active: <InProgressIcon />,
+    canceled: <BanIcon />, successful: <CheckCircleIcon />, never: <OutlinedCircleIcon />,
+};
+
+// Beyond these, how many more: a template allowed on any inventory may have many.
+const OUTCOMES_SHOWN = 12;
+
+// The last run on each inventory a template or workflow may run on, a mark
+// each with the inventory and the outcome in its tooltip; one with a run
+// opens it. For a row that is not of one inventory, where the last run on
+// any says nothing of the others.
+export function InventoryOutcomes<R extends { id: string; status: RunStatus; warnings?: number; created_at: number }>({ outcomes, name }: {
+    outcomes: InventoryOutcome<R>[];
+    name: (id: string) => string;
+}) {
+    const { t } = useTranslation();
+    const words: Record<Outcome, string> = {
+        failed: t("Failed"), warning: t("With warnings"), active: t("Under way"), canceled: t("Canceled"),
+        successful: t("Successful"), never: t("Never"),
+    };
+    const shown = outcomes.slice(0, OUTCOMES_SHOWN);
+    return (
+        <Flex gap={{ default: "gapXs" }} alignItems={{ default: "alignItemsCenter" }} className="fleet-outcomes">
+            {shown.map(({ id, run, outcome }) => {
+                const text = t("{{inventory}}: {{outcome}}", { inventory: name(id), outcome: words[outcome] });
+                const icon = <span className={`fleet-outcome-${outcome}`}>{OUTCOME_ICON[outcome]}</span>;
+                return (
+                    <Tooltip key={id} content={run ? <>{text} · <When inline seconds={run.created_at} /></> : text}>
+                        {run
+                            ? <Button variant="plain" size="sm" className="fleet-outcome" aria-label={text} icon={icon} onClick={() => openRun(run.id)} />
+                            : <span className="fleet-outcome" role="img" aria-label={text} tabIndex={0}>{icon}</span>}
+                    </Tooltip>
+                );
+            })}
+            {outcomes.length > shown.length && (
+                <span className="pf-v6-u-font-size-sm pf-v6-u-text-color-subtle">+{outcomes.length - shown.length}</span>
+            )}
+        </Flex>
     );
 }
 

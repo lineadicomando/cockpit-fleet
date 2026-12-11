@@ -266,9 +266,9 @@ function RuleModal({ rule, channels, onClose, onDone }: { rule?: NotifyRule; cha
         };
     });
     const choices = scope === "all" ? [] : targets.data?.lists[scope] ?? [];
-    // Templates by inventory, as a workflow's steps; the rest in one list, by name.
+    // Templates by project, as on their page; the rest in one list, by name.
     const targetGroups = scope === "template" && targets.data
-        ? templateGroups(targets.data.templates, { project_id: "", inventory_id: "" }, targets.data.inventoryNames, targets.data.projectNames)
+        ? templateGroups(targets.data.templates, { project_id: "", inventory_id: "" }, targets.data.inventoryNames, targets.data.projectNames, "", "project")
         : [{ label: "", options: [...choices].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(item => ({ id: item.id, label: item.name })) }];
     // The groups of the inventory chosen, as its hosts last listed them.
     const groups = [...new Set((targets.data?.hosts ?? []).filter(host => host.inventory_id === scopeId).flatMap(host => host.groups))].sort();

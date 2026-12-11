@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
     DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, linkPath, linkState, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepNeighbour, stepOutcome,
     stepsSummary, swapSteps, templateGroups,
-    withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, type WorkflowNames, type WorkflowsView,
+    withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowInventoriesByName, type WorkflowNames, type WorkflowsView,
 } from "../src/lib/workflow.ts";
 import type { RunStatus, StepState, Template, Workflow, WorkflowNode } from "../src/lib/types.ts";
 
@@ -189,6 +189,21 @@ test("the templates a step may take go by inventory, by name in each", () => {
     // A workflow of one inventory: one group with no label.
     const one = templateGroups(templates.slice(1), { project_id: "", inventory_id: "i1" }, inventories, projects);
     assert.deepEqual(one.map(group => group.label), [""]);
+    // By project (schedules, rules of notifications): the default inventory under each, none with no default.
+    const byProject = templateGroups([...templates, template("t4", "audit", "p2", null)], { project_id: "", inventory_id: "" },
+        inventories, projects, "", "project");
+    assert.deepEqual(byProject, [
+        { label: "office", options: [
+            { id: "t4", label: "audit", description: "audit.yaml" },
+            { id: "t3", label: "ping", description: "lab2 · ping.yaml" },
+        ] },
+        { label: "warehouse", options: [
+            { id: "t1", label: "shutdown", description: "lab10 · shutdown.yaml" },
+            { id: "t2", label: "wol", description: "lab2 · wol.yaml" },
+        ] },
+    ]);
+    const ofOne = templateGroups(templates, { project_id: "p1", inventory_id: "" }, inventories, projects, "", "project");
+    assert.deepEqual(ofOne.map(group => group.label), [""]);
 });
 
 test("each step is marked by the links that reach it", () => {
@@ -239,13 +254,16 @@ const names: WorkflowNames = {
     inventories: ["i1", "i2"],
 };
 
-const view = (change: Partial<WorkflowsView> = {}): WorkflowsView => ({ ...DEFAULT_WORKFLOWS_VIEW, ...change });
+// By inventory, where a row is of one: the cases below are about that.
+const view = (change: Partial<WorkflowsView> = {}): WorkflowsView => ({ ...DEFAULT_WORKFLOWS_VIEW, groupBy: "inventory", ...change });
 
 test("a workflow may run on its inventory, those a launch chooses, or each step's own", () => {
     assert.deepEqual(workflowInventories(workflow("w", "w", { inventory_id: "i2" }), names.inventories), ["i2"]);
     assert.deepEqual(workflowInventories(workflow("w", "w"), names.inventories), ["i1", "i2", ""]);
     // A starter, not usable, is left out; a step with no default needs one chosen.
     assert.deepEqual(workflowInventories(workflow("w", "w", { inventory_ids: ["i1", "starter"], needs_inventory: true }), names.inventories), ["i1"]);
+    // By name, each step's own last, whatever order they were chosen in.
+    assert.deepEqual(workflowInventoriesByName(workflow("w", "w", { inventory_ids: ["i2", "i1"] }), names.inventories, names.inventory), ["i1", "i2", ""]);
 });
 
 test("the workflows are listed under each inventory, by its last run there", () => {
@@ -323,6 +341,7 @@ test("the workflows sort by last run, never launched first", () => {
 
 test("the view of the workflows is read back, groups open and filters cleared", () => {
     assert.deepEqual(readWorkflowsView(null), DEFAULT_WORKFLOWS_VIEW);
+    assert.equal(DEFAULT_WORKFLOWS_VIEW.groupBy, "project");
     assert.deepEqual(readWorkflowsView("{not json"), DEFAULT_WORKFLOWS_VIEW);
     const read = readWorkflowsView(JSON.stringify({ groupBy: "project", trait: "nonsense", outcome: "failed", sort: "last_run", descending: true }));
     assert.deepEqual([read.groupBy, read.trait, read.outcome, read.sort, read.descending], ["project", "", "failed", "last_run", true]);

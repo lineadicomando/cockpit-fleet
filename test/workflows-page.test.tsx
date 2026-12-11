@@ -10,6 +10,9 @@ import type { Inventory, Role, Template, Workflow, WorkflowNode } from "../src/l
 
 afterEach(cleanup);
 
+// A way of grouping, among the buttons of "Group by" (a column's header may have the same name).
+const groupBy = (label: string) => fireEvent.click(screen.getAllByRole("button", { name: label }).find(button => button.closest(".pf-v6-c-toggle-group"))!);
+
 const last = (args: string[]) => args[args.length - 1] ?? "";
 const inventory = (id: string, name: string) => ({ id, name, starter: false }) as Inventory;
 const template = (id: string, name: string, approval = "none") => ({ id, name, project_id: "p1", approval, survey: [] }) as unknown as Template;
@@ -67,6 +70,7 @@ async function page(role: Role, workflows?: Workflow[]) {
 
 test("the workflows are listed under each inventory they may run on, with their last run there", async () => {
     await page("viewer");
+    groupBy("Inventory");
     const heads = [...document.querySelectorAll(".fleet-group-row")].map(row => row.querySelector("strong")?.textContent);
     assert.deepEqual(heads, ["room-1", "room-2", "Each step's own inventory"]);
     const rows = screen.getAllByRole("row").filter(row => within(row).queryByText("maintain"));
@@ -91,6 +95,7 @@ test("the steps are in columns, alternatives and steps run anyway marked", async
 
 test("a workflow is launched from a group on that group's inventory", async () => {
     await page("operator");
+    groupBy("Inventory");
     const rows = screen.getAllByRole("row").filter(row => within(row).queryByText("maintain"));
     await act(async () => fireEvent.click(within(rows[1]).getByRole("button", { name: "Launch" })));
     const dialog = screen.getByRole("dialog");
@@ -153,7 +158,19 @@ test("a filter that leaves nothing says so, and clears", async () => {
     assert.ok(screen.getByText("No workflow matches the filters"));
     fireEvent.click(screen.getAllByRole("button", { name: "Clear all filters" })[0]);
     assert.equal(screen.queryByText("No workflow matches the filters") !== null, false);
-    assert.equal(screen.getAllByRole("row").filter(row => within(row).queryByText("maintain")).length, 3);
+    // By project, the one of its steps: one row.
+    assert.equal(screen.getAllByRole("row").filter(row => within(row).queryByText("maintain")).length, 1);
+});
+
+test("by project at first, a workflow shows its last run on each inventory, and its launch chooses none", async () => {
+    await page("operator");
+    const heads = [...document.querySelectorAll(".fleet-group-row")].map(row => row.querySelector("strong")?.textContent);
+    assert.deepEqual(heads, ["office"]);
+    const row = screen.getAllByRole("row").find(item => within(item).queryByText("maintain"))!;
+    const marks = [...row.querySelectorAll(".fleet-outcome")].map(mark => mark.getAttribute("aria-label"));
+    assert.deepEqual(marks, ["room-1: Never", "room-2: Failed", "Each step's own: Never"]);
+    await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Launch" })));
+    assert.equal((within(screen.getByRole("dialog")).getByLabelText(/^Inventory/) as HTMLSelectElement).value, "");
 });
 
 test("the steps of a run that could not be read are asked for again", async () => {

@@ -56,7 +56,8 @@ test("the list of templates shows, under each inventory, the last run there", as
     const listed: Template[] = [
         { ...TEMPLATE, id: "t1", name: "wol", inventory_id: "i1", inventory_ids: ["i2"], last_run: lab, last_runs: { i2: lab } } as Template,
     ];
-    window.localStorage.removeItem("templates-view");
+    // Grouped by inventory, as chosen and kept in the browser.
+    window.localStorage.setItem("cockpit-fleet.templates-view.anna", JSON.stringify({ groupBy: "inventory" }));
     setSpawnHandler((call: SpawnCall) => {
         const command = last(call.args);
         if (command === "template.list") return JSON.stringify({ ok: true, data: { templates: listed } });

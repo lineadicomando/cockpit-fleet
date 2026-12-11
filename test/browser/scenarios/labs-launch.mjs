@@ -10,7 +10,9 @@ const LONG = 90 * 60_000;
 
 // The row of a template under the group of an inventory: the rows of a
 // group follow the row of its header, whose button is named as the inventory.
+// Grouped by project by default: by inventory chosen first.
 async function templateRow(s, inventory, template) {
+    await s.click(s.app.getByRole("group", { name: s.t("Group by") }).getByRole("button", { name: s.t("Inventory"), exact: true }));
     await s.see(s.app.getByRole("button", { name: inventory, exact: true }));
     const rows = s.app.getByRole("row");
     const count = await rows.count();

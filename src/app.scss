@@ -299,6 +299,14 @@ $fleet-wf-gap: 1.5rem; // --pf-t--global--spacer--lg
 .fleet-wfg-link.fleet-wfg-left path { stroke-width: 1.5; }
 .fleet-wfg-link.fleet-wfg-failure path { stroke-dasharray: 8 4; }
 .fleet-wfg-link.fleet-wfg-always path { stroke-dasharray: 1 5; stroke-linecap: round; }
+// The last run on each inventory of a template or workflow (InventoryOutcomes).
+.fleet-outcomes { margin-block-start: 0.25rem; }
+.fleet-outcome { padding: 0; display: inline-flex; }
+.fleet-outcome-failed { color: var(--pf-t--global--icon--color--status--danger--default); }
+.fleet-outcome-warning { color: var(--pf-t--global--icon--color--status--warning--default); }
+.fleet-outcome-active { color: var(--pf-t--global--icon--color--status--info--default); }
+.fleet-outcome-canceled, .fleet-outcome-never { color: var(--pf-t--global--icon--color--subtle); }
+.fleet-outcome-successful { color: var(--pf-t--global--icon--color--status--success--default); }
 .fleet-wfg-success { color: var(--pf-t--global--icon--color--regular); }
 .fleet-wfg-failure { color: var(--pf-t--global--icon--color--status--danger--default); }
 .fleet-wfg-always { color: var(--pf-t--global--icon--color--subtle); }

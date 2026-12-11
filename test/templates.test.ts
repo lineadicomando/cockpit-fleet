@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { byGroupOrder, groupItems, isOpen, readOpen, rowInventory, withOpen } from "../src/lib/listview.ts";
 import {
-    allowedInventories, DEFAULT_TEMPLATES_VIEW, filterTemplates, groupTemplates, isTemplateGroupOpen, listTemplates, outcomeOf, overrideFields, overridesOf, readTemplatesView, sortTemplates,
+    allowedInventories, DEFAULT_TEMPLATES_VIEW, filterTemplates, groupTemplates, inventoriesByName, isTemplateGroupOpen, listTemplates, outcomeOf, outcomesByInventory, overrideFields, overridesOf, readTemplatesView, sortTemplates,
     withoutTemplateFilters, withTemplateGroupsOpen, type TemplatesView,
 } from "../src/lib/templates.ts";
 import type { RunStatus, Template } from "../src/lib/types.ts";
@@ -34,7 +34,8 @@ const NAMES = {
     inventories: ["i1", "i2"],
 };
 const names = (items: Template[]) => items.map(item => item.name);
-const view = (more: Partial<TemplatesView> = {}) => ({ ...DEFAULT_TEMPLATES_VIEW, ...more });
+// By inventory, where a row is of one: the cases below are about that.
+const view = (more: Partial<TemplatesView> = {}): TemplatesView => ({ ...DEFAULT_TEMPLATES_VIEW, groupBy: "inventory", ...more });
 
 test("the last run says how a template went", () => {
     assert.deepEqual(TEMPLATES.map(item => outcomeOf(item)), ["failed", "successful", "active", "never", "canceled"]);
@@ -47,11 +48,12 @@ test("the last run says how a template went", () => {
 
 test("a stored view of templates that is not understood falls back to the default", () => {
     assert.deepEqual(readTemplatesView(null), DEFAULT_TEMPLATES_VIEW);
-    assert.equal(readTemplatesView(null).groupBy, "inventory");
+    assert.equal(readTemplatesView(null).groupBy, "project");
     assert.deepEqual(readTemplatesView("{"), DEFAULT_TEMPLATES_VIEW);
     const stored = readTemplatesView(JSON.stringify({ groupBy: "outcome", trait: "magic", outcome: "failed", sort: "last_run", project: 7 }));
     assert.deepEqual([stored.groupBy, stored.trait, stored.outcome, stored.sort, stored.project], ["outcome", "", "failed", "last_run", ""]);
     assert.deepEqual(withoutTemplateFilters(view({ search: "x", project: "p1", outcome: "never", groupBy: "none" })), view({ groupBy: "none" }));
+    assert.equal(DEFAULT_TEMPLATES_VIEW.groupBy, "project");
 });
 
 test("filters narrow the templates", () => {
@@ -193,4 +195,16 @@ test("a launch replaces only the values of its template that differ", () => {
     assert.deepEqual(overridesOf(template("x", "p1", "i1"), { tags: "", skipTags: "", forks: "", verbosity: "0" }), {});
     // A schedule shows what it replaced.
     assert.deepEqual(overrideFields(tpl, { tags: [], verbosity: 3 }), { tags: "", skipTags: "slow", forks: "5", verbosity: "3" });
+});
+
+test("a row of no one inventory has the last run on each, the default first, the others by name", () => {
+    const name = (id: string) => ({ i1: "lab10", i2: "lab2", i3: "lab3" })[id] ?? "";
+    const all = ["i1", "i2", "i3"];
+    assert.deepEqual(inventoriesByName(template("wol", "p1", "i3", { inventory_ids: ["i1", "i2"] }), all, name), ["i3", "i2", "i1"]);
+    assert.deepEqual(inventoriesByName(template("any", "p1", null, { any_inventory: true }), all, name), ["i2", "i3", "i1"]);
+    assert.deepEqual(inventoriesByName(template("one", "p1", "i1"), all, name), ["i1"]);
+    const failed = { id: "r1", status: "failed" as const, created_at: 1, finished_at: null, inventory_id: "i2" };
+    const warned = { id: "r2", status: "successful" as const, warnings: 1, created_at: 2, finished_at: null, inventory_id: "i3" };
+    assert.deepEqual(outcomesByInventory({ i2: failed, i3: warned }, ["i3", "i2", "i1"]).map(each => [each.id, each.outcome, each.run?.id ?? null]),
+        [["i3", "warning", "r2"], ["i2", "failed", "r1"], ["i1", "never", null]]);
 });

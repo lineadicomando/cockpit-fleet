@@ -188,8 +188,9 @@ cannot be translated.
   `src/lib/runs.ts`; template and inventory over the indexes
   `runs_template` and `runs_inventory`, schema 47), and the list says how
   many runs they select (`total`).
-- Job templates are grouped by inventory (the default), project, last
-  run's outcome or not at all, every group open at first; filtered by text
+- Job templates are grouped by project (the default: the action first,
+  and a template allowed on several inventories is one row), inventory,
+  last run's outcome or not at all, every group open at first; filtered by text
   (name, playbook, project, inventory, tags), project, inventory, a feature
   (an approval, questions, scheduled or not, from `schedule.list`) and the
   last run's outcome (failed or error; successful with warnings; under
@@ -197,14 +198,23 @@ cannot be translated.
   successful; never launched);
   under an inventory, or filtered on one, the outcome of the last run there
   ([Inventories](inventories.md)); filtered on an inventory, its group
-  alone, though a template is under each it allows. `template.list` gives each template its
+  alone, though a template is under each it allows. A row of no one
+  inventory (by project, outcome or none, not filtered on one) shows the
+  last run on any and, for a template allowed on several, a mark for each
+  (`InventoryOutcomes`: the default first, the others by name, twelve at
+  most then a count), the inventory and outcome in its tooltip, a mark
+  with a run opening it. The launch form names in its title the inventory
+  chosen, the default at first, so that two clicks do not launch it
+  unseen. `template.list` gives each template its
   `last_run` (any run with its `template_id`, a workflow's step too) and
   its last on each inventory, in one query over the index `runs_template`
   (schema 19); it does not reconcile runs as `run.list` does, so a run
   whose unit died unseen shows as running until a page of runs is opened.
-- Workflows likewise: grouped by inventory (the default; "Each step's own
-  inventory" for one launched without choosing), project, last run or not
-  at all; filtered by text (name, description, steps, their templates,
+- Workflows likewise: grouped by project (the default; a workflow with
+  none under those of its steps), inventory ("Each step's own inventory"
+  for one launched without choosing), last run or not at all, a row of no
+  one inventory marking the last run on each it may run on, each step's
+  own last; filtered by text (name, description, steps, their templates,
   project, inventory), project, inventory, a feature (an approval at a
   step or its template, an inventory chosen at launch, scheduled or not)
   and outcome (`src/lib/workflow.ts`); filtered on an inventory or a
@@ -281,7 +291,10 @@ jump to an initial: typing narrows the list to options containing every
 word typed, in any order, ignoring case and accents, in the label, the
 line under it or its group's label (`src/lib/search.ts`), so `south wu`
 finds the update templates of the inventory `site_south`. Job templates
-are grouped by inventory, with project and playbook under each. Only an
+are grouped by project in schedules and rules of notifications, with the
+default inventory and playbook under each, and by default inventory
+among a workflow's steps (those of its project), with project and
+playbook under each. Only an
 option of the list is taken: leaving the field (Escape, a click
 elsewhere) puts back the one chosen, so the form still sends an id the
 backend checks. Escape closes the list, not the dialog around it, and

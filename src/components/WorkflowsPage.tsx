@@ -30,11 +30,11 @@ import { formatTime, runDuration } from "../lib/format.ts";
 import { useLoad, usePolling, type Loaded } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
 import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
-import { OUTCOMES, type Outcome } from "../lib/templates.ts";
+import { OUTCOMES, outcomesByInventory, type Outcome } from "../lib/templates.ts";
 import {
     EACH_STEPS_OWN, PREVIEW_SIZE, inScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
     stepNeighbour, stepOutcome, stepsSummary, swapSteps,
-    stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowProjects,
+    stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowInventoriesByName, workflowProjects,
     type StepCell, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
 } from "../lib/workflow.ts";
 import { rowInventory } from "../lib/listview.ts";
@@ -43,7 +43,7 @@ import type { ApprovalMode, Inventory, Project, Run, Schedule, StepCondition, Te
 import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
 import { CodeEditor } from "./CodeEditor.tsx";
 import { SetOrderField } from "./VariablesPage.tsx";
-import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, StaleAlert, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
+import { ConfirmDelete, FormModal, InventoryOutcomes, ListState, RunStatusLabel, SectionHeader, StaleAlert, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
 import { SurveyAnswers } from "./SurveyEditor.tsx";
@@ -471,7 +471,7 @@ function WorkflowsToolbar({ view, onChange, projects, inventories, groups, shown
                     </FormSelect>
                 </FlexItem>
                 <GroupByChoice id="wf-group-by" value={view.groupBy} onChange={groupBy => set({ groupBy })}
-                    options={[["inventory", t("Inventory")], ["project", t("Project")], ["outcome", t("Last run")], ["none", t("No grouping")]]}
+                    options={[["project", t("Project")], ["inventory", t("Inventory")], ["outcome", t("Last run")], ["none", t("No grouping")]]}
                     groups={groups.length} allOpen={allOpen} onToggleAll={() => onChange(withWorkflowGroupsOpen(view, groups, !allOpen))} />
             </Flex>
             <FilterChips chips={chips} onClearAll={() => onChange(withoutWorkflowFilters(view))} shown={shown} total={total} />
@@ -566,7 +566,9 @@ export function WorkflowsPage() {
                             <span className="pf-v6-u-text-nowrap"><RunStatusLabel status={run.status} warnings={run.warnings} /> <When inline seconds={run.created_at} /></span>
                         </Button>
                     );
-                    // Under an inventory, or filtered on one, the last run there, or the last elsewhere, muted.
+                    // Under an inventory, or filtered on one, the last run there, or the last elsewhere, muted;
+                    // otherwise the last on any and, of one that may run on several, the last on each.
+                    const inventoryOrOwn = (id: string) => id === EACH_STEPS_OWN ? t("Each step's own") : names.inventory(id);
                     const lastRunCell = (workflow: Workflow, where?: string) => {
                         const run = lastWorkflowRun(workflow, where);
                         const any = workflow.last_run;
@@ -582,7 +584,13 @@ export function WorkflowsPage() {
                                 </div>
                             );
                         }
-                        return run ? runLink(run) : t("Never");
+                        const byName = where === undefined ? workflowInventoriesByName(workflow, names.inventories, names.inventory) : [];
+                        return (
+                            <div>
+                                {run ? runLink(run) : t("Never")}
+                                {byName.length > 1 && <InventoryOutcomes outcomes={outcomesByInventory(workflow.last_runs, byName)} name={inventoryOrOwn} />}
+                            </div>
+                        );
                     };
 
                     // where: the inventory it is listed under or the list is filtered on, if any (rowInventory).

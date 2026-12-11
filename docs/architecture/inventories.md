@@ -53,14 +53,16 @@ need no template each); an ad-hoc command or a check with none takes it
 too. An inventory a template allows cannot be deleted (the answer names
 the templates) nor kept as a starter.
 
-The template list shows a template under each inventory it allows ("also
+Grouped by inventory (by project is the default, `interface.md`), the
+template list shows a template under each inventory it allows ("also
 on N others") and launches it there. A row speaks of the inventory it is
 listed under or, grouped otherwise, of the one the list is filtered on
 (`rowInventory`; workflows alike), so that Launch never opens on another:
 "Last run" is the last there ("Never here", the last elsewhere
 muted with its inventory), as are the order by last run and the filter
 and groups by outcome; neither, the last anywhere, naming its
-inventory when not the column's. `template.list` gives `last_runs` (by
+inventory when not the column's, and a mark for the last on each it
+allows; Launch then opens on the default, named in the form's title. `template.list` gives `last_runs` (by
 inventory id) beside `last_run`, which carries its `inventory_id`. The
 launch form offers the choice when there is one; `fleet launch
 --inventory` takes a name. A schedule keeps the inventory it launches on

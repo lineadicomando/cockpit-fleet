@@ -523,6 +523,9 @@ msgstr "Lancia in dry run"
 msgid "Launch {{name}}"
 msgstr "Lancia {{name}}"
 
+msgid "Launch {{name}} on {{inventory}}"
+msgstr "Lancia {{name}} su {{inventory}}"
+
 msgid "Launched by"
 msgstr "Lanciata da"
 
@@ -4435,6 +4438,9 @@ msgstr "{{host}} in {{inventory}}"
 
 msgid "{{host}} in {{inventory}}, by name"
 msgstr "{{host}} in {{inventory}}, per nome"
+
+msgid "{{inventory}}: {{outcome}}"
+msgstr "{{inventory}}: {{outcome}}"
 
 msgid "{{size}} addresses, more than {{max}}: scan a part of it, such as a /24."
 msgstr "{{size}} indirizzi, più di {{max}}: scansionane una parte, per esempio una /24."

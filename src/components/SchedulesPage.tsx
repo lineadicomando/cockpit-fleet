@@ -234,7 +234,7 @@ function ScheduleModal({ schedule, templates, workflows, onClose, onDone }: {
         : workflow && !workflow.inventory_id ? (workflow.inventory_ids ?? usable) : [];
     const inventoryName = (id: string) => places.data?.inventories.get(id) ?? id;
     const templateChoices = templateGroups(templates, { project_id: "", inventory_id: "" },
-        places.data?.inventories ?? new Map(), places.data?.projects ?? new Map(), t("Chosen at launch"));
+        places.data?.inventories ?? new Map(), places.data?.projects ?? new Map(), "", "project");
     const workflowGroups = [{
         label: "",
         options: [...workflows].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))

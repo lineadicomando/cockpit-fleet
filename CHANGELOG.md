@@ -274,6 +274,12 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Job templates and workflows: their lists are grouped by project by
+  default, as are the job templates to choose in a schedule or a rule of
+  notifications; grouping by inventory is still offered, and a choice
+  made before is kept. A row not of one inventory marks the last run on
+  each inventory the template or workflow may run on, and the launch form
+  of a template names the inventory it will run on in its title.
 - Files: “Check syntax” shows a spinner and stays disabled while the
   check runs, then takes the colour and symbol of how it went, since the
   message below the editor may be out of sight.

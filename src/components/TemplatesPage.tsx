@@ -10,7 +10,7 @@ import { answerProblem, collectAnswers, draftProblem, fromDraft, initialAnswers,
 import { playbookChoices } from "../lib/files.ts";
 import { formatTime } from "../lib/format.ts";
 import {
-    allowedInventories, isTemplateGroupOpen, lastRunOf, listTemplates, OUTCOMES, overrideFields, overridesOf, readTemplatesView, withoutTemplateFilters,
+    allowedInventories, inventoriesByName, isTemplateGroupOpen, lastRunOf, outcomesByInventory, listTemplates, OUTCOMES, overrideFields, overridesOf, readTemplatesView, withoutTemplateFilters,
     withTemplateGroupsOpen, type Outcome, type TemplateGroup, type TemplateNames, type TemplateSort, type TemplatesView, type Trait,
 } from "../lib/templates.ts";
 import { rowInventory } from "../lib/listview.ts";
@@ -19,7 +19,7 @@ import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
 import { parseVariables } from "../lib/variables.ts";
 import { VariableSetsField } from "./VariablesPage.tsx";
 import { CodeEditor } from "./CodeEditor.tsx";
-import { AtTerminal, ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, announceRun, openRun, isActiveRun, When } from "./common.tsx";
+import { AtTerminal, ConfirmDelete, FormModal, InventoryOutcomes, ListState, RunStatusLabel, SectionHeader, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { launchCommand } from "../lib/terminal.ts";
 import { SurveyAnswers, SurveyEditor } from "./SurveyEditor.tsx";
 import { PathInput } from "./PathInput.tsx";
@@ -257,8 +257,11 @@ export function LaunchModal({ template, limit: initialLimit = "", inventory: ini
         onClose();
     }
 
+    // Where it goes, in sight: the default is chosen at first, and two clicks launch it.
+    const on = several && inventoryId ? inventoryName(inventoryId) : "";
     return (
-        <FormModal title={t("Launch {{name}}", { name: template.name })} submitLabel={check ? t("Launch dry run") : t("Launch")} onSubmit={submit} onClose={onClose}
+        <FormModal title={on ? t("Launch {{name}} on {{inventory}}", { name: template.name, inventory: on }) : t("Launch {{name}}", { name: template.name })}
+            submitLabel={check ? t("Launch dry run") : t("Launch")} onSubmit={submit} onClose={onClose}
             isDisabled={!inventoryId || template.survey.some(field => answerProblem(field, answers[field.name]))}>
             {several && (
                 <FormGroup label={t("Inventory")} isRequired={template.inventory_id === null} fieldId="launch-inventory">
@@ -387,7 +390,7 @@ function TemplatesToolbar({ view, onChange, projects, inventories, groups, shown
                     </FormSelect>
                 </FlexItem>
                 <GroupByChoice id="tpl-group-by" value={view.groupBy} onChange={groupBy => set({ groupBy })}
-                    options={[["inventory", t("Inventory")], ["project", t("Project")], ["outcome", t("Last run")], ["none", t("No grouping")]]}
+                    options={[["project", t("Project")], ["inventory", t("Inventory")], ["outcome", t("Last run")], ["none", t("No grouping")]]}
                     groups={groups.length} allOpen={allOpen} onToggleAll={() => onChange(withTemplateGroupsOpen(view, groups, !allOpen))} />
             </Flex>
             <FilterChips chips={chips} onClearAll={() => onChange(withoutTemplateFilters(view))} shown={shown} total={total} />
@@ -464,7 +467,8 @@ export function TemplatesPage() {
                         </Button>
                     );
                     // Under an inventory, or filtered on one, the last run there, or the last elsewhere, muted;
-                    // otherwise the last on any, with its inventory if not the one of the column.
+                    // otherwise the last on any, with its inventory if not the one of the column, and
+                    // of one allowed on several the last on each.
                     const lastRunCell = (template: Template, where?: string) => {
                         const run = lastRunOf(template, where);
                         const any = template.last_run;
@@ -479,13 +483,16 @@ export function TemplatesPage() {
                                 </div>
                             );
                         }
-                        if (!run) return t("Never");
+                        const each = where === undefined ? inventoriesByName(template, names.inventories, names.inventory) : [];
+                        const outcomes = each.length > 1 && <InventoryOutcomes outcomes={outcomesByInventory(template.last_runs, each)} name={names.inventory} />;
+                        if (!run) return <div>{t("Never")}{outcomes}</div>;
                         const elsewhere = where === undefined && run.inventory_id !== null && run.inventory_id !== template.inventory_id
                             && names.inventory(run.inventory_id);
                         return (
                             <div>
                                 {runLink(run)}
                                 {elsewhere && <span className="pf-v6-u-text-color-subtle"> · {elsewhere}</span>}
+                                {outcomes}
                             </div>
                         );
                     };

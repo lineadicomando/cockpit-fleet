@@ -55,7 +55,7 @@ export interface TemplatesView {
 }
 
 export const DEFAULT_TEMPLATES_VIEW: TemplatesView = {
-    search: "", project: "", inventory: "", trait: "", outcome: "", groupBy: "inventory", sort: "name", descending: false, open: {},
+    search: "", project: "", inventory: "", trait: "", outcome: "", groupBy: "project", sort: "name", descending: false, open: {},
 };
 
 export function readTemplatesView(text: string | null): TemplatesView {
@@ -91,6 +91,30 @@ export function allowedInventories(template: Template, inventories: string[]): s
     const others = template.any_inventory ? inventories : template.inventory_ids;
     const first = template.inventory_id;
     return first === null ? [...others] : [first, ...others.filter(id => id !== first)];
+}
+
+// The inventories a template may run on, the default first, the others by name.
+export function inventoriesByName(template: Template, inventories: string[], name: (id: string) => string): string[] {
+    const [first, ...others] = allowedInventories(template, inventories);
+    if (first === undefined) return [];
+    const sorted = (ids: string[]) => [...ids].sort((a, b) => name(a).localeCompare(name(b), undefined, { numeric: true }));
+    return template.inventory_id === null ? sorted([first, ...others]) : [first, ...sorted(others)];
+}
+
+// What the last run on each of these inventories was, in their order: a row
+// not of one inventory shows them all at a glance.
+export interface InventoryOutcome<R> {
+    id: string;
+    run: R | null;
+    outcome: Outcome;
+}
+
+export function outcomesByInventory<R extends { status: RunStatus; warnings?: number }>(lastRuns: Record<string, R> | undefined,
+    inventories: string[]): InventoryOutcome<R>[] {
+    return inventories.map(id => {
+        const run = lastRuns?.[id] ?? null;
+        return { id, run, outcome: outcomeOfRun(run) };
+    });
 }
 
 export function filterTemplates(templates: Template[], view: TemplatesView, names: TemplateNames): Template[] {
