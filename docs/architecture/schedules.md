@@ -70,7 +70,9 @@ starts each step, against its copy: a template that came to need an
 approval fails its step instead of holding it. A template, instead, may be
 scheduled with an approval: one waiting run is not a chain stopped halfway.
 A schedule of a workflow refuses what only a template takes
-(`_TEMPLATE_ONLY`). Overlap looks
+(`_TEMPLATE_ONLY`: check, diff, answers, tags); its limit, forks and
+verbosity replace the workflow's defaults ([Workflows](workflows.md),
+"Values at launch"). Overlap looks
 at the workflow run, running until its last step ends; its steps carry no
 `schedule_id` (canceling the workflow cancels them) but take its
 `created_by` and priority. The export names it as `workflow` in place of

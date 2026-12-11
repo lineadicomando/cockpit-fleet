@@ -481,7 +481,8 @@ def build_argv(
 
 def limit_plan(spec: dict, run_dir: Path, runtime_dir: Path,
                credentials_dir: Path | None) -> list[tuple[list[str], Path]]:
-    """For a run with several limits (the template's, the caller's), one
+    """For a run with several limits (the template's, the caller's, a
+    workflow's), one
     ansible-inventory per limit, with the file where it writes the hosts it
     selects. A host must be in all of them: see limit_hosts()."""
     limits = spec.get("limits")
@@ -520,7 +521,8 @@ def limit_hosts(listings: list[dict]) -> str:
                 hosts.update(group.get("hosts", []))
         chosen = hosts if chosen is None else chosen & hosts
     if not chosen:
-        raise BadRequest("no host matches both the template's limit and the one given")
+        raise BadRequest("no host matches every limit of the run: the template's,"
+                         " the one given and the workflow's")
     for host in chosen:
         # A line of the file is a pattern: a group's name would bring the group.
         if not isinstance(host, str) or not _LITERAL_HOST_RE.fullmatch(host) or host in groups:

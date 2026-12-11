@@ -1129,6 +1129,13 @@ MIGRATIONS: list[list[str]] = [
         WHERE kind = 'workflow' AND status = 'successful'
         """,
     ],
+    [
+        # A workflow's defaults for its launches: forks and verbosity that
+        # replace its steps' templates' (as a schedule's overrides), a limit
+        # that narrows every step (workflows.md, "Values at launch").
+        "ALTER TABLE workflows ADD COLUMN overrides TEXT NOT NULL DEFAULT '{}'",
+        "ALTER TABLE workflows ADD COLUMN limit_hosts TEXT NOT NULL DEFAULT ''",
+    ],
 ]
 
 

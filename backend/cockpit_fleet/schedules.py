@@ -259,7 +259,8 @@ _SCHEDULE_PARAMS = {
     "name": Str(required=True, max_length=200),
     "template_id": Id("The job template to launch", required=False),
     "workflow_id": Id("Or the workflow to launch: none of its steps may need an approval;"
-                      " limit, check, diff, answers and the values replaced do not apply",
+                      " check, diff, answers, tags and skip_tags do not apply; limit, forks"
+                      " and verbosity, when given, replace the workflow's",
                       required=False),
     "inventory_id": Id("The inventory it launches on, among those the job template (or every"
                        " step of the workflow) allows; left out, the template's default (or"
@@ -286,7 +287,7 @@ _SCHEDULE_PARAMS = {
 
 
 # What a schedule of a workflow cannot be given: its launch takes none of them.
-_TEMPLATE_ONLY = ("limit", "check", "diff", "answers", *runs.OVERRIDES)
+_TEMPLATE_ONLY = ("check", "diff", "answers", "tags", "skip_tags")
 
 
 def _target(ctx: Context, params: Values) -> dict:
@@ -299,8 +300,11 @@ def _target(ctx: Context, params: Values) -> dict:
         nodes = store.loads(workflow["nodes"], [])
         workflows.unattended(ctx, nodes)
         chosen = workflows.run_inventory(ctx, workflow, nodes, params["inventory_id"])
-        return {"template_id": None, "workflow_id": workflow["id"], "limit_hosts": "",
-                "check_mode": 0, "diff": 0, "answers": "{}", "overrides": "{}",
+        limit = params["limit"]
+        return {"template_id": None, "workflow_id": workflow["id"],
+                "limit_hosts": check_limit(limit) if limit.strip() else "",
+                "check_mode": 0, "diff": 0, "answers": "{}",
+                "overrides": json.dumps(runs.overrides(ctx, params)),
                 "inventory_id": chosen if chosen and not workflow["inventory_id"] else None}
     template = store.fetch(ctx.conn, "templates", params["template_id"], "template")
     if params["inventory_id"] or template["inventory_id"] is None:
@@ -421,8 +425,11 @@ def schedule_disable(ctx: Context, params: Values) -> dict:
 def _launch(ctx: Context, row, created_by: str | None = None) -> dict:
     if row["workflow_id"]:
         workflow = store.fetch(ctx.conn, "workflows", row["workflow_id"], "workflow")
+        # Its own limit, forks and verbosity replace the workflow's; empty, its.
         return workflows.launch(ctx, workflow, schedule=row, created_by=created_by,
-                                inventory_id=row["inventory_id"])
+                                inventory_id=row["inventory_id"],
+                                given=store.loads(row["overrides"], {}),
+                                limit=row["limit_hosts"] or None)
     return runs.launch(ctx, row["template_id"], row["limit_hosts"], bool(row["check_mode"]),
                        bool(row["diff"]), store.loads(row["answers"], {}), schedule=row,
                        created_by=created_by, given=store.loads(row["overrides"], {}),

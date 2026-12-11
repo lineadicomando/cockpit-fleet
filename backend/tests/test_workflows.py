@@ -684,8 +684,8 @@ class ScheduledWorkflowTest(WorkflowBase):
         workflow = self.chain()
         self.assertEqual(self.code("schedule.create", {"name": "n", "calendar": "daily"}),
                          "bad_request")
-        for extra in ({"template_id": self.first["id"]}, {"limit": "a"}, {"check": False},
-                      {"answers": {}}, {"forks": 2}):
+        for extra in ({"template_id": self.first["id"]}, {"check": False},
+                      {"answers": {}}, {"tags": ["x"]}, {"skip_tags": []}):
             params = {"name": "n", "calendar": "daily", "workflow_id": workflow["id"], **extra}
             self.assertEqual(self.code("schedule.create", params), "bad_request", extra)
 
@@ -775,6 +775,155 @@ class WorkflowTransferTest(WorkflowBase):
         old = self.ok("workflow.list")["workflows"][0]
         self.assertEqual((old["name"], old["project_id"], old["inventory_id"]),
                          ("old", None, None))
+
+
+class WorkflowLaunchValuesTest(WorkflowBase):
+    """Forks, verbosity and limit: the launch's, else the workflow's, else the
+    template's; the limit narrows every step but one that ignores it."""
+
+    def setUp(self):
+        super().setUp()
+        project_id, inventory_id = self.first["project_id"], self.first["inventory_id"]
+        self.first = self.ok("template.update", {
+            "id": self.first["id"], "name": "deploy", "project_id": project_id,
+            "playbook": "site.yml", "inventory_id": inventory_id, "forks": 9, "verbosity": 1,
+            "limit_hosts": "web"})
+
+    def spec_of(self, run_id):
+        return json.loads((paths.RUNS_DIR / run_id / "spec.json").read_text())
+
+    def three_steps(self, **params):
+        """deploy (limit "a"), then notify, then notify ignoring the workflow's limit."""
+        return self.ok("workflow.create", {"name": "maint", "nodes": [
+            {"id": "a", "template_id": self.first["id"], "limit": "a"},
+            {"id": "b", "template_id": self.third["id"]},
+            {"id": "c", "template_id": self.third["id"], "ignore_limit": True},
+        ], "edges": [{"from": "a", "to": "b", "condition": "success"},
+                     {"from": "b", "to": "c", "condition": "success"}], **params})
+
+    def run_all(self, run_id):
+        specs, options = {}, {}
+        for node in ("a", "b", "c"):
+            step = self.steps(run_id)[node][1]
+            specs[node] = self.spec_of(step)
+            options[node] = self.ok("run.get", {"id": step})["options"]
+            self.end(step)
+        return specs, options
+
+    @staticmethod
+    def hosts(spec):
+        return spec.get("limits") or spec.get("limit")
+
+    def test_the_workflow_s_values_replace_its_templates_and_its_limit_narrows(self):
+        workflow = self.three_steps(forks=3, verbosity=2, limit="lab1")
+        self.assertEqual((workflow["forks"], workflow["verbosity"], workflow["limit"]),
+                         (3, 2, "lab1"))
+        self.assertEqual([node.get("ignore_limit", False) for node in workflow["nodes"]],
+                         [False, False, True])
+        run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
+        self.assertEqual((run["options"]["overrides"], run["options"]["limit"]),
+                         ({"forks": 3, "verbosity": 2}, "lab1"))
+        specs, options = self.run_all(run["id"])
+        self.assertEqual([(spec["forks"], spec["verbosity"]) for spec in specs.values()],
+                         [(3, 2)] * 3)
+        # The template's, the step's and the workflow's; the last step its own alone.
+        self.assertEqual([self.hosts(spec) for spec in specs.values()],
+                         [["web", "a", "lab1"], "lab1", ""])
+        self.assertEqual([one.get("workflow_limit") for one in options.values()],
+                         ["lab1", "lab1", None])
+        self.assertEqual(options["b"]["overrides"], {"forks": 3, "verbosity": 2})
+
+    def test_a_launch_replaces_the_workflow_s_and_none_keeps_the_template_s(self):
+        plain = self.three_steps()
+        self.assertEqual((plain["forks"], plain["verbosity"], plain["limit"]), (None, None, ""))
+        run = self.ok("workflow.launch", {"id": plain["id"]}, role="operator")
+        self.assertNotIn("overrides", run["options"])
+        specs, options = self.run_all(run["id"])
+        self.assertEqual([(spec["forks"], spec["verbosity"]) for spec in specs.values()],
+                         [(9, 1), (5, 0), (5, 0)])
+        self.assertEqual([self.hosts(spec) for spec in specs.values()],
+                         [["web", "a"], "", ""])
+        self.assertNotIn("overrides", options["a"])
+
+        workflow = self.ok("workflow.update", {**{key: plain[key] for key in (
+            "id", "name", "nodes", "edges")}, "forks": 3, "verbosity": 2, "limit": "lab1"})
+        run = self.ok("workflow.launch", {"id": workflow["id"], "forks": 7, "verbosity": 0,
+                                          "limit": "lab2"}, role="operator")
+        specs, _ = self.run_all(run["id"])
+        self.assertEqual([(spec["forks"], spec["verbosity"], self.hosts(spec))
+                          for spec in specs.values()],
+                         [(7, 0, ["web", "a", "lab2"]), (7, 0, "lab2"), (7, 0, "")])
+        # A limit given empty drops the workflow's; forks and verbosity left out keep its.
+        run = self.ok("workflow.launch", {"id": workflow["id"], "limit": ""}, role="operator")
+        self.assertNotIn("limit", run["options"])
+        specs, _ = self.run_all(run["id"])
+        self.assertEqual([(spec["forks"], self.hosts(spec)) for spec in specs.values()],
+                         [(3, ["web", "a"]), (3, ""), (3, "")])
+
+    def test_an_update_keeps_what_it_leaves_out_and_null_clears(self):
+        workflow = self.three_steps(forks=3, verbosity=2, limit="lab1")
+        base = {key: workflow[key] for key in ("id", "name", "nodes", "edges")}
+        again = self.ok("workflow.update", base)
+        self.assertEqual((again["forks"], again["verbosity"], again["limit"]), (3, 2, "lab1"))
+        again = self.ok("workflow.update", {**base, "forks": None, "limit": ""})
+        self.assertEqual((again["forks"], again["verbosity"], again["limit"]), (None, 2, ""))
+
+    def test_values_are_checked(self):
+        for params in ({"forks": 51}, {"forks": 0}, {"verbosity": 5}, {"limit": "a b"}):
+            self.assertEqual(self.code("workflow.create", {
+                "name": "w", "nodes": [{"id": "a", "template_id": self.third["id"]}],
+                "edges": [], **params}), "bad_request", params)
+        self.assertEqual(self.code("workflow.create", {
+            "name": "w", "edges": [],
+            "nodes": [{"id": "a", "template_id": self.third["id"], "ignore_limit": "yes"}]}),
+            "bad_request")
+        workflow = self.three_steps()
+        for params in ({"forks": 51}, {"tags": ["x"]}, {"limit": "a b"}):
+            self.assertEqual(self.code("workflow.launch", {"id": workflow["id"], **params},
+                                       role="operator"), "bad_request", params)
+
+    def test_a_resume_carries_them(self):
+        workflow = self.three_steps(forks=3, limit="lab1")
+        run = self.ok("workflow.launch", {"id": workflow["id"], "verbosity": 3},
+                      role="operator")
+        self.end(self.steps(run["id"])["a"][1], rc=2)
+        self.ok("workflow.update", {**{key: workflow[key] for key in (
+            "id", "name", "nodes", "edges")}, "forks": 4, "limit": "lab9"})
+        again = self.ok("workflow.resume", {"id": run["id"]}, role="operator")
+        self.assertEqual((again["options"]["overrides"], again["options"]["limit"]),
+                         ({"forks": 3, "verbosity": 3}, "lab1"))
+        spec = self.spec_of(self.steps(again["id"])["a"][1])
+        self.assertEqual((spec["forks"], spec["verbosity"], self.hosts(spec)),
+                         (3, 3, ["web", "a", "lab1"]))
+
+    def test_a_schedule_s_own_replace_the_workflow_s(self):
+        patch = mock.patch.object(paths, "SCHEDULER_LOCK", self.root / "scheduler.lock")
+        patch.start()
+        self.addCleanup(patch.stop)
+        workflow = self.three_steps(forks=3, verbosity=2, limit="lab1")
+        own = self.ok("schedule.create", {"name": "own", "workflow_id": workflow["id"],
+                                          "calendar": "daily", "forks": 6, "limit": "lab2"})
+        self.assertEqual((own["overrides"], own["limit"]), ({"forks": 6}, "lab2"))
+        plain = self.ok("schedule.create", {"name": "plain", "workflow_id": workflow["id"],
+                                            "calendar": "daily"})
+        for schedule, expected in ((own, ({"forks": 6, "verbosity": 2}, "lab2")),
+                                   (plain, ({"forks": 3, "verbosity": 2}, "lab1"))):
+            run = self.ok("schedule.run", {"id": schedule["id"]}, role="operator")
+            self.assertEqual((run["options"]["overrides"], run["options"]["limit"]), expected)
+        document = self.ok("config.export")
+        exported = {one["name"]: one for one in document["schedules"]}
+        self.assertEqual((exported["own"]["forks"], exported["own"]["limit"]), (6, "lab2"))
+        self.assertNotIn("limit", exported["plain"])
+
+    def test_they_are_exported(self):
+        self.three_steps(forks=3, verbosity=0, limit="lab1")
+        document = self.ok("config.export")
+        exported = document["workflows"][0]
+        self.assertEqual((exported["forks"], exported["verbosity"], exported["limit"],
+                          exported["nodes"][2]["ignore_limit"]), (3, 0, "lab1", True))
+        self.ok("workflow.delete", {"id": self.ok("workflow.list")["workflows"][0]["id"]})
+        self.assertEqual(self.ok("config.import", {"document": document})["failed"], 0)
+        self.assertEqual(self.ok("config.export")["workflows"], document["workflows"])
 
 
 class PlanTest(unittest.TestCase):

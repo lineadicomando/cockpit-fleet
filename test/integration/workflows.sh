@@ -3,6 +3,7 @@
 # given by another user; what set_stats sets passed on, never rendered; a
 # failed step handled by a step for it; a run resumed from its failed step;
 # the variables of a workflow, which its template launched alone has not;
+# forks, verbosity and a limit for every step, which a step may ignore;
 # a workflow canceled.
 # It DELETES the database, the runs and the projects: set IT_WIPE=yes to accept.
 set -u
@@ -175,6 +176,20 @@ expect_run "its template launched alone" "$alone" 120 successful
 expect_eq "has none of them" \
     "$(sed 's/\x1b\[[0-9;]*m//g' "/var/lib/cockpit-fleet/runs/$alone/stdout.log" | grep -c 'tolerant False room none from template')" 1
 expect_eq "a set a workflow takes is not deleted" "$(get "$(admin varset.delete "{\"id\": \"$room\"}")" 'a["error"]["code"]')" conflict
+
+# --- forks, verbosity and limit for every step ----------------------------------
+three=$(get "$(admin inventory.create '{"name": "three", "kind": "managed", "content": "all:\n  hosts:\n    alpha:\n    beta:\n    gamma:\n  vars:\n    ansible_connection: local\n"}')" 'a["data"]["id"]')
+narrow=$(get "$(admin template.create "{\"name\": \"narrow\", \"project_id\": \"$project\", \"playbook\": \"build.yml\", \"inventory_id\": \"$three\", \"limit_hosts\": \"alpha:beta\", \"verbosity\": 3}")" 'a["data"]["id"]')
+values=$(get "$(admin workflow.create "{\"name\": \"values\", \"forks\": 2, \"verbosity\": 2, \"limit\": \"beta:gamma\",
+  \"nodes\": [{\"id\": \"one\", \"template_id\": \"$narrow\"}, {\"id\": \"own\", \"template_id\": \"$narrow\", \"ignore_limit\": true}],
+  \"edges\": [{\"from\": \"one\", \"to\": \"own\", \"condition\": \"success\"}]}")" 'a["data"]["id"]')
+run_id=$(get "$(ctl itoperator workflow.launch "{\"id\": \"$values\", \"verbosity\": 1}")" 'a["data"]["id"]')
+expect_run "a workflow with values of its own completes" "$run_id" 180 successful
+hosts_of() { db "SELECT group_concat(key) FROM (SELECT key FROM json_each((SELECT stats FROM runs WHERE id = '$1')) ORDER BY key)"; }
+expect_eq "a step runs on the hosts in the template's limit and the workflow's" "$(hosts_of "$(step_run "$run_id" one)")" beta
+expect_eq "a step that ignores the workflow's limit on its template's" "$(hosts_of "$(step_run "$run_id" own)")" alpha,beta
+expect_eq "its forks are the workflow's, its verbosity the launch's" \
+    "$(db "SELECT json_extract(options, '\$.overrides.forks') || ' ' || json_extract(options, '\$.overrides.verbosity') FROM runs WHERE id = '$(step_run "$run_id" one)'")" "2 1"
 
 # --- cancel --------------------------------------------------------------------
 slow=$(get "$(admin workflow.create "{\"name\": \"slow\", \"nodes\": [

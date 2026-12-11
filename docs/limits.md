@@ -385,7 +385,10 @@ to the approvers by name; a pending run shows its launch time as "Started".
 
 ## Workflows
 
-The launch takes no limit or answers of its own, nor does a schedule of one;
+The launch takes no answers of its own, nor does a schedule of one; its
+forks, verbosity and limit are for every step, not one, and tags are not
+among them; a schedule's limit left empty is the workflow's, so a schedule
+cannot drop the workflow's limit (a launch can);
 a workflow with an approval at a step is never scheduled; its graph with
 arrows is drawn where it fits, on a run's page and in the form (five
 layers in either, on a frame of 1600 pixels); else, and in the chat's

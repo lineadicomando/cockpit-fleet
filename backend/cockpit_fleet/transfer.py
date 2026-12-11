@@ -105,12 +105,16 @@ def config_export(ctx: Context, params: Values) -> dict:
                    for node in store.loads(row["nodes"], [])],
          "edges": store.loads(row["edges"], []),
          "extra_vars": store.loads(row["extra_vars"], {}),
+         **({"limit": row["limit_hosts"]} if row["limit_hosts"] else {}),
+         **store.loads(row["overrides"], {}),
          "variable_sets": [one["name"] for one in variables.workflow_sets(conn, row["id"])]}
         for row in conn.execute("SELECT * FROM workflows ORDER BY name COLLATE NOCASE")]
     workflow_names = _names(ctx, "workflows")
     document["schedules"] = [
         {"name": row["name"],
-         **({"workflow": workflow_names.get(row["workflow_id"], "")} if row["workflow_id"] else
+         **({"workflow": workflow_names.get(row["workflow_id"], ""),
+             **({"limit": row["limit_hosts"]} if row["limit_hosts"] else {}),
+             **store.loads(row["overrides"], {})} if row["workflow_id"] else
             {"template": templates.get(row["template_id"], ""), "limit": row["limit_hosts"],
              "check": bool(row["check_mode"]), "diff": bool(row["diff"]),
              "answers": store.loads(row["answers"], {}), **store.loads(row["overrides"], {})}),
@@ -309,7 +313,8 @@ class _Importer:
         sets = item.get("variable_sets") or []
         if not isinstance(sets, list):
             raise BadRequest("variable_sets must be a list")
-        self._create("workflow.create", {"name": item.get("name"), "nodes": steps,
+        defaults = {key: item[key] for key in ("forks", "verbosity", "limit") if key in item}
+        self._create("workflow.create", {"name": item.get("name"), "nodes": steps, **defaults,
                                          "extra_vars": item.get("extra_vars") or {},
                                          "variable_set_ids": [
                                              self._id("variable_sets", name,

@@ -209,8 +209,9 @@ and verbosity (`runs.OVERRIDES`; `--tags`, `--skip-tags`, `--forks`,
 run every task, forks stay within `[runs] max_forks`. Tags are no control
 of what a role may do. What was replaced is in `options.overrides`, shown
 with the run and in its audit record; approval still applies. A schedule
-stores the same (`overrides`) for its runs; workflow steps take the
-template's.
+stores the same (`overrides`) for its runs; workflow steps take forks and
+verbosity from the workflow, its launch or its schedule, else from their
+template ([Workflows](workflows.md), "Values at launch").
 
 **Ad-hoc commands.** `run.adhoc` (admin) runs one module on hosts of an
 inventory without a template: inventory, host pattern, module, arguments,

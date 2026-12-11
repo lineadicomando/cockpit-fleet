@@ -5,6 +5,7 @@ import {
     Card,
     CardBody,
     CardTitle,
+    Checkbox,
     Content,
     Flex,
     FlexItem,
@@ -35,6 +36,7 @@ import {
     EACH_STEPS_OWN, PREVIEW_SIZE, inScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
     stepNeighbour, stepOutcome, stepsSummary, swapSteps,
     stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowInventoriesByName, workflowProjects,
+    replacedValues, workflowValueFields, workflowValues,
     type StepCell, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
 } from "../lib/workflow.ts";
 import { rowInventory } from "../lib/listview.ts";
@@ -43,6 +45,7 @@ import type { ApprovalMode, Inventory, Project, Run, Schedule, StepCondition, Te
 import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
 import { CodeEditor } from "./CodeEditor.tsx";
 import { SetOrderField } from "./VariablesPage.tsx";
+import { WorkflowValuesFields, WorkflowValuesSection } from "./Overrides.tsx";
 import { ConfirmDelete, FormModal, InventoryOutcomes, ListState, RunStatusLabel, SectionHeader, StaleAlert, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
@@ -57,15 +60,16 @@ interface StepDraft {
     name: string;
     template_id: string;
     limit: string;
+    ignoreLimit: boolean;
     approval: ApprovalMode;
     answers: Answers;
     after: { from: string; condition: StepCondition }[];
 }
 
 function toDrafts(workflow: Workflow | undefined, templates: Template[]): StepDraft[] {
-    if (!workflow) return [{ id: "s1", name: "", template_id: "", limit: "", approval: "none", answers: {}, after: [] }];
+    if (!workflow) return [{ id: "s1", name: "", template_id: "", limit: "", ignoreLimit: false, approval: "none", answers: {}, after: [] }];
     return workflow.nodes.map(node => ({
-        id: node.id, name: node.name, template_id: node.template_id, limit: node.limit, approval: node.approval,
+        id: node.id, name: node.name, template_id: node.template_id, limit: node.limit, ignoreLimit: !!node.ignore_limit, approval: node.approval,
         answers: storedAnswers(templates.find(item => item.id === node.template_id), node.answers),
         after: workflow.edges.filter(edge => edge.to === node.id).map(edge => ({ from: edge.from, condition: edge.condition })),
     }));
@@ -255,6 +259,9 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
                         </HelperTextItem></HelperText></FormHelperText>
                     )}
                 </FormGroup>
+                <Checkbox id={`wf-${step.id}-ignore-limit`} label={t("Ignore the workflow's limit")} isChecked={step.ignoreLimit}
+                    onChange={(_e, checked) => onChange({ ...step, ignoreLimit: checked })}
+                    description={t("For a step on other hosts than the rest, such as a report on localhost.")} />
                 <SurveyAnswers survey={surveyOf(template)} answers={step.answers} onChange={answers => onChange({ ...step, answers })} />
                 <ApprovalModeField id={`wf-${step.id}-approval`} value={step.approval} floor={template?.approval ?? "none"}
                     onChange={approval => onChange({ ...step, approval })} />
@@ -303,6 +310,7 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
     const [steps, setSteps] = useState<StepDraft[]>(() => toDrafts(workflow, templates));
     const [setIds, setSetIds] = useState<string[]>(workflow?.variable_set_ids ?? []);
     const [extraVars, setExtraVars] = useState(workflow && Object.keys(workflow.extra_vars ?? {}).length ? JSON.stringify(workflow.extra_vars, null, 2) : "");
+    const [values, setValues] = useState(() => workflowValueFields(workflow));
 
     const invalid = !name.trim() || steps.some(step => {
         const template = templates.find(item => item.id === step.template_id);
@@ -316,13 +324,13 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
         if (vars === null) throw new Error(t("Extra variables must be a JSON object, for example {\"version\": \"1.2\"}."));
         const nodes = steps.map(step => ({
             id: step.id, name: step.name.trim(), template_id: step.template_id, limit: step.limit.trim(),
-            approval: step.approval,
+            ...(step.ignoreLimit ? { ignore_limit: true } : {}), approval: step.approval,
             answers: collectAnswers(surveyOf(templates.find(item => item.id === step.template_id)), step.answers),
         }));
         const edges = draftEdges(steps);
         const params = {
             name, description, project_id: scope.project_id || null, inventory_id: scope.inventory_id || null, nodes, edges,
-            extra_vars: vars, variable_set_ids: setIds,
+            extra_vars: vars, variable_set_ids: setIds, ...workflowValues(values),
         };
         await call(workflow ? "workflow.update" : "workflow.create", workflow ? { id: workflow.id, ...params } : params);
         onDone();
@@ -385,6 +393,9 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
                 <CodeEditor className="fleet-code-field fleet-code-short" label={t("Extra variables")} path="vars.json" value={extraVars} onChange={setExtraVars} placeholder={'{\n  "wf_tolerant": true\n}'} />
                 <FormHelperText><HelperText><HelperTextItem>{t("A JSON object, for every step: it wins over its job template's variables; the answers of a step and what earlier steps pass on win over it. Launched on its own, a job template has none of these. Not for secrets: they go among the secret variables of a set.")}</HelperTextItem></HelperText></FormHelperText>
             </FormGroup>
+            <FormGroup label={t("Values for every step")} fieldId="wf-values" role="group">
+                <WorkflowValuesFields id="wf-values" fields={values} onChange={setValues} />
+            </FormGroup>
             <Content component="small">{t("Each step passes on to the steps after it the variables its playbook sets with set_stats (with per_host: false). They are kept in clear with the run: not for secrets.")}</Content>
             {steps.length > 1 && (
                 <FormGroup label={t("Steps in order")} fieldId="wf-shape" role="group">
@@ -400,7 +411,7 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
                 <Button variant="secondary" onClick={() => {
                     const last = steps[steps.length - 1];
                     const id = nextStepId(steps.map(step => step.id));
-                    setSteps([...steps, { id, name: "", template_id: "", limit: "", approval: "none", answers: {}, after: last ? [{ from: last.id, condition: "success" }] : [] }]);
+                    setSteps([...steps, { id, name: "", template_id: "", limit: "", ignoreLimit: false, approval: "none", answers: {}, after: last ? [{ from: last.id, condition: "success" }] : [] }]);
                 }}>{t("Add a step")}</Button>
             </div>
         </FormModal>
@@ -699,10 +710,13 @@ function LaunchWorkflowModal({ workflow, inventories, names, initial, steps, onC
 }) {
     const { t } = useTranslation();
     const [inventoryId, setInventoryId] = useState(initial && inventories.includes(initial) ? initial : "");
+    const [values, setValues] = useState(() => workflowValueFields(workflow));
     const needed = workflow.needs_inventory;
 
     async function submit() {
-        const run = await call<Run>("workflow.launch", { id: workflow.id, ...(inventoryId ? { inventory_id: inventoryId } : {}) });
+        const run = await call<Run>("workflow.launch", {
+            id: workflow.id, ...(inventoryId ? { inventory_id: inventoryId } : {}), ...replacedValues(workflow, values),
+        });
         announceRun(run.id, run.title, run.status);
         onLaunched();
         onClose();
@@ -730,6 +744,7 @@ function LaunchWorkflowModal({ workflow, inventories, names, initial, steps, onC
                             : t("Each step runs on the inventory of its job template.")}
                     </Content>
                 )}
+            <WorkflowValuesSection id="wfl-values" workflow={workflow} fields={values} onChange={setValues} />
             <FormGroup label={t("Steps in order")} fieldId="wfl-steps" role="group">{steps}</FormGroup>
         </FormModal>
     );

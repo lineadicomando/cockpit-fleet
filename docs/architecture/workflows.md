@@ -2,7 +2,8 @@
 
 A workflow (`workflows.py`) chains job templates into a graph of at most 50
 steps and 200 links (`MAX_NODES`, `MAX_EDGES`). A step is a template with a
-limit that narrows its own, answers to its survey (no secret: as for a
+limit that narrows its own (and may ignore the workflow's: "Values at
+launch"), answers to its survey (no secret: as for a
 schedule, a template with a required secret question cannot be a step), and
 an approval mode, which may ask more than its template ([Approvals](approvals.md)).
 A link says when a step runs after another: on `success`, `failure` or
@@ -102,6 +103,41 @@ sets (`options.variables`), as of its graph, and a resume carries them;
 the sets' values are read as each step starts, as a template's are, and a
 set gone meanwhile stops the step (it counts as failed). Not per step:
 answers to the survey are for that.
+
+**Values at launch** (`decisions.md`, "Values of a workflow at launch").
+Forks, verbosity and a host limit may be given to the whole workflow: as
+its defaults (`forks`, `verbosity`, `limit` of `workflow.create` and
+`.update`; columns `overrides` and `limit_hosts`, as a schedule's; left out
+of an update, unchanged; forks or verbosity null, and limit empty, are
+none), and at each launch (the same parameters of `workflow.launch`), where
+one given replaces the default, a limit given empty dropping it. Forks and
+verbosity replace each step's template's (`runs.OVERRIDES`, within
+`[runs] max_forks`):
+
+| Forks, verbosity (the first given wins) | Limit (a host must match all) |
+|---|---|
+| 1. the launch (or the schedule) | the template's (`limit_hosts`), always |
+| 2. the workflow's default | the step's (`limit` of a node) |
+| 3. the step's template | the launch's, else the workflow's default, unless the step ignores it |
+| 4. `[runs] default_forks`; verbosity 0 | |
+
+The limit narrows and never widens: whoever launches does not reach a host
+the template or the step left out, and a step meant for one group does not
+move to another; `fleet-run` keeps the hosts in every limit (three at most:
+`limits` of the spec). A step with no host left fails, as a template
+launched with such a limit. A step marked `ignore_limit` ("Ignore the
+workflow's limit": a report on `localhost`, such as `wf_report` of
+`win_edulab`) runs on its own hosts. Tags are not taken: they are a
+template's. The run keeps what applies in `options.overrides` and
+`options.limit`, as a template's run does; a resume carries them; each step
+keeps in `options.overrides` the forks and verbosity that replaced its
+template's and in `options.workflow_limit` the limit it took. A schedule of
+a workflow stores its own (`limit`, `forks`, `verbosity` of `schedule.*`),
+which replace the workflow's defaults as a launch does. The form has them
+under "Values for every step" (empty: each template's) and "Ignore the
+workflow's limit" in a step's fields; the launch dialog and a schedule's
+form, folded, start from the workflow's and send what differs
+(`replacedValues`); a step's run page names the workflow's limit.
 
 **Passing on.** A playbook's `set_stats` with `per_host: false` leaves data
 that the callback writes with the run's stats; `jobs._collect` keeps it as

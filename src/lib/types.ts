@@ -391,6 +391,8 @@ export interface WorkflowNode {
     name: string;
     template_id: string;
     limit: string;
+    // The workflow's limit does not narrow this step (a report on localhost).
+    ignore_limit?: boolean;
     answers: Record<string, SurveyValue>;
     approval: ApprovalMode;
     needs_approval: boolean;
@@ -418,6 +420,11 @@ export interface Workflow {
     // Taken by every step after its template's: its own extra variables, its sets in order.
     extra_vars: Record<string, unknown>;
     variable_set_ids: string[];
+    // Its defaults for every step: forks and verbosity in place of the
+    // templates' (null: theirs), a limit that narrows each step ("" none).
+    forks: number | null;
+    verbosity: number | null;
+    limit: string;
     created_at: number;
     updated_at: number;
     last_run: WorkflowRun | null;
@@ -565,6 +572,8 @@ export interface Run {
         serial?: boolean;
         // What replaced the template's values for this run.
         overrides?: Overrides;
+        // A step of a workflow: the workflow's limit, which narrowed its hosts.
+        workflow_limit?: string;
         // A scan of a subnet: which, whether it is the controller's own
         // segment, and once it ended how many hosts it found, whether ICMP
         // could be used and whether it ran to the end.

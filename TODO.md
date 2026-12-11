@@ -21,6 +21,11 @@ list"); everything on `main` up to that installed in production (schema
 project's files, and every scenario of a container brought up to the
 interface and passed (`history/tests.md`).
 
+Then (11 December): forks, output detail and a host limit for every step
+of a workflow, as its defaults, at launch and in a schedule (schema 49;
+`decisions.md`, "Values of a workflow at launch"); `ct-test` of
+`workflows` and `schedules` on the three. Not yet in production.
+
 To resume: `git status`, `git log origin/main..`; `make check` (1006
 backend, 482 frontend tests); `ct-test` on the three on 10 December;
 `make browser-test`, the 13 scenarios of a container, on 11 December.
@@ -53,6 +58,10 @@ Installed in production; what to watch for.
 - The plugin's frame reloading on a message to the assistant: seen once
   on 1 December, not since (`history/chat.md`); if again, the browser's
   console and the journal.
+
+- The values of a workflow at launch: the limit on a real workflow of
+  `win_edulab`, its `wf_report` step marked to ignore it; how Ansible takes
+  `hosts: localhost` under a limit there.
 
 ## Integration
 

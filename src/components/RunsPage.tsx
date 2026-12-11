@@ -505,6 +505,12 @@ export function RunDetailPage({ id }: { id: string }) {
                                 <DescriptionListDescription><code>{data.options.limit}</code></DescriptionListDescription>
                             </DescriptionListGroup>
                         )}
+                        {data.options.workflow_limit && (
+                            <DescriptionListGroup>
+                                <DescriptionListTerm>{t("Limit of the workflow")}</DescriptionListTerm>
+                                <DescriptionListDescription><code>{data.options.workflow_limit}</code></DescriptionListDescription>
+                            </DescriptionListGroup>
+                        )}
                         {data.options.overrides && Object.keys(data.options.overrides).length > 0 && (
                             <DescriptionListGroup>
                                 <DescriptionListTerm>{t("In place of the template's")}</DescriptionListTerm>

@@ -112,8 +112,8 @@ def launch(ctx: Context, template_id: str, limit: str, check: bool, diff: bool, 
            inventory_id: str | None = None) -> dict:
     """Queue a run of a template: what run.start does, what a schedule does
     at its time, with the answers stored with it, and what a workflow does for
-    one of its steps, with the workflow's variables and what the steps before
-    it passed on. given: the
+    one of its steps, with the workflow's variables, what the steps before
+    it passed on and the workflow's limit (workflow["limit"]). given: the
     values that replace the template's (overrides()); inventory_id: the one
     chosen, which the template must allow (None: its default)."""
     given = given or {}
@@ -121,7 +121,10 @@ def launch(ctx: Context, template_id: str, limit: str, check: bool, diff: bool, 
     project = store.usable(store.fetch(ctx.conn, "projects", template["project_id"], "project"),
                            "project")
     inventory = launch_inventory(ctx, template, inventory_id)
-    limits = [template["limit_hosts"], check_limit(limit) if limit else ""]
+    # The template's, the caller's (or the step's) and the workflow's.
+    limits = [template["limit_hosts"], check_limit(limit) if limit else "",
+              check_limit(workflow["limit"]) if workflow and workflow.get("limit") else ""]
+    limits = [value for value in limits if value]
     variables, tickets = survey.answer(store.loads(template["survey"], []), answers)
     effective = varsets.effective(ctx.conn, template, inventory["id"],
                                   workflow.get("variables") if workflow else None)
@@ -129,11 +132,10 @@ def launch(ctx: Context, template_id: str, limit: str, check: bool, diff: bool, 
     spec = {
         "kind": "playbook",
         "playbook": template["playbook"],
-        # Both limits apply: a host must match the template's and the caller's.
+        # Every limit applies: a host must match each of them.
         # Not joined into one pattern, which Ansible would read as a union of
-        # their plain terms: fleet-run resolves each and keeps the hosts in both.
-        **({"limits": [value for value in limits if value]}
-           if all(limits) else {"limit": "".join(limits)}),
+        # their plain terms: fleet-run resolves each and keeps the hosts in all.
+        **({"limits": limits} if len(limits) > 1 else {"limit": "".join(limits)}),
         "check": check,
         "diff": diff or check,
         "become": bool(template["become"]),
@@ -192,6 +194,8 @@ def launch(ctx: Context, template_id: str, limit: str, check: bool, diff: bool, 
     if given:
         # What replaced the template's values, for whoever reads the run.
         options["overrides"] = given
+    if workflow and workflow.get("limit"):
+        options["workflow_limit"] = workflow["limit"]
     run = {"id": run_id, "kind": "playbook", "title": template["name"],
            "template_id": template_id, "project_id": project["id"],
            "inventory_id": inventory["id"], "revision": project["revision"],

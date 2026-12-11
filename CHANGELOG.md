@@ -10,6 +10,13 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Workflows: forks, output detail and a host limit for every step, as
+  defaults in the workflow's form and changed at each launch or in a
+  schedule; none is required. Forks and output detail replace each step's
+  template's; the limit narrows each step's hosts, as the step's and the
+  template's do, but those of a step marked "Ignore the workflow's limit"
+  (a report on localhost). `workflow.launch`, `workflow.create` and
+  `.update` and `schedule.*` take `forks`, `verbosity` and `limit`.
 - Overview: a card "Switched on" counts, for each `reachability` check
   turned on, how many of its hosts are on, off, not known, not checked yet
   or paused, each a link to the check's hosts in that state; a check on a

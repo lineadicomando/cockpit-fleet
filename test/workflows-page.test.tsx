@@ -25,6 +25,7 @@ const run = (id: string, status: string) => ({ id, status, created_at: 1_700_000
 const MAINTAIN: Workflow = {
     id: "w1", name: "maintain", description: "", project_id: null, inventory_id: null, inventory_ids: ["i1", "i2"],
     needs_inventory: false, created_at: 0, updated_at: 0, extra_vars: { wf_tolerant: true }, variable_set_ids: ["v1"],
+    forks: 3, verbosity: null, limit: "lab1",
     nodes: [node("a", "t1", "backup"), node("b", "t2"), node("c", "t3", "restore"), node("d", "t4")],
     edges: [
         { from: "a", to: "b", condition: "success" },
@@ -249,6 +250,41 @@ test("a workflow keeps its variables and sets for every step, in order", async (
     const updates = calls.filter(call => last(call.args) === "workflow.update");
     const sent = JSON.parse(updates[updates.length - 1]?.input ?? "{}");
     assert.deepEqual([sent.extra_vars, sent.variable_set_ids], [{ wf_tolerant: true }, ["v1", "v2"]]);
+});
+
+test("a workflow keeps forks, output detail and limit for every step, and a step may ignore the limit", async () => {
+    await page("admin");
+    const row = screen.getAllByRole("row").find(item => within(item).queryByText("maintain"))!;
+    await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Actions" })));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
+    const dialog = screen.getByRole("dialog");
+    const forks = dialog.querySelector("#wf-values-forks") as HTMLInputElement;
+    const verbosity = dialog.querySelector("#wf-values-verbosity") as HTMLSelectElement;
+    assert.deepEqual([forks.value, verbosity.value, (dialog.querySelector("#wf-values-limit") as HTMLInputElement).value], ["3", "", "lab1"]);
+    await act(async () => fireEvent.change(forks, { target: { value: "4" } }));
+    await act(async () => fireEvent.change(verbosity, { target: { value: "2" } }));
+    await act(async () => fireEvent.click(dialog.querySelector("#wf-d-ignore-limit")!));
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Save" })));
+    const updates = calls.filter(call => last(call.args) === "workflow.update");
+    const sent = JSON.parse(updates[updates.length - 1]?.input ?? "{}");
+    assert.deepEqual([sent.forks, sent.verbosity, sent.limit], [4, 2, "lab1"]);
+    assert.deepEqual(sent.nodes.map((one: WorkflowNode) => one.ignore_limit ?? false), [false, false, false, true]);
+});
+
+test("a launch sends only the values that differ from the workflow's", async () => {
+    await page("operator");
+    const row = screen.getAllByRole("row").find(item => within(item).queryByText("maintain"))!;
+    await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Launch" })));
+    const dialog = screen.getByRole("dialog");
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Values of the workflow" })));
+    const forks = dialog.querySelector("#wfl-values-forks") as HTMLInputElement;
+    assert.equal(forks.value, "3");
+    await act(async () => fireEvent.change(forks, { target: { value: "8" } }));
+    await act(async () => fireEvent.change(dialog.querySelector("#wfl-values-limit")!, { target: { value: "" } }));
+    assert.equal(within(dialog).queryByRole("button", { name: "Values of the workflow (2 replaced)" }) !== null, true);
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Launch" })));
+    const launches = calls.filter(call => last(call.args) === "workflow.launch");
+    assert.deepEqual(JSON.parse(launches[launches.length - 1]?.input ?? ""), { id: "w1", forks: 8, limit: "" });
 });
 
 test("the form previews its steps as a graph where it fits, a step's name leading to its fields", async () => {

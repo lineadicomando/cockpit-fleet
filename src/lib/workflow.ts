@@ -561,3 +561,48 @@ export function isWorkflowGroupOpen(view: WorkflowsView, group: WorkflowGroup): 
 export function withWorkflowGroupsOpen(view: WorkflowsView, groups: WorkflowGroup[], open: boolean): WorkflowsView {
     return { ...view, open: withOpen(view.open, view.groupBy, groups.map(group => group.key), open) };
 }
+
+// --- values every step takes -------------------------------------------------
+
+// Forks, verbosity and limit of a workflow, as fields: "" leaves forks and
+// verbosity to what comes after (the workflow's, else each template's).
+export interface WorkflowValueFields {
+    forks: string;
+    verbosity: string;
+    limit: string;
+}
+
+export interface WorkflowValues {
+    forks: number | null;
+    verbosity: number | null;
+    limit: string;
+}
+
+export function workflowValueFields(values?: Partial<WorkflowValues>): WorkflowValueFields {
+    return {
+        forks: values?.forks ? String(values.forks) : "",
+        verbosity: values?.verbosity === null || values?.verbosity === undefined ? "" : String(values.verbosity),
+        limit: values?.limit ?? "",
+    };
+}
+
+// What the form of a workflow saves: every value, null for none.
+export function workflowValues(fields: WorkflowValueFields): WorkflowValues {
+    return {
+        forks: fields.forks.trim() ? Number(fields.forks) : null,
+        verbosity: fields.verbosity === "" ? null : Number(fields.verbosity),
+        limit: fields.limit.trim(),
+    };
+}
+
+// What a launch or a schedule sends in place of the workflow's: what differs
+// from it. Forks or verbosity left empty keep the workflow's; a limit
+// emptied drops it.
+export function replacedValues(workflow: WorkflowValues | undefined, fields: WorkflowValueFields): Partial<{ forks: number; verbosity: number; limit: string }> {
+    const out: Partial<{ forks: number; verbosity: number; limit: string }> = {};
+    const given = workflowValues(fields);
+    if (given.forks !== null && given.forks !== (workflow?.forks ?? null)) out.forks = given.forks;
+    if (given.verbosity !== null && given.verbosity !== (workflow?.verbosity ?? null)) out.verbosity = given.verbosity;
+    if (given.limit !== (workflow?.limit ?? "")) out.limit = given.limit;
+    return out;
+}

@@ -30,13 +30,13 @@ import {
 import { useCan } from "../lib/session.tsx";
 import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
 import { allowedInventories, overrideFields, overridesOf } from "../lib/templates.ts";
-import { templateGroups } from "../lib/workflow.ts";
+import { replacedValues, templateGroups, workflowValueFields } from "../lib/workflow.ts";
 import type { Inventory, Overlap, Project, Run, Schedule, SchedulePreview, Template, Workflow } from "../lib/types.ts";
 import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
 import { StatusLabel } from "./StatusLabel.tsx";
 import { SurveyAnswers } from "./SurveyEditor.tsx";
-import { OverridesSection } from "./Overrides.tsx";
+import { OverridesSection, WorkflowValuesSection } from "./Overrides.tsx";
 import { foundValues } from "../lib/filters.ts";
 import { FilterBar, NothingMatches, useListFilters, usePaged } from "./ListView.tsx";
 import { ActionsColumn, Alert } from "./pf.tsx";
@@ -242,6 +242,12 @@ function ScheduleModal({ schedule, templates, workflows, onClose, onDone }: {
     }];
     const [answers, setAnswers] = useState<Answers>(() => storedAnswers(template, schedule?.answers ?? {}));
     const [fields, setFields] = useState(() => overrideFields(template, schedule?.overrides));
+    // A workflow's: its own, else the workflow's, which those that differ replace.
+    const ownValues = (chosen: Workflow | undefined, own?: Schedule) => workflowValueFields({
+        forks: own?.overrides.forks ?? chosen?.forks, verbosity: own?.overrides.verbosity ?? chosen?.verbosity,
+        limit: own?.limit || chosen?.limit,
+    });
+    const [values, setValues] = useState(() => ownValues(workflow, schedule));
 
     // A secret is never stored with a schedule: the questions that ask for one are left out.
     const survey = (template?.survey ?? []).filter(field => field.type !== "secret");
@@ -252,9 +258,9 @@ function ScheduleModal({ schedule, templates, workflows, onClose, onDone }: {
             name, calendar: calendar.trim(), timezone: timezone.trim(), enabled, overlap, catch_up: catchUp,
             priority: Number(priority), random_delay: Math.round(Number(delay) * 60),
         };
-        // A workflow takes no limit, answers or values of its own: they are not sent.
+        // A workflow takes no answers nor tags: they are not sent.
         const params = launches === "workflow"
-            ? { ...common, workflow_id: workflowId, inventory_id: inventoryId || null }
+            ? { ...common, workflow_id: workflowId, inventory_id: inventoryId || null, ...replacedValues(workflow, values) }
             : {
                 ...common, template_id: templateId, inventory_id: inventoryId || null,
                 limit: limit.trim(), check, answers: collectAnswers(survey, answers),
@@ -284,7 +290,11 @@ function ScheduleModal({ schedule, templates, workflows, onClose, onDone }: {
                     {launches === "workflow" ? (
                         <FormGroup label={t("Workflow")} isRequired fieldId="sch-workflow">
                             <SearchSelect id="sch-workflow" label={t("Workflow")} value={workflowId}
-                                onChange={value => { setWorkflowId(value); setInventoryId(""); }}
+                                onChange={value => {
+                                    setWorkflowId(value);
+                                    setInventoryId("");
+                                    setValues(ownValues(workflows.find(item => item.id === value)));
+                                }}
                                 groups={workflowGroups} placeholder={t("Choose a workflow")} toggleLabel={t("Show the workflows")}
                                 emptyText={t("No workflow matches what was typed")} />
                         </FormGroup>
@@ -318,7 +328,7 @@ function ScheduleModal({ schedule, templates, workflows, onClose, onDone }: {
                 </FormGroup>
             )}
             {waiting !== null && <Alert variant="warning" isInline title={t("The step {{step}} of this workflow waits for an approval, so it cannot be scheduled: nobody would be there to give it.", { step: waiting })} />}
-            {launches === "workflow" && <Content component="small">{t("A scheduled workflow runs its steps as they are: no limit, answers or values of its own. A step whose job template comes to need an approval fails instead of waiting.")}</Content>}
+            {launches === "workflow" && <Content component="small">{t("A scheduled workflow takes no answers of its own: each step keeps those it has. A step whose job template comes to need an approval fails instead of waiting.")}</Content>}
             {needsSecret && <Alert variant="warning" isInline title={t("This job template asks for a secret at launch, so it cannot be scheduled: a schedule never stores a secret.")} />}
             <CalendarBuilder calendar={calendar} onChange={setCalendar} />
             <FormGroup label={t("Time zone")} fieldId="sch-timezone">
@@ -338,6 +348,7 @@ function ScheduleModal({ schedule, templates, workflows, onClose, onDone }: {
                 </>
             )}
             {template && <OverridesSection key={template.id} id="sch" template={template} fields={fields} onChange={setFields} />}
+            {workflow && <WorkflowValuesSection key={workflow.id} id="sch-values" workflow={workflow} fields={values} onChange={setValues} />}
             <Grid hasGutter md={4}>
                 <GridItem>
                     <FormGroup label={t("If the previous run is not over")} fieldId="sch-overlap">

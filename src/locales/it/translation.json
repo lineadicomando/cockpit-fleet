@@ -455,7 +455,7 @@
   "workflow": "workflow",
   "Choose a workflow": "Scegli un workflow",
   "The step {{step}} of this workflow waits for an approval, so it cannot be scheduled: nobody would be there to give it.": "Il passo {{step}} di questo workflow attende un'approvazione, quindi non può essere pianificato: non ci sarebbe nessuno a darla.",
-  "A scheduled workflow runs its steps as they are: no limit, answers or values of its own. A step whose job template comes to need an approval fails instead of waiting.": "Un workflow pianificato esegue i passi così come sono, senza limite, risposte o valori suoi. Se poi il template di un passo richiede un'approvazione, il passo fallisce invece di attendere.",
+  "A scheduled workflow takes no answers of its own: each step keeps those it has. A step whose job template comes to need an approval fails instead of waiting.": "Un workflow pianificato non ha risposte proprie: ogni passo tiene le sue. Se poi il template di un passo richiede un'approvazione, il passo fallisce invece di attendere.",
   "An OnCalendar expression of systemd, such as \"Mon..Fri *-*-* 06:00\" or \"*:0/15\". The builder above writes it; it can also be typed.": "Un'espressione OnCalendar di systemd, come \"Mon..Fri *-*-* 06:00\" o \"*:0/15\". La compongono i campi qui sopra, ma si può anche digitare.",
   "At": "Alle",
   "At minute": "Al minuto",
@@ -2130,5 +2130,16 @@
   "reach_checks_off_count_other": "{{count}} check Raggiungibilità disattivati",
   "Not reached": "Irraggiungibile",
   "Not reached is critical": "Irraggiungibile = Critico",
-  "For servers: a host not reached is a critical problem, among the open ones and told about. Without it, PCs that may be switched off are counted apart and nothing is told.": "Per i server: un host non raggiunto è un problema critico, tra quelli aperti e notificato. Senza, i PC che possono essere spenti sono contati a parte e non si notifica nulla."
+  "For servers: a host not reached is a critical problem, among the open ones and told about. Without it, PCs that may be switched off are counted apart and nothing is told.": "Per i server: un host non raggiunto è un problema critico, tra quelli aperti e notificato. Senza, i PC che possono essere spenti sono contati a parte e non si notifica nulla.",
+  "Each template's": "Quello di ogni template",
+  "For a step on other hosts than the rest, such as a report on localhost.": "Per un passo su host diversi dagli altri, come un report su localhost.",
+  "For every step, in place of its job template's; empty, the template's. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it. A launch may change them.": "Per ogni passo, al posto di quelli del suo template; vuoti, valgono quelli del template. Il limite restringe gli host di ogni passo, come quelli del passo e del template, tranne in un passo che lo ignora. Al lancio si possono cambiare.",
+  "Ignore the workflow's limit": "Ignora il limite del workflow",
+  "Limit of the workflow": "Limite del workflow",
+  "They start as the workflow's: what you change replaces them here only. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it.": "I valori iniziali sono quelli del workflow: ciò che modifichi vale solo qui. Il limite restringe gli host di ogni passo, come quelli del passo e del template, tranne in un passo che lo ignora.",
+  "Values for every step": "Valori per ogni passo",
+  "Values of the workflow": "Valori del workflow",
+  "workflow_values_count_one": "Valori del workflow ({{count}} sostituito)",
+  "workflow_values_count_many": "Valori del workflow ({{count}} sostituiti)",
+  "workflow_values_count_other": "Valori del workflow ({{count}} sostituiti)"
 }

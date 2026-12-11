@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+    replacedValues, workflowValueFields, workflowValues,
     DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, linkPath, linkState, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepNeighbour, stepOutcome,
     stepsSummary, swapSteps, templateGroups,
     withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowInventoriesByName, type WorkflowNames, type WorkflowsView,
@@ -241,7 +242,8 @@ function workflow(id: string, name: string, extra: Partial<Workflow> = {}): Work
     const nodes: WorkflowNode[] = [{ id: "a", name: "", template_id: "t1", limit: "", answers: {}, approval: "none", needs_approval: false }];
     return {
         id, name, description: "", project_id: null, inventory_id: null, inventory_ids: null, needs_inventory: false,
-        nodes, edges: [], extra_vars: {}, variable_set_ids: [], created_at: 0, updated_at: 0, last_run: null, last_runs: {}, ...extra,
+        nodes, edges: [], extra_vars: {}, variable_set_ids: [], forks: null, verbosity: null, limit: "",
+        created_at: 0, updated_at: 0, last_run: null, last_runs: {}, ...extra,
     };
 }
 
@@ -405,4 +407,15 @@ test("the step followed is the last started of those running, else the first fai
     assert.equal(stepFollowed([step("a", "failed", 1, 2), step("b", "running", 3), step("c", "queued", 4)]), "c");
     assert.equal(stepFollowed([step("a", "successful", 1, 2), step("b", "successful", 3, 4, 1), step("c", "successful", 5, 6, 2)]), "b");
     assert.equal(stepFollowed([step("a", "successful", 1, 2, 1), step("b", "failed", 3, 4)]), "b");
+});
+
+test("a workflow's values: empty is none in its form, the workflow's at a launch", () => {
+    const fields = workflowValueFields({ forks: 3, verbosity: 0, limit: "lab1" });
+    assert.deepEqual(fields, { forks: "3", verbosity: "0", limit: "lab1" });
+    assert.deepEqual(workflowValues({ forks: " ", verbosity: "", limit: " pc01 " }), { forks: null, verbosity: null, limit: "pc01" });
+    const workflow = { forks: 3, verbosity: null, limit: "lab1" };
+    assert.deepEqual(replacedValues(workflow, workflowValueFields(workflow)), {});
+    // Forks emptied keep the workflow's; a limit emptied drops it.
+    assert.deepEqual(replacedValues(workflow, { forks: "", verbosity: "2", limit: "" }), { verbosity: 2, limit: "" });
+    assert.deepEqual(replacedValues(workflow, { forks: "8", verbosity: "", limit: "lab2" }), { forks: 8, limit: "lab2" });
 });

@@ -30,6 +30,11 @@ each template must allow. A run holds a copy of that too, and checks each
 step again as it starts it. One that names no inventory may be given one
 at launch, among those every step allows; without, each step runs on its
 template's default.
+
+Forks, verbosity and a limit for every step: the workflow's defaults, which
+a launch or a schedule may replace; forks and verbosity replace each step's
+template's, the limit narrows each step's hosts as the step's own does,
+unless the step ignores it. A run keeps a copy, which a resume carries.
 """
 
 import fcntl
@@ -37,7 +42,7 @@ import json
 import os
 
 from . import approvals, jobs, journal, runs, store, survey, variables
-from .cli import Context, Id, Obj, Objs, Str, Strs, Values, command
+from .cli import Context, Id, Int, Obj, Objs, Str, Strs, Values, command
 from .errors import BadRequest, Conflict, FleetError
 from .names import check_id
 from .resources import allows
@@ -131,8 +136,8 @@ def _check_nodes(ctx: Context, nodes: list[dict], scope: dict) -> list[dict]:
     seen: set[str] = set()
     checked = []
     for node in nodes:
-        unknown = set(node) - {"id", "name", "template_id", "limit", "answers", "approval",
-                               "needs_approval"}
+        unknown = set(node) - {"id", "name", "template_id", "limit", "ignore_limit", "answers",
+                               "approval", "needs_approval"}
         if unknown:
             raise BadRequest(f"unknown key in a step: {', '.join(sorted(unknown))}")
         try:
@@ -149,6 +154,9 @@ def _check_nodes(ctx: Context, nodes: list[dict], scope: dict) -> list[dict]:
         limit = node.get("limit", "")
         if not isinstance(limit, str):
             raise BadRequest("the limit of a step is a host pattern")
+        ignore_limit = node.get("ignore_limit", False)
+        if not isinstance(ignore_limit, bool):
+            raise BadRequest("ignore_limit of a step is true or false")
         approval = approvals.mode_of(node, "a step")
         answers = node.get("answers", {})
         if not isinstance(answers, dict):
@@ -158,6 +166,7 @@ def _check_nodes(ctx: Context, nodes: list[dict], scope: dict) -> list[dict]:
         checked.append({
             "id": node_id, "name": name.strip(), "template_id": template_id,
             "limit": check_limit(limit) if limit.strip() else "",
+            **({"ignore_limit": True} if ignore_limit else {}),
             "answers": survey.stored_answers(template, answers, "a step of a workflow",
                                               "a workflow"),
             "approval": approval,
@@ -244,6 +253,7 @@ def _workflow(ctx: Context, row) -> dict:
             "nodes": [node_out(node) for node in store.loads(row["nodes"], [])],
             "edges": store.loads(row["edges"], []),
             "extra_vars": store.loads(row["extra_vars"], {}),
+            **_defaults_out(row),
             "variable_set_ids": [one["id"] for one in variables.workflow_sets(ctx.conn,
                                                                               row["id"])],
             "created_at": row["created_at"],
@@ -258,6 +268,17 @@ def _offered(conn, row) -> list[str] | None:
     return choices(conn, store.loads(row["nodes"], []))
 
 
+# What a launch or a schedule of a workflow may give every step in place of
+# the workflow's own.
+LAUNCH_VALUES = {
+    "forks": Int(1, 200, "Hosts in parallel for every step, in place of the workflow's and"
+                 " its templates'"),
+    "verbosity": Int(0, 4, "Output detail of every step, 0 (normal) to 4 (-vvvv), in place of"
+                     " the workflow's and its templates'"),
+    "limit": Str("A host pattern that narrows the hosts of every step but those that ignore"
+                 " it, in place of the workflow's; given empty, none", max_length=512),
+}
+
 _WORKFLOW_PARAMS = {
     "name": Str(required=True, max_length=200),
     "description": Str(default="", max_length=2000),
@@ -267,7 +288,9 @@ _WORKFLOW_PARAMS = {
                        " must allow; if not, one may be chosen at launch",
                        required=False),
     "nodes": Objs("The steps: id (a-z, 0-9, - and _), name, template_id, limit (a host"
-                  " pattern that narrows the template's), answers (to its survey, no secret),"
+                  " pattern that narrows the template's), ignore_limit (true: the workflow's"
+                  " limit does not narrow this step, such as a report on localhost),"
+                  " answers (to its survey, no secret),"
                   " approval (none, confirm or other: the step waits for an approval in"
                   " this mode, or in its template's when that asks more; needs_approval,"
                   " deprecated, true is other)", max_items=MAX_NODES),
@@ -282,10 +305,17 @@ _WORKFLOW_PARAMS = {
                              " template's own extra variables and before the workflow's: a"
                              " later one wins. Left out of an update: unchanged.",
                              max_items=variables.MAX_PER_TEMPLATE),
+    "forks": Int(1, 200, "Hosts in parallel for every step, in place of its template's;"
+                 " null: the template's. Left out of an update: unchanged."),
+    "verbosity": Int(0, 4, "Output detail of every step, 0 (normal) to 4 (-vvvv), in place of"
+                     " its template's; null: the template's. Left out of an update:"
+                     " unchanged."),
+    "limit": Str("A host pattern that narrows the hosts of every step but those that ignore"
+                 " it; empty: none. Left out of an update: unchanged.", max_length=512),
 }
 
 
-def _values(ctx: Context, params: Values) -> dict:
+def _values(ctx: Context, params: Values, row=None) -> dict:
     scope = {}
     for column, table, what in _SCOPE:
         scope[column] = params[column] or None
@@ -299,7 +329,42 @@ def _values(ctx: Context, params: Values) -> dict:
     if "extra_vars" in params.given:
         values["extra_vars"] = json.dumps(variables.check_variables(params["extra_vars"],
                                                                     "extra_vars"))
+    if row is None or {"forks", "verbosity"} & params.given:
+        stored = store.loads(row["overrides"], {}) if row is not None else {}
+        values["overrides"] = json.dumps(_replaced(ctx, params, stored))
+    if row is None or "limit" in params.given:
+        values["limit_hosts"] = _limit(params["limit"])
     return values
+
+
+
+def _limit(value: str | None) -> str:
+    return check_limit(value) if value and value.strip() else ""
+
+
+def _replaced(ctx: Context, params: Values, stored: dict) -> dict:
+    """Forks and verbosity: those stored, those given replacing them; one
+    given null is dropped."""
+    out = dict(stored)
+    out.update(runs.overrides(ctx, params))
+    for key in ("forks", "verbosity"):
+        if key in params.given and params[key] is None:
+            out.pop(key, None)
+    return out
+
+
+def _defaults_out(row) -> dict:
+    """A workflow's defaults for its launches, as commands give them."""
+    stored = store.loads(row["overrides"], {})
+    return {"forks": stored.get("forks"), "verbosity": stored.get("verbosity"),
+            "limit": row["limit_hosts"]}
+
+
+def launch_values(ctx: Context, params: Values) -> tuple[dict, str | None]:
+    """What a launch or a schedule of a workflow gives in place of its
+    defaults: forks and verbosity, and the limit (None: not given)."""
+    given = runs.overrides(ctx, params)
+    return given, (_limit(params["limit"]) if "limit" in params.given else None)
 
 
 def _sets(ctx: Context, params: Values) -> list[str] | None:
@@ -351,8 +416,8 @@ def workflow_create(ctx: Context, params: Values) -> dict:
          params={"id": Id(), **_WORKFLOW_PARAMS})
 def workflow_update(ctx: Context, params: Values) -> dict:
     """Change a workflow; its runs under way go on with the steps they started with."""
-    store.fetch(ctx.conn, "workflows", params["id"], "workflow")
-    values = _values(ctx, params)
+    row = store.fetch(ctx.conn, "workflows", params["id"], "workflow")
+    values = _values(ctx, params, row)
     sets = _sets(ctx, params)
     if values["inventory_id"] is None:
         _keep_schedules(ctx, params["id"], store.loads(values["nodes"], []))
@@ -439,23 +504,37 @@ def _start(ctx: Context, workflow, options: dict, schedule=None,
              "inventory_id": Id("For a workflow that names no inventory: the one every step"
                                 " runs on, among those all of them allow; left out, each"
                                 " step runs on its template's default", required=False),
+             **LAUNCH_VALUES,
          })
 def workflow_launch(ctx: Context, params: Values) -> dict:
     """Launch a workflow: its first steps start now, the others as the steps
-    before them end. A step whose template needs approval waits for it."""
+    before them end. A step whose template needs approval waits for it.
+    Forks, verbosity and limit, when given, replace the workflow's for this
+    run; the limit narrows every step's hosts but those of a step that
+    ignores it."""
     workflow = store.fetch(ctx.conn, "workflows", params["id"], "workflow")
-    return launch(ctx, workflow, inventory_id=params["inventory_id"])
+    given, limit = launch_values(ctx, params)
+    return launch(ctx, workflow, inventory_id=params["inventory_id"], given=given, limit=limit)
 
 
 def launch(ctx: Context, workflow, schedule=None, created_by: str | None = None,
-           inventory_id: str | None = None) -> dict:
+           inventory_id: str | None = None, given: dict | None = None,
+           limit: str | None = None) -> dict:
     """Start a run of a workflow: what workflow.launch does, and what a
-    schedule does at its time, after checking that no step needs approval."""
+    schedule does at its time, after checking that no step needs approval.
+    given: forks and verbosity in place of the workflow's; limit: in place
+    of the workflow's (None: its own)."""
     nodes = store.loads(workflow["nodes"], [])
     if schedule is not None:
         unattended(ctx, nodes)
     options = {"nodes": nodes, "edges": store.loads(workflow["edges"], []),
                "scope": scope_of(workflow)}
+    overrides = {**store.loads(workflow["overrides"], {}), **(given or {})}
+    if overrides:
+        options["overrides"] = overrides
+    limit = workflow["limit_hosts"] if limit is None else limit
+    if limit:
+        options["limit"] = limit
     own = _variables_of(ctx, workflow)
     if own:
         options["variables"] = own
@@ -491,6 +570,8 @@ def workflow_resume(ctx: Context, params: Values) -> dict:
                                      if options.get("inventory") else {}),
                                   **({"variables": options["variables"]}
                                      if options.get("variables") else {}),
+                                  **{key: options[key] for key in ("overrides", "limit")
+                                     if options.get(key)},
                                   "resumed_from": old["id"], "carried": done})
 
 
@@ -615,9 +696,7 @@ def _advance(ctx: Context, run_id: str) -> None:
             break
         for node in ready:
             try:
-                _launch_step(ctx, run, nodes[node], _artifacts(options, steps, node),
-                             options.get("scope", {}), options.get("inventory"),
-                             options.get("variables", {}))
+                _launch_step(ctx, run, nodes[node], _artifacts(options, steps, node), options)
             except FleetError as error:
                 # It could not start: as if it had failed, for the links after it.
                 failures[node] = str(error)
@@ -656,8 +735,8 @@ def _label(node: dict, step) -> str:
     return node["name"] or (step["title"] if step is not None else node["id"])
 
 
-def _launch_step(ctx: Context, run, node: dict, artifacts: dict, scope: dict,
-                 chosen: str | None, own: dict) -> None:
+def _launch_step(ctx: Context, run, node: dict, artifacts: dict, options: dict) -> None:
+    scope = options.get("scope", {})
     if scope:
         # Its template may have changed since: the run checks for itself.
         check_scope(ctx.conn, store.fetch(ctx.conn, "templates", node["template_id"],
@@ -667,10 +746,11 @@ def _launch_step(ctx: Context, run, node: dict, artifacts: dict, scope: dict,
         # approval since the launch fails the step instead of holding it.
         unattended(ctx, [node])
     runs.launch(ctx, node["template_id"], node["limit"], False, False, node["answers"],
-                created_by=run["created_by"],
-                inventory_id=chosen or scope.get("inventory_id"),
+                created_by=run["created_by"], given=options.get("overrides"),
+                inventory_id=options.get("inventory") or scope.get("inventory_id"),
                 workflow={"run_id": run["id"], "node": node["id"], "title": node["name"],
-                          "vars": artifacts, "variables": own,
+                          "vars": artifacts, "variables": options.get("variables", {}),
+                          "limit": "" if node.get("ignore_limit") else options.get("limit", ""),
                           "approval": step_mode(node),
                           "priority": run["priority"]})
 

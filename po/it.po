@@ -1372,8 +1372,8 @@ msgstr "Scegli un workflow"
 msgid "The step {{step}} of this workflow waits for an approval, so it cannot be scheduled: nobody would be there to give it."
 msgstr "Il passo {{step}} di questo workflow attende un'approvazione, quindi non può essere pianificato: non ci sarebbe nessuno a darla."
 
-msgid "A scheduled workflow runs its steps as they are: no limit, answers or values of its own. A step whose job template comes to need an approval fails instead of waiting."
-msgstr "Un workflow pianificato esegue i passi così come sono, senza limite, risposte o valori suoi. Se poi il template di un passo richiede un'approvazione, il passo fallisce invece di attendere."
+msgid "A scheduled workflow takes no answers of its own: each step keeps those it has. A step whose job template comes to need an approval fails instead of waiting."
+msgstr "Un workflow pianificato non ha risposte proprie: ogni passo tiene le sue. Se poi il template di un passo richiede un'approvazione, il passo fallisce invece di attendere."
 
 msgid "An OnCalendar expression of systemd, such as \"Mon..Fri *-*-* 06:00\" or \"*:0/15\". The builder above writes it; it can also be typed."
 msgstr "Un'espressione OnCalendar di systemd, come \"Mon..Fri *-*-* 06:00\" o \"*:0/15\". La compongono i campi qui sopra, ma si può anche digitare."
@@ -6085,3 +6085,32 @@ msgstr "Irraggiungibile = Critico"
 
 msgid "For servers: a host not reached is a critical problem, among the open ones and told about. Without it, PCs that may be switched off are counted apart and nothing is told."
 msgstr "Per i server: un host non raggiunto è un problema critico, tra quelli aperti e notificato. Senza, i PC che possono essere spenti sono contati a parte e non si notifica nulla."
+
+msgid "Each template's"
+msgstr "Quello di ogni template"
+
+msgid "For a step on other hosts than the rest, such as a report on localhost."
+msgstr "Per un passo su host diversi dagli altri, come un report su localhost."
+
+msgid "For every step, in place of its job template's; empty, the template's. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it. A launch may change them."
+msgstr "Per ogni passo, al posto di quelli del suo template; vuoti, valgono quelli del template. Il limite restringe gli host di ogni passo, come quelli del passo e del template, tranne in un passo che lo ignora. Al lancio si possono cambiare."
+
+msgid "Ignore the workflow's limit"
+msgstr "Ignora il limite del workflow"
+
+msgid "Limit of the workflow"
+msgstr "Limite del workflow"
+
+msgid "They start as the workflow's: what you change replaces them here only. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it."
+msgstr "I valori iniziali sono quelli del workflow: ciò che modifichi vale solo qui. Il limite restringe gli host di ogni passo, come quelli del passo e del template, tranne in un passo che lo ignora."
+
+msgid "Values for every step"
+msgstr "Valori per ogni passo"
+
+msgid "Values of the workflow"
+msgstr "Valori del workflow"
+
+msgid "workflow_values_count"
+msgid_plural "workflow_values_count_plural"
+msgstr[0] "Valori del workflow ({{count}} sostituito)"
+msgstr[1] "Valori del workflow ({{count}} sostituiti)"
