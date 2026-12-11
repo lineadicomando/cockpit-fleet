@@ -23,7 +23,7 @@ const last = (args: string[]) => args[args.length - 1] ?? "";
 const SESSION: Session = { user: "anna", role: "viewer", rights: [], version: "0", commands: [], chat: false };
 
 const credential = (id: string, name: string, kind: string, used: boolean) => ({
-    id, name, kind, username: "ansible", vault_id: "", secrets: {}, secret_names: {}, used_by: used ? [{ kind: "template", name: "Aggiorna" }] : [],
+    id, name, kind, username: "ansible", vault_id: "", secrets: {}, secret_names: {}, used_by: used ? [{ kind: "template", name: "Update" }] : [],
 });
 
 const project = (id: string, name: string, kind: string) => ({
@@ -43,13 +43,13 @@ const HOSTS = Array.from({ length: 12 }, (_, n) => ({
 }));
 
 const DATA: Record<string, unknown> = {
-    "credential.list": { credentials: [credential("c1", "lab", "machine", true), credential("c2", "vault-sede", "vault", false), credential("c3", "git", "source", false)] },
-    "project.list": { projects: [project("p1", "infra", "git"), project("p2", "bozze", "managed")], local_roots: [], max_upload_mb: 20 },
+    "credential.list": { credentials: [credential("c1", "lab", "machine", true), credential("c2", "vault-office", "vault", false), credential("c3", "git", "source", false)] },
+    "project.list": { projects: [project("p1", "infra", "git"), project("p2", "drafts", "managed")], local_roots: [], max_upload_mb: 20 },
     "inventory.list": { inventories: [inventory("i1", "room", "p1"), inventory("i2", "server", null)] },
     "inventory.get": { ...inventory("i1", "room", "p1"), hosts: HOSTS },
     "varset.list": { variable_sets: [
         { id: "v1", name: "proxy", description: "", variables: { http_proxy: "x" }, secrets: [], templates: [], inventories: [{ id: "i1", name: "room" }], workflows: [], updated_at: 1 },
-        { id: "v2", name: "dominio", description: "", variables: { domain: "x" }, secrets: [{ name: "join_password", secret_name: "s", set: false }], templates: [], inventories: [], workflows: [], updated_at: 1 },
+        { id: "v2", name: "domain", description: "", variables: { domain: "x" }, secrets: [{ name: "join_password", secret_name: "s", set: false }], templates: [], inventories: [], workflows: [], updated_at: 1 },
     ] },
 };
 
@@ -78,13 +78,13 @@ async function type(label: string, value: string) {
 
 test("credentials are filtered by text, and by a facet of the address", async () => {
     await draw(<CredentialsPage />);
-    assert.deepEqual(firsts("Credentials"), ["lab", "vault-sede", "git"]);
-    await type("Filter credentials", "aggiorna");
+    assert.deepEqual(firsts("Credentials"), ["lab", "vault-office", "git"]);
+    await type("Filter credentials", "update");
     assert.deepEqual(firsts("Credentials"), ["lab"]);
     assert.equal(text().includes("Shown: 1 of 3"), true);
     cleanup();
     await draw(<CredentialsPage />, { use: "unused", kind: ["vault", "machine"] });
-    assert.deepEqual(firsts("Credentials"), ["vault-sede"]);
+    assert.deepEqual(firsts("Credentials"), ["vault-office"]);
     // Removing a filter is a change of address.
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Clear all filters" })));
     assert.deepEqual(went, [{}]);
@@ -97,7 +97,7 @@ test("nothing matching says so, with a way back", async () => {
 
 test("projects are filtered by source", async () => {
     await draw(<ProjectsPage />, { kind: "managed" });
-    assert.deepEqual(firsts("Projects"), ["bozze"]);
+    assert.deepEqual(firsts("Projects"), ["drafts"]);
 });
 
 test("sets of variables are found by a variable's name and by a secret not set", async () => {
@@ -106,7 +106,7 @@ test("sets of variables are found by a variable's name and by a secret not set",
     assert.deepEqual(firsts("Sets of variables"), ["proxy"]);
     cleanup();
     await draw(<VariablesPage />, { secrets: "unset" });
-    assert.deepEqual(firsts("Sets of variables"), ["dominio"]);
+    assert.deepEqual(firsts("Sets of variables"), ["domain"]);
 });
 
 test("inventories are found by their project's name; the hosts of one by group", async () => {

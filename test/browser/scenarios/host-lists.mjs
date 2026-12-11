@@ -59,9 +59,9 @@ export default {
                 await count(s, "Trusted host keys", 32);
                 await s.click(s.app.getByRole("button", { name: s.t("Clear all filters") }).first());
                 await s.click(s.app.getByRole("button", { name: s.t("Inventory"), exact: true }));
-                await s.click(s.app.getByRole("button", { name: "sede" }).first());
+                await s.click(s.app.getByRole("button", { name: "office" }).first());
                 await count(s, "Trusted host keys", 0);
-                await s.see(s.app.getByRole("checkbox", { name: s.t("Select {{name}}", { name: "sede" }) }));
+                await s.see(s.app.getByRole("checkbox", { name: s.t("Select {{name}}", { name: "office" }) }));
                 await s.page.screenshot({ path: "/out/hostkeys-closed.png" });
                 await s.click(s.app.getByRole("button", { name: s.t("Host"), exact: true }));
             },
@@ -95,7 +95,7 @@ export default {
             name: "the hosts of a check, 50 a page, the pages beside the filter",
             run: async (s) => {
                 await s.section("Nodes", "Checks");
-                await s.click(s.app.getByRole("button", { name: "raggiungibile" }).first());
+                await s.click(s.app.getByRole("button", { name: "ping", exact: true }).first());
                 await count(s, "On its hosts", 50);
                 await s.see(s.app.getByRole("heading", { name: s.t("On its hosts") }));
                 await s.page.screenshot({ path: "/out/check-hosts.png" });

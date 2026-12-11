@@ -107,7 +107,7 @@ export default {
         {
             name: "an open file says that a draft of the assistant changes it",
             run: async (s) => {
-                await openHosts(s, "bozza");
+                await openHosts(s, "draft");
                 await s.see(s.app.getByText(s.t("A draft of the assistant changes this file"), { exact: true }));
                 await add(s, "# mine 3", false);
                 await s.page.screenshot({ path: "/out/draft.png" });

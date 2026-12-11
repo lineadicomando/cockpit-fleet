@@ -14,14 +14,14 @@ export default {
         {
             name: "the checks of the inventory, selected as a group, turned off until tomorrow",
             run: async (s) => {
-                await s.see(row(s, "disco"));
-                await s.click(s.app.getByRole("checkbox", { name: s.t("Select {{name}}", { name: "magazzino" }) }));
+                await s.see(row(s, "disk"));
+                await s.click(s.app.getByRole("checkbox", { name: s.t("Select {{name}}", { name: "warehouse" }) }));
                 await s.click(s.app.getByRole("button", { name: s.t("Turn off"), exact: true }));
                 await s.see(dialog(s).getByRole("radio", { name: s.t("A time, then they turn on by themselves") }));
                 await s.type(dialog(s).getByRole("textbox", { name: s.t("Why") }), s.t("Office closed"));
                 await s.page.screenshot({ path: "/out/dialog.png" });
                 await s.click(dialog(s).getByRole("button", { name: s.t("Turn off"), exact: true }));
-                await s.see(row(s, "disco").getByText(s.t("Off until {{when}}", { when: "" }).trim()));
+                await s.see(row(s, "disk").getByText(s.t("Off until {{when}}", { when: "" }).trim()));
                 await s.see(s.app.getByRole("button", { name: s.t("Turn them on now") }));
                 await s.page.screenshot({ path: "/out/off.png" });
             },
@@ -30,7 +30,7 @@ export default {
             name: "turned on again from the notice",
             run: async (s) => {
                 await s.click(s.app.getByRole("button", { name: s.t("Turn them on now") }));
-                await s.see(row(s, "disco").getByRole("button", { name: s.t("Check now") }));
+                await s.see(row(s, "disk").getByRole("button", { name: s.t("Check now") }));
             },
         },
         {

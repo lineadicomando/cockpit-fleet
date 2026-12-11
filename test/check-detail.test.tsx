@@ -14,14 +14,14 @@ afterEach(cleanup);
 const last = (args: string[]) => args[args.length - 1] ?? "";
 
 const state = (host_id: string, host: string, value: CheckState["state"], summary: string, stale = false) => ({
-    host_id, check_id: "c1", host, check: "disco-dati", kind: "disk", inventory_id: "i1", state: value,
+    host_id, check_id: "c1", host, check: "data-disk", kind: "disk", inventory_id: "i1", state: value,
     hard_state: value ?? "ok", state_type: "hard", attempt: 0, max_attempts: 3, summary, metrics: [], details: {},
     checked_at: 1_700_000_000, changed_at: null, next_at: null, running: false, flapping: false,
     acknowledged: false, ack_by: "", ack_at: null, ack_comment: "", in_maintenance: false, paused: false, suppressed: false, open_problem: (value ?? "ok") !== "ok", stale,
 }) as CheckState;
 
 const CHECK = {
-    id: "c1", name: "disco-dati", kind: "disk", inventory_id: "i1", inventory: "room-1", group: "pc",
+    id: "c1", name: "data-disk", kind: "disk", inventory_id: "i1", inventory: "room-1", group: "pc",
     interval: 300, retry_interval: 60, max_attempts: 3, params: {}, thresholds: {}, effective_thresholds: {},
     machine_credential_id: null, project_id: null, playbook: "", become: false, enabled: true,
     resume_at: null, disabled_by: "", disabled_at: null, disabled_note: "",

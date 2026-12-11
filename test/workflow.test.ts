@@ -52,10 +52,10 @@ test("the places of a layer are ordered so that links cross less", () => {
 });
 
 test("a link that skips several layers has a place of its own in each, ordered there by its neighbours", () => {
-    const edges = [link("prepara", "controlla"), link("prepara", "pulisci"), link("controlla", "ripara"), link("ripara", "avvisa", "failure"),
-        link("pulisci", "rapporto", "always"), link("avvisa", "rapporto", "always"), link("prepara", "rapporto", "failure")];
-    const layout = graphLayout(["prepara", "controlla", "pulisci", "ripara", "avvisa", "rapporto"], edges);
-    assert.deepEqual(placesOf(layout), [["prepara"], ["controlla", "pulisci", "link 6"], ["ripara", "link 4", "link 6"], ["avvisa", "link 4", "link 6"], ["rapporto"]]);
+    const edges = [link("prepare", "verify"), link("prepare", "clean"), link("verify", "repair"), link("repair", "alert", "failure"),
+        link("clean", "report", "always"), link("alert", "report", "always"), link("prepare", "report", "failure")];
+    const layout = graphLayout(["prepare", "verify", "clean", "repair", "alert", "report"], edges);
+    assert.deepEqual(placesOf(layout), [["prepare"], ["verify", "clean", "link 6"], ["repair", "link 4", "link 6"], ["alert", "link 4", "link 6"], ["report"]]);
     assert.equal(layout.crossings, 0);
     const long = layout.links[6];
     assert.equal(new Set(long.places).size, 5);

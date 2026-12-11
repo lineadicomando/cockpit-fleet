@@ -24,7 +24,7 @@ while [ "$i" -le "$COUNT" ]; do
     hosts="${hosts}pc$(printf %03d "$i") ansible_host=192.0.2.$i\\n"
     i=$((i + 1))
 done
-made=$(as inventory.create "{\"name\": \"sede\", \"kind\": \"managed\", \"format\": \"ini\", \"content\": \"$hosts\"}")
+made=$(as inventory.create "{\"name\": \"office\", \"kind\": \"managed\", \"format\": \"ini\", \"content\": \"$hosts\"}")
 inventory_id=$(get "$made" 'a["data"]["id"]')
 [ -n "$inventory_id" ] || { echo "setup: inventory failed: $made" >&2; exit 1; }
 parse=$(as inventory.parse "{\"id\": \"$inventory_id\"}")
@@ -43,6 +43,6 @@ rm -rf "$keys"
 [ "$(get "$(as hostkey.list)" 'len(a["data"]["keys"]) + len(a["data"]["untrusted"])')" = "$COUNT" ] ||
     { echo "setup: not $COUNT hosts among the host keys" >&2; exit 1; }
 echo "check"
-made=$(as check.create "{\"name\": \"raggiungibile\", \"kind\": \"reachability\", \"inventory_id\": \"$inventory_id\", \"interval\": 86400, \"max_attempts\": 1}")
+made=$(as check.create "{\"name\": \"ping\", \"kind\": \"reachability\", \"inventory_id\": \"$inventory_id\", \"interval\": 86400, \"max_attempts\": 1}")
 [ -n "$(get "$made" 'a["data"]["id"]')" ] || { echo "setup: check failed: $made" >&2; exit 1; }
 echo "ready"

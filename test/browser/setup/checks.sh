@@ -1,6 +1,6 @@
 #!/bin/sh
 # The data of the scenario checks-cycles: a room of three PCs and a file
-# server (containers, nodes.sh), the inventory "magazzino" that names them,
+# server (containers, nodes.sh), the inventory "warehouse" that names them,
 # the checks of the catalog on it, a disk of the server nearly full, a template
 # of maintenance run once; then two weeks of history (backfill.py), so that the
 # overview and the charts have a past. Runs as root on the controller of
@@ -36,18 +36,18 @@ cp "$KEYS/key.pub" "$KEYS/authorized_keys"
 chmod 0644 "$KEYS/authorized_keys"
 sh "$IT/nodes.sh" up "$NODES" "$KEYS/authorized_keys" >/run/fleet-browser-nodes.log 2>&1 ||
     { tail -n 20 /run/fleet-browser-nodes.log >&2; exit 1; }
-podman run -d --quiet --name "fleet-node-$SERVER" --hostname srv-dati \
+podman run -d --quiet --name "fleet-node-$SERVER" --hostname srv-data \
     --ip "$(sh "$IT/nodes.sh" address "$SERVER")" --cap-add AUDIT_WRITE --tmpfs /data:size=64m \
     -v "$KEYS/authorized_keys:/home/ansible/.ssh/authorized_keys:ro,z" localhost/fleet-node:trixie >/dev/null
 # The archive of the server fills 88% of its disk: above the warning (85%).
-podman exec "fleet-node-$SERVER" dd if=/dev/zero of=/data/archivio-2026.tar bs=1M count=56 status=none
+podman exec "fleet-node-$SERVER" dd if=/dev/zero of=/data/archive-2026.tar bs=1M count=56 status=none
 n=0
 until ssh-keyscan -T 1 "$(sh "$IT/nodes.sh" address "$SERVER")" >/dev/null 2>&1 || [ "$n" -ge 30 ]; do
     sleep 1; n=$((n + 1))
 done
 
 echo "credential, inventory, host keys"
-cred=$(as credential.create '{"name": "chiave-nodi", "kind": "machine", "username": "ansible"}')
+cred=$(as credential.create '{"name": "node-key", "kind": "machine", "username": "ansible"}')
 cred_id=$(ok credential "$cred")
 sudo -u "$USER" sudo -n "$SECRET" set "$(get "$cred" 'a["data"]["secret_names"]["private_key"]')" < "$KEYS/key"
 hosts='[room]\n'
@@ -56,8 +56,8 @@ while [ "$i" -le "$NODES" ]; do
     hosts="${hosts}room-pc0$i ansible_host=$(sh "$IT/nodes.sh" address "$i")\\n"
     i=$((i + 1))
 done
-hosts="${hosts}[server]\\nsrv-dati ansible_host=$(sh "$IT/nodes.sh" address "$SERVER")\\n"
-inventory_id=$(ok inventory "$(as inventory.create "{\"name\": \"magazzino\", \"kind\": \"managed\", \"format\": \"ini\", \"content\": \"$hosts\"}")")
+hosts="${hosts}[server]\\nsrv-data ansible_host=$(sh "$IT/nodes.sh" address "$SERVER")\\n"
+inventory_id=$(ok inventory "$(as inventory.create "{\"name\": \"warehouse\", \"kind\": \"managed\", \"format\": \"ini\", \"content\": \"$hosts\"}")")
 parse=$(as inventory.parse "{\"id\": \"$inventory_id\"}")
 [ "$(wait_status "$(get "$parse" 'a["data"]["run_id"]')" 90)" = successful ] || { echo "setup: the inventory was not read" >&2; exit 1; }
 as hostkey.scan "{\"inventory_id\": \"$inventory_id\"}" | python3 -c '
@@ -70,36 +70,36 @@ for key in json.load(sys.stdin)["data"]["keys"]:
 echo "checks"
 base="\"inventory_id\": \"$inventory_id\", \"machine_credential_id\": \"$cred_id\", \"interval\": 120, \"retry_interval\": 60"
 check() { ok "check $1" "$(as check.create "{\"name\": \"$1\", \"kind\": \"$2\", $base$3}")" >/dev/null; }
-check raggiungibile reachability ', "max_attempts": 1'
-check disco disk ', "group": "room", "become": true'
-check disco-dati disk ', "group": "server", "become": true, "max_attempts": 1, "params": {"mounts": ["/data"]}'
+check ping reachability ', "max_attempts": 1'
+check disk disk ', "group": "room", "become": true'
+check data-disk disk ', "group": "server", "become": true, "max_attempts": 1, "params": {"mounts": ["/data"]}'
 # The nodes are containers, which show them the memory and the processor of
 # the machine that runs them: no thresholds, the value only.
 off='{"warning": null, "critical": null}'
 check memoria memory ", \"thresholds\": {\"memory_used_pct\": $off, \"swap_used_pct\": $off}"
 check cpu cpu ", \"thresholds\": {\"cpu_pct\": $off}"
 check uptime uptime ''
-check orologio clock ''
+check clock clock ''
 
 echo "a template of maintenance"
-mkdir -p /srv/browser/manutenzione
-cat > /srv/browser/manutenzione/pulizia.yml <<'YAML'
-- name: Pulizia dei file temporanei
+mkdir -p /srv/browser/maintenance
+cat > /srv/browser/maintenance/cleanup.yml <<'YAML'
+- name: Clean up temporary files
   hosts: all
   gather_facts: false
   tasks:
-    - name: Trova i file temporanei più vecchi di una settimana
+    - name: Find temporary files older than a week
       ansible.builtin.find:
         paths: /tmp
         age: 1w
-      register: vecchi
-    - name: Riepilogo
+      register: old
+    - name: Summary
       ansible.builtin.debug:
-        msg: "{{ vecchi.matched }} file da togliere"
+        msg: "{{ old.matched }} files to remove"
 YAML
 chmod -R a+rX /srv/browser
-project_id=$(ok project "$(as project.create '{"name": "manutenzione", "kind": "local", "path": "/srv/browser/manutenzione"}')")
-template_id=$(ok template "$(as template.create "{\"name\": \"pulizia-temporanei\", \"project_id\": \"$project_id\", \"playbook\": \"pulizia.yml\", \"inventory_id\": \"$inventory_id\", \"machine_credential_id\": \"$cred_id\"}")")
+project_id=$(ok project "$(as project.create '{"name": "maintenance", "kind": "local", "path": "/srv/browser/maintenance"}')")
+template_id=$(ok template "$(as template.create "{\"name\": \"cleanup-temp\", \"project_id\": \"$project_id\", \"playbook\": \"cleanup.yml\", \"inventory_id\": \"$inventory_id\", \"machine_credential_id\": \"$cred_id\"}")")
 run_id=$(ok run "$(as run.start "{\"template_id\": \"$template_id\"}")")
 
 echo "waiting for the first cycles"

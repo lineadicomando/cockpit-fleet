@@ -66,13 +66,13 @@ export default {
         {
             name: "a template listed under each inventory it allows",
             run: async (s) => {
-                await templateRow(s, "room-2", "aggiornamenti");
+                await templateRow(s, "room-2", "updates");
             },
         },
         {
             name: "the updates launched from the row of room-1",
             run: async (s) => {
-                await launchFromList(s, "room-1", "aggiornamenti");
+                await launchFromList(s, "room-1", "updates");
             },
         },
         {
@@ -84,7 +84,7 @@ export default {
         {
             name: "the wake of room-2, from the same template, fails",
             run: async (s) => {
-                await launchFromList(s, "room-2", "accensione");
+                await launchFromList(s, "room-2", "wake");
                 const status = await untilEnded(s);
                 if (status.includes(s.t("Successful"))) throw new Error("the PC that is off woke up");
             },
@@ -95,21 +95,21 @@ export default {
                 await s.section("Automation", "Schedules");
                 await s.click(s.app.getByRole("button", { name: s.t("New schedule") }));
                 const dialog = s.app.getByRole("dialog");
-                await s.type(dialog.getByRole("textbox", { name: s.t("Name") }), "aggiornamenti room-2");
+                await s.type(dialog.getByRole("textbox", { name: s.t("Name") }), "updates room-2");
                 const template = dialog.getByRole("combobox", { name: s.t("Job template") }).or(dialog.getByRole("combobox", { name: "Template" })).first();
                 await s.type(template, "aggiorn");
-                await s.click(s.app.getByRole("option", { name: /aggiornamenti/ }).first());
+                await s.click(s.app.getByRole("option", { name: /updates/ }).first());
                 await s.choose(dialog.getByRole("combobox", { name: s.t("Inventory") }), "room-2");
                 await s.choose(dialog.getByRole("combobox", { name: s.t("Repeat") }), s.t("Every week"));
                 await s.click(dialog.getByRole("button", { name: s.t("Save"), exact: true }));
-                await s.see(s.app.getByRole("grid", { name: s.t("Schedules") }).getByRole("row").filter({ hasText: "aggiornamenti room-2" }));
+                await s.see(s.app.getByRole("grid", { name: s.t("Schedules") }).getByRole("row").filter({ hasText: "updates room-2" }));
             },
         },
         {
             name: "the workflow launched on room-2, which it asks for",
             run: async (s) => {
                 await s.section("Automation", "Workflows");
-                const row = s.app.getByRole("row").filter({ hasText: "manutenzione" });
+                const row = s.app.getByRole("row").filter({ hasText: "maintenance" });
                 await s.click(row.getByRole("button", { name: s.t("Launch"), exact: true }));
                 const dialog = s.app.getByRole("dialog");
                 await s.choose(dialog.getByRole("combobox").first(), "room-2");

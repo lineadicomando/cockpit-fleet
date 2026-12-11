@@ -4,7 +4,7 @@ import { launchCommand, runCommand, shellWord, uploadCommand } from "../src/lib/
 
 test("a word is quoted only when the shell needs it", () => {
     assert.equal(shellWord("web01"), "web01");
-    assert.equal(shellWord("greeting=ciao"), "greeting=ciao");
+    assert.equal(shellWord("greeting=hello"), "greeting=hello");
     assert.equal(shellWord("Say hello"), "'Say hello'");
     assert.equal(shellWord("it's"), "'it'\\''s'");
     assert.equal(shellWord("$(id)"), "'$(id)'");
@@ -13,8 +13,8 @@ test("a word is quoted only when the shell needs it", () => {
 });
 
 test("a launch says what the form says, secrets left to the terminal", () => {
-    assert.equal(launchCommand("Say hello", { greeting: "ciao a tutti", count: 3, empty: "", hosts: ["a", "b"] }, " web01 ", true),
-        "fleet launch 'Say hello' -a 'greeting=ciao a tutti' -a count=3 -a hosts=a,b --limit web01 --check");
+    assert.equal(launchCommand("Say hello", { greeting: "hello world", count: 3, empty: "", hosts: ["a", "b"] }, " web01 ", true),
+        "fleet launch 'Say hello' -a 'greeting=hello world' -a count=3 -a hosts=a,b --limit web01 --check");
     assert.equal(launchCommand("deploy", {}, "", false), "fleet launch deploy");
     assert.equal(launchCommand("deploy", {}, "", false, true), "fleet launch deploy --serial");
     assert.equal(launchCommand("deploy", {}, "web", false, false, {}, "lab info"), "fleet launch deploy --inventory 'lab info' --limit web");

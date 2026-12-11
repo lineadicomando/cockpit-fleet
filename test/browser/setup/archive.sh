@@ -19,7 +19,7 @@ wipe || true  # lib.sh is written for set -u alone
 echo "a run of January 2020"
 JANUARY=1579089600   # 2020-01-15 12:00 UTC
 FEBRUARY=1581768000  # 2020-02-15 12:00 UTC
-answer=$(ctl "$USER" inventory.create '{"name": "vecchio", "kind": "managed", "content": "all:\n  hosts:\n    a:\n"}')
+answer=$(ctl "$USER" inventory.create '{"name": "old", "kind": "managed", "content": "all:\n  hosts:\n    a:\n"}')
 iid=$(get "$answer" 'a["data"]["id"]') || true
 [ -n "$iid" ] || { echo "setup: the inventory was not made: $answer" >&2; exit 1; }
 rid=$(get "$(ctl "$USER" inventory.parse "{\"id\": \"$iid\"}")" 'a["data"]["run_id"]')
@@ -28,7 +28,7 @@ as_service_sql "UPDATE runs SET created_at = $JANUARY, started_at = $JANUARY, fi
 
 echo "audit records of January and February 2020"
 for ts in $JANUARY $((JANUARY + 60)) $FEBRUARY; do
-    as_service_sql "INSERT INTO audit (ts, uid, user, role, command, params, outcome) VALUES ($ts, 0, 'vecchio', 'admin', 'run.start', '{}', 'ok')"
+    as_service_sql "INSERT INTO audit (ts, uid, user, role, command, params, outcome) VALUES ($ts, 0, 'old', 'admin', 'run.start', '{}', 'ok')"
 done
 
 echo "ticks"

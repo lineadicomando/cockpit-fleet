@@ -3,9 +3,9 @@
 # launch): the public project ansible-win_edulab from GitHub, two labs as
 # two inventories written in Fleet, "room-1" with win11 (as pc-00)
 # and "room-2" with a PC that is off, each with the machine credential of
-# its own; the templates "accensione" (wol.yaml) and "aggiornamenti"
+# its own; the templates "wake" (wol.yaml) and "updates"
 # (wu_run.yaml) on room-1 that may run on room-2 too; a schedule of the
-# updates on room-1; the workflow "manutenzione", wake then update.
+# updates on room-1; the workflow "maintenance", wake then update.
 #
 # On a VM of the lab with win11 up: 'BROWSER_LAB=deb13 browser.sh setup labs'.
 # Needs the secret it-win-key on the controller, a key authorised on win11
@@ -32,7 +32,7 @@ echo "clearing"
 wipe || true  # lib.sh is written for set -u alone
 
 echo "credential"
-cred=$(as credential.create "{\"name\": \"chiave-pc\", \"kind\": \"machine\", \"username\": \"$WIN_USER\"}")
+cred=$(as credential.create "{\"name\": \"pc-key\", \"kind\": \"machine\", \"username\": \"$WIN_USER\"}")
 cred_id=$(id_of credential "$cred")
 # The key is already an encrypted secret: its ciphertext goes to the credential.
 install -m 0640 -g cockpit-fleet /etc/cockpit-fleet/secrets/it-win-key.cred \
@@ -79,11 +79,11 @@ echo "templates, schedule, workflow"
 template() {  # template NAME PLAYBOOK
     id_of "template $1" "$(as template.create "{\"name\": \"$1\", \"project_id\": \"$project_id\", \"playbook\": \"playbooks/$2\", \"inventory_id\": \"$room1\", \"inventory_ids\": [\"$room2\"]}")"
 }
-wol=$(template accensione wol.yaml)
-wu=$(template aggiornamenti wu_run.yaml)
-id_of schedule "$(as schedule.create "{\"name\": \"aggiornamenti room-1\", \"template_id\": \"$wu\", \"inventory_id\": \"$room1\", \"calendar\": \"Sat *-*-* 02:00:00\", \"timezone\": \"Europe/Rome\"}")" >/dev/null
+wol=$(template wake wol.yaml)
+wu=$(template updates wu_run.yaml)
+id_of schedule "$(as schedule.create "{\"name\": \"updates room-1\", \"template_id\": \"$wu\", \"inventory_id\": \"$room1\", \"calendar\": \"Sat *-*-* 02:00:00\", \"timezone\": \"Europe/Rome\"}")" >/dev/null
 # No inventory of its own: whoever launches it chooses one that both templates allow.
-id_of workflow "$(as workflow.create "{\"name\": \"manutenzione\", \"nodes\": [
-    {\"id\": \"accendi\", \"template_id\": \"$wol\"}, {\"id\": \"aggiorna\", \"template_id\": \"$wu\"}],
-  \"edges\": [{\"from\": \"accendi\", \"to\": \"aggiorna\", \"condition\": \"success\"}]}")" >/dev/null
+id_of workflow "$(as workflow.create "{\"name\": \"maintenance\", \"nodes\": [
+    {\"id\": \"wake\", \"template_id\": \"$wol\"}, {\"id\": \"update\", \"template_id\": \"$wu\"}],
+  \"edges\": [{\"from\": \"wake\", \"to\": \"update\", \"condition\": \"success\"}]}")" >/dev/null
 echo "ready: room-1 $room1, room-2 $room2"

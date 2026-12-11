@@ -121,12 +121,12 @@ def at(now: float, days_ago: int, hour: int, minute: int) -> float:
 # Problems of the past: host, check, days ago, local time, minutes, state, summary.
 TIMED_OUT = "UNREACHABLE: ssh: connect to host: Connection timed out"
 INCIDENTS = [
-    ("srv-dati", "raggiungibile", 12, (8, 41), 94, 2, TIMED_OUT),
-    ("room-pc02", "raggiungibile", 9, (10, 12), 47, 2,
+    ("srv-data", "ping", 12, (8, 41), 94, 2, TIMED_OUT),
+    ("room-pc02", "ping", 9, (10, 12), 47, 2,
      "UNREACHABLE: ssh: connect to host: No route to host"),
-    ("room-pc01", "disco", 5, (11, 30), 185, 1, "/ 86% used"),
-    ("room-pc03", "orologio", 3, (9, 5), 22, 1, "13.8 s from the controller"),
-    ("room-pc02", "raggiungibile", 1, (15, 50), 12, 2, TIMED_OUT),
+    ("room-pc01", "disk", 5, (11, 30), 185, 1, "/ 86% used"),
+    ("room-pc03", "clock", 3, (9, 5), 22, 1, "13.8 s from the controller"),
+    ("room-pc02", "ping", 1, (15, 50), 12, 2, TIMED_OUT),
 ]
 
 

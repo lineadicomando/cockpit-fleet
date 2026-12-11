@@ -160,7 +160,7 @@ test("a run on many hosts shows its result per host a page at a time, those that
 
 test("what a cycle found on many hosts is shown a page at a time, the worst first", async () => {
     const results = Array.from({ length: 120 }, (_, i) => ({
-        host: `pc${String(i).padStart(3, "0")}`, check_id: "c1", check: "disco", state: i === 99 ? "critical" : "ok", summary: "",
+        host: `pc${String(i).padStart(3, "0")}`, check_id: "c1", check: "disk", state: i === 99 ? "critical" : "ok", summary: "",
     }));
     window.localStorage.clear();
     setSpawnHandler(() => JSON.stringify({ ok: true, data: { run_id: "r1", status: "successful", results } }));

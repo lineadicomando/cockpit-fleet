@@ -1,6 +1,6 @@
 #!/bin/sh
 # The data of the scenario files-elsewhere: an inventory "room" written in
-# Fleet, a hosts file of a few lines; a second one, "bozza", whose hosts file
+# Fleet, a hosts file of a few lines; a second one, "draft", whose hosts file
 # an agent changed in a draft, through fleet-mcp (turned on). Starts from nothing: it deletes the
 # database, the runs and the projects first.
 set -eu
@@ -22,7 +22,7 @@ inventory() {  # inventory NAME: its id
 echo "inventories"
 hosts="all:\\n  hosts:\\n    pc-01:\\n      ansible_host: 192.0.2.1\\n    pc-02:\\n      ansible_host: 192.0.2.2\\n"
 inventory room > /dev/null
-drafted=$(inventory bozza)
+drafted=$(inventory draft)
 
 echo "draft"
 grep -q '^profiles = ' "$CONFIG" || sed -i -e '/^\[mcp\]/,/^\[chat\]/s/^#enabled = false$/enabled = true/' \

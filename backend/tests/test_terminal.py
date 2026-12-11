@@ -271,14 +271,14 @@ class LaunchTest(unittest.TestCase):
     def test_secret_answers_are_asked_for_and_go_to_fleet_secret_only(self):
         fake = Fake({"template.list": {"templates": [TEMPLATE]}, "run.start": RUN})
         t = term(fake, asked=["hush"], interactive=True)
-        code = terminal.run(t, COMMANDS, ["launch", "say HELLO", "-a", "greeting=ciao",
+        code = terminal.run(t, COMMANDS, ["launch", "say HELLO", "-a", "greeting=hello",
                                           "-a", "count=3", "--limit", "a", "--detach"])
         self.assertEqual(code, terminal.OK)
         self.assertEqual(fake.secrets, [(["answer"], "hush")])
         name, params = fake.calls[-1]
         self.assertEqual(name, "run.start")
         self.assertEqual(params, {"template_id": "t1", "limit": "a", "check": False, "diff": False,
-                                  "answers": {"greeting": "ciao", "count": 3, "token": TICKET},
+                                  "answers": {"greeting": "hello", "count": 3, "token": TICKET},
                                   "serial": False, "via": "cli"})
         self.assertNotIn("hush", json.dumps(fake.calls))
 
@@ -692,7 +692,7 @@ class BackendTest(Base):
     def test_a_launch_is_the_callers_own_with_cli_in_the_audit_trail(self):
         template = self.template(survey=[{"name": "greeting", "type": "text", "required": True}])
         t = self.terminal("operator")
-        code = terminal.run(t, COMMANDS, ["launch", "deploy", "-a", "greeting=ciao", "--detach"])
+        code = terminal.run(t, COMMANDS, ["launch", "deploy", "-a", "greeting=hello", "--detach"])
         self.assertEqual(code, terminal.OK)
         row = self.ctx().conn.execute(
             "SELECT user, role, command, outcome, via FROM audit ORDER BY id DESC").fetchone()

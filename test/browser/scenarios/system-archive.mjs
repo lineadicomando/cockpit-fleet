@@ -37,7 +37,7 @@ export default {
                 if (file.suggestedFilename() !== "audit-2020-01.jsonl.gz") throw new Error(`downloaded as ${file.suggestedFilename()}`);
                 await file.saveAs("/out/audit-2020-01.jsonl.gz");
                 const rows = gunzipSync(readFileSync("/out/audit-2020-01.jsonl.gz")).toString().trim().split("\n").map(JSON.parse);
-                if (rows.length !== 2 || rows.some(r => r.user !== "vecchio")) throw new Error(`rows: ${JSON.stringify(rows)}`);
+                if (rows.length !== 2 || rows.some(r => r.user !== "old")) throw new Error(`rows: ${JSON.stringify(rows)}`);
             },
         },
         {

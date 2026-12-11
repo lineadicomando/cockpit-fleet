@@ -114,8 +114,8 @@ export default {
         {
             name: "a run launched is followed as it writes, unless scrolled up",
             run: async (s) => {
-                await launch(s, "lenta");
-                await s.see(output(s).getByText(/lenta passo 12 di 40/), 60_000);
+                await launch(s, "slow");
+                await s.see(output(s).getByText(/slow step 12 of 40/), 60_000);
                 await outputAtEnd(s);
                 await fits(s);
                 await s.page.screenshot({ path: "/out/running.png" });
@@ -131,12 +131,12 @@ export default {
         {
             name: "another launched takes its place and stays once ended; the first can be chosen",
             run: async (s) => {
-                await launch(s, "breve");
-                await s.see(output(s).getByText(/breve finita/).first(), 60_000);
+                await launch(s, "short");
+                await s.see(output(s).getByText(/short done/).first(), 60_000);
                 await s.page.waitForTimeout(6_000);  // the runs of the conversation are asked for again
-                await s.see(output(s).getByText(/breve finita/).first());
-                await s.choose(choice(s), "lenta");
-                const end = output(s).getByText(/lenta finita/);
+                await s.see(output(s).getByText(/short done/).first());
+                await s.choose(choice(s), "slow");
+                const end = output(s).getByText(/slow done/);
                 await s.see(end, 90_000);
                 await s.see(panel(s).getByText(s.t("Successful"), { exact: true }));
                 await s.page.screenshot({ path: "/out/chosen.png" });
@@ -185,8 +185,8 @@ export default {
         {
             name: "at 1200 pixels it fits, narrower it is not offered, wider it comes back",
             run: async (s) => {
-                await launch(s, "breve");
-                await s.see(output(s).getByText(/breve finita/).first(), 60_000);
+                await launch(s, "short");
+                await s.see(output(s).getByText(/short done/).first(), 60_000);
                 // As wide as it goes, on a frame that has the room.
                 await frameWidth(s, 2200);
                 const at = await splitter(s).boundingBox();
@@ -215,16 +215,16 @@ export default {
         {
             name: "a workflow: its steps down the panel, the step running followed, then the one that failed; another chosen in place",
             run: async (s) => {
-                await launchWorkflow(s, "catena");
+                await launchWorkflow(s, "chain");
                 const steps = panel(s).getByRole("list", { name: s.t("Steps") });
                 const stepButton = name => steps.getByRole("button", { name, exact: true });
                 const heading = name => panel(s).getByText(s.t("Output of {{step}}", { step: name }), { exact: true });
-                await s.see(heading("controlla"), 60_000);
-                await s.see(output(s).getByText(/media passo \d di 8/).first(), 30_000);
+                await s.see(heading("verify"), 60_000);
+                await s.see(output(s).getByText(/medium step \d of 8/).first(), 30_000);
                 if (await steps.locator("[aria-current=step]").count() !== 1) fail("no step is marked as running");
                 // Down, as the panel is narrower than four columns: all the steps in its width.
                 const box = await panel(s).boundingBox();
-                for (const name of ["prepara", "controlla", "ripara", "ottimizza"]) {
+                for (const name of ["prepare", "verify", "repair", "optimize"]) {
                     const card = steps.locator(".pf-v6-c-card").filter({ hasText: name });
                     const at = await card.boundingBox();
                     if (at.x < box.x || at.x + at.width > box.x + box.width + 1) fail(`${name} is cut off`);
@@ -233,17 +233,17 @@ export default {
                 if (across !== "column") fail(`the layers go ${across}`);
                 await fits(s);
                 await s.page.screenshot({ path: "/out/workflow-running.png" });
-                await s.see(heading("ripara"), 90_000);
-                await s.see(output(s).getByText(/rotta come previsto/).first(), 60_000);
+                await s.see(heading("repair"), 90_000);
+                await s.see(output(s).getByText(/broken as expected/).first(), 60_000);
                 await s.see(panel(s).getByText(s.t("Resume from the failed steps")), 30_000);
-                await s.see(heading("ripara"));
+                await s.see(heading("repair"));
                 await s.page.screenshot({ path: "/out/workflow-failed.png" });
-                await s.click(stepButton("prepara"));
-                await s.see(heading("prepara"));
-                await s.see(output(s).getByText(/breve finita/).first());
+                await s.click(stepButton("prepare"));
+                await s.see(heading("prepare"));
+                await s.see(output(s).getByText(/short done/).first());
                 if (!s.page.url().includes("chat")) fail("a step's name left the chat");
                 await s.click(button(s, "Follow the workflow"));
-                await s.see(heading("ripara"));
+                await s.see(heading("repair"));
                 // Wide enough for its four layers, they go across.
                 await frameWidth(s, 2200);
                 const at = await splitter(s).boundingBox();

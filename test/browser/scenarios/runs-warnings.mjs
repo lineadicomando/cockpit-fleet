@@ -1,8 +1,8 @@
-// Runs with warnings: the template "tollerante", whose rescue lets pc-02
+// Runs with warnings: the template "tolerant", whose rescue lets pc-02
 // pass, launched and shown "With warnings" on its run's page, with the host
 // named under the title; found again in the list of runs by that filter and
 // among the templates by the outcome of their last run. Then the workflow
-// "giro" followed to its end: the run "With warnings", the step that let a
+// "round" followed to its end: the run "With warnings", the step that let a
 // host pass framed yellow, the one that failed and was handled framed red,
 // the steps' summary counting one with warnings; in both themes.
 // Data: 'browser.sh setup warnings'.
@@ -31,7 +31,7 @@ export default {
         {
             name: "a run whose rescue let a host pass ends with warnings, the host named under its title",
             run: async (s) => {
-                const run = await launch(s, "run.start", "template.list", "templates", "tollerante");
+                const run = await launch(s, "run.start", "template.list", "templates", "tolerant");
                 await s.open(`#/runs/${run}`);
                 await s.see(s.app.getByText(warned(s), { exact: true }), 90_000);
                 await s.see(s.app.getByText("pc-02").first());
@@ -42,26 +42,26 @@ export default {
             name: "the list of runs filtered by it shows runs with warnings alone",
             run: async (s) => {
                 await s.open("#/runs?outcome=warning");
-                await s.see(s.app.getByRole("row").filter({ hasText: "tollerante" }).first());
-                // Header aside, every row says so; breve and rotta never let anything pass.
+                await s.see(s.app.getByRole("row").filter({ hasText: "tolerant" }).first());
+                // Header aside, every row says so; short and broken never let anything pass.
                 const rows = s.app.getByRole("row").filter({ has: s.app.locator("td") });
                 const count = await rows.count();
                 const said = await rows.filter({ hasText: warned(s) }).count();
                 if (said !== count) fail(`${said} of ${count} rows say ${warned(s)}`);
-                for (const other of ["breve", "rotta"]) {
+                for (const other of ["short", "broken"]) {
                     if (await rows.filter({ hasText: other }).count()) fail(`a run of ${other} is listed`);
                 }
                 await s.page.screenshot({ path: "/out/runs.png" });
             },
         },
         {
-            name: "the templates filtered by the outcome of their last run: tollerante alone",
+            name: "the templates filtered by the outcome of their last run: tolerant alone",
             run: async (s) => {
                 await s.open("#/templates");
                 await s.choose(s.app.getByRole("combobox", { name: s.t("Filter by last run") }), s.t("Last run with warnings"));
-                const row = s.app.getByRole("row").filter({ hasText: "tollerante" });
+                const row = s.app.getByRole("row").filter({ hasText: "tolerant" });
                 await s.see(row.getByText(warned(s), { exact: true }));
-                for (const other of ["breve", "rotta"]) {
+                for (const other of ["short", "broken"]) {
                     if (await s.app.getByRole("row").filter({ hasText: other }).count()) fail(`${other} is listed`);
                 }
             },
@@ -69,22 +69,22 @@ export default {
         {
             name: "the workflow ends with warnings: a step yellow, the failure it handled red, counted in the summary",
             run: async (s) => {
-                const run = await launch(s, "workflow.launch", "workflow.list", "workflows", "giro");
+                const run = await launch(s, "workflow.launch", "workflow.list", "workflows", "round");
                 await s.open(`#/runs/${run}`);
                 // By its title: a card also says after which step it comes.
                 const card = name => steps(s).locator(".pf-v6-c-card").filter({ has: s.app.locator(".pf-v6-c-card__title").getByText(name, { exact: true }) });
-                await s.see(card("avvisa").getByText(s.t("Successful"), { exact: true }), 120_000);
+                await s.see(card("alert").getByText(s.t("Successful"), { exact: true }), 120_000);
                 await s.see(s.app.locator("dd").getByText(warned(s), { exact: true }), 30_000);
-                await s.see(card("tollera").getByText(warned(s), { exact: true }));
-                await s.see(card("rompe").getByText(s.t("Failed"), { exact: true }));
-                for (const [name, frame] of [["tollera", "fleet-wf-warning"], ["rompe", "fleet-wf-failed"], ["avvisa", "fleet-wf-successful"]]) {
+                await s.see(card("tolerate").getByText(warned(s), { exact: true }));
+                await s.see(card("break").getByText(s.t("Failed"), { exact: true }));
+                for (const [name, frame] of [["tolerate", "fleet-wf-warning"], ["break", "fleet-wf-failed"], ["alert", "fleet-wf-successful"]]) {
                     if (!await card(name).evaluate((box, frame) => box.classList.contains(frame), frame)) fail(`${name} is not framed as ${frame}`);
                 }
                 // PatternFly draws the frame from the card's variable, which app.scss sets.
                 const borderOf = name => card(name).evaluate(box => getComputedStyle(box).getPropertyValue("--pf-v6-c-card--BorderColor").trim());
-                const border = await borderOf("tollera");
-                const plain = await borderOf("avvisa");
-                if (!border || border === plain || border === await borderOf("rompe")) fail(`the step with warnings is framed ${border}, as another`);
+                const border = await borderOf("tolerate");
+                const plain = await borderOf("alert");
+                if (!border || border === plain || border === await borderOf("break")) fail(`the step with warnings is framed ${border}, as another`);
                 const summary = await s.app.locator(".fleet-wf-summary").textContent();
                 if (!/1 (with warnings|con avvisi)/.test(summary)) fail(`the summary says: ${summary}`);
                 await s.page.screenshot({ path: "/out/workflow.png" });

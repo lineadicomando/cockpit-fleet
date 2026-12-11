@@ -1,4 +1,4 @@
-// The graph of a workflow on its run's page: the workflow "rami", whose six
+// The graph of a workflow on its run's page: the workflow "branches", whose six
 // steps branch and join again, launched and followed to its end; a card per
 // step, none over another, an arrow per link from the side of its step to
 // the side of the next, a link three layers long through the places left
@@ -11,7 +11,7 @@ const fail = text => { throw new Error(text); };
 const frameOf = s => s.page.frame({ name: "cockpit1:localhost/fleet" });
 const graph = s => s.app.locator(".fleet-wfg");
 const steps = s => s.app.getByRole("list", { name: s.t("Steps") });
-const STEPS = ["prepara", "controlla", "pulisci", "ripara", "avvisa", "rapporto"];
+const STEPS = ["prepare", "verify", "clean", "repair", "alert", "report"];
 
 // The frame of the plugin this wide: Cockpit's menu takes the rest.
 async function frameWidth(s, width) {
@@ -62,7 +62,7 @@ function checkShape({ cards, arrows }, width = 0) {
             if (over) fail(`an arrow goes over ${over.name} at ${Math.round(point.x)}, ${Math.round(point.y)}`);
         }
     }
-    // prepara to rapporto: four gaps and three places between.
+    // prepare to report: four gaps and three places between.
     if (!arrows.some(arrow => arrow.segments === 7)) fail("no arrow goes through three places");
 }
 
@@ -77,25 +77,25 @@ export default {
                     const fleetctl = async (command, input) => JSON.parse(await window.cockpit.spawn(
                         ["sudo", "-n", "-u", "cockpit-fleet", "/usr/libexec/cockpit-fleet/fleetctl", command], { err: "message" }).input(JSON.stringify(input)));
                     const list = await fleetctl("workflow.list", {});
-                    const id = list.data.workflows.find(one => one.name === "rami").id;
+                    const id = list.data.workflows.find(one => one.name === "branches").id;
                     return (await fleetctl("workflow.launch", { id })).data.id;
                 });
                 await frameWidth(s, 1600);
                 await s.open(`#/runs/${run}`);
                 await s.see(graph(s));
                 for (const name of STEPS) await s.see(steps(s).getByText(name, { exact: true }));
-                // controlla takes 8 s: what follows it waits meanwhile.
+                // verify takes 8 s: what follows it waits meanwhile.
                 const links = state => graph(s).locator(`.fleet-wfg-arrows .fleet-wfg-link.fleet-wfg-${state}`);
                 await s.page.waitForTimeout(500);
                 if (await links("waiting").count() === 0) fail("no link is waiting while the workflow runs");
                 await graph(s).screenshot({ path: "/out/running.png" });
-                // The last step ended well: ripara failed, avvisa ran on its failure.
+                // The last step ended well: repair failed, alert ran on its failure.
                 const card = name => steps(s).locator(".pf-v6-c-card").filter({ hasText: name });
-                await s.see(card("rapporto").getByText(s.t("Successful"), { exact: true }), 120_000);
-                await s.see(card("ripara").getByText(s.t("Failed"), { exact: true }));
+                await s.see(card("report").getByText(s.t("Successful"), { exact: true }), 120_000);
+                await s.see(card("repair").getByText(s.t("Failed"), { exact: true }));
                 await s.page.waitForTimeout(1_000);
                 checkShape(await geometry(s));
-                // All taken but prepara's on failure, as prepara succeeded.
+                // All taken but prepare's on failure, as prepare succeeded.
                 if (await links("taken").count() !== 6 || await links("left").count() !== 1 || await links("waiting").count() !== 0) {
                     fail("not six links taken and one left");
                 }
@@ -133,7 +133,7 @@ export default {
             run: async (s) => {
                 await s.open("#/workflows");
                 // Listed under its inventory and under each step's own: the first.
-                const row = s.app.getByRole("row").filter({ hasText: "rami" }).first();
+                const row = s.app.getByRole("row").filter({ hasText: "branches" }).first();
                 await s.click(row.getByRole("button", { name: s.t("Actions") }));
                 await s.click(s.app.getByRole("menuitem", { name: s.t("Edit"), exact: true }));
                 const dialog = s.app.getByRole("dialog");
@@ -144,12 +144,12 @@ export default {
                 for (const label of ["On success", "On failure", "Either way"]) await s.see(dialog.locator(".fleet-wfg-legend").getByText(s.t(label)));
                 if (await dialog.locator(".fleet-wfg-legend").getByText(s.t("Taken")).count()) fail("a form takes no link");
                 await preview.screenshot({ path: "/out/form.png" });
-                await s.click(dialog.getByRole("list", { name: s.t("Steps") }).getByRole("button", { name: "avvisa", exact: true }));
-                const fields = dialog.locator("[id$='-step']").filter({ hasText: s.t("Step {{id}}", { id: "avvisa" }) });
+                await s.click(dialog.getByRole("list", { name: s.t("Steps") }).getByRole("button", { name: "alert", exact: true }));
+                const fields = dialog.locator("[id$='-step']").filter({ hasText: s.t("Step {{id}}", { id: "alert" }) });
                 await s.page.waitForTimeout(800);
-                if (!await fields.evaluate(card => card === document.activeElement)) fail("the fields of avvisa have not the focus");
+                if (!await fields.evaluate(card => card === document.activeElement)) fail("the fields of alert have not the focus");
                 const box = await fields.boundingBox(), seen = await dialog.boundingBox();
-                if (box.y < seen.y || box.y > seen.y + seen.height) fail("the fields of avvisa are not in sight");
+                if (box.y < seen.y || box.y > seen.y + seen.height) fail("the fields of alert are not in sight");
                 await s.page.screenshot({ path: "/out/form-fields.png" });
                 await s.page.emulateMedia({ colorScheme: "dark" });
                 await dialog.locator(".fleet-wf").scrollIntoViewIfNeeded();
