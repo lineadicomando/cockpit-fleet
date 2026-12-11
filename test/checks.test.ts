@@ -20,8 +20,8 @@ test("only the thresholds that differ from the catalog's are sent", () => {
 });
 
 test("the worst state of a host comes first", () => {
-    assert.equal(worstState({ ok: 3, warning: 1, critical: 0, unknown: 1, pending: 0 }), "unknown");
-    assert.equal(worstState({ ok: 0, warning: 0, critical: 0, unknown: 0, pending: 2 }), null);
+    assert.equal(worstState({ ok: 3, warning: 1, critical: 0, unknown: 1, pending: 0, unreachable: 0 }), "unknown");
+    assert.equal(worstState({ ok: 0, warning: 0, critical: 0, unknown: 0, pending: 2, unreachable: 0 }), null);
     const sorted = bySeverity([{ state: "ok" as const }, { state: null }, { state: "critical" as const }, { state: "warning" as const }]);
     assert.deepEqual(sorted.map(item => item.state), ["critical", "warning", "ok", null]);
 });
@@ -53,7 +53,7 @@ function check(name: string, kind: CheckKind, inventory: string, states: Partial
         id: name, name, kind, inventory_id: inventory, inventory: inventory.toUpperCase(), group: "all", interval: 300, retry_interval: 60,
         max_attempts: 3, params: {}, thresholds: {}, effective_thresholds: {}, machine_credential_id: null, project_id: null, playbook: "",
         become: false, enabled: true, resume_at: null, disabled_by: "", disabled_at: null, disabled_note: "",
-        states: { ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0, ...states }, stale: 0, checking: false, last_cycle: null, ...more,
+        states: { ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0, unreachable: 0, ...states }, stale: 0, checking: false, last_cycle: null, ...more,
     };
 }
 
@@ -106,6 +106,9 @@ test("filters narrow the checks", () => {
 test("checks sort by name, interval or how bad they stand", () => {
     assert.equal(standingOf(CHECKS[4]), "disabled");
     assert.equal(standingOf(CHECKS[3]), "pending");
+    // Every host switched off, as expected: apart, neither a problem nor pending.
+    assert.equal(standingOf(check("pcs", "reachability", "lab", { unreachable: 3 })), "unreachable");
+    assert.equal(standingOf(check("pcs", "reachability", "lab", { unreachable: 3, ok: 1 })), "ok");
     assert.deepEqual(names(sortChecks(CHECKS, "name", false)), ["Clock", "Disks", "Mail queue", "ssh", "Updates"]);
     assert.deepEqual(names(sortChecks(CHECKS, "name", true)), ["Updates", "ssh", "Mail queue", "Disks", "Clock"]);
     assert.deepEqual(names(sortChecks(CHECKS, "interval", false)), ["Mail queue", "Clock", "Disks", "ssh", "Updates"]);
@@ -117,7 +120,7 @@ test("checks group by inventory, family or standing, in a fixed order", () => {
     const inventories = groupChecks(CHECKS, "inventory");
     assert.deepEqual(inventories.map(group => [group.key, group.name, names(group.items)]),
         [["lab", "LAB", ["Disks", "ssh"]], ["prod", "PROD", ["Mail queue", "Clock", "Updates"]]]);
-    assert.deepEqual(sumCounts(inventories[1].items), { ok: 3, warning: 2, critical: 0, unknown: 0, pending: 5 });
+    assert.deepEqual(sumCounts(inventories[1].items), { ok: 3, warning: 2, critical: 0, unknown: 0, pending: 5, unreachable: 0 });
     assert.deepEqual(groupChecks(CHECKS, "kind").map(group => group.key), ["resources", "system", "inventory", "own"]);
     assert.deepEqual(groupChecks(CHECKS, "state").map(group => group.key), ["critical", "warning", "ok", "pending", "disabled"]);
 });

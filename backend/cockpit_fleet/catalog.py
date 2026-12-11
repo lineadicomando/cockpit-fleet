@@ -25,9 +25,11 @@ _METRIC_RE = re.compile(r"[a-z][a-z0-9_]{0,63}")
 # name -> parameters (name -> (kind, help)), default thresholds, what it is
 CATALOG: dict[str, dict] = {
     "reachability": {
-        "description": "Whether Ansible reaches the host. A host it does not reach has its"
-                       " other checks unknown, and only this one is told about.",
-        "params": {},
+        "description": "Whether Ansible reaches the host. A host it does not reach is"
+                       " expected, as a PC switched off, unless down_is_problem: then it is a"
+                       " critical problem, told about. Its other checks are left aside.",
+        "params": {"down_is_problem": ("flag", "A host not reached is a critical problem"
+                                                " (a server); else it is expected")},
         "thresholds": {},
     },
     "disk": {

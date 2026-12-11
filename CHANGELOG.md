@@ -701,6 +701,14 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Breaking
 
+- Checks: a host a `reachability` check does not reach is expected by
+  default, as a PC switched off: no longer told about nor reminded, nor
+  critical in the list of checks, and the other checks of such a host show
+  "Not reached" instead of unknown (the list of hosts counts them so,
+  instead of "checks not run"). To keep a host down a problem (a
+  server), turn on "A host not reached is a problem" (`down_is_problem`) in
+  its reachability check: it is then a critical problem everywhere, among
+  the open ones of the Overview and of Hosts too, where it was not shown.
 - Maintenance: runs, state changes and audit records are no longer kept in
   the database for ever: by default they are archived after 365 days
   (`[archive]`, under Added; set its keys to 0 to keep them as before). A

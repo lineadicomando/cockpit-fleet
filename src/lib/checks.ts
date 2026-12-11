@@ -14,9 +14,16 @@ export function worstState(counts: StateCounts): StateName | null {
     return null;
 }
 
-export function bySeverity<T extends { state: StateName | null }>(items: T[]): T[] {
-    const rank = (state: StateName | null) => state === null ? -1 : SEVERITY.indexOf(state);
-    return [...items].sort((a, b) => rank(b.state) - rank(a.state));
+export function bySeverity<T extends { state: StateName | null }>(items: T[], stateOf: (item: T) => ShownState = item => item.state): T[] {
+    const rank = (state: ShownState) => state === null || state === "unreachable" ? -1 : SEVERITY.indexOf(state);
+    return [...items].sort((a, b) => rank(stateOf(b)) - rank(stateOf(a)));
+}
+
+// The state a check on a host is shown with: unreachable when that is
+// expected (suppressed), else its last state, null before the first.
+export type ShownState = StateName | null | "unreachable";
+export function shownState(state: { state: StateName | null; suppressed: boolean }): ShownState {
+    return state.suppressed ? "unreachable" : state.state;
 }
 
 // A threshold as a form holds it: a string, empty for none.
@@ -145,12 +152,12 @@ export function kindCategory(kind: CheckKind): KindCategory {
 }
 
 // Where a check stands as a whole: its worst state, or why it has none.
-export type Standing = StateName | "pending" | "disabled";
-export const STANDINGS: Standing[] = ["critical", "unknown", "warning", "ok", "pending", "disabled"];
+export type Standing = StateName | "pending" | "unreachable" | "disabled";
+export const STANDINGS: Standing[] = ["critical", "unknown", "warning", "ok", "unreachable", "pending", "disabled"];
 
 export function standingOf(check: CheckDef): Standing {
     if (!check.enabled) return "disabled";
-    return worstState(check.states) ?? "pending";
+    return worstState(check.states) ?? (check.states.unreachable > 0 ? "unreachable" : "pending");
 }
 
 export function problemCount(counts: StateCounts): number {
@@ -158,7 +165,7 @@ export function problemCount(counts: StateCounts): number {
 }
 
 export function sumCounts(checks: CheckDef[]): StateCounts {
-    const sum: StateCounts = { ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0 };
+    const sum: StateCounts = { ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0, unreachable: 0 };
     for (const check of checks)
         for (const state of Object.keys(sum) as (keyof StateCounts)[])
             sum[state] += check.states[state];

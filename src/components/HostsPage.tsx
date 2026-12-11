@@ -23,7 +23,7 @@ import {
 } from "@patternfly/react-core";
 import { ExpandableRowContent, Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
-import { bySeverity, detailLines, formatMetric, worstState } from "../lib/checks.ts";
+import { bySeverity, detailLines, formatMetric, shownState, worstState } from "../lib/checks.ts";
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
@@ -83,11 +83,6 @@ export function Flags({ state }: { state: CheckState }) {
                     <Label isCompact color="orange">{t("Flapping")}</Label>
                 </Tooltip>
             )}
-            {state.suppressed && (
-                <Tooltip content={t("The host cannot be reached: only its reachability is told about.")}>
-                    <Label isCompact color="grey">{t("Host unreachable")}</Label>
-                </Tooltip>
-            )}
             {state.stale && (
                 <Tooltip content={t("It should have been checked again by now: the result may no longer hold. The check cycles are late, cannot start or fail: see System.")}>
                     <Label isCompact color="orange">{t("Not updated")}</Label>
@@ -130,9 +125,10 @@ export function StateActions({ state, onChanged, onError }: { state: CheckState;
         onChanged();
     }
 
-    const problem = state.hard_state !== "ok";
+    // A host not reached when that is expected has nothing to acknowledge.
+    const problem = state.hard_state !== "ok" && !state.suppressed;
     // A result that is not ok, soft or confirmed, may be asked about.
-    const helped = session.chat && state.state !== null && state.state !== "ok";
+    const helped = session.chat && state.state !== null && state.state !== "ok" && !state.suppressed;
 
     // Prepares the request in the composer of the chat, never sends it. The
     // output of check cycles is read only by those who may read a run's.
@@ -249,7 +245,7 @@ function Problems({ groups, grouping, onChanged, onError }: {
                 row={(state, open) => (
                     <Tr key={`${state.host_id}-${state.check_id}`} isHidden={grouped && !open}>
                         {grouped && <Td />}
-                        <Td dataLabel={t("State")}><div><StateLabel state={state.state} /><Flags state={state} /></div></Td>
+                        <Td dataLabel={t("State")}><div><StateLabel state={shownState(state)} /><Flags state={state} /></div></Td>
                         <Td dataLabel={t("Host")}>
                             <Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openHost(state.host_id)}>{state.host}</Button>
                         </Td>
@@ -321,10 +317,8 @@ function HostList({ groups, grouping, many }: { groups: PagedGroup<FleetHost>[];
                         <Td dataLabel={t("Groups")}>{host.groups.join(", ")}</Td>
                         <Td dataLabel={t("System")}>{host.os || <Content component="small">{t("Not known yet")}</Content>}</Td>
                         <Td dataLabel={t("Checks")}>
-                            {/* Not run, expected: no state of its own (the Overview's grey). */}
-                            {host.reachable === false
-                                ? <Label isCompact color="grey">{t("checks_not_run_count", { count: Object.values(host.states).reduce((sum, n) => sum + n, 0) })}</Label>
-                                : <StateCountLabels counts={host.states} />}
+                            {/* Those of a host not reached are apart (grey), unless a reachability check says it is a problem. */}
+                            <StateCountLabels counts={host.states} />
                         </Td>
                     </Tr>
                 )} />
@@ -363,7 +357,7 @@ function Grid({ groups, grouping, states, only }: { groups: PagedGroup<FleetHost
                                         {state && (
                                             <Tooltip content={state.stale ? t("Not updated: {{summary}}", { summary: state.summary }) : state.summary || t("Not checked yet")}>
                                                 {/* A stale result is faded: it may no longer hold. */}
-                                                <span tabIndex={0} style={state.stale ? { opacity: 0.5 } : undefined}><StateLabel state={state.state} /></span>
+                                                <span tabIndex={0} style={state.stale ? { opacity: 0.5 } : undefined}><StateLabel state={shownState(state)} /></span>
                                             </Tooltip>
                                         )}
                                     </Td>
@@ -468,7 +462,7 @@ export function HostsPage() {
             : [];
         if (show === "problems") {
             // As state.list has them: none of a host that cannot be reached.
-            const all = bySeverity(loaded.states);
+            const all = bySeverity(loaded.states, shownState);
             const facets = problemFacets(state => byId.get(state.host_id));
             const counts = (key: string) => facetCounts(all, facets, selection, key);
             const shown = all.filter(state => passes(state, facets, selection) && stateMatches(state, byId.get(state.host_id), view.search));
@@ -704,14 +698,14 @@ export function HostDetailPage({ id }: { id: string }) {
                             <Thead>
                                 <Tr><Th screenReaderText={t("Details")} /><Th>{t("State")}</Th><Th>{t("Which check")}</Th><Th>{t("What it found")}</Th><Th modifier="nowrap">{t("Checked")}</Th><Th modifier="nowrap">{t("Next")}</Th><Th screenReaderText={t("Actions")} /></Tr>
                             </Thead>
-                            {bySeverity(data.checks).map((state, index) => {
+                            {bySeverity(data.checks, shownState).map((state, index) => {
                                 const key = state.check_id;
                                 const open = expanded.has(key);
                                 return (
                                     <Tbody key={key} isExpanded={open}>
                                         <Tr>
                                             <ExpandCell isExpanded={open} onToggle={() => toggle(key)} />
-                                            <Td dataLabel={t("State")}><StateLabel state={state.state} /><Flags state={state} /></Td>
+                                            <Td dataLabel={t("State")}><StateLabel state={shownState(state)} /><Flags state={state} /></Td>
                                             <Td dataLabel={t("Which check")}><Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openCheck(state.check_id)}>{state.check}</Button></Td>
                                             <Td dataLabel={t("What it found")}>{state.summary}</Td>
                                             <Td dataLabel={t("Checked")} modifier="nowrap"><Since seconds={state.checked_at} /></Td>

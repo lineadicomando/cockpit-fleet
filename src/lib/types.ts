@@ -716,6 +716,8 @@ export interface StateCounts {
     unknown: number;
     // Not checked yet.
     pending: number;
+    // On a host that cannot be reached and may be off: expected, apart.
+    unreachable: number;
 }
 
 export interface CheckDef {
@@ -795,7 +797,9 @@ export interface CheckState {
     in_maintenance: boolean;
     // In a maintenance window that keeps its checks from running.
     paused: boolean;
-    // Unknown because the host could not be reached: not told about.
+    // The host cannot be reached and that is expected (checks.OFF of the
+    // backend): the check could not run, or a reachability check says its
+    // hosts may be off. Shown as unreachable, never a problem, not told about.
     suppressed: boolean;
     // Confirmed (hard), not ok, on a host not known to be unreachable: what the
     // Overview counts as an open problem.

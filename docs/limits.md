@@ -248,7 +248,12 @@ is of one inventory, so a whole site closed takes one per inventory; the
 counts of the list of checks still have the hosts a window pauses, marked
 only on the pages of hosts; when a pause ends, all its hosts are due at
 once. Untried: pages as a viewer, Windows checks from Fedora or AlmaLinux,
-multi-shard cycles on real nodes.
+multi-shard cycles on real nodes. A host that cannot be reached
+(11 December): a problem only where a reachability check with
+`down_is_problem` covers it (with none it is expected, silently); two
+reachability checks on one host that disagree, the problem wins; the flag
+read when shown, so turning it on tells at once about every host down then,
+one notification per host and channel.
 
 ## Time series and maintenance
 

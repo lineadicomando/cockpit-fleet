@@ -31,10 +31,12 @@ today included, each day beginning at the browser's midnight, `tz_offset`):
 - the checks turned on, one per host, by hard state (`checks`,
   `hard_counts` of `checks.py`, as the counters of Hosts: a problem
   not confirmed yet counts as what it was, so that the problems of the
-  ring are the open ones), those of a host that cannot be reached apart
-  (`unreachable`), those never run pending, and on how many hosts;
-- the open problems (`OPEN_PROBLEM`: hard, not ok, of a check on, on a host
-  not known to be unreachable): how many, each in one part (of a host
+  ring are the open ones), those off apart (`unreachable`: `checks.OFF`, a
+  host that cannot be reached and is expected, [Checks](checks.md),
+  "Unreachable hosts"), those never run pending, and on how many hosts;
+- the open problems (`OPEN_PROBLEM`: hard, not ok, of a check on, not off;
+  so of a host not reached only its reachability, when its check says
+  `down_is_problem`): how many, each in one part (of a host
   whose checks a maintenance window pauses, of one in maintenance,
   acknowledged, else to handle), and five of them (`TOP`): those to handle
   first, then the worst (critical, unknown, warning), then the oldest;
@@ -49,7 +51,10 @@ today included, each day beginning at the browser's midnight, `tz_offset`):
   a problem begins when a hard state that was ok, or none, becomes a
   problem, and ends at the next hard ok. The hard state is the one each
   change kept (`hard_state`), so an unknown suppressed because the host was
-  unreachable is no problem; older rows have none and take the state. The mean time to recover is over the problems that ended in
+  unreachable is no problem; older rows have none and take the state. A
+  reachability check without `down_is_problem` has none (a PC switched
+  off and on is no problem nor recovery), read when asked, so its history
+  too. The mean time to recover is over the problems that ended in
   the window, timed from when they began, before the window if need be;
 - updates the hosts checked lack (security ones counted apart) and how
   many of them were asked; compliance as `cmdb.list` judges it (the worst hard state of
@@ -102,7 +107,9 @@ so a link opens the same runs while the page is open.
   (`todo` of `src/lib/overview.ts`): the database damaged, problems to handle, check groups
   behind or not prepared, runs waiting for an approval, runs failed today,
   hosts lacking security updates, notifications not delivered; else
-  "Nothing asks for you now.". A host that cannot be reached asks nothing.
+  "Nothing asks for you now.". A host that cannot be reached asks nothing,
+  unless its reachability check says `down_is_problem`: then it is a
+  problem to handle.
 - A row of figures, each leading to its list, its definition behind an
   icon: hosts, open problems in their parts (red only when some are to
   handle), successful runs and how many failed, the queue, security
@@ -115,11 +122,13 @@ so a link opens the same runs while the page is open.
   December), the open problems
   under it; what is coming up; what the hosts are; "Switched on", a row
   per `reachability` check by name (its inventory, and group when not
-  all, under it): a bar of its hosts in parts, green on, grey off, light
+  all, under it): a bar of its hosts in parts, green on, off grey (red
+  for a check that says `down_is_problem`; off is `critical` and
+  `unreachable` together, its link both states), light
   grey not known or never checked, striped paused, "18 of 25 on" beside
   it, and under it each part as a link to the check's hosts in that state,
-  with the age of the oldest result. Off is grey, never red, and asks
-  nothing in "To do": a PC switched off is expected. The bar is drawn
+  with the age of the oldest result. Off asks nothing in "To do" by itself:
+  a server down is there as a problem to handle. The bar is drawn
   without the charts' library, so it shows before their chunk loads, and
   is hidden from a screen reader, which reads the parts. With no
   `reachability` check, a line says what the card needs, with a link to

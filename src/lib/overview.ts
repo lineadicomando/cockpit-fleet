@@ -38,7 +38,7 @@ export type ProblemPart = typeof PROBLEM_PARTS[number];
 
 // The hosts of a reachability check by its last state on each, or paused
 // (a maintenance window pauses their checks: their state is old).
-export const REACH_PARTS = ["ok", "critical", "warning", "unknown", "pending", "paused"] as const;
+export const REACH_PARTS = ["ok", "critical", "unreachable", "warning", "unknown", "pending", "paused"] as const;
 export type ReachPart = typeof REACH_PARTS[number];
 export interface ReachCheck extends Record<ReachPart, number> {
     id: string;
@@ -46,6 +46,8 @@ export interface ReachCheck extends Record<ReachPart, number> {
     inventory: string;
     group: string;
     hosts: number;
+    // A host it does not reach is a problem (critical), else expected (unreachable).
+    down_is_problem: boolean;
     // The oldest result among its hosts, none before the first.
     oldest_at: number | null;
 }
@@ -56,7 +58,7 @@ export interface ReachCheck extends Record<ReachPart, number> {
 export const SHOWN_REACH = ["on", "off", "unknown", "pending", "paused"] as const;
 export type ShownReach = typeof SHOWN_REACH[number];
 const REACH_STATES: Record<ShownReach, ReachPart[]> = {
-    on: ["ok"], off: ["critical"], unknown: ["warning", "unknown"], pending: ["pending"], paused: ["paused"],
+    on: ["ok"], off: ["critical", "unreachable"], unknown: ["warning", "unknown"], pending: ["pending"], paused: ["paused"],
 };
 
 export function reachParts(check: ReachCheck): { part: ShownReach; count: number; link: Link }[] {

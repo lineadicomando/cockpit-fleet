@@ -377,7 +377,8 @@ class CycleTest(CheckBase):
         channel = self.channel()
         self.rule(channel, events=("problem", "recovery"))
         inventory = self.inventory()
-        self.check(inventory, "reachability", group="web", max_attempts=1)
+        self.check(inventory, "reachability", group="web", max_attempts=1,
+                   params={"down_is_problem": True})
         self.check(inventory, "disk", group="web", max_attempts=1)
         run_id = self.tick()["queued"][0]
         self.answer(run_id, {"web01": "unreachable", "web02": {"disk": disk(10),
@@ -394,11 +395,83 @@ class CycleTest(CheckBase):
         # Ansible says 4 for an unreachable host: the cycle itself went well.
         self.assertEqual(self.cycles()[0]["status"], "successful")
 
+    def test_a_host_that_may_be_off_is_expected_everywhere(self):
+        channel = self.channel()
+        self.rule(channel, events=("problem", "recovery", "reminder"))
+        inventory = self.inventory()
+        self.check(inventory, "reachability", name="pcs", group="web", max_attempts=1)
+        self.check(inventory, "disk", group="web", max_attempts=1)
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": "unreachable", "web02": {"disk": disk(10),
+                                                               "reachability": {"state": 0}}},
+                    rc=4)
+        states = self.states()
+        # Kept as found, shown apart: no problem, told about to nobody.
+        self.assertEqual(states[("web01", "pcs")]["hard_state"], "critical")
+        self.assertEqual([(s["suppressed"], s["open_problem"]) for key, s in sorted(states.items())
+                          if key[0] == "web01"], [(True, False), (True, False)])
+        self.assertEqual(self.ok("notification.list")["notifications"], [])
+        self.assertEqual(self.ok("state.list", {"problems": True}, role="viewer")["states"], [])
+        counted = self.ok("state.list", role="viewer")["counts"]
+        self.assertEqual((counted["critical"], counted["unreachable"], counted["ok"]), (0, 2, 2))
+        listed, = [c for c in self.ok("check.list")["checks"] if c["name"] == "pcs"]
+        self.assertEqual((listed["states"]["critical"], listed["states"]["unreachable"]), (0, 1))
+        host, = [h for h in self.ok("host.list")["hosts"] if h["name"] == "web01"]
+        self.assertEqual((host["states"]["unreachable"], host["states"]["unknown"]), (2, 0))
+
+    def test_a_host_down_is_a_problem_where_the_check_says_so(self):
+        channel = self.channel()
+        self.rule(channel, events=("problem", "recovery"))
+        inventory = self.inventory()
+        check = self.check(inventory, "reachability", name="servers", group="web",
+                           max_attempts=1)
+        self.check(inventory, "disk", group="web", max_attempts=1)
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": "unreachable", "web02": {"disk": disk(10),
+                                                               "reachability": {"state": 0}}},
+                    rc=4)
+        self.assertEqual(self.ok("notification.list")["notifications"], [])
+        # Said now: the hosts down are told about at once, not at the next cycle.
+        self.ok("check.update", {**{k: check[k] for k in (
+            "id", "name", "inventory_id", "group", "interval", "retry_interval",
+            "max_attempts")}, "params": {"down_is_problem": True}})
+        self.assertEqual([(n["event"], n["title"]) for n in
+                          self.ok("notification.list")["notifications"]],
+                         [("problem", "servers on web01")])
+        problems = self.ok("state.list", {"problems": True}, role="viewer")["states"]
+        self.assertEqual([(p["host"], p["check"], p["open_problem"]) for p in problems],
+                         [("web01", "servers", True)])
+        counted = self.ok("state.list", role="viewer")["counts"]
+        # Its own state a problem; the disk it could not check apart.
+        self.assertEqual((counted["critical"], counted["unreachable"]), (1, 1))
+        listed, = [c for c in self.ok("check.list")["checks"] if c["name"] == "servers"]
+        self.assertEqual((listed["states"]["critical"], listed["states"]["unreachable"]), (1, 0))
+
+    def test_a_problem_told_before_its_hosts_may_be_off_ends_without_a_recovery(self):
+        channel = self.channel()
+        self.rule(channel, events=("problem", "recovery"))
+        inventory = self.inventory()
+        check = self.check(inventory, "reachability", group="web", max_attempts=1,
+                           params={"down_is_problem": True})
+        run_id = self.tick()["queued"][0]
+        self.answer(run_id, {"web01": "unreachable", "web02": {"reachability": {"state": 0}}},
+                    rc=4)
+        self.assertEqual(len(self.ok("notification.list")["notifications"]), 1)
+        self.ok("check.update", {**{k: check[k] for k in (
+            "id", "name", "inventory_id", "group", "interval", "retry_interval",
+            "max_attempts")}, "params": {}})
+        run_id = self.tick(self.clock + 3600)["queued"][0]
+        self.answer(run_id, {"web01": {"reachability": {"state": 0}},
+                             "web02": {"reachability": {"state": 0}}})
+        self.assertEqual([n["event"] for n in self.ok("notification.list")["notifications"]],
+                         ["problem"])
+
     def test_two_callers_that_read_a_change_together_tell_it_once(self):
         channel = self.channel()
         self.rule(channel, events=("problem", "recovery"))
         inventory = self.inventory()
-        self.check(inventory, "reachability", group="web", max_attempts=1)
+        self.check(inventory, "reachability", group="web", max_attempts=1,
+                   params={"down_is_problem": True})
         real = notify.check_event
         entered, again = [], []
 

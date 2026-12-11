@@ -97,11 +97,13 @@ export function reachOf(host: { reachable: boolean | null }): Reach {
     return host.reachable === true ? "reachable" : host.reachable === false ? "unreachable" : "unknown";
 }
 
-// The state a host is listed by: the worst of its checks; those of a host
-// that cannot be reached were not run, apart, as the Overview counts them.
+// The state a host is listed by: the worst of its checks. One that cannot be
+// reached is apart, as the Overview counts it, unless a reachability check
+// says that is a problem (its checks counted as unreachable are not).
 export function hostState(host: FleetHost): StateName | "pending" | "unreachable" {
-    if (host.reachable === false) return "unreachable";
-    return worstState(host.states) ?? "pending";
+    const worst = worstState(host.states);
+    if (host.reachable === false) return worst && worst !== "ok" ? worst : "unreachable";
+    return worst ?? "pending";
 }
 
 // How a problem is in hand, in one part as the Overview counts it.

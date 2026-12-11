@@ -27,9 +27,20 @@ In **Checks**, "New check":
   a run; with no credential, the inventory's.
 - **Parameters** (some kinds of the catalog) and **Thresholds**.
 
-Apply `reachability` to every host: a host Ansible cannot reach has that
-check critical and its other checks unknown and silent, so that it is told
-about once and not once per check. A `reachability` check is also what
+Apply `reachability` to every host. A host Ansible cannot reach has its
+other checks left aside ("Not reached", grey, never told about), and the
+reachability check says what it is:
+
+- by default, expected, as a PC switched off: grey everywhere, counted
+  apart, never an open problem, nothing told;
+- with **A host not reached is a problem** (`down_is_problem`, for
+  servers): a critical problem in every area, among those to handle and
+  told about once (then reminded), not once per check.
+
+The choice is read when shown: changing it changes the lists, the
+Overview and its history at once; turning it on tells at once about the
+hosts down then. A host with no reachability check is expected when it
+cannot be reached. A `reachability` check is also what
 the Overview counts PCs switched on by ("Switched on"): one per set of
 hosts to count, an inventory or one of its groups (an office, a
 classroom), named as the card should show it, at an interval of a few
@@ -42,7 +53,7 @@ metrics; the summary says in a line what it found.
 
 | Kind | Measures | Parameters | Thresholds by default (warning / critical) |
 |---|---|---|---|
-| `reachability` | whether Ansible reaches the host | | the state is critical when it does not |
+| `reachability` | whether Ansible reaches the host | `down_is_problem` (a flag) | the state is critical when it does not; a problem only with `down_is_problem` |
 | `disk` | space and inodes used per filesystem (fixed drive on Windows) | `mounts` (only these; `C:` on Windows), `exclude_types` | `used_pct` 85 / 95, `inodes_used_pct` 85 / 95 |
 | `cpu` | processor time over one second (load on Windows), load averages on Linux | | `cpu_pct` 90 / 98 |
 | `memory` | memory and swap in use | | `memory_used_pct` 90 / 97, `swap_used_pct` 80 / 95 |
@@ -157,9 +168,10 @@ modules support check mode; the playbook needs no `fleet_result`.
   `[checks] reminder_hours` (24; 0 never), as `reminder`.
 - An operator acknowledges a problem in **Hosts**: it is not told again
   until it is ok again.
-- A host that cannot be reached is expected (a PC switched off): neither
-  it, nor the checks it could not run, nor a problem it had before is an
-  open problem. **Hosts** lists the problems of the others, and says how
+- A host that cannot be reached is expected (a PC switched off), unless
+  its reachability check says it is a problem (above): then that check
+  alone is an open problem; else neither it, nor the checks it could not
+  run, nor a problem it had before is one. **Hosts** lists the problems of the others, and says how
   many hosts cannot be reached, with a link to them; the Overview counts
   open problems the same way (confirmed ones: a problem not confirmed yet
   is listed, not counted, and its link shows the confirmed ones alone).

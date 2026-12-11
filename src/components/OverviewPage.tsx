@@ -26,6 +26,7 @@ import {
 } from "@patternfly/react-core";
 import chart_color_black_200 from "@patternfly/react-tokens/dist/esm/chart_color_black_200";
 import chart_color_black_400 from "@patternfly/react-tokens/dist/esm/chart_color_black_400";
+import t_global_color_status_danger_default from "@patternfly/react-tokens/dist/esm/t_global_color_status_danger_default";
 import t_global_color_status_success_default from "@patternfly/react-tokens/dist/esm/t_global_color_status_success_default";
 import { CheckCircleIcon, ExclamationCircleIcon, ExclamationTriangleIcon, HelpIcon } from "@patternfly/react-icons";
 import { call } from "../lib/fleet.ts";
@@ -371,8 +372,9 @@ function FailingCard({ data }: { data: Overview }) {
     );
 }
 
-// The parts of the hosts of a reachability check: off is grey, never red,
-// since a PC switched off is expected; paused striped.
+// The parts of the hosts of a reachability check: off is grey when a PC
+// switched off is expected, red when the check says it is a problem; paused
+// striped.
 const REACH_LOOK: Record<ShownReach, string> = {
     on: t_global_color_status_success_default.var,
     off: chart_color_black_400.var,
@@ -390,7 +392,7 @@ function ReachBar({ check }: { check: ReachCheck }) {
             border: `1px solid ${chart_color_black_200.var}`, marginBlock: "0.25rem",
         }}>
             {reachParts(check).map(({ part, count }) => (
-                <div key={part} style={{ flexGrow: count, flexBasis: 0, background: REACH_LOOK[part] }} />
+                <div key={part} style={{ flexGrow: count, flexBasis: 0, background: part === "off" && check.down_is_problem ? t_global_color_status_danger_default.var : REACH_LOOK[part] }} />
             ))}
         </div>
     );
@@ -689,7 +691,7 @@ export function OverviewPage({ session }: { session: Session }) {
                     <TodoCard data={data} />
                     <Gallery hasGutter minWidths={{ default: "12rem" }}>
                         {/* A host that cannot be reached is expected (switched off): no alarm. */}
-                        <Figure title={t("Hosts")} definition={t("The hosts of every inventory, as Fleet last read them. One that cannot be reached is expected, a PC switched off: never an open problem.")}
+                        <Figure title={t("Hosts")} definition={t("The hosts of every inventory, as Fleet last read them. One that cannot be reached is expected, a PC switched off, unless its reachability check says that is a problem.")}
                             value={String(data.hosts.total)} link={links.hosts}>
                             {data.hosts.total === 0
                                 ? t("none yet")
@@ -703,7 +705,7 @@ export function OverviewPage({ session }: { session: Session }) {
                                 )}
                         </Figure>
                         {/* Red only for what nobody has taken in hand yet. */}
-                        <Figure title={t("Open problems")} definition={t("Problems confirmed (seen as many times in a row as their check asks) of the checks turned on, on hosts that can be reached. Red while some are to handle: neither acknowledged nor in a maintenance window.")}
+                        <Figure title={t("Open problems")} definition={t("Problems confirmed (seen as many times in a row as their check asks) of the checks turned on; of a host that cannot be reached, only its reachability, when its check says that is a problem. Red while some are to handle: neither acknowledged nor in a maintenance window.")}
                             value={String(data.problems.open)} link={links.problems}
                             tone={data.problems.to_handle > 0 ? "bad" : undefined}>
                             {data.problems.open === 0 ? t("none") : problemParts(data.problems).map(({ part, count }) => partText(part, count)).join(" · ")}

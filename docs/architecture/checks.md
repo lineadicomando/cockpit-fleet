@@ -71,7 +71,24 @@ the hard state after it. Flapping: `_HISTORY`, `_FLAP_MIN`, `_FLAP_START`,
 
 **Unreachable hosts.** A host Ansible cannot reach has its `reachability`
 critical and its other checks unknown and suppressed: they keep their hard
-state and count, and nothing is told about them.
+state and count. Whether that is a problem is the reachability check's to
+say (`down_is_problem`, a flag, off by default: field use, 11 December, a
+classroom's PCs switched off were critical in the list of checks and told
+about, yet expected on the Overview). One rule for every area, `checks.OFF`
+(SQL, with `is_off` its twin in Python): the state of a check on a host
+that cannot be reached is *off* when the check is not a reachability check
+(it could not run) or is one without `down_is_problem`. Off is counted
+apart as `unreachable` (`state_counts` of `check.list`, `hard_counts` of
+the Overview and Hosts, the counts of `host.list`), flagged `suppressed` (a
+grey "Not reached" in place of its state), never an open or listed problem
+(`OPEN_PROBLEM`, `LISTED_PROBLEM`), never told about; a reachability check
+without the flag tells nothing at all, and a problem it told before
+(with the flag) ends without a recovery. With the flag, a host down is a
+critical problem everywhere: to handle, red in the ring, told about,
+reminded, in the problems by day of the Overview, the host listed as
+critical. The flag is read when shown, not stored in the states: changing
+it changes every area at once, history included, and `check.update` tells
+at once about the hosts down when it is set.
 
 **Cycles.** A cycle is a run of the kind `check`, in the same unit as every
 job, with a limit of its own, `[checks] max_concurrent`, apart from
@@ -260,8 +277,9 @@ unreachable") is neither, even once the cycle of another check reaches the
 host again. "Since" is when the hard state changed for those confirmed,
 the last result for the others. Those confirmed carry `open_problem`
 (`OPEN_PROBLEM`), what the Overview counts. A host that cannot be reached is
-expected (`decisions.md`, "Overview: figures that can be found again"): its
-states, a hard problem it had before included, are not listed; a line over
+expected unless its reachability check says otherwise (above,
+"Unreachable hosts"): its states that are off, a hard problem it had
+before included, are not listed; a line over
 the list counts open problems, those not confirmed, and the hosts that
 cannot be reached, with a link to them (`#/hosts?show=hosts&reach=unreachable`).
 "Checks" has the checks and the maintenance windows; an

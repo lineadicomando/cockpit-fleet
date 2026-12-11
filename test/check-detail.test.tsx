@@ -160,3 +160,25 @@ test("the hosts of a check are filtered by state from the address, paused apart"
         (cockpit.location as { options: Record<string, unknown> }).options = options;
     }
 });
+
+test("a host that may be off and cannot be reached is shown as not reached, under its own state", async () => {
+    const hosts = CHECK.hosts;
+    const off = { ...state("h3", "pc03", "critical", "unreachable: timed out"), suppressed: true, open_problem: false };
+    CHECK.hosts = [...hosts, off];
+    const options = cockpit.location.options;
+    (cockpit.location as { options: Record<string, unknown> }).options = { state: "unreachable" };
+    try {
+        await page("viewer");
+        const rows = within(screen.getByRole("grid", { name: "On its hosts" })).getAllByRole("row").slice(1)
+            .map(row => row.textContent ?? "").filter(text => text.includes("pc0"));
+        assert.deepEqual(rows.map(text => [text.includes("pc03"), text.includes("Not reached"), text.includes("Critical")]), [[true, true, false]]);
+        // Nothing to acknowledge: it is no problem.
+        cleanup();
+        (cockpit.location as { options: Record<string, unknown> }).options = {};
+        await page("operator");
+        assert.equal(screen.getAllByRole("button", { name: "Acknowledge" }).length, 1);
+    } finally {
+        CHECK.hosts = hosts;
+        (cockpit.location as { options: Record<string, unknown> }).options = options;
+    }
+});

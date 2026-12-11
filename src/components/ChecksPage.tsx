@@ -24,13 +24,13 @@ import {
     Tooltip,
 } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
-import { CheckCircleIcon, ExclamationCircleIcon, ExclamationTriangleIcon, OutlinedClockIcon, QuestionCircleIcon } from "@patternfly/react-icons";
+import { CheckCircleIcon, DisconnectedIcon, ExclamationCircleIcon, ExclamationTriangleIcon, OutlinedClockIcon, QuestionCircleIcon } from "@patternfly/react-icons";
 import { call } from "../lib/fleet.ts";
 import {
     defaultResume, filterChecks, formatInterval, fromLocalInput, groupChecks, isGroupOpen, KIND_CATEGORIES, linesOf, offForAWhile,
     ownThresholds, pickedChecks, readView, RESUME_WITHIN, sortChecks, sumCounts, withGroupsOpen, withoutFilters, thresholdFields,
     thresholdsValid, toLocalInput,
-    type CheckGroup, type ChecksView, type EnabledFilter, type KindCategory, type SortColumn, type StateFilter, type ThresholdField,
+    type CheckGroup, type ChecksView, type ShownState, type EnabledFilter, type KindCategory, type SortColumn, type StateFilter, type ThresholdField,
 } from "../lib/checks.ts";
 import { formatDayTime, formatTime } from "../lib/format.ts";
 import { useLoad, usePolling } from "../lib/hooks.ts";
@@ -46,14 +46,15 @@ const LOOK = {
     critical: { color: "red", icon: <ExclamationCircleIcon /> },
     unknown: { color: "purple", icon: <QuestionCircleIcon /> },
     pending: { color: "grey", icon: <OutlinedClockIcon /> },
+    unreachable: { color: "grey", icon: <DisconnectedIcon /> },
 } as const;
 
-export function useStateNames(): Record<StateName | "pending", string> {
+export function useStateNames(): Record<StateName | "pending" | "unreachable", string> {
     const { t } = useTranslation();
-    return { ok: t("OK"), warning: t("Warning"), critical: t("Critical"), unknown: t("Unknown"), pending: t("Not checked yet") };
+    return { ok: t("OK"), warning: t("Warning"), critical: t("Critical"), unknown: t("Unknown"), pending: t("Not checked yet"), unreachable: t("Not reached") };
 }
 
-export function StateLabel({ state, count }: { state: StateName | null; count?: number }) {
+export function StateLabel({ state, count }: { state: ShownState; count?: number }) {
     const names = useStateNames();
     const key = state ?? "pending";
     return (
@@ -65,7 +66,7 @@ export function StateLabel({ state, count }: { state: StateName | null; count?: 
 
 // The states of a set of checks, the worst first; nothing for a count of zero.
 export function StateCountLabels({ counts }: { counts: StateCounts }) {
-    const order: (StateName | "pending")[] = ["critical", "unknown", "warning", "ok", "pending"];
+    const order: (StateName | "pending" | "unreachable")[] = ["critical", "unknown", "warning", "ok", "unreachable", "pending"];
     return (
         <Flex gap={{ default: "gapXs" }}>
             {order.filter(state => counts[state] > 0).map(state => (
@@ -188,7 +189,7 @@ function CheckModal({ check, catalog, inventories, credentials, hosts, projects,
     };
     const levelNames = { warning: t("Warning at"), critical: t("Critical at") };
     const descriptions: Record<CheckKind, string> = {
-        reachability: t("Whether Ansible reaches the host. A host it does not reach has its other checks unknown, and only this one is told about: apply it to every host."),
+        reachability: t("Whether Ansible reaches the host: apply it to every host. One it does not reach is expected, a PC switched off, unless it says that is a problem. Its other checks are left aside: shown as not reached, never told about."),
         disk: t("Space and inodes used on each filesystem of the host, each fixed drive on Windows."),
         cpu: t("Processor time used over one second (its load on Windows), and the load averages on Linux."),
         memory: t("Memory and swap in use."),
@@ -207,10 +208,12 @@ function CheckModal({ check, catalog, inventories, credentials, hosts, projects,
         names: t("Unit names on Linux (ssh, cron), service names on Windows (sshd, W32Time)."),
         paths: t("Files in PEM or DER, directories of them, or a store such as Cert:\\LocalMachine\\My."),
         refresh: t("Without it the metadata the host already has is used. Not needed on Windows."),
+        down_is_problem: t("For servers: a host not reached is a critical problem, among the open ones and told about. Without it, PCs that may be switched off are counted apart and nothing is told."),
     };
     const paramNames: Record<string, string> = {
         mounts: t("Only these mount points"), exclude_types: t("Leave out these filesystem types"),
         names: t("Services"), paths: t("Certificates"), refresh: t("Refresh the package metadata first (needs become)"),
+        down_is_problem: t("A host not reached is a problem"),
     };
 
     return (
@@ -623,7 +626,7 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, canT
     function title(group: CheckGroup): string {
         if (view.groupBy === "inventory") return group.name;
         if (view.groupBy === "kind") return categoryNames[group.key as KindCategory];
-        return group.key === "disabled" ? t("Not enabled") : stateNames[group.key as StateName | "pending"];
+        return group.key === "disabled" ? t("Not enabled") : stateNames[group.key as StateName | "pending" | "unreachable"];
     }
 
     const row = (check: CheckDef, open: boolean) => (

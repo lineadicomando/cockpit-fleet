@@ -18,7 +18,7 @@ function check(id: string, name: string, inventory: string, more: Partial<CheckD
         id, name, kind: "disk", inventory_id: inventory, inventory, group: "all", interval: 300, retry_interval: 60, max_attempts: 3,
         params: {}, thresholds: {}, effective_thresholds: {}, machine_credential_id: null, project_id: null, playbook: "", become: false,
         enabled: true, resume_at: null, disabled_by: "", disabled_at: null, disabled_note: "",
-        states: { ok: 1, warning: 0, critical: 0, unknown: 0, pending: 0 }, stale: 0, checking: false, last_cycle: null, ...more,
+        states: { ok: 1, warning: 0, critical: 0, unknown: 0, pending: 0, unreachable: 0 }, stale: 0, checking: false, last_cycle: null, ...more,
     };
 }
 

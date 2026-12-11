@@ -1,7 +1,8 @@
 #!/bin/sh
 # Checks: hosts from an inventory, cycles started by the tick of the timer, the
 # catalog on Linux nodes (containers, see nodes.sh), an unreachable host told
-# about once, and a disk that fills up told about within two intervals, then
+# about once where its check says that is a problem, by nobody where it may
+# be off, and a disk that fills up told about within two intervals, then
 # its recovery, to a webhook (a stand-in on this machine, notify-sinks.py); a
 # cycle slower than its interval, which skips and is told to fall behind; a
 # check turned off until a time and a host paused by a window, both back.
@@ -104,8 +105,10 @@ create() { admin check.create "$1"; }
 base="\"inventory_id\": \"$inventory_id\", \"machine_credential_id\": \"$cred_id\", \"interval\": 60, \"retry_interval\": 30"
 denied=$(op check.create "{\"name\": \"x\", \"kind\": \"disk\", $base}")
 expect_eq "an operator does not configure checks" "$(get "$denied" 'a["error"]["code"]')" forbidden
-created=$(create "{\"name\": \"reach\", \"kind\": \"reachability\", $base, \"max_attempts\": 1}")
+created=$(create "{\"name\": \"reach\", \"kind\": \"reachability\", $base, \"max_attempts\": 1, \"params\": {\"down_is_problem\": true}}")
 expect_eq "a check is created" "$(get "$created" 'a["ok"]')" True
+# Its hosts may be off: one not reached is expected, told about to nobody.
+create "{\"name\": \"pcs\", \"kind\": \"reachability\", $base, \"max_attempts\": 1}" >/dev/null
 # With become: pipelined through sudo too.
 create "{\"name\": \"disk\", \"kind\": \"disk\", $base, \"group\": \"data\", \"become\": true, \"max_attempts\": 2, \"params\": {\"mounts\": [\"/data\"]}}" >/dev/null
 create "{\"name\": \"cert\", \"kind\": \"certificates\", $base, \"group\": \"web\", \"max_attempts\": 1, \"params\": {\"paths\": [\"/etc/fleet-it.pem\"]}}" >/dev/null
@@ -138,7 +141,7 @@ own=$(get "$(admin project.create '{"name": "own", "kind": "local", "path": "/sr
 create "{\"name\": \"logins\", \"kind\": \"playbook\", $base, \"group\": \"web\", \"max_attempts\": 1, \"project_id\": \"$own\", \"playbook\": \"logins.yml\", \"thresholds\": {\"accounts\": {\"warning\": 2, \"critical\": null}}}" >/dev/null
 wrong=$(create "{\"name\": \"x\", \"kind\": \"disk\", $base, \"group\": \"nope\"}")
 expect_eq "a group the inventory lacks is refused" "$(get "$wrong" 'a["error"]["code"]')" conflict
-expect_eq "every host of each group has a state" "$(db "SELECT count(*) FROM check_states")" 24
+expect_eq "every host of each group has a state" "$(db "SELECT count(*) FROM check_states")" 29
 
 # --- the first cycles, started by the timer ---------------------------------------
 n=0
@@ -177,6 +180,8 @@ expect_eq "the unreachable host is critical" "$(state ghost reach)" "2 2"
 wait_count http.jsonl 'reach on ghost' 1 20 >/dev/null
 expect_eq "and told about once" "$(count http.jsonl 'reach on ghost')" 1
 expect_eq "the reachable ones are not" "$(count http.jsonl 'reach on node')" 0
+expect_eq "a check whose hosts may be off keeps the state" "$(state ghost pcs)" "2 2"
+expect_eq "and tells nothing" "$(count http.jsonl 'pcs on ')" 0
 
 # --- a disk that fills up ---------------------------------------------------------
 podman exec "fleet-node-$DATA" dd if=/dev/zero of=/data/fill bs=1M count=16 2>/dev/null

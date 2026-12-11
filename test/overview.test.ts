@@ -136,7 +136,7 @@ test("what is to do, the worst first, each leading to what it counts", () => {
 
 test("each part of a reachability check leads to its hosts in that state", () => {
     const check: ReachCheck = { id: "k1", name: "Classroom 1", inventory: "site", group: "room1", hosts: 9, oldest_at: 1000,
-        ok: 4, critical: 2, warning: 1, unknown: 1, pending: 0, paused: 1 };
+        ok: 4, critical: 1, unreachable: 1, warning: 1, unknown: 1, pending: 0, paused: 1, down_is_problem: false };
     const parts = reachParts(check);
     // None empty; an answer without a result is not known, whatever its state.
     assert.deepEqual(parts.map(item => [item.part, item.count]), [["on", 4], ["off", 2], ["unknown", 2], ["paused", 1]]);

@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 
 from . import integrity, jobs, store
 from .catalog import STATE_NAMES
-from .checks import OPEN_PROBLEM, hard_counts, in_maintenance, paused_hosts
+from .checks import OFF, OPEN_PROBLEM, down_is_problem, hard_counts, in_maintenance, paused_hosts
 from .cli import Context, Int, Values, command
 from .cmdb import CHECKED_HOST
 from .runs import OUTCOMES
@@ -27,7 +27,7 @@ STOPPED = OUTCOMES["stopped"]
 WAITING = OUTCOMES["waiting"]
 # The parts of the hosts of a reachability check: its last state on each,
 # or paused.
-REACH_PARTS = ("ok", "critical", "warning", "unknown", "pending", "paused")
+REACH_PARTS = ("ok", "critical", "unreachable", "warning", "unknown", "pending", "paused")
 # Problems first by how bad: critical, then unknown, then warning.
 _RANK = {2: 0, 3: 1, 1: 2}
 
@@ -87,13 +87,15 @@ def _hosts(ctx: Context, now: float) -> dict:
 def _reachability(ctx: Context, now: float) -> dict:
     """The hosts each reachability check that is on looks after, by the last
     state of the check on each (a count of what is switched on, not an
-    alarm): on, off, not known, never checked, and paused (a maintenance
-    window pauses their checks: their state is old, whatever it is). How many
-    reachability checks are off."""
+    alarm): on, off (critical when the check says down_is_problem, else
+    unreachable: checks.OFF), not known, never checked, and paused (a
+    maintenance window pauses their checks: their state is old, whatever it
+    is). How many reachability checks are off."""
     rows = ctx.conn.execute(
-        "SELECT c.id, c.name, c.host_group, i.name AS inventory, s.host_id, s.state,"
-        " s.checked_at FROM checks c JOIN inventories i ON i.id = c.inventory_id"
-        " LEFT JOIN check_states s ON s.check_id = c.id"
+        f"SELECT c.id, c.name, c.host_group, c.params, i.name AS inventory, s.host_id,"  # noqa: S608
+        f" s.state, s.checked_at, ({OFF}) AS off"
+        " FROM checks c JOIN inventories i ON i.id = c.inventory_id"
+        " LEFT JOIN check_states s ON s.check_id = c.id LEFT JOIN hosts h ON h.id = s.host_id"
         " WHERE c.kind = 'reachability' AND c.enabled = 1"
         " ORDER BY c.name COLLATE NOCASE").fetchall()
     paused = paused_hosts(ctx, now) if rows else set()
@@ -102,11 +104,12 @@ def _reachability(ctx: Context, now: float) -> dict:
         entry = checks.setdefault(row["id"], {
             "id": row["id"], "name": row["name"], "inventory": row["inventory"],
             "group": row["host_group"], "hosts": 0, "oldest_at": None,
+            "down_is_problem": down_is_problem("reachability", row["params"]),
             **dict.fromkeys(REACH_PARTS, 0)})
         if row["host_id"] is None:
             continue  # no host in its group yet
         entry["hosts"] += 1
-        part = ("paused" if row["host_id"] in paused
+        part = ("paused" if row["host_id"] in paused else "unreachable" if row["off"]
                 else "pending" if row["state"] is None else STATE_NAMES[row["state"]])
         entry[part] += 1
         if part not in ("paused", "pending") and (
@@ -272,8 +275,13 @@ def _problem_began(ctx: Context, host_id: str, check_id: str, before: float) -> 
 
 def _alerts(ctx: Context, days: _Days) -> dict:
     """Hard problems that began and recoveries, by day, from the changes of
-    state; the time to recover of the problems that ended in the window."""
+    state; the time to recover of the problems that ended in the window. A
+    reachability check whose hosts may be off has none: a PC switched off is
+    expected."""
     conn = ctx.conn
+    expected = {row[0] for row in conn.execute(
+        "SELECT id FROM checks WHERE kind = 'reachability'"
+        " AND coalesce(json_extract(params, '$.down_is_problem'), 0) = 0")}
     by_day = [{"start": start, "problems": 0, "recoveries": 0} for start in days.starts]
     changes: dict[tuple[str, str], list] = defaultdict(list)
     cursor = conn.cursor()
@@ -284,6 +292,8 @@ def _alerts(ctx: Context, days: _Days) -> dict:
         changes[(host_id, check_id)].append((ts, state))
     took = []
     for (host_id, check_id), rows in changes.items():
+        if check_id in expected:
+            continue
         before = cursor.execute(
             f"SELECT {_HARD} FROM state_changes WHERE host_id = ? AND check_id = ?"  # noqa: S608
             " AND state_type = 'hard' AND ts < ? ORDER BY ts DESC, id DESC LIMIT 1",

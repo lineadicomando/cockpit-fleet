@@ -14,7 +14,7 @@ import {
 } from "@patternfly/react-core";
 import { ExpandableRowContent, Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
-import { bySeverity, formatInterval } from "../lib/checks.ts";
+import { bySeverity, formatInterval, shownState } from "../lib/checks.ts";
 import { facetCounts, passes, readSelection, selectionOptions } from "../lib/filters.ts";
 import type { Facet, Selection } from "../lib/filters.ts";
 import { call } from "../lib/fleet.ts";
@@ -36,9 +36,10 @@ const CYCLE_POLL = 3_000;
 const MANY_HOSTS = 10;
 // The facet State of its hosts, in the address (the Overview links each
 // part of a reachability check to it): a host whose checks are paused is
-// under "paused" alone, its state being old.
-const STATES = ["critical", "warning", "unknown", "pending", "ok", "paused"] as const;
-const FACETS: Facet<CheckState>[] = [{ key: "state", values: state => [state.paused ? "paused" : state.state ?? "pending"] }];
+// under "paused" alone, its state being old; one that cannot be reached and
+// may be off under "unreachable".
+const STATES = ["critical", "warning", "unknown", "pending", "ok", "unreachable", "paused"] as const;
+const FACETS: Facet<CheckState>[] = [{ key: "state", values: state => [state.paused ? "paused" : shownState(state) ?? "pending"] }];
 
 // A check, from its row on the page of the checks: its state on each host, its
 // recent cycles and the changes of state on its hosts, each opening what it names.
@@ -64,7 +65,7 @@ export function CheckDetailPage({ id }: { id: string }) {
     const reload = () => { check.reload(); cycles.reload(); };
     usePolling(reload, cycling ? CYCLE_POLL : POLL, true);
     const wanted = search.trim().toLowerCase();
-    const hosts = bySeverity([...(check.data?.hosts ?? [])].sort((a, b) => a.host.localeCompare(b.host, undefined, { numeric: true })))
+    const hosts = bySeverity([...(check.data?.hosts ?? [])].sort((a, b) => a.host.localeCompare(b.host, undefined, { numeric: true })), shownState)
         .filter(state => (!wanted || state.host.toLowerCase().includes(wanted)) && passes(state, FACETS, selection));
     const paged = usePaged("check-hosts", hosts, `${wanted}/${(selection.state ?? []).join()}`);
     const stateCounts = facetCounts(check.data?.hosts ?? [], FACETS, selection, "state");
@@ -201,7 +202,7 @@ export function CheckDetailPage({ id }: { id: string }) {
                                     <Tbody key={key} isExpanded={open}>
                                         <Tr>
                                             <ExpandCell isExpanded={open} onToggle={() => toggle(key)} />
-                                            <Td dataLabel={t("State")}><div><StateLabel state={state.state} /><Flags state={state} /></div></Td>
+                                            <Td dataLabel={t("State")}><div><StateLabel state={shownState(state)} /><Flags state={state} /></div></Td>
                                             <Td dataLabel={t("Host")} modifier="nowrap">
                                                 <Button variant="link" isInline className="pf-v6-u-text-nowrap" onClick={() => openHost(state.host_id)}>{state.host}</Button>
                                             </Td>

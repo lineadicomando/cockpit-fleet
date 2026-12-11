@@ -176,19 +176,42 @@ class OverviewTest(CheckBase):
         # The last state counts, not the hard one: off at the first cycle.
         site, = [c for c in self.overview()["reachability"]["checks"] if c["name"] == "Site"]
         self.assertEqual({part: site[part] for part in overview.REACH_PARTS},
-                         {"ok": 1, "critical": 1, "warning": 0, "unknown": 1, "pending": 0,
-                          "paused": 0})
+                         {"ok": 1, "critical": 0, "unreachable": 1, "warning": 0, "unknown": 1,
+                          "pending": 0, "paused": 0})
+        self.assertFalse(site["down_is_problem"])
         self.assertEqual(site["oldest_at"], self.clock)
         hosts = {h["name"]: h["id"] for h in self.ok("host.list")["hosts"]}
         self.ok("maintenance.create", {"inventory_id": inventory["id"], "host_id": hosts["web02"],
                                        "ends_at": int(self.clock + 3600), "pause_checks": True},
                 role="operator")
         classroom, site = self.overview()["reachability"]["checks"]
-        self.assertEqual((classroom["ok"], classroom["critical"], classroom["paused"]), (1, 0, 1))
-        self.assertEqual((site["critical"], site["paused"], site["hosts"]), (0, 1, 3))
+        self.assertEqual((classroom["ok"], classroom["unreachable"], classroom["paused"]),
+                         (1, 0, 1))
+        self.assertEqual((site["unreachable"], site["paused"], site["hosts"]), (0, 1, 3))
         # No other kind of check counts, nor one off.
         self.ok("check.disable", {"ids": [c["id"] for c in (classroom, site)]}, role="operator")
         self.assertEqual(self.overview()["reachability"], {"checks": [], "off": 3})
+
+    def test_a_host_down_counts_as_a_problem_only_where_its_check_says_so(self):
+        inventory = self.inventory()
+        self.check(inventory, "reachability", name="pcs", group="web", max_attempts=1)
+        self.check(inventory, "reachability", name="servers", group="windows", max_attempts=1,
+                   params={"down_is_problem": True})
+        reached = {"reachability": {"state": 0}}
+        for run_id in self.tick()["queued"]:
+            self.answer(run_id, {"web01": "unreachable", "web02": reached, "win01": "unreachable"})
+        found = self.overview()
+        # The server is a problem to handle, in the ring red; the PC grey.
+        self.assertEqual((found["problems"]["open"], found["problems"]["to_handle"]), (1, 1))
+        self.assertEqual([p["host"] for p in found["problems"]["top"]], ["win01"])
+        states = found["checks"]["states"]
+        self.assertEqual((states["critical"], states["unreachable"], states["ok"]), (1, 1, 1))
+        # Problems by day: the server went down; the PC switched off is none.
+        self.assertEqual(sum(day["problems"] for day in found["alerts"]["days"]), 1)
+        pcs, servers = found["reachability"]["checks"]
+        self.assertEqual((pcs["unreachable"], pcs["critical"], pcs["down_is_problem"]), (1, 0, False))
+        self.assertEqual((servers["unreachable"], servers["critical"], servers["down_is_problem"]),
+                         (0, 1, True))
 
     def test_the_ring_counts_hard_states_on_how_many_hosts(self):
         inventory = self.inventory()
@@ -351,12 +374,14 @@ class FoundAgainTest(CheckBase):
                                        "ends_at": int(self.clock + 3600), "pause_checks": True},
                 role="operator")
         site, = self.overview()["reachability"]["checks"]
-        # #/checks/ID?state=…: a host whose checks are paused under paused alone.
+        # #/checks/ID?state=…: a host whose checks are paused under paused alone,
+        # one that cannot be reached and may be off under unreachable.
         listed = self.ok("check.get", {"id": check["id"]}, role="viewer")["hosts"]
-        facet = ["paused" if h["paused"] else h["state"] or "pending" for h in listed]
+        facet = ["paused" if h["paused"] else "unreachable" if h["suppressed"]
+                 else h["state"] or "pending" for h in listed]
         for part in overview.REACH_PARTS:
             self.assertEqual(site[part], facet.count(part), part)
-        self.assertEqual((site["ok"], site["critical"], site["paused"]), (1, 1, 1))
+        self.assertEqual((site["ok"], site["unreachable"], site["paused"]), (1, 1, 1))
 
     def test_the_figures_of_runs_are_the_totals_of_their_lists(self):
         template = self.template()

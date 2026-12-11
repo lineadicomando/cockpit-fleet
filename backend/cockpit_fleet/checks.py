@@ -183,6 +183,29 @@ def apply(ctx: Context, row, state: int, summary: str, metrics: list, details: d
                      (*values.values(), row["host_id"], row["check_id"]))
 
 
+# The state of a check on a host that cannot be reached, when it is expected,
+# as a PC switched off: no problem, told about to nobody, counted apart as
+# "unreachable". That of every check but reachability (it could not run), and
+# that of a reachability check whose hosts may be off: all but those that say
+# down_is_problem (a server), whose hosts not reached are critical problems.
+# Over checks c and hosts h.
+OFF = ("coalesce(h.reachable, 1) = 0 AND (c.kind != 'reachability'"
+       " OR coalesce(json_extract(c.params, '$.down_is_problem'), 0) = 0)")
+
+
+def down_is_problem(kind: str, params) -> bool:
+    """Whether a check says that a host it does not reach is a problem."""
+    if kind != "reachability":
+        return False
+    found = store.loads(params, {}) if isinstance(params, str) else params or {}
+    return found.get("down_is_problem") is True
+
+
+def is_off(kind: str, params, reachable) -> bool:
+    """OFF, of a check's kind and parameters and the host's reachable."""
+    return reachable == 0 and not down_is_problem(kind, params)
+
+
 _STATE_ROW = (
     "SELECT s.*, c.interval, c.retry_interval, c.max_attempts, c.kind, c.thresholds,"
     " c.name AS check_name FROM check_states s JOIN checks c ON c.id = s.check_id")
@@ -935,8 +958,9 @@ def notify_states(ctx: Context, now: float) -> int:
     conn = ctx.conn
     reminder = ctx.config.checks_reminder_hours * 3600
     rows = conn.execute(
-        "SELECT s.*, c.name AS check_name, c.kind, h.name AS host, h.inventory_id, h.groups,"
-        " h.reachable, h.id AS hid, i.name AS inventory FROM check_states s"
+        "SELECT s.*, c.name AS check_name, c.kind, c.params AS check_params, h.name AS host,"
+        " h.inventory_id, h.groups, h.reachable, h.id AS hid, i.name AS inventory"
+        " FROM check_states s"
         " JOIN checks c ON c.id = s.check_id JOIN hosts h ON h.id = s.host_id"
         " JOIN inventories i ON i.id = h.inventory_id"
         " WHERE c.enabled = 1 AND s.state_type = 'hard' AND (s.hard_state != s.notified_state"
@@ -944,7 +968,15 @@ def notify_states(ctx: Context, now: float) -> int:
         (reminder, now - reminder)).fetchall()
     told = 0
     for row in rows:
-        if row["flapping"] or (row["kind"] != "reachability" and row["reachable"] == 0):
+        if row["kind"] == "reachability" and not down_is_problem(row["kind"],
+                                                                 row["check_params"]):
+            # Its hosts may be off: nothing of it is told. A problem told
+            # before it said so ends without a recovery.
+            if row["hard_state"] == OK and row["notified_state"] != OK:
+                conn.execute("UPDATE check_states SET notified_state = 0 WHERE host_id = ?"
+                             " AND check_id = ?", (row["host_id"], row["check_id"]))
+            continue
+        if row["flapping"] or is_off(row["kind"], row["check_params"], row["reachable"]):
             continue
         if in_maintenance(ctx, {"id": row["hid"], "inventory_id": row["inventory_id"],
                                 "groups": row["groups"]}, now):
@@ -1040,29 +1072,34 @@ def caught_up(ctx: Context, inventory_id: str, group: str, run, finished: float)
 # --- commands: checks -----------------------------------------------------------------
 
 def state_counts(ctx: Context, where: str, args: tuple) -> dict:
-    counts = {"ok": 0, "warning": 0, "critical": 0, "unknown": 0, "pending": 0}
+    """The checks turned on, one per host, by last state; those OFF apart
+    (unreachable), as the counters of the Overview."""
+    counts = {"ok": 0, "warning": 0, "critical": 0, "unknown": 0, "pending": 0,
+              "unreachable": 0}
     for row in ctx.conn.execute(
-            f"SELECT s.state, count(*) AS n FROM check_states s JOIN checks c ON c.id = s.check_id"  # noqa: S608
+            f"SELECT s.state, ({OFF}) AS off, count(*) AS n FROM check_states s"  # noqa: S608
+            f" JOIN checks c ON c.id = s.check_id"
             f" JOIN hosts h ON h.id = s.host_id WHERE c.enabled = 1 AND {where}"
-            " GROUP BY s.state", args):
-        counts["pending" if row["state"] is None else STATE_NAMES[row["state"]]] += row["n"]
+            " GROUP BY s.state, off", args):
+        key = ("unreachable" if row["off"] else "pending" if row["state"] is None
+               else STATE_NAMES[row["state"]])
+        counts[key] += row["n"]
     return counts
 
 
 def hard_counts(ctx: Context, where: str, args: tuple) -> tuple[dict, int]:
     """The checks turned on, one per host, by hard state: a problem not
     confirmed yet counts as what it was, so that the problems counted are
-    the open ones (OPEN_PROBLEM). Those of a host that cannot be reached are
-    counted apart, as expected; those that never ran are pending. With how
-    many hosts they are on."""
+    the open ones (OPEN_PROBLEM). Those OFF are counted apart, as expected;
+    those that never ran are pending. With how many hosts they are on."""
     counts = dict.fromkeys(("ok", "warning", "critical", "unknown", "pending", "unreachable"), 0)
     hosts = set()
-    for host_id, state, hard, reachable in ctx.conn.execute(
-            "SELECT s.host_id, s.state, s.hard_state, h.reachable FROM check_states s"  # noqa: S608
+    for host_id, state, hard, off in ctx.conn.execute(
+            f"SELECT s.host_id, s.state, s.hard_state, ({OFF}) FROM check_states s"  # noqa: S608
             " JOIN checks c ON c.id = s.check_id JOIN hosts h ON h.id = s.host_id"
             f" WHERE c.enabled = 1 AND {where}", args):
         hosts.add(host_id)
-        key = ("unreachable" if reachable == 0 else "pending" if state is None
+        key = ("unreachable" if off else "pending" if state is None
                else STATE_NAMES[hard])
         counts[key] += 1
     return counts, len(hosts)
@@ -1250,6 +1287,9 @@ def check_update(ctx: Context, params: Values) -> dict:
         ctx.conn.execute("UPDATE check_states SET next_at = min(next_at, ?) WHERE check_id = ?",
                          (store.now() + values["interval"], row["id"]))
     _after_change(ctx, values["inventory_id"])
+    # A reachability check that now says its hosts not reached are problems
+    # tells about those down at once.
+    notify_states(ctx, store.now())
     return _check(ctx, store.fetch(ctx.conn, "checks", row["id"], "check"))
 
 
@@ -1391,32 +1431,32 @@ def _state(row, now: float, maintenance: bool, paused: bool = False) -> dict:
         "running": row["run_id"] is not None, "flapping": bool(row["flapping"]),
         "acknowledged": bool(row["ack_by"]), "ack_by": row["ack_by"], "ack_at": row["ack_at"],
         "ack_comment": row["ack_comment"], "in_maintenance": maintenance, "paused": paused,
-        "suppressed": row["kind"] != "reachability" and row["reachable"] == 0,
+        "suppressed": is_off(row["kind"], row["check_params"], row["reachable"]),
         "open_problem": is_open_problem(row),
         "stale": is_stale(row["checked_at"], row["next_at"], row["check_interval"], now),
     }
 
 
 # An open problem: a confirmed (hard) state that is not ok, of a check that is
-# on, on a host not known to be unreachable. A host that cannot be reached is
-# expected (a PC switched off): it is counted apart, never as a problem, nor
-# are the checks it could not run. Over check_states s, checks c, hosts h.
-OPEN_PROBLEM = "c.enabled = 1 AND coalesce(h.reachable, 1) != 0 AND s.hard_state != 0"
+# on, that is not OFF. Over check_states s, checks c, hosts h.
+OPEN_PROBLEM = f"c.enabled = 1 AND NOT ({OFF}) AND s.hard_state != 0"
 # What the list of problems shows: the open ones, and those not confirmed yet
 # (soft). A result kept while the host could not be reached leaves the state
 # hard and ok: once another cycle reaches the host, it is no problem either.
-LISTED_PROBLEM = ("c.enabled = 1 AND coalesce(h.reachable, 1) != 0"
+LISTED_PROBLEM = (f"c.enabled = 1 AND NOT ({OFF})"
                   " AND (s.hard_state != 0"
                   " OR (s.state_type = 'soft' AND coalesce(s.state, 0) != 0))")
 
 
 def is_open_problem(row) -> bool:
     """OPEN_PROBLEM, of a row of _STATES_QUERY (whose checks are on)."""
-    return row["hard_state"] != 0 and row["reachable"] != 0
+    return row["hard_state"] != 0 and not is_off(row["kind"], row["check_params"],
+                                                 row["reachable"])
 
 
 _STATES_QUERY = (
     "SELECT s.*, c.name AS check_name, c.kind, c.max_attempts, c.interval AS check_interval,"
+    " c.params AS check_params,"
     " h.name AS host,"
     " h.inventory_id, h.groups, h.reachable FROM check_states s"
     " JOIN checks c ON c.id = s.check_id JOIN hosts h ON h.id = s.host_id WHERE c.enabled = 1")
@@ -1490,11 +1530,13 @@ def host_list(ctx: Context, params: Values) -> dict:
         " WHERE (? IS NULL OR h.inventory_id = ?) ORDER BY h.name COLLATE NOCASE, i.name",
         (params["inventory_id"], params["inventory_id"])).fetchall()
     counts: dict[str, dict] = defaultdict(lambda: {"ok": 0, "warning": 0, "critical": 0,
-                                                  "unknown": 0, "pending": 0})
+                                                  "unknown": 0, "pending": 0, "unreachable": 0})
     for found in ctx.conn.execute(
-            "SELECT s.host_id, s.state, count(*) AS n FROM check_states s"
-            " JOIN checks c ON c.id = s.check_id WHERE c.enabled = 1 GROUP BY s.host_id, s.state"):
-        key = "pending" if found["state"] is None else STATE_NAMES[found["state"]]
+            f"SELECT s.host_id, s.state, ({OFF}) AS off, count(*) AS n FROM check_states s"  # noqa: S608
+            " JOIN checks c ON c.id = s.check_id JOIN hosts h ON h.id = s.host_id"
+            " WHERE c.enabled = 1 GROUP BY s.host_id, s.state, off"):
+        key = ("unreachable" if found["off"] else "pending" if found["state"] is None
+               else STATE_NAMES[found["state"]])
         counts[found["host_id"]][key] += found["n"]
     return {"hosts": [_host(row, counts[row["id"]]) for row in rows]}
 

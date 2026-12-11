@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    DEFAULT_HOSTS_VIEW, hostGroups, hostMatches, isHostGroupOpen, problemSince, readHostListView, readHostsView, stateMatches, withHostGroupsOpen,
+    DEFAULT_HOSTS_VIEW, hostGroups, hostState, hostMatches, isHostGroupOpen, problemSince, readHostListView, readHostsView, stateMatches, withHostGroupsOpen,
 } from "../src/lib/hosts.ts";
 import type { CheckState, FleetHost } from "../src/lib/types.ts";
 
-const COUNTS = { ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0 };
+const COUNTS = { ok: 0, warning: 0, critical: 0, unknown: 0, pending: 0, unreachable: 0 };
 
 function host(id: string, name: string, inventoryId: string, inventory: string, more: Partial<FleetHost> = {}): FleetHost {
     return {
@@ -80,3 +80,12 @@ test("a stored view not understood falls back to the default", () => {
         { search: "x".repeat(200), groupBy: "inventory", open: {} });
 });
 
+
+test("a host that cannot be reached is apart, unless its reachability check says it is a problem", () => {
+    const off = host("h1", "pc01", "i1", "lab", { reachable: false, states: { ...COUNTS, unreachable: 3 } });
+    assert.equal(hostState(off), "unreachable");
+    // A server down: its reachability is critical, its other checks unreachable.
+    const down = host("h2", "srv", "i1", "lab", { reachable: false, states: { ...COUNTS, critical: 1, unreachable: 2 } });
+    assert.equal(hostState(down), "critical");
+    assert.equal(hostState(host("h3", "pc03", "i1", "lab", { reachable: true, states: { ...COUNTS, ok: 2 } })), "ok");
+});
