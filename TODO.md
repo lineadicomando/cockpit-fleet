@@ -11,15 +11,16 @@ Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
 release 0.4.0 (18 November); the next is 0.5.0 (`[Unreleased]` has Added
 and Breaking), `make release` only when asked.
 
-Last done: runs with warnings (10 December, `architecture/warnings.md`;
-schema 48, not yet in production, which runs schema 47); the data of
-tests, scenarios and examples given generic names (11 December). The
-history was rewritten on 10 and 11 December: every commit and tag has a
-new hash, and a clone made before must be cloned again (never pushed).
+Last done (11 December): runs with warnings seen in the field and pages of
+50 hosts confirmed; the data of tests and scenarios in English. Runs with
+warnings (schema 48) are not yet in production, which runs schema 47. The
+history was rewritten on 10 and 11 December: a clone made before must be
+cloned again, never pushed from.
 
 To resume: `git status`, `git log origin/main..`; `make check` (1006
 backend, 479 frontend tests); `ct-test` on the three on 10 December; CI
-green on 11 December.
+green on 11 December. The browser scenarios renamed on 11 December have
+not run since: the first `make browser-test` checks them.
 
 ## Next
 
