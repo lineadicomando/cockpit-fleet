@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    anyDay, controllerTrouble, countTicks, dayTicks, figureLinks, formatRate, onlyState, todo, problemParts, queueTotal, readWindow, stateSlices, topSystems, totalOf, tzOffset,
+    anyDay, controllerTrouble, countTicks, dayTicks, figureLinks, formatRate, onlyState, todo, problemParts, queueTotal, reachParts, readWindow, stateSlices, topSystems, totalOf, tzOffset,
 } from "../src/lib/overview.ts";
-import type { Overview } from "../src/lib/overview.ts";
+import type { Overview, ReachCheck } from "../src/lib/overview.ts";
 import { readRunFilters } from "../src/lib/runs.ts";
 
 test("the window is one of those offered", () => {
@@ -132,4 +132,15 @@ test("what is to do, the worst first, each leading to what it counts", () => {
     // Nothing to do: an empty list, said in a sentence by the page.
     assert.deepEqual(todo({ ...data, problems: { to_handle: 0 }, controller: { damaged: 0, behind: 0, unprepared: 0, notifications: { failed: 0 } },
         runs: { queue: { pending_approval: 0 }, days: [] } } as unknown as Overview), []);
+});
+
+test("each part of a reachability check leads to its hosts in that state", () => {
+    const check: ReachCheck = { id: "k1", name: "Classroom 1", inventory: "site", group: "room1", hosts: 9, oldest_at: 1000,
+        ok: 4, critical: 2, warning: 1, unknown: 1, pending: 0, paused: 1 };
+    const parts = reachParts(check);
+    // None empty; an answer without a result is not known, whatever its state.
+    assert.deepEqual(parts.map(item => [item.part, item.count]), [["on", 4], ["off", 2], ["unknown", 2], ["paused", 1]]);
+    assert.deepEqual(parts[0].link, { path: ["checks", "k1"], options: { state: "ok" } });
+    assert.deepEqual(parts[2].link.options, { state: ["warning", "unknown"] });
+    assert.equal(parts.reduce((sum, item) => sum + item.count, 0), check.hosts);
 });

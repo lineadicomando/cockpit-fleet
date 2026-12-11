@@ -6045,3 +6045,45 @@ msgstr "Non scelto"
 
 msgid "Show older notifications"
 msgstr "Mostra le notifiche precedenti"
+
+msgid "Switched on"
+msgstr "Accesi"
+
+msgid "{{on}} of {{total}} on"
+msgstr "accesi: {{on}} su {{total}}"
+
+msgid "Add a Reachability check to an inventory, or to one of its groups, to count its hosts switched on."
+msgstr "Aggiungi un check Raggiungibilità a un inventario o a un suo gruppo per contarne gli host accesi."
+
+msgid "results at most {{age}} old"
+msgstr "dati di {{age}} fa al massimo"
+
+msgid "reach_on_count"
+msgid_plural "reach_on_count_plural"
+msgstr[0] "{{count}} acceso"
+msgstr[1] "{{count}} accesi"
+
+msgid "reach_off_count"
+msgid_plural "reach_off_count_plural"
+msgstr[0] "{{count}} spento"
+msgstr[1] "{{count}} spenti"
+
+msgid "reach_unknown_count"
+msgid_plural "reach_unknown_count_plural"
+msgstr[0] "{{count}} senza esito"
+msgstr[1] "{{count}} senza esito"
+
+msgid "reach_pending_count"
+msgid_plural "reach_pending_count_plural"
+msgstr[0] "{{count}} non ancora verificato"
+msgstr[1] "{{count}} non ancora verificati"
+
+msgid "reach_paused_count"
+msgid_plural "reach_paused_count_plural"
+msgstr[0] "{{count}} in pausa"
+msgstr[1] "{{count}} in pausa"
+
+msgid "reach_checks_off_count"
+msgid_plural "reach_checks_off_count_plural"
+msgstr[0] "{{count}} check Raggiungibilità disattivato"
+msgstr[1] "{{count}} check Raggiungibilità disattivati"

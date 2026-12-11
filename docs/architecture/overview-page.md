@@ -15,6 +15,19 @@ today included, each day beginning at the browser's midnight, `tz_offset`):
   not, in a maintenance window now, by system
   (`hosts.os`, else the platform), and how many of those with a boot time
   in the CMDB have not restarted for 30 days (`UPTIME_DAYS`);
+- the hosts each `reachability` check that is on looks after
+  (`_reachability`), one entry per check: a check picks its hosts, an
+  inventory or one of its groups (an office, a classroom), so a check is
+  the set of PCs to count; `hosts.reachable` would only be per inventory,
+  and any check sets it, a slow one too. By the last state of the check on
+  each host, not the hard one: a count of what is switched on, not an
+  alarm, so a PC turned off counts as off at the first cycle that cannot
+  reach it. Switched on (`ok`), off (`critical`), not known (`warning`,
+  `unknown`: it answered without a result), never checked (`pending`),
+  paused (in a maintenance window that pauses checks, whatever its last
+  state), the oldest result among them (`oldest_at`), and how many
+  `reachability` checks are off (`off`), so that a classroom gone from the
+  list is not a mystery;
 - the checks turned on, one per host, by hard state (`checks`,
   `hard_counts` of `checks.py`, as the counters of Hosts: a problem
   not confirmed yet counts as what it was, so that the problems of the
@@ -75,7 +88,10 @@ waiting for approval included), a template or host that fails most
 (`#/assets?checks=on&updates=security`, the list saying how many updates on how
 many hosts, `updatesOf` of `src/lib/cmdb.ts`), the updates and the hosts
 not compliant of the card of the hosts (`?checks=on&updates=any`,
-`?compliance=drifted`). The window starts at `since` of the answer,
+`?compliance=drifted`), each part of a `reachability` check
+(`#/checks/ID?state=ok`, `critical`, `warning&state=unknown`, `pending`,
+`paused`: the facet "State" of the page of a check, where a host whose
+checks are paused is under `paused` alone, its state being old). The window starts at `since` of the answer,
 so a link opens the same runs while the page is open.
 
 **The page** (`OverviewPage.tsx`; the window kept in the browser,
@@ -97,7 +113,17 @@ so a link opens the same runs while the page is open.
   with the success icon; "All on hosts that cannot be reached: expected,
   no problem."), so that the card is not empty when all is well (4
   December), the open problems
-  under it; what is coming up; what the hosts are.
+  under it; what is coming up; what the hosts are; "Switched on", a row
+  per `reachability` check by name (its inventory, and group when not
+  all, under it): a bar of its hosts in parts, green on, grey off, light
+  grey not known or never checked, striped paused, "18 of 25 on" beside
+  it, and under it each part as a link to the check's hosts in that state,
+  with the age of the oldest result. Off is grey, never red, and asks
+  nothing in "To do": a PC switched off is expected. The bar is drawn
+  without the charts' library, so it shows before their chunk loads, and
+  is hidden from a screen reader, which reads the parts. With no
+  `reachability` check, a line says what the card needs, with a link to
+  the checks.
 - "In the last" with the toggle of the window (7, 14, 30 days) beside it,
   the only cards it counts in: runs by day as stacked bars with durations
   and latest failures; problems and recoveries by day with the time to

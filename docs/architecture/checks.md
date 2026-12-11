@@ -104,7 +104,10 @@ holds a check (`checking`), its last cycle and how many of its results are
 stale (`STALE_AFTER`: due again for longer than the interval, 300 s at
 least; a `stale` flag on each state of `state.list`, `host.get` and
 `check.get`, computed when asked). `check.get` adds its state on each host
-and its last 200 changes, for the page of a check (`#/checks/ID`), whose
+and its last 200 changes, for the page of a check (`#/checks/ID`; its
+hosts filtered in the browser by the facet State in the address,
+`state=ok|warning|critical|unknown|pending|paused`, a host whose checks are
+paused under `paused` alone, as the Overview counts them), whose
 cycles come from `run.list` with `check_id`.
 
 **Connections.** Within a run, SSH keeps one connection per host

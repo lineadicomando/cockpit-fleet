@@ -51,6 +51,29 @@ export default {
             },
         },
         {
+            name: "each part of a reachability check is its hosts in that state",
+            run: async (s) => {
+                await s.open("#/overview");
+                const row = () => card(s, "Switched on").getByRole("listitem").first();
+                await s.see(row());
+                await row().scrollIntoViewIfNeeded();
+                await s.page.screenshot({ path: "/out/switched-on.png" });
+                // "4 of 4 on": how many hosts the check has.
+                const total = Number((await row().locator(".pf-v6-u-text-nowrap").textContent()).match(/\d+/g)?.[1] ?? NaN);
+                const parts = await row().locator("small").getByRole("button").allTextContents();
+                if (parts.length === 0 || parts.map(number).reduce((a, b) => a + b, 0) !== total) {
+                    throw new Error(`the parts ${parts.join(", ")} are not the ${total} hosts`);
+                }
+                for (const [index, part] of parts.entries()) {
+                    if (index > 0) await s.open("#/overview");
+                    await s.click(row().locator("small").getByRole("button").nth(index));
+                    await s.see(s.app.locator(".pf-v6-c-label-group").filter({ hasText: s.t("State") }));
+                    await s.see(s.app.getByText(s.t("Shown: {{shown}} of {{total}}", { shown: Math.min(number(part), 50), total })));
+                }
+                await s.page.screenshot({ path: "/out/check-state.png" });
+            },
+        },
+        {
             name: "come from the menu, a filter chosen on the page finds the same figure",
             run: async (s) => {
                 await s.open("#/overview");

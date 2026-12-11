@@ -54,7 +54,8 @@ English and Italian.
 - **Watch the fleet** — health checks with states, hardware and software
   inventory, pending updates, configuration drift, with history and charts;
   checks paused by maintenance windows or turned off while PCs are off.
-- **See it at a glance** — an Overview of hosts, open problems, runs by
+- **See it at a glance** — an Overview of hosts, how many PCs are on in
+  each office or classroom, open problems, runs by
   day and outcome, what fails most and what is coming up; each figure
   opens the list it counts.
 - **Find the hosts** — scan a subnet for the hosts that answer (names,

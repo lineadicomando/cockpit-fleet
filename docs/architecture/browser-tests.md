@@ -15,7 +15,7 @@ BROWSER_LAB=deb13 test/browser/browser.sh setup|test NAME   # on a VM of the lab
 | Scenario | Setup | Where | Shows |
 |---|---|---|---|
 | `checks-cycles` | `checks` | container | overview, checks, "Check now", a cycle's page, a check's page and back from a host, cycles among runs |
-| `overview-links` | `checks` | container | the open problems, the failed runs and a template that fails most, each figure of the overview found again as the total of the list its link opens, the filter shown; come to Hosts from the menu, the counts of a filter chosen there add up to the figure |
+| `overview-links` | `checks` | container | the open problems, the failed runs and a template that fails most, each part of a `reachability` check in "Switched on" found again on the check's page filtered by state, each figure of the overview found again as the total of the list its link opens, the filter shown; come to Hosts from the menu, the counts of a filter chosen there add up to the figure |
 | `checks-off` | `checks` | container | the checks of an inventory turned off as a group until a time and on again from the notice, one from its menu until turned on, a maintenance window that pauses the checks |
 | `host-lists` | `lists` | container | host keys, hosts, assets, a check's hosts and the hosts of the inventory opened in Inventories, of an inventory of 120, 50 rows a page: the next and the last page, the page selected then every host that matches, a filter back to the first page, a closed inventory one row, 100 a page kept over a reload |
 | `files-elsewhere` | `files` | container | a file open in the editor and changed by a second page: followed, compared, kept, taken and undone; one a draft of an agent changes, merged over a text not saved |

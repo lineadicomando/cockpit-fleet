@@ -223,8 +223,8 @@ As an administrator, in the page:
    run, and a button to cancel it; **Runs** lists them, filtered by
    outcome, kind, template, inventory or host.
 
-The **Overview** then shows every role the state of the fleet: hosts, open
-problems, runs by day and outcome, what fails most, what is coming up, and
+The **Overview** then shows every role the state of the fleet: hosts, how
+many are switched on for each `reachability` check, open problems, runs by day and outcome, what fails most, what is coming up, and
 whether the controller keeps up. To watch the nodes, add checks in
 **Checks** ([checks.md](checks.md)); to be told, a channel and a rule in
 **Notifications** (below); to launch at set times, **Schedules** (below). At a terminal, `fleet help` lists what

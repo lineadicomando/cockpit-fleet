@@ -29,7 +29,11 @@ In **Checks**, "New check":
 
 Apply `reachability` to every host: a host Ansible cannot reach has that
 check critical and its other checks unknown and silent, so that it is told
-about once and not once per check.
+about once and not once per check. A `reachability` check is also what
+the Overview counts PCs switched on by ("Switched on"): one per set of
+hosts to count, an inventory or one of its groups (an office, a
+classroom), named as the card should show it, at an interval of a few
+minutes (300 s) so that the count is current.
 
 ## The catalog
 
@@ -201,8 +205,9 @@ with every check due on each. A cycle is a run like the others, of the type
   link to its last cycle. "Check now" opens a notice with the cycle it
   queued.
 - The page of a check (its name, wherever shown): its state on each host,
-  the worst first, with measures and charts; its recent cycles; the changes
-  of state on its hosts.
+  the worst first, with measures and charts, filtered by state (a host
+  whose checks a maintenance window pauses is under "Checks paused"
+  alone); its recent cycles; the changes of state on its hosts.
 - The page of a cycle: what it found on each host for each check, as
   judged then, the worst first; its output (operators and administrators)
   has a line for each host that did not go well.

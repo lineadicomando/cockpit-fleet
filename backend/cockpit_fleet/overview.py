@@ -25,6 +25,9 @@ UPTIME_DAYS = 30
 FAILED = OUTCOMES["failed"]
 STOPPED = OUTCOMES["stopped"]
 WAITING = OUTCOMES["waiting"]
+# The parts of the hosts of a reachability check: its last state on each,
+# or paused.
+REACH_PARTS = ("ok", "critical", "warning", "unknown", "pending", "paused")
 # Problems first by how bad: critical, then unknown, then warning.
 _RANK = {2: 0, 3: 1, 1: 2}
 
@@ -79,6 +82,39 @@ def _hosts(ctx: Context, now: float) -> dict:
                     sorted(systems.items(), key=lambda item: (-item[1], item[0]))],
         "uptime": {"days": UPTIME_DAYS, "known": boots["known"], "longer": boots["long"]},
     }
+
+
+def _reachability(ctx: Context, now: float) -> dict:
+    """The hosts each reachability check that is on looks after, by the last
+    state of the check on each (a count of what is switched on, not an
+    alarm): on, off, not known, never checked, and paused (a maintenance
+    window pauses their checks: their state is old, whatever it is). How many
+    reachability checks are off."""
+    rows = ctx.conn.execute(
+        "SELECT c.id, c.name, c.host_group, i.name AS inventory, s.host_id, s.state,"
+        " s.checked_at FROM checks c JOIN inventories i ON i.id = c.inventory_id"
+        " LEFT JOIN check_states s ON s.check_id = c.id"
+        " WHERE c.kind = 'reachability' AND c.enabled = 1"
+        " ORDER BY c.name COLLATE NOCASE").fetchall()
+    paused = paused_hosts(ctx, now) if rows else set()
+    checks: dict[str, dict] = {}
+    for row in rows:
+        entry = checks.setdefault(row["id"], {
+            "id": row["id"], "name": row["name"], "inventory": row["inventory"],
+            "group": row["host_group"], "hosts": 0, "oldest_at": None,
+            **dict.fromkeys(REACH_PARTS, 0)})
+        if row["host_id"] is None:
+            continue  # no host in its group yet
+        entry["hosts"] += 1
+        part = ("paused" if row["host_id"] in paused
+                else "pending" if row["state"] is None else STATE_NAMES[row["state"]])
+        entry[part] += 1
+        if part not in ("paused", "pending") and (
+                entry["oldest_at"] is None or row["checked_at"] < entry["oldest_at"]):
+            entry["oldest_at"] = row["checked_at"]
+    off = ctx.conn.execute("SELECT count(*) FROM checks WHERE kind = 'reachability'"
+                           " AND enabled = 0").fetchone()[0]
+    return {"checks": list(checks.values()), "off": off}
 
 
 def _checks(ctx: Context) -> dict:
@@ -340,7 +376,8 @@ def _controller(ctx: Context, since: float) -> dict:
          })
 def overview_get(ctx: Context, params: Values) -> dict:
     """The state of the fleet at a glance. The hosts: how many, reachable,
-    in maintenance, by system, not started again for a month. The checks by
+    in maintenance, by system, not started again for a month; those of each
+    reachability check, switched on or off. The checks by
     hard state, those of hosts that cannot be reached apart, and the open
     problems: how many to handle, acknowledged, in maintenance or paused,
     those to handle first. The runs of
@@ -357,6 +394,7 @@ def overview_get(ctx: Context, params: Values) -> dict:
         "now": now,
         "since": days.since,
         "hosts": _hosts(ctx, now),
+        "reachability": _reachability(ctx, now),
         "checks": _checks(ctx),
         "problems": _problems(ctx, now),
         "runs": _runs(ctx, days),

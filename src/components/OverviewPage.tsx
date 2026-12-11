@@ -24,14 +24,17 @@ import {
     ToggleGroup,
     ToggleGroupItem,
 } from "@patternfly/react-core";
+import chart_color_black_200 from "@patternfly/react-tokens/dist/esm/chart_color_black_200";
+import chart_color_black_400 from "@patternfly/react-tokens/dist/esm/chart_color_black_400";
+import t_global_color_status_success_default from "@patternfly/react-tokens/dist/esm/t_global_color_status_success_default";
 import { CheckCircleIcon, ExclamationCircleIcon, ExclamationTriangleIcon, HelpIcon } from "@patternfly/react-icons";
 import { call } from "../lib/fleet.ts";
 import { formatAge, formatDuration, formatTime } from "../lib/format.ts";
 import { useLoad, usePolling, useStoredState } from "../lib/hooks.ts";
 import {
-    WINDOWS, anyDay, controllerTrouble, dayLabel, figureLinks, formatRate, onlyState, problemParts, queueTotal, readWindow, todo, topSystems, totalOf, tzOffset,
+    WINDOWS, anyDay, controllerTrouble, dayLabel, figureLinks, formatRate, onlyState, problemParts, queueTotal, reachParts, readWindow, todo, topSystems, totalOf, tzOffset,
 } from "../lib/overview.ts";
-import type { AlertDay, CountName, Link, Overview, ProblemPart, RunDay, TodoKey, Window } from "../lib/overview.ts";
+import type { AlertDay, CountName, Link, Overview, ProblemPart, ReachCheck, RunDay, ShownReach, TodoKey, Window } from "../lib/overview.ts";
 import type { Check, Session } from "../lib/types.ts";
 import { RunStatusLabel, openHost, openRun, When } from "./common.tsx";
 import { StateLabel, useStateNames } from "./ChecksPage.tsx";
@@ -368,6 +371,94 @@ function FailingCard({ data }: { data: Overview }) {
     );
 }
 
+// The parts of the hosts of a reachability check: off is grey, never red,
+// since a PC switched off is expected; paused striped.
+const REACH_LOOK: Record<ShownReach, string> = {
+    on: t_global_color_status_success_default.var,
+    off: chart_color_black_400.var,
+    unknown: chart_color_black_200.var,
+    pending: chart_color_black_200.var,
+    paused: `repeating-linear-gradient(135deg, ${chart_color_black_200.var} 0 4px, transparent 4px 8px)`,
+};
+
+// A bar of the hosts of a check in parts, for the eye alone: the parts are
+// read under it.
+function ReachBar({ check }: { check: ReachCheck }) {
+    return (
+        <div aria-hidden="true" style={{
+            display: "flex", height: "0.75rem", borderRadius: "var(--pf-t--global--border--radius--small)", overflow: "hidden",
+            border: `1px solid ${chart_color_black_200.var}`, marginBlock: "0.25rem",
+        }}>
+            {reachParts(check).map(({ part, count }) => (
+                <div key={part} style={{ flexGrow: count, flexBasis: 0, background: REACH_LOOK[part] }} />
+            ))}
+        </div>
+    );
+}
+
+// How many hosts are switched on, for each reachability check: a check picks
+// its hosts (an inventory, or one of its groups: an office, a classroom).
+function ReachabilityCard({ data }: { data: Overview }) {
+    const { t } = useTranslation();
+    const { checks, off } = data.reachability;
+    const partText: Record<ShownReach, (count: number) => string> = {
+        on: count => t("reach_on_count", { count }),
+        off: count => t("reach_off_count", { count }),
+        unknown: count => t("reach_unknown_count", { count }),
+        pending: count => t("reach_pending_count", { count }),
+        paused: count => t("reach_paused_count", { count }),
+    };
+    return (
+        <Card isFullHeight>
+            <CardTitle component="h3">{t("Switched on")}</CardTitle>
+            <CardBody>
+                {checks.length === 0
+                    ? (
+                        <Empty>
+                            {t("Add a Reachability check to an inventory, or to one of its groups, to count its hosts switched on.")}{" "}
+                            <To link={{ path: ["checks"], options: {} }}>{t("Checks")}</To>
+                        </Empty>
+                    )
+                    : (
+                        <List isPlain>
+                            {checks.map(check => {
+                                const on = check.ok;
+                                return (
+                                    <ListItem key={check.id}>
+                                        <Flex justifyContent={{ default: "justifyContentSpaceBetween" }} flexWrap={{ default: "nowrap" }} gap={{ default: "gapSm" }}>
+                                            <span>
+                                                <To link={{ path: ["checks", check.id], options: {} }}>{check.name}</To>{" "}
+                                                <Content component="small">{check.group === "all" ? check.inventory : `${check.inventory} / ${check.group}`}</Content>
+                                            </span>
+                                            <span className="pf-v6-u-text-nowrap">{t("{{on}} of {{total}} on", { on, total: check.hosts })}</span>
+                                        </Flex>
+                                        {check.hosts > 0 && <ReachBar check={check} />}
+                                        <Content component="small">
+                                            {check.hosts === 0
+                                                ? t("No host of its inventory is in its group yet.")
+                                                : reachParts(check).map(({ part, count, link }, index) => (
+                                                    <React.Fragment key={part}>
+                                                        {index > 0 && " · "}
+                                                        <To link={link}>{partText[part](count)}</To>
+                                                    </React.Fragment>
+                                                ))}
+                                            {check.oldest_at !== null && <> · {t("results at most {{age}} old", { age: formatAge(data.now - check.oldest_at) })}</>}
+                                        </Content>
+                                    </ListItem>
+                                );
+                            })}
+                        </List>
+                    )}
+                {off > 0 && (
+                    <Content component="small">
+                        <To link={{ path: ["checks"], options: {} }}>{t("reach_checks_off_count", { count: off })}</To>
+                    </Content>
+                )}
+            </CardBody>
+        </Card>
+    );
+}
+
 function UpcomingCard({ data }: { data: Overview }) {
     const { t, i18n } = useTranslation();
     const { schedules, maintenances } = data.upcoming;
@@ -644,6 +735,7 @@ export function OverviewPage({ session }: { session: Session }) {
                     <Title headingLevel="h2" size="lg">{t("Right now")}</Title>
                     <Gallery hasGutter minWidths={{ default: "24rem" }}>
                         <ChecksCard data={data} />
+                        <ReachabilityCard data={data} />
                         <UpcomingCard data={data} />
                         <HostsCard data={data} />
                     </Gallery>

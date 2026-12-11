@@ -15,23 +15,30 @@ import {
 import { ExpandableRowContent, Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
 import { bySeverity, formatInterval } from "../lib/checks.ts";
+import { facetCounts, passes, readSelection, selectionOptions } from "../lib/filters.ts";
+import type { Facet, Selection } from "../lib/filters.ts";
 import { call } from "../lib/fleet.ts";
 import { formatDuration, formatTime } from "../lib/format.ts";
 import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
 import { originPath } from "../lib/sections.ts";
 import { useCan } from "../lib/session.tsx";
-import type { CheckDetail, Run } from "../lib/types.ts";
+import type { CheckDetail, CheckState, Run } from "../lib/types.ts";
 import { DisableChecksModal, StaleLabel, StateCountLabels, StateLabel, useKindNames, useStateNames } from "./ChecksPage.tsx";
 import { Details, Flags, MetricHistory, Metrics, Since, StateActions } from "./HostsPage.tsx";
 import { ListState, PageNav, RunStatusLabel, SectionHeader, StaleAlert, announceRun, isActiveRun, message, openHost, openRun, When } from "./common.tsx";
-import { usePaged } from "./ListView.tsx";
-import { Alert, ExpandCell, SearchInput, Spinner } from "./pf.tsx";
+import { FilterBar, usePaged } from "./ListView.tsx";
+import { Alert, ExpandCell, Spinner } from "./pf.tsx";
 
 const POLL = 15_000;
 // While a cycle holds the check, its end is followed closely.
 const CYCLE_POLL = 3_000;
 // Past this many hosts, a filter by name.
 const MANY_HOSTS = 10;
+// The facet State of its hosts, in the address (the Overview links each
+// part of a reachability check to it): a host whose checks are paused is
+// under "paused" alone, its state being old.
+const STATES = ["critical", "warning", "unknown", "pending", "ok", "paused"] as const;
+const FACETS: Facet<CheckState>[] = [{ key: "state", values: state => [state.paused ? "paused" : state.state ?? "pending"] }];
 
 // A check, from its row on the page of the checks: its state on each host, its
 // recent cycles and the changes of state on its hosts, each opening what it names.
@@ -42,7 +49,13 @@ export function CheckDetailPage({ id }: { id: string }) {
     const kindNames = useKindNames();
     const check = useLoad(() => call<CheckDetail>("check.get", { id }));
     const cycles = useLoad(() => call<{ runs: Run[] }>("run.list", { check_id: id, limit: 50 }));
-    const origin = originPath(useCockpitLocation().options.from, "checks");
+    const location = useCockpitLocation();
+    const origin = originPath(location.options.from, "checks");
+    const selection = readSelection(location.options, ["state"]);
+    const choose = (next: Selection) => {
+        const { state: _state, ...others } = location.options;
+        cockpit.location.go(location.path, { ...others, ...selectionOptions(next) } as Record<string, string | string[]>);
+    };
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const [search, setSearch] = useState("");
     const [error, setError] = useState<string | null>(null);
@@ -52,8 +65,10 @@ export function CheckDetailPage({ id }: { id: string }) {
     usePolling(reload, cycling ? CYCLE_POLL : POLL, true);
     const wanted = search.trim().toLowerCase();
     const hosts = bySeverity([...(check.data?.hosts ?? [])].sort((a, b) => a.host.localeCompare(b.host, undefined, { numeric: true })))
-        .filter(state => !wanted || state.host.toLowerCase().includes(wanted));
-    const paged = usePaged("check-hosts", hosts, wanted);
+        .filter(state => (!wanted || state.host.toLowerCase().includes(wanted)) && passes(state, FACETS, selection));
+    const paged = usePaged("check-hosts", hosts, `${wanted}/${(selection.state ?? []).join()}`);
+    const stateCounts = facetCounts(check.data?.hosts ?? [], FACETS, selection, "state");
+    const stateNames: Record<string, string> = { ...names, paused: t("Checks paused") };
 
     if (check.error && !check.data) return <Alert variant="danger" isInline title={check.error.message} />;
     if (!check.data) return null;
@@ -162,16 +177,14 @@ export function CheckDetailPage({ id }: { id: string }) {
                 <FlexItem>
                     <Flex justifyContent={{ default: "justifyContentSpaceBetween" }} alignItems={{ default: "alignItemsCenter" }} style={{ marginBlockEnd: "0.5rem" }}>
                         <Title headingLevel="h3" size="md">{t("On its hosts")}</Title>
-                        <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
-                            {data.hosts.length > MANY_HOSTS && (
-                                <FlexItem style={{ width: "16rem" }}>
-                                    <SearchInput aria-label={t("Filter hosts")} placeholder={t("Host")} value={search}
-                                        onChange={(_e, value) => setSearch(value)} onClear={() => setSearch("")} />
-                                </FlexItem>
-                            )}
-                            {paged.pages("top")}
-                        </Flex>
+                        {paged.pages("top")}
                     </Flex>
+                    {data.hosts.length > 0 && (
+                        <FilterBar search={search} onSearch={data.hosts.length > MANY_HOSTS ? setSearch : undefined}
+                            label={t("Filter hosts")} placeholder={t("Host")}
+                            menus={[{ key: "state", name: t("State"), options: STATES.map(value => ({ value, label: stateNames[value], count: stateCounts.get(value) ?? 0 })) }]}
+                            selection={selection} onSelection={choose} shown={hosts.length} total={data.hosts.length} />
+                    )}
                     {data.hosts.length === 0 ? (
                         <Content component="p">{data.enabled ? t("No host of its inventory is in its group yet.") : t("Not enabled: no host is checked.")}</Content>
                     ) : hosts.length === 0 ? (

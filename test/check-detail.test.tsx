@@ -127,3 +127,36 @@ test("the hosts of a check are shown a page at a time, a filter from the first p
         CHECK.hosts = hosts;
     }
 });
+
+test("the hosts of a check are filtered by state from the address, paused apart", async () => {
+    const hosts = CHECK.hosts;
+    const paused = { ...state("h3", "pc03", "critical", "unreachable"), paused: true };
+    CHECK.hosts = [...hosts, paused, state("h4", "pc04", null, "")];
+    const options = cockpit.location.options;
+    const went: unknown[][] = [];
+    const go = cockpit.location.go;
+    cockpit.location.go = (...args: unknown[]) => { went.push(args); };
+    (cockpit.location as { options: Record<string, unknown> }).options = { state: "critical", from: "overview" };
+    try {
+        await page("viewer");
+        const shown = () => within(screen.getByRole("grid", { name: "On its hosts" })).getAllByRole("button")
+            .map(button => button.textContent ?? "").filter(text => /^pc\d+$/.test(text));
+        // A host whose checks are paused is not under its old state.
+        assert.deepEqual(shown(), ["pc02"]);
+        assert.equal(screen.queryByText("Shown: 1 of 4") !== null, true);
+        cleanup();
+        (cockpit.location as { options: Record<string, unknown> }).options = { state: ["paused", "pending"] };
+        await page("viewer");
+        assert.deepEqual(shown().sort(), ["pc03", "pc04"]);
+        // Removing the filter keeps the other options of the address.
+        (cockpit.location as { options: Record<string, unknown> }).options = { state: "critical", from: "overview" };
+        cleanup();
+        await page("viewer");
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: "Clear all filters" })));
+        assert.deepEqual(went.pop()?.[1], { from: "overview" });
+    } finally {
+        CHECK.hosts = hosts;
+        cockpit.location.go = go;
+        (cockpit.location as { options: Record<string, unknown> }).options = options;
+    }
+});

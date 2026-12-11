@@ -36,6 +36,40 @@ export interface Problem {
 export const PROBLEM_PARTS = ["to_handle", "acknowledged", "in_maintenance", "paused"] as const;
 export type ProblemPart = typeof PROBLEM_PARTS[number];
 
+// The hosts of a reachability check by its last state on each, or paused
+// (a maintenance window pauses their checks: their state is old).
+export const REACH_PARTS = ["ok", "critical", "warning", "unknown", "pending", "paused"] as const;
+export type ReachPart = typeof REACH_PARTS[number];
+export interface ReachCheck extends Record<ReachPart, number> {
+    id: string;
+    name: string;
+    inventory: string;
+    group: string;
+    hosts: number;
+    // The oldest result among its hosts, none before the first.
+    oldest_at: number | null;
+}
+
+// What the card "Switched on" shows of a check: on, off, not known (an
+// answer without a result), never checked, paused; each leading to the
+// check's hosts in that state, with the facet State of its page.
+export const SHOWN_REACH = ["on", "off", "unknown", "pending", "paused"] as const;
+export type ShownReach = typeof SHOWN_REACH[number];
+const REACH_STATES: Record<ShownReach, ReachPart[]> = {
+    on: ["ok"], off: ["critical"], unknown: ["warning", "unknown"], pending: ["pending"], paused: ["paused"],
+};
+
+export function reachParts(check: ReachCheck): { part: ShownReach; count: number; link: Link }[] {
+    return SHOWN_REACH.map(part => {
+        const states = REACH_STATES[part];
+        return {
+            part,
+            count: states.reduce((sum, state) => sum + check[state], 0),
+            link: { path: ["checks", check.id], options: { state: states.length === 1 ? states[0] : states } },
+        };
+    }).filter(item => item.count > 0);
+}
+
 export interface Overview {
     now: number;
     since: number;
@@ -48,6 +82,8 @@ export interface Overview {
         systems: { name: string; hosts: number }[];
         uptime: { days: number; known: number; longer: number };
     };
+    // The hosts of each reachability check that is on, and how many are off.
+    reachability: { checks: ReachCheck[]; off: number };
     // The checks turned on, one per host, by hard state, and on how many hosts.
     checks: { states: CheckCounts; hosts: number };
     problems: { open: number; unacknowledged: number; top: Problem[] } & Record<ProblemPart, number>;
@@ -168,7 +204,7 @@ export function controllerTrouble(controller: Overview["controller"]): boolean {
 }
 
 // A place of the interface: a path and the options of its address.
-export interface Link { path: string[]; options: Record<string, string> }
+export interface Link { path: string[]; options: Record<string, string | string[]> }
 
 // Where each figure leads: the list whose total it is, filtered by the same
 // predicate as overview.get counts it (backend/tests/test_overview.py).

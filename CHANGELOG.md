@@ -10,6 +10,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Overview: a card "Switched on" counts, for each `reachability` check
+  turned on, how many of its hosts are on, off, not known, not checked yet
+  or paused, each a link to the check's hosts in that state; a check on a
+  group counts that group alone (an office, a classroom). The page of a
+  check filters its hosts by state, in the address.
 - Runs: a successful run of a playbook counts the hosts it let pass (a
   `rescue` took a failure, or an error was ignored), as `warnings` in
   `run.get` and `run.list`, which filters them with `outcome=warning`;
