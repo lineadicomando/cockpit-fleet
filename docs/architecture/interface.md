@@ -96,7 +96,7 @@ the files are: Host keys, Hosts, Assets (`pageGroups`, `usePaging`,
 a scan's and a probe's hosts, the packages found and a host's packages,
 services, updates and changes, the hosts of an inventory opened in
 Inventories, the lists of Resources, schedules and rules of notifications
-(`usePaged`). 50 rows by default, up to 500,
+(`usePaged`). 50 rows by default (right in the field, 11 December), up to 500,
 kept per list and user; a row is an item of an open group or a closed
 group, so a group split between pages leads both with its whole count;
 any change of filters, view or grouping goes back to the first page. In

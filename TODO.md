@@ -37,18 +37,17 @@ Each step designed in its architecture file first, then a commit.
 
 ## Open: to see in the field
 
-- Runs with warnings, once installed: a `win_edulab` workflow with
-  `wf_tolerant` and a PC off ends "Con avvisi", its steps framed yellow, a
+- Runs with warnings (a `win_edulab` workflow with `wf_tolerant` and a PC
+  off ends "Con avvisi": seen on 11 December): its steps framed yellow, a
   rule on `warned`; whether `ignore_errors` in real playbooks gives false
   alarms (then a signal of the playbook's own: `architecture/warnings.md`,
   "Left out"). The same run shows the workflow's variables and the hosts a
   rescue let pass.
 - Installed on 9 December: a real workflow's graph (more than five layers
-  fall back to the list) and its steps moved with the form's arrows; hosts
-  a page at a time (scenario `host-lists`; is 50 right?); checks turned off
-  and paused over a closure (`checks-off`) and the Italian of their list;
-  no "database is locked" on a full disk (`architecture/backend.md`,
-  "Database").
+  fall back to the list) and its steps moved with the form's arrows;
+  checks turned off and paused over a closure (`checks-off`) and the
+  Italian of their list; no "database is locked" on a full disk
+  (`architecture/backend.md`, "Database").
 - The plugin's frame reloading on a message to the assistant: seen once
   on 1 December, not since (`history/chat.md`); if again, the browser's
   console and the journal.

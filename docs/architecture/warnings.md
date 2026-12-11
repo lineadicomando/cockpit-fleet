@@ -1,7 +1,8 @@
 # Runs with warnings
 
-Built on 10 December (schema 48); not yet seen in the field
-([TODO.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/TODO.md), "Open"). The decision in
+Built on 10 December (schema 48); seen in the field on 11 December (a
+`win_edulab` workflow with `wf_tolerant` and a PC off ends with warnings).
+The decision in
 [decisions.md](https://github.com/lineadicomando/cockpit-fleet/blob/main/docs/decisions.md), "Runs with warnings".
 
 A run ends `successful` or `failed` on the exit code of `ansible-playbook`
