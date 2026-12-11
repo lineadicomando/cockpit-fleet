@@ -223,7 +223,7 @@ agents). Checks are in the exported
 document, maintenance windows are not.
 
 **Turned off, paused.** For hosts switched off for days (field use: a
-office closed for a holiday, 3 December), two ways, both operators'.
+an office closed for a holiday, 3 December), two ways, both operators'.
 `check.disable` turns checks off, many at once (`ids`), until
 `resume_at` (at most 90 days ahead; `resume_checks` at each tick turns
 them on) or until `check.enable`; the check keeps who, when and why

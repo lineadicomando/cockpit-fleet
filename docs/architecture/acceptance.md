@@ -71,12 +71,13 @@ accounts (what each check found and fixed):
   scenario `network-scan` on `deb13`.
 - **20, documents** and **23, skills of projects** (27 November): on
   `deb13` with Claude (profile administrator), asked in Italian for a
-  maintenance of the disks of `room-1`, the assistant read the project's
-  skills, proposed and made two templates and a workflow, ran it, and
-  wrote the report in `labs/room-1/` as commits by `mcp:claude-code`.
+  maintenance of the disks of a lab's inventory, the assistant read the
+  project's skills, proposed and made two templates and a workflow, ran it, and
+  wrote the report in `labs/` as commits by `mcp:claude-code`.
 - **21, inventory chosen at launch** (27 November): unit and frontend
   tests, `ct-test` on the three; scenario `labs-launch`; the workflow
-  launched with no inventory, and by the assistant on `room-1`/`room-2`.
+  launched with no inventory, and by the assistant on either of two
+  inventories.
 - **22, check cycles in view** (27 November): scenario `checks-cycles` in
   a container; on `deb13`, cycles of the timer reaching the list by
   themselves, a cycle's page, "Check now".

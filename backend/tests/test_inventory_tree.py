@@ -244,8 +244,8 @@ class OtherProjectTest(Base):
                                         "inventories/office/hosts.yaml"]),
                 ("inventories/office/hosts.yaml", ["inventories/office/host_vars/pc01.yaml",
                                                    "inventories/office/hosts.yaml"]),
-                ("hosts", ["hosts", "inventories/other.yml", "inventories/office/host_vars/pc01.yaml",
-                           "inventories/office/hosts.yaml", "site.yml"])):
+                ("hosts", ["hosts", "inventories/office/host_vars/pc01.yaml",
+                           "inventories/office/hosts.yaml", "inventories/other.yml", "site.yml"])):
             directory, spec = self.launch(self.inventory(path.replace("/", "-"), path))
             self.assertEqual((spec["inventory"], spec["inventory_source"]), (path, "copy"), path)
             self.assertEqual(self.copied(directory), wanted, path)

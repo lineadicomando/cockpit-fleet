@@ -30,8 +30,8 @@ packages on such an upgrade (`debian/cockpit-fleet.postinst`, `%pre` of
 the spec).
 
 A file inventory serves templates, ad-hoc commands and checks of any
-project (public playbooks from git, an office's inventory with its vault in
-a project of its own). When the job's project is another, the job also
+project (public playbooks from git, an organisation's inventory with its
+vault in a project of its own). When the job's project is another, the job also
 gets a copy of what the inventory reads as `inventory/`, at the same path:
 its directory, or the directory its file is in (`group_vars`,
 `host_vars`), the whole project for a file at its top; copied like a
