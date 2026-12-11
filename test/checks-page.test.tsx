@@ -119,3 +119,13 @@ test("a maintenance window can pause the checks of its hosts", async () => {
     const input = sent("maintenance.create");
     assert.deepEqual([input.inventory_id, input.group, input.pause_checks], ["lab", "all", true]);
 });
+
+test("the menu of a check offers to edit it first, then to turn it off", async () => {
+    COMMANDS.admin = [...COMMANDS.operator, "check.update", "check.delete"];
+    window.localStorage.clear();
+    await page("admin");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "lab" })));
+    const row = screen.getByRole("checkbox", { name: "Select lab-disk" }).closest("tr") as HTMLElement;
+    await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Actions" })));
+    assert.deepEqual(screen.getAllByRole("menuitem").map(item => item.textContent), ["Edit", "Turn off", "Delete"]);
+});

@@ -666,13 +666,11 @@ function ChecksTable({ groups, view, onChange, canRun, canEdit, canEditNow, canT
                     {canRun && check.enabled && <Button variant="secondary" size="sm" onClick={() => onRun(check)}>{t("Check now")}</Button>}
                     {(canEdit || canToggle) && (
                         <ActionsColumn items={[
+                            ...(canEdit ? [{ title: t("Edit"), onClick: () => onEdit(check), isDisabled: !canEditNow }] : []),
                             ...(canToggle ? [check.enabled
                                 ? { title: t("Turn off"), onClick: () => onDisable([check]) }
                                 : { title: t("Turn on"), onClick: () => onEnable([check]) }] : []),
-                            ...(canEdit ? [
-                                { title: t("Edit"), onClick: () => onEdit(check), isDisabled: !canEditNow },
-                                { title: t("Delete"), onClick: () => onDelete(check) },
-                            ] : []),
+                            ...(canEdit ? [{ title: t("Delete"), onClick: () => onDelete(check) }] : []),
                         ]} />
                     )}
                 </Flex>

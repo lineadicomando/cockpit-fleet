@@ -279,6 +279,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Checks: the menu of a check offers "Edit" first, then "Turn off" (or
+  "Turn on"), then "Delete".
 - Job templates and workflows: their lists are grouped by project by
   default, as are the job templates to choose in a schedule or a rule of
   notifications; grouping by inventory is still offered, and a choice
