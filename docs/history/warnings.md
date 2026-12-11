@@ -40,4 +40,5 @@ difference reads the new column:
   `json_each.fullkey` for a key with a `"` as `$."c \"x\""`, which its own
   `json_extract` does not read, so such a host went uncounted (3.51 on the
   workstation reads it). Migration 48, not yet released, was changed to
-  read each host's `value` (`5811b9f`).
+  read each host's `value` (commit "Count the hosts of old runs with
+  warnings on SQLite 3.46 too").

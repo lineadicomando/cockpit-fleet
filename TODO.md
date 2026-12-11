@@ -4,23 +4,22 @@ What is left. How each closed phase was shown:
 `docs/architecture/acceptance.md`; a developer's workstation and lab VMs:
 `CLAUDE.local.md` (not tracked).
 
-## Status (10 December 2026)
+## Status (11 December 2026)
 
 Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
 "Freeze of features"): refinements from field use, toward 1.0.0. Last
 release 0.4.0 (18 November); the next is 0.5.0 (`[Unreleased]` has Added
 and Breaking), `make release` only when asked.
 
-Last done (10 December): runs with warnings (`architecture/warnings.md`;
-schema 48, not yet in production, where schema 47 runs since 9 December);
-its migration fixed for SQLite 3.46 (`5811b9f`, CI had been red since
-`852d00d`); a review of the documentation against the code, the user
-guides completed (schedules and notifications in `install.md`, workflows
-and the store in `projects.md`, the README's list of features).
+Last done: runs with warnings (10 December, `architecture/warnings.md`;
+schema 48, not yet in production, which runs schema 47); the data of
+tests, scenarios and examples given generic names (11 December). The
+history was rewritten on 10 and 11 December: every commit and tag has a
+new hash, and a clone made before must be cloned again (never pushed).
 
 To resume: `git status`, `git log origin/main..`; `make check` (1006
 backend, 479 frontend tests); `ct-test` on the three on 10 December; CI
-green on `5811b9f`.
+green on 11 December.
 
 ## Next
 
