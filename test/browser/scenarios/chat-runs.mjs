@@ -17,6 +17,10 @@ const fail = text => { throw new Error(text); };
 const widthOf = async locator => Math.round((await locator.boundingBox()).width);
 
 async function start(s) {
+    // The risks of the profile, accepted once per account.
+    await s.see(button(s, "Start the assistant"));
+    const accept = s.app.locator("#chat-accept");
+    if (await accept.isVisible()) await accept.check();
     await s.click(button(s, "Start the assistant"));
     await s.see(box(s));
 }

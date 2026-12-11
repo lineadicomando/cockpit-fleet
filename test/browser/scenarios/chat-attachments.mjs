@@ -34,6 +34,10 @@ const digest = async image => createHash("sha256")
     .update(Buffer.from((await image.first().getAttribute("src")).split(",")[1], "base64")).digest("hex");
 
 async function start(s) {
+    // The risks of the profile, accepted once per account.
+    await s.see(button(s, "Start the assistant"));
+    const accept = s.app.locator("#chat-accept");
+    if (await accept.isVisible()) await accept.check();
     await s.click(button(s, "Start the assistant"));
     await s.see(box(s));
     await s.see(button(s, "Attach"));

@@ -63,8 +63,8 @@ export default {
             name: "cycles among the runs, through the filter by type",
             run: async (s) => {
                 await s.section("Automation", "Runs");
-                const filter = s.app.getByRole("combobox", { name: s.t("Filter by type") });
-                await s.choose(filter, s.t("Check cycle"));
+                await s.click(s.app.getByRole("button", { name: new RegExp(`^${s.t("Type")}`) }));
+                await s.click(s.app.getByRole("option", { name: s.t("Check cycle") }));
                 await s.see(s.app.getByRole("gridcell", { name: s.t("Check cycle") }).first());
             },
         },

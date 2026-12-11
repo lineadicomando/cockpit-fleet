@@ -108,7 +108,7 @@ export default {
             name: "an open file says that a draft of the assistant changes it",
             run: async (s) => {
                 await openHosts(s, "draft");
-                await s.see(s.app.getByText(s.t("A draft of the assistant changes this file"), { exact: true }));
+                await s.see(s.app.getByText(s.t("A draft of the assistant changes this file")));
                 await add(s, "# mine 3", false);
                 await s.page.screenshot({ path: "/out/draft.png" });
             },
@@ -122,7 +122,7 @@ export default {
                 await s.click(button(s, "Merge into main"));
                 await s.see(s.app.getByText(s.t(CONFLICT)));
                 await s.see(editor(s).getByText("# mine 3"));
-                await s.app.getByText(s.t("A draft of the assistant changes this file"), { exact: true }).waitFor({ state: "hidden" });
+                await s.app.getByText(s.t("A draft of the assistant changes this file")).first().waitFor({ state: "hidden" });
                 await s.click(button(s, "Take the saved version"));
                 await s.see(editor(s).getByText("# assistant"));
             },

@@ -50,6 +50,10 @@ export default {
                 await s.refresh();
                 if (!await frameOf(s).evaluate(() => document.documentElement.classList.contains("pf-v6-theme-dark")))
                     throw new Error("the theme is not dark");
+                // The risks of the profile, accepted once per account.
+                await s.see(button(s, "Start the assistant"));
+                const accept = s.app.locator("#chat-accept");
+                if (await accept.isVisible()) await accept.check();
                 await s.click(button(s, "Start the assistant"));
                 await s.see(box(s), 120_000);
             },

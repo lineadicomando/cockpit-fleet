@@ -16,21 +16,19 @@ pushed from.
 Last done (11 December): job templates and workflows grouped by project
 by default, a mark per inventory for the last run there, the inventory in
 the title of a template's launch form (`decisions.md`, "Job templates
-list"); everything on `main` installed in production (schema 48).
+list"); everything on `main` up to that installed in production (schema
+48). Then the scenario `project-extract` for the dialog of extracting a
+project's files, and every scenario of a container brought up to the
+interface and passed (`history/tests.md`).
 
 To resume: `git status`, `git log origin/main..`; `make check` (1006
-backend, 482 frontend tests); `ct-test` on the three on 10 December. The
-browser scenarios renamed on 11 December have not run since: the first
-`make browser-test` checks them.
+backend, 482 frontend tests); `ct-test` on the three on 10 December;
+`make browser-test`, the 13 scenarios of a container, on 11 December.
 
 ## Next
 
-Each step designed in its architecture file first, then a commit.
-
-- Files of a project extracted into a home (`architecture/terminal.md`,
-  "A project's tools in a home"; works in production): a scenario of
-  `test/browser/` for the dialog; in `win_edulab` (sibling repository)
-  `docs/playbooks.md` to say `fleet project extract`, not `fleet file read`.
+Each step designed in its architecture file first, then a commit. Nothing
+planned: what field use asks for (below).
 
 ## Open: to see in the field
 

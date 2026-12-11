@@ -29,6 +29,17 @@ controller in UTC no schedule was ever due.
 
 ## Runs of the integration scripts
 
+- 11 December, browser, Debian container: the new scenario
+  `project-extract` (setup `extract`) passed its 5 steps; it showed the
+  button of an update said "Aggiornamento" (the noun of the column of
+  Assets), now a string of its own. Then every scenario of a container,
+  first since the renames: nine passed, four had fallen behind the
+  interface: `checks-cycles` (the type of a run is a menu of the bar of
+  filters, no longer a select), `files-elsewhere` (an alert's title holds
+  a prefix for screen readers, so an exact match never found it; the wait
+  for it hidden passed for nothing), `chat-attachments` and `chat-runs`
+  (the risks of the profile accepted before starting). All 13 passed
+  after. Frontend and tests only: no integration script.
 - 9 December, containers: the nested podman of AlmaLinux (6.1.4) builds
   the nodes' image again once `/var/tmp` is a volume, as its storage was
   (the build context went under an overlay on the container's overlay:
