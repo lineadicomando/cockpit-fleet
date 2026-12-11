@@ -15,10 +15,10 @@ Last done (11 December): runs with warnings seen in the field and pages of
 50 hosts confirmed; the data of tests and scenarios in English; job
 templates and workflows grouped by project by default, a mark per
 inventory for the last run there, the inventory in the title of a
-template's launch form (`decisions.md`, "Job templates list"), not yet
-seen in a browser. Runs with warnings (schema 48) are not yet in
-production, which runs schema 47. The history was rewritten on 10 and 11
-December: a clone made before must be cloned again, never pushed from.
+template's launch form (`decisions.md`, "Job templates list"). All of
+it in production since 11 December (schema 48). The history was
+rewritten on 10 and 11 December: a clone made before must be cloned
+again, never pushed from.
 
 To resume: `git status`, `git log origin/main..`; `make check` (1006
 backend, 482 frontend tests); `ct-test` on the three on 10 December; CI
@@ -29,13 +29,13 @@ not run since: the first `make browser-test` checks them.
 
 Each step designed in its architecture file first, then a commit.
 
-- Production, when the user asks: runs with warnings; the review of the
-  Overview (`architecture/overview-page.md`) and of the bar of filters of
-  Hosts, Assets and Runs (`architecture/interface.md`, "Long lists"); the
-  grid's choice of an inventory, not yet seen in a browser (the test setup
-  has one); the menu of inventories of Runs; templates and workflows by
-  project, their marks per inventory, to be seen in a browser first
-  (`labs-launch` has a template on two labs). Checks keep their own filters.
+- Installed on 11 December, to see in the field: runs with warnings; the
+  review of the Overview (`architecture/overview-page.md`) and of the bar
+  of filters of Hosts, Assets and Runs (`architecture/interface.md`, "Long
+  lists"); the grid's choice of an inventory; the menu of inventories of
+  Runs; templates and workflows by project, their marks per inventory
+  (`labs-launch` has a template on two labs, not run since). Checks keep
+  their own filters.
 - Files of a project extracted into a home (`architecture/terminal.md`,
   "A project's tools in a home"; works in production): a scenario of
   `test/browser/` for the dialog; in `win_edulab` (sibling repository)
