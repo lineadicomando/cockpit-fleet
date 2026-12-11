@@ -213,7 +213,7 @@ function CheckModal({ check, catalog, inventories, credentials, hosts, projects,
     const paramNames: Record<string, string> = {
         mounts: t("Only these mount points"), exclude_types: t("Leave out these filesystem types"),
         names: t("Services"), paths: t("Certificates"), refresh: t("Refresh the package metadata first (needs become)"),
-        down_is_problem: t("A host not reached is a problem"),
+        down_is_problem: t("Not reached is critical"),
     };
 
     return (

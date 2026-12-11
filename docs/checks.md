@@ -33,7 +33,7 @@ reachability check says what it is:
 
 - by default, expected, as a PC switched off: grey everywhere, counted
   apart, never an open problem, nothing told;
-- with **A host not reached is a problem** (`down_is_problem`, for
+- with **Not reached is critical** (`down_is_problem`, for
   servers): a critical problem in every area, among those to handle and
   told about once (then reminded), not once per check.
 

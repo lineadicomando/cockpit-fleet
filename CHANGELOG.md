@@ -706,7 +706,7 @@ entries go under `[Unreleased]`, under the heading of their kind.
   critical in the list of checks, and the other checks of such a host show
   "Not reached" instead of unknown (the list of hosts counts them so,
   instead of "checks not run"). To keep a host down a problem (a
-  server), turn on "A host not reached is a problem" (`down_is_problem`) in
+  server), turn on "Not reached is critical" (`down_is_problem`) in
   its reachability check: it is then a critical problem everywhere, among
   the open ones of the Overview and of Hosts too, where it was not shown.
 - Maintenance: runs, state changes and audit records are no longer kept in

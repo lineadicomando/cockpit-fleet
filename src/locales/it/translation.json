@@ -2129,6 +2129,6 @@
   "reach_checks_off_count_many": "{{count}} check Raggiungibilità disattivati",
   "reach_checks_off_count_other": "{{count}} check Raggiungibilità disattivati",
   "Not reached": "Irraggiungibile",
-  "A host not reached is a problem": "Host irraggiungibile = problema",
+  "Not reached is critical": "Irraggiungibile = Critico",
   "For servers: a host not reached is a critical problem, among the open ones and told about. Without it, PCs that may be switched off are counted apart and nothing is told.": "Per i server: un host non raggiunto è un problema critico, tra quelli aperti e notificato. Senza, i PC che possono essere spenti sono contati a parte e non si notifica nulla."
 }

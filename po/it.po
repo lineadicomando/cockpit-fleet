@@ -6080,8 +6080,8 @@ msgstr[1] "{{count}} check Raggiungibilità disattivati"
 msgid "Not reached"
 msgstr "Irraggiungibile"
 
-msgid "A host not reached is a problem"
-msgstr "Host irraggiungibile = problema"
+msgid "Not reached is critical"
+msgstr "Irraggiungibile = Critico"
 
 msgid "For servers: a host not reached is a critical problem, among the open ones and told about. Without it, PCs that may be switched off are counted apart and nothing is told."
 msgstr "Per i server: un host non raggiunto è un problema critico, tra quelli aperti e notificato. Senza, i PC che possono essere spenti sono contati a parte e non si notifica nulla."
