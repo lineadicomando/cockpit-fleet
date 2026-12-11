@@ -144,6 +144,7 @@
   "Empty means every host the playbook targets.": "Se vuoto, tutti gli host a cui è destinato il playbook.",
   "Error": "Errore",
   "Extra variables": "Variabili extra",
+  "Extra variables ({{number}})": "Variabili extra ({{number}})",
   "Extra variables must be a JSON object, for example {\"version\": \"1.2\"}.": "Le variabili extra devono essere un oggetto JSON, per esempio {\"version\": \"1.2\"}.",
   "File of a project": "File di un progetto",
   "Failures": "Falliti",

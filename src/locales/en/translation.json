@@ -613,6 +613,7 @@
   "Export JSON": "Export JSON",
   "Export of {{name}}": "Export of {{name}}",
   "Extra variables": "Extra variables",
+  "Extra variables ({{number}})": "Extra variables ({{number}})",
   "Extra variables must be a JSON object, for example {\"version\": \"1.2\"}.": "Extra variables must be a JSON object, for example {\"version\": \"1.2\"}.",
   "Extract": "Extract",
   "Extract {{path}} into your home": "Extract {{path}} into your home",

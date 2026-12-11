@@ -17,8 +17,7 @@ import { rowInventory } from "../lib/listview.ts";
 import type { ApprovalMode, Credential, Inventory, Overrides, Project, ProjectPaths, Run, Schedule, Template, TemplateRun, VariableSet } from "../lib/types.ts";
 import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
 import { parseVariables } from "../lib/variables.ts";
-import { VariableSetsField } from "./VariablesPage.tsx";
-import { CodeEditor } from "./CodeEditor.tsx";
+import { ExtraVariablesField, VariableSetsField } from "./VariablesPage.tsx";
 import { AtTerminal, ConfirmDelete, FormModal, InventoryOutcomes, ListState, RunStatusLabel, SectionHeader, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { launchCommand } from "../lib/terminal.ts";
 import { SurveyAnswers, SurveyEditor } from "./SurveyEditor.tsx";
@@ -212,10 +211,8 @@ function TemplateModal({ template, choices, onClose, onDone }: { template?: Temp
             <ApprovalModeField id="tpl-approval" value={approval} onChange={setApproval} />
             <VariableSetsField sets={choices.sets} ids={setIds} onChange={setSetIds} own={extraVars}
                 inventoryIds={choices.inventories.find(one => one.id === inventoryId)?.variable_set_ids ?? []} />
-            <FormGroup label={t("Extra variables")} fieldId="tpl-vars" role="group">
-                <CodeEditor className="fleet-code-field fleet-code-short" label={t("Extra variables")} path="vars.json" value={extraVars} onChange={setExtraVars} placeholder={'{\n  "version": "1.2"\n}'} />
-                <FormHelperText><HelperText><HelperTextItem>{t("A JSON object. Not for secrets: they would be stored in clear; they go among the secret variables of a set.")}</HelperTextItem></HelperText></FormHelperText>
-            </FormGroup>
+            <ExtraVariablesField id="tpl-vars" value={extraVars} onChange={setExtraVars} placeholder={'{\n  "version": "1.2"\n}'}
+                help={t("A JSON object. Not for secrets: they would be stored in clear; they go among the secret variables of a set.")} />
             <SurveyEditor drafts={survey} onChange={setSurvey} />
         </FormModal>
     );

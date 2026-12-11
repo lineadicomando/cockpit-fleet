@@ -43,8 +43,7 @@ import { rowInventory } from "../lib/listview.ts";
 import { parseVariables } from "../lib/variables.ts";
 import type { ApprovalMode, Inventory, Project, Run, Schedule, StepCondition, Template, VariableSet, Workflow, WorkflowEdge, WorkflowProgress, WorkflowRun, StepState } from "../lib/types.ts";
 import { ApprovalModeField, ApprovalModeLabel } from "./ApprovalsPage.tsx";
-import { CodeEditor } from "./CodeEditor.tsx";
-import { SetOrderField } from "./VariablesPage.tsx";
+import { ExtraVariablesField, SetOrderField } from "./VariablesPage.tsx";
 import { WorkflowValuesFields, WorkflowValuesSection } from "./Overrides.tsx";
 import { ConfirmDelete, FormModal, InventoryOutcomes, ListState, RunStatusLabel, SectionHeader, StaleAlert, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
@@ -389,10 +388,8 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
             </HelperTextItem></HelperText></FormHelperText>
             <SetOrderField sets={choices.sets} ids={setIds} onChange={setSetIds} fieldId="wf-varsets"
                 help={t("Every step takes them in this order, after its job template's variables and before the extra variables below: a later one wins.")} />
-            <FormGroup label={t("Extra variables")} fieldId="wf-vars" role="group">
-                <CodeEditor className="fleet-code-field fleet-code-short" label={t("Extra variables")} path="vars.json" value={extraVars} onChange={setExtraVars} placeholder={'{\n  "wf_tolerant": true\n}'} />
-                <FormHelperText><HelperText><HelperTextItem>{t("A JSON object, for every step: it wins over its job template's variables; the answers of a step and what earlier steps pass on win over it. Launched on its own, a job template has none of these. Not for secrets: they go among the secret variables of a set.")}</HelperTextItem></HelperText></FormHelperText>
-            </FormGroup>
+            <ExtraVariablesField id="wf-vars" value={extraVars} onChange={setExtraVars} placeholder={'{\n  "wf_tolerant": true\n}'}
+                help={t("A JSON object, for every step: it wins over its job template's variables; the answers of a step and what earlier steps pass on win over it. Launched on its own, a job template has none of these. Not for secrets: they go among the secret variables of a set.")} />
             <FormGroup label={t("Values for every step")} fieldId="wf-values" role="group">
                 <WorkflowValuesFields id="wf-values" fields={values} onChange={setValues} />
             </FormGroup>

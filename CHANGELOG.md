@@ -286,6 +286,9 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Job templates and workflows: in their form, "Extra variables" is a
+  section that starts closed when there are none; closed, its title says
+  how many there are.
 - Checks: the menu of a check offers "Edit" first, then "Turn off" (or
   "Turn on"), then "Delete".
 - Job templates and workflows: their lists are grouped by project by

@@ -350,3 +350,27 @@ export function VariableSetsField({ sets, ids, onChange, own, inventoryIds }: {
         </>
     );
 }
+
+// The extra variables typed in a job template or a workflow: closed when it
+// has none, its title counting them when it has some. Text that is not a
+// JSON object keeps it open, so that what saving refuses is never hidden.
+export function ExtraVariablesField({ id, value, onChange, placeholder, help }: {
+    id: string;
+    value: string;
+    onChange: (value: string) => void;
+    placeholder: string;
+    help: string;
+}) {
+    const { t } = useTranslation();
+    const [open, setOpen] = useState(value.trim() !== "");
+    const parsed = parseVariables(value);
+    const count = parsed ? Object.keys(parsed).length : 0;
+    return (
+        <ExpandableSection id={id} isExpanded={open || parsed === null} onToggle={(_e, expanded) => setOpen(expanded)}
+            toggleText={count ? t("Extra variables ({{number}})", { number: count }) : t("Extra variables")}>
+            <CodeEditor className="fleet-code-field fleet-code-short" label={t("Extra variables")} path="vars.json" value={value} onChange={onChange}
+                placeholder={placeholder} />
+            <FormHelperText><HelperText><HelperTextItem>{help}</HelperTextItem></HelperText></FormHelperText>
+        </ExpandableSection>
+    );
+}

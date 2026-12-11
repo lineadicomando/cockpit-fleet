@@ -453,6 +453,9 @@ msgstr "Errore"
 msgid "Extra variables"
 msgstr "Variabili extra"
 
+msgid "Extra variables ({{number}})"
+msgstr "Variabili extra ({{number}})"
+
 msgid "Extra variables must be a JSON object, for example {\"version\": \"1.2\"}."
 msgstr "Le variabili extra devono essere un oggetto JSON, per esempio {\"version\": \"1.2\"}."
 
