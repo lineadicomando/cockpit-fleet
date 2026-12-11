@@ -96,7 +96,7 @@ test("a change of the project is shown before it is taken", async () => {
     await press("Extract");
     assert.equal(dialogText().includes("Update tools/usb.sh in your home"), true);
     assert.equal(dialogText().includes("+echo two"), true);
-    await inDialog("Update");
+    await inDialog("Bring up to date");
     assert.equal(fleetCalls().includes("--json project extracted --update --yes -- p1 tools/usb.sh"), true);
     assert.equal(dialogText().includes("In your home:"), true);
 });

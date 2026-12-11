@@ -5750,6 +5750,9 @@ msgstr "Ogni inventario ha i suoi check: la griglia mostra gli host di uno, con 
 msgid "A copy for you, with its path and executable bit, to run at the terminal of this machine, as yourself and outside the sandbox of the runs. It is not updated by itself: open this again, or type fleet project extracted, when the project changes."
 msgstr "Una copia per te, con il suo percorso e il bit di esecuzione, da lanciare dal terminale di questa macchina, come te stesso e fuori dalla sandbox delle run. Non si aggiorna da sola: quando il progetto cambia, riapri questa finestra o digita fleet project extracted."
 
+msgid "Bring up to date"
+msgstr "Aggiorna"
+
 msgid "Changed in your home, so left as it is:"
 msgstr "Modificato nella tua home, quindi lasciato com'è:"
 

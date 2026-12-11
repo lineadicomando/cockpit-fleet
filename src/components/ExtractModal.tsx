@@ -55,7 +55,7 @@ export function ExtractModal({ project, path, onClose }: { project: string; path
 
     return (
         <FormModal title={title}
-            submitLabel={updating ? t("Update") : t("Extract")} variant={ModalVariant.medium}
+            submitLabel={updating ? t("Bring up to date") : t("Extract")} variant={ModalVariant.medium}
             isDisabled={loading || (!updating && (!!plan.error || blocked.length > 0))}
             onSubmit={submit} onClose={onClose}>
             <Content component="p">
