@@ -32,7 +32,7 @@ import { formatRelative, formatTime } from "../lib/format.ts";
 import { detailLocation, runLocation } from "../lib/sections.ts";
 import { shellPage } from "../lib/shell.ts";
 import type { RunStatus } from "../lib/types.ts";
-import type { InventoryOutcome, Outcome } from "../lib/templates.ts";
+import { countOutcomes, pickOutcomes, type InventoryOutcome, type Outcome } from "../lib/templates.ts";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
 import { Label } from "@patternfly/react-core";
 import { Alert, AlertActionCloseButton, Button, ClipboardCopy, Modal, Popover, Spinner } from "./pf.tsx";
@@ -398,7 +398,8 @@ const OUTCOME_ICON: Record<Outcome, React.ReactNode> = {
     canceled: <BanIcon />, successful: <CheckCircleIcon />, never: <OutlinedCircleIcon />,
 };
 
-// Beyond these, how many more: a template allowed on any inventory may have many.
+// Beyond these, the most urgent, and a count opening the whole list: a
+// template allowed on any inventory may have many.
 const OUTCOMES_SHOWN = 12;
 
 // The last run on each inventory a template or workflow may run on, a mark
@@ -414,22 +415,42 @@ export function InventoryOutcomes<R extends { id: string; status: RunStatus; war
         failed: t("Failed"), warning: t("With warnings"), active: t("Under way"), canceled: t("Canceled"),
         successful: t("Successful"), never: t("Never"),
     };
-    const shown = outcomes.slice(0, OUTCOMES_SHOWN);
+    const icon = (outcome: Outcome) => <span className={`fleet-outcome-${outcome}`}>{OUTCOME_ICON[outcome]}</span>;
+    const { shown, hidden } = pickOutcomes(outcomes, OUTCOMES_SHOWN);
     return (
         <Flex gap={{ default: "gapXs" }} alignItems={{ default: "alignItemsCenter" }} className="fleet-outcomes">
             {shown.map(({ id, run, outcome }) => {
                 const text = t("{{inventory}}: {{outcome}}", { inventory: name(id), outcome: words[outcome] });
-                const icon = <span className={`fleet-outcome-${outcome}`}>{OUTCOME_ICON[outcome]}</span>;
                 return (
                     <Tooltip key={id} content={run ? <>{text} · <When inline seconds={run.created_at} /></> : text}>
                         {run
-                            ? <Button variant="plain" size="sm" className="fleet-outcome" aria-label={text} icon={icon} onClick={() => openRun(run.id)} />
-                            : <span className="fleet-outcome" role="img" aria-label={text} tabIndex={0}>{icon}</span>}
+                            ? <Button variant="plain" size="sm" className="fleet-outcome" aria-label={text} icon={icon(outcome)} onClick={() => openRun(run.id)} />
+                            : <span className="fleet-outcome" role="img" aria-label={text} tabIndex={0}>{icon(outcome)}</span>}
                     </Tooltip>
                 );
             })}
-            {outcomes.length > shown.length && (
-                <span className="pf-v6-u-font-size-sm pf-v6-u-text-color-subtle">+{outcomes.length - shown.length}</span>
+            {hidden.length > 0 && (
+                <Popover headerContent={t("Last run on each inventory")} hasAutoWidth bodyContent={
+                    <ul className="fleet-outcome-list">
+                        {outcomes.map(({ id, run, outcome }) => (
+                            <li key={id}>
+                                {icon(outcome)}
+                                <span>{name(id)}</span>
+                                {run
+                                    ? <Button variant="link" isInline onClick={() => openRun(run.id)}>{words[outcome]} · <When inline seconds={run.created_at} /></Button>
+                                    : <span className="pf-v6-u-text-color-subtle">{words[outcome]}</span>}
+                            </li>
+                        ))}
+                    </ul>
+                }>
+                    <Button variant="link" isInline size="sm" className="fleet-outcome-more"
+                        aria-label={t("outcomes_more_count", { count: hidden.length })}>
+                        +{hidden.length}
+                        {countOutcomes(hidden).map(([outcome, count]) => (
+                            <span key={outcome} className="fleet-outcome-count">{icon(outcome)}{count}</span>
+                        ))}
+                    </Button>
+                </Popover>
             )}
         </Flex>
     );

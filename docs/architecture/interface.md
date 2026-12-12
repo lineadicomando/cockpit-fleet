@@ -210,9 +210,13 @@ cannot be translated.
   alone, though a template is under each it allows. A row of no one
   inventory (by project, outcome or none, not filtered on one) shows the
   last run on any and, for a template allowed on several, a mark for each
-  (`InventoryOutcomes`: the default first, the others by name, twelve at
-  most then a count), the inventory and outcome in its tooltip, a mark
-  with a run opening it. The launch form names in its title the inventory
+  (`InventoryOutcomes`: the default first, the others by name; past
+  twelve, `pickOutcomes` keeps the failed, with warnings and under way
+  first, so that a failure late by name still shows, and the rest is a
+  count by outcome opening a popover of every inventory), the inventory
+  and outcome in its tooltip, a mark with a run opening it. Every mark,
+  a button or not, the same box: PatternFly gives a button a minimum
+  width and padding, which spaced the marks unevenly. The launch form names in its title the inventory
   chosen, the default at first, so that two clicks do not launch it
   unseen. `template.list` gives each template its
   `last_run` (any run with its `template_id`, a workflow's step too) and

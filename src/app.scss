@@ -301,7 +301,19 @@ $fleet-wf-gap: 1.5rem; // --pf-t--global--spacer--lg
 .fleet-wfg-link.fleet-wfg-always path { stroke-dasharray: 1 5; stroke-linecap: round; }
 // The last run on each inventory of a template or workflow (InventoryOutcomes).
 .fleet-outcomes { margin-block-start: 0.25rem; }
-.fleet-outcome { padding: 0; display: inline-flex; }
+// Every mark the same box, a button (which PatternFly gives padding and a
+// minimum width) or not, so that the space between two is always the same.
+.fleet-outcomes .fleet-outcome {
+    box-sizing: border-box; inline-size: 1.25rem; block-size: 1.25rem; min-inline-size: 0; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.fleet-outcome-more .pf-v6-c-button__text { display: inline-flex; align-items: center; gap: 0.5rem; }
+.fleet-outcome-count { display: inline-flex; align-items: center; gap: 0.125rem; }
+.fleet-outcome-list {
+    list-style: none; margin: 0; padding: 0; max-block-size: 20rem; overflow-y: auto;
+    display: grid; grid-template-columns: auto auto auto; column-gap: 0.5rem; row-gap: 0.25rem; align-items: center;
+}
+.fleet-outcome-list li { display: contents; }
 .fleet-outcome-failed { color: var(--pf-t--global--icon--color--status--danger--default); }
 .fleet-outcome-warning { color: var(--pf-t--global--icon--color--status--warning--default); }
 .fleet-outcome-active { color: var(--pf-t--global--icon--color--status--info--default); }

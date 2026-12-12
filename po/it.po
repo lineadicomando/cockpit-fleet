@@ -4897,6 +4897,14 @@ msgid_plural "inventories_others_count_plural"
 msgstr[0] "anche su {{count}} altro"
 msgstr[1] "anche su {{count}} altri"
 
+msgid "outcomes_more_count"
+msgid_plural "outcomes_more_count_plural"
+msgstr[0] "Altro {{count}} inventario: mostra tutti"
+msgstr[1] "Altri {{count}} inventari: mostra tutti"
+
+msgid "Last run on each inventory"
+msgstr "Ultima run su ogni inventario"
+
 msgid "No inventory matches what was typed"
 msgstr "Nessun inventario corrisponde a quanto scritto"
 

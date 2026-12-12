@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { byGroupOrder, groupItems, isOpen, readOpen, rowInventory, withOpen } from "../src/lib/listview.ts";
 import {
-    allowedInventories, DEFAULT_TEMPLATES_VIEW, filterTemplates, groupTemplates, inventoriesByName, isTemplateGroupOpen, listTemplates, outcomeOf, outcomesByInventory, overrideFields, overridesOf, readTemplatesView, sortTemplates,
+    allowedInventories, DEFAULT_TEMPLATES_VIEW, filterTemplates, groupTemplates, inventoriesByName, isTemplateGroupOpen, listTemplates, outcomeOf, outcomesByInventory, pickOutcomes, countOutcomes, overrideFields, overridesOf, readTemplatesView, sortTemplates,
     withoutTemplateFilters, withTemplateGroupsOpen, type TemplatesView,
 } from "../src/lib/templates.ts";
 import type { RunStatus, Template } from "../src/lib/types.ts";
@@ -207,4 +207,20 @@ test("a row of no one inventory has the last run on each, the default first, the
     const warned = { id: "r2", status: "successful" as const, warnings: 1, created_at: 2, finished_at: null, inventory_id: "i3" };
     assert.deepEqual(outcomesByInventory({ i2: failed, i3: warned }, ["i3", "i2", "i1"]).map(each => [each.id, each.outcome, each.run?.id ?? null]),
         [["i3", "warning", "r2"], ["i2", "failed", "r1"], ["i1", "never", null]]);
+});
+
+test("a row's marks: all while they fit, beyond the urgent first, in their order", () => {
+    const each = (id: string, outcome: "failed" | "warning" | "active" | "successful" | "never") => ({ id, run: null, outcome });
+    const outcomes = [each("a", "successful"), each("b", "never"), each("c", "successful"), each("d", "failed"), each("e", "active"), each("f", "warning")];
+    const ids = (list: { id: string }[]) => list.map(item => item.id).join("");
+    const all = pickOutcomes(outcomes, 6);
+    assert.equal(ids(all.shown), "abcdef");
+    assert.equal(all.hidden.length, 0);
+    const four = pickOutcomes(outcomes, 4);
+    assert.equal(ids(four.shown), "adef");
+    assert.equal(ids(four.hidden), "bc");
+    assert.deepEqual(countOutcomes(four.hidden), [["successful", 1], ["never", 1]]);
+    const two = pickOutcomes(outcomes, 2);
+    assert.equal(ids(two.shown), "df");
+    assert.deepEqual(countOutcomes(two.hidden), [["active", 1], ["successful", 2], ["never", 1]]);
 });

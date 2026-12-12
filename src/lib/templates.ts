@@ -117,6 +117,25 @@ export function outcomesByInventory<R extends { status: RunStatus; warnings?: nu
     });
 }
 
+// Which marks a row has room for: all, up to `max`; beyond, those that call
+// for a look (failed, with warnings, under way) before the others, each
+// part in its own order, so that a failure on an inventory late by name
+// still shows. Shown and hidden keep the order of `outcomes`.
+const URGENCY: Partial<Record<Outcome, number>> = { failed: 0, warning: 1, active: 2 };
+
+export function pickOutcomes<R>(outcomes: InventoryOutcome<R>[], max: number): { shown: InventoryOutcome<R>[]; hidden: InventoryOutcome<R>[] } {
+    if (outcomes.length <= max) return { shown: outcomes, hidden: [] };
+    const rank = (each: InventoryOutcome<R>) => URGENCY[each.outcome] ?? 3;
+    const kept = new Set([...outcomes].sort((a, b) => rank(a) - rank(b)).slice(0, max).map(each => each.id));
+    return { shown: outcomes.filter(each => kept.has(each.id)), hidden: outcomes.filter(each => !kept.has(each.id)) };
+}
+
+// How many of each outcome, in the order of OUTCOMES, those with none left out.
+export function countOutcomes<R>(outcomes: InventoryOutcome<R>[]): [Outcome, number][] {
+    return OUTCOMES.map(outcome => [outcome, outcomes.filter(each => each.outcome === outcome).length] as [Outcome, number])
+        .filter(([, count]) => count > 0);
+}
+
 export function filterTemplates(templates: Template[], view: TemplatesView, names: TemplateNames): Template[] {
     const needle = view.search.trim().toLowerCase();
     return templates.filter(template => {

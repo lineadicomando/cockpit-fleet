@@ -286,6 +286,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Job templates and workflows: past twelve inventories, the marks of a
+  row show those whose last run failed, had warnings or is under way
+  first, and the rest is a count by outcome that opens the last run on
+  every inventory; the marks are evenly spaced.
 - Job templates and workflows: in their form, "Extra variables" is a
   section that starts closed when there are none; closed, its title says
   how many there are.
