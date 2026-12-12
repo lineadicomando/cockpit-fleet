@@ -33,7 +33,7 @@ import { useCan } from "../lib/session.tsx";
 import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
 import { OUTCOMES, outcomesByInventory, type Outcome } from "../lib/templates.ts";
 import {
-    EACH_STEPS_OWN, PREVIEW_SIZE, inScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
+    EACH_STEPS_OWN, PREVIEW_SIZE, allowsInventory, inScope, inventoryScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
     stepNeighbour, stepOutcome, stepsSummary, swapSteps,
     stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowInventoriesByName, workflowProjects,
     replacedValues, workflowValueFields, workflowValues,
@@ -47,7 +47,7 @@ import { ExtraVariablesField, SetOrderField } from "./VariablesPage.tsx";
 import { WorkflowValuesFields, WorkflowValuesSection } from "./Overrides.tsx";
 import { ConfirmDelete, FormModal, InventoryOutcomes, ListState, RunStatusLabel, SectionHeader, StaleAlert, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { StatusLabel, type Tone } from "./StatusLabel.tsx";
-import { SearchSelect } from "./SearchSelect.tsx";
+import { MultiSearchSelect, SearchSelect } from "./SearchSelect.tsx";
 import { SurveyAnswers } from "./SurveyEditor.tsx";
 import { StepsShape } from "./WorkflowGraph.tsx";
 import { FilterChips, GroupByChoice, GroupRow, NothingMatches, useStoredView } from "./ListView.tsx";
@@ -206,9 +206,11 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
     // The one chosen stays in the list when it no longer fits, to be seen and changed.
     const offered = templates.filter(item => inScope(item, scope) || item.id === step.template_id);
     const groups = templateGroups(offered, scope, inventories, projects, t("Chosen at launch"));
-    // Where it runs: the workflow's inventory, else its template's default.
-    const runsOn = scope.inventory_id || template?.inventory_id || "";
+    // Where it runs: the workflow's inventory, one it lists, else its template's default.
+    const listed = scope.inventory_ids ?? [];
+    const runsOn = listed.length ? "" : scope.inventory_id || template?.inventory_id || "";
     const inventory = runsOn ? inventories.get(runsOn) ?? runsOn : "";
+    const among = listed.map(id => inventories.get(id) ?? id).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(", ");
 
     return (
         // The card of a step in the preview leads here (stepFields).
@@ -235,7 +237,9 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
                                 <FormHelperText><HelperText><HelperTextItem>
                                     {inventory
                                         ? t("Runs on the inventory {{inventory}}.", { inventory })
-                                        : t("Runs on the inventory chosen at launch: the job template has no default.")}
+                                        : among
+                                            ? t("Runs on the inventory chosen at launch, among {{inventories}}.", { inventories: among })
+                                            : t("Runs on the inventory chosen at launch: the job template has no default.")}
                                 </HelperTextItem></HelperText></FormHelperText>
                             )}
                         </FormGroup>
@@ -303,7 +307,10 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
     const templates = choices.templates;
     const [name, setName] = useState(workflow?.name ?? "");
     const [description, setDescription] = useState(workflow?.description ?? "");
-    const [scope, setScope] = useState<StepScope>({ project_id: workflow?.project_id ?? "", inventory_id: workflow?.inventory_id ?? "" });
+    const [projectId, setProjectId] = useState(workflow?.project_id ?? "");
+    // One inventory is the workflow's own, several those a launch chooses from.
+    const [chosen, setChosen] = useState<string[]>(workflow?.inventory_id ? [workflow.inventory_id] : workflow?.launch_inventory_ids ?? []);
+    const scope: StepScope = { project_id: projectId, ...inventoryScope(chosen) };
     const inventories = new Map(choices.inventories.map(item => [item.id, item.name]));
     const projects = new Map(choices.projects.map(item => [item.id, item.name]));
     const [steps, setSteps] = useState<StepDraft[]>(() => toDrafts(workflow, templates));
@@ -328,7 +335,8 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
         }));
         const edges = draftEdges(steps);
         const params = {
-            name, description, project_id: scope.project_id || null, inventory_id: scope.inventory_id || null, nodes, edges,
+            name, description, project_id: scope.project_id || null, inventory_id: scope.inventory_id || null,
+            launch_inventory_ids: scope.inventory_ids ?? [], nodes, edges,
             extra_vars: vars, variable_set_ids: setIds, ...workflowValues(values),
         };
         await call(workflow ? "workflow.update" : "workflow.create", workflow ? { id: workflow.id, ...params } : params);
@@ -352,6 +360,13 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
         setSteps(swapSteps(steps, id, other));
     };
 
+    // Those every step chosen allows; one chosen that no longer fits stays, to be seen and removed.
+    const stepTemplates = steps.map(step => templates.find(item => item.id === step.template_id)).filter((item): item is Template => !!item);
+    const inventoryOptions = choices.inventories
+        .filter(item => chosen.includes(item.id) || stepTemplates.every(template => allowsInventory(template, item.id)))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+        .map(item => ({ id: item.id, label: item.name }));
+
     function remove(id: string) {
         setSteps(steps.filter(step => step.id !== id).map(step => ({ ...step, after: step.after.filter(link => link.from !== id) })));
     }
@@ -368,23 +383,29 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
             <Grid hasGutter md={6}>
                 <GridItem>
                     <FormGroup label={t("Project")} fieldId="wf-project">
-                        <FormSelect id="wf-project" value={scope.project_id} onChange={(_e, value) => setScope({ ...scope, project_id: value })}>
+                        <FormSelect id="wf-project" value={projectId} onChange={(_e, value) => setProjectId(value)}>
                             <FormSelectOption value="" label={t("Any project")} />
                             {choices.projects.map(item => <FormSelectOption key={item.id} value={item.id} label={item.name} />)}
                         </FormSelect>
                     </FormGroup>
                 </GridItem>
                 <GridItem>
-                    <FormGroup label={t("Inventory")} fieldId="wf-inventory">
-                        <FormSelect id="wf-inventory" value={scope.inventory_id} onChange={(_e, value) => setScope({ ...scope, inventory_id: value })}>
-                            <FormSelectOption value="" label={t("Any inventory")} />
-                            {choices.inventories.map(item => <FormSelectOption key={item.id} value={item.id} label={item.name} />)}
-                        </FormSelect>
+                    <FormGroup label={t("Inventories")} fieldId="wf-inventory">
+                        <MultiSearchSelect id="wf-inventory" label={t("Inventories")} values={chosen} onChange={setChosen}
+                            groups={[{ label: "", options: inventoryOptions }]} placeholder={t("Any inventory")}
+                            toggleLabel={t("Show the inventories")} emptyText={t("No inventory that every step allows matches what was typed")} />
+                        <FormHelperText><HelperText><HelperTextItem>
+                            {chosen.length === 0
+                                ? t("None: a launch may choose any inventory every step allows, or leave each step on its own.")
+                                : chosen.length === 1
+                                    ? t("Every step runs on this inventory.")
+                                    : t("Every launch chooses one of these inventories, and every step runs on it.")}
+                        </HelperTextItem></HelperText></FormHelperText>
                     </FormGroup>
                 </GridItem>
             </Grid>
             <FormHelperText><HelperText><HelperTextItem>
-                {t("With a project, only its job templates can be steps; with an inventory, every step runs on it, and only job templates that allow it can be steps. Without an inventory, one may be chosen at launch.")}
+                {t("With a project, only its job templates can be steps; with inventories, only job templates that allow every one of them.")}
             </HelperTextItem></HelperText></FormHelperText>
             <SetOrderField sets={choices.sets} ids={setIds} onChange={setSetIds} fieldId="wf-varsets"
                 help={t("Every step takes them in this order, after its job template's variables and before the extra variables below: a later one wins.")} />
@@ -614,10 +635,16 @@ export function WorkflowsPage() {
                                         {workflow.name}
                                         {asks && <Label isCompact color="purple" style={{ marginInlineStart: "0.5rem" }}>{t("Approval")}</Label>}
                                         {workflow.description && <Content component="small" style={{ display: "block" }}>{workflow.description}</Content>}
-                                        {(workflow.project_id || workflow.inventory_id) && (
+                                        {(workflow.project_id || workflow.inventory_id || (workflow.launch_inventory_ids ?? []).length > 0) && (
                                             <Flex gap={{ default: "gapSm" }} style={{ marginBlockStart: "0.25rem" }}>
                                                 {workflow.project_id && <Label isCompact color="blue">{t("Project")}: {names.project(workflow.project_id)}</Label>}
                                                 {workflow.inventory_id && <Label isCompact color="teal">{t("Inventory")}: {names.inventory(workflow.inventory_id)}</Label>}
+                                                {(workflow.launch_inventory_ids ?? []).length > 0 && (
+                                                    <Label isCompact color="teal">
+                                                        {t("Inventories")}: {(workflow.launch_inventory_ids ?? []).map(id => names.inventory(id) || id)
+                                                            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(", ")}
+                                                    </Label>
+                                                )}
                                             </Flex>
                                         )}
                                     </div>
@@ -731,7 +758,11 @@ function LaunchWorkflowModal({ workflow, inventories, names, initial, steps, onC
                                 : <FormSelectOption value="" label={t("Each step's own")} />}
                             {inventories.map(id => <FormSelectOption key={id} value={id} label={names.get(id) ?? id} />)}
                         </FormSelect>
-                        <FormHelperText><HelperText><HelperTextItem>{t("Every step runs on the inventory chosen; the list has those all of its job templates allow.")}</HelperTextItem></HelperText></FormHelperText>
+                        <FormHelperText><HelperText><HelperTextItem>
+                            {(workflow.launch_inventory_ids ?? []).length
+                                ? t("Every step runs on the inventory chosen, among those the workflow lists.")
+                                : t("Every step runs on the inventory chosen; the list has those all of its job templates allow.")}
+                        </HelperTextItem></HelperText></FormHelperText>
                     </FormGroup>
                 )
                 : (

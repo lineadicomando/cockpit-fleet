@@ -10,6 +10,13 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Workflows: a workflow may list the inventories it is launched on, a few
+  of those every step allows, in place of one or of any: each launch and
+  each schedule then chooses one of them, and every step runs there
+  (`launch_inventory_ids` of `workflow.create` and `workflow.update`, kept
+  when left out). The form has one field, "Inventories": one chosen is the
+  workflow's own, several the list. A job template that is a step keeps
+  allowing them, and a listed inventory is not deleted.
 - Workflows: forks, output detail and a host limit for every step, as
   defaults in the workflow's form and changed at each launch or in a
   schedule; none is required. Forks and output detail replace each step's

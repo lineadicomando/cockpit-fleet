@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
     replacedValues, workflowValueFields, workflowValues,
-    DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, linkPath, linkState, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepNeighbour, stepOutcome,
+    DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, inventoryScope, linkPath, linkState, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepNeighbour, stepOutcome,
     stepsSummary, swapSteps, templateGroups,
     withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowInventoriesByName, type WorkflowNames, type WorkflowsView,
 } from "../src/lib/workflow.ts";
@@ -163,6 +163,17 @@ test("a workflow of a project or an inventory takes only their templates", () =>
     assert.ok(inScope(template, { project_id: "p1", inventory_id: "i1" }));
     assert.ok(!inScope(template, { project_id: "p1", inventory_id: "i2" }));
     assert.ok(!inScope(template, { project_id: "p2", inventory_id: "" }));
+    // Listing inventories, a step allows every one of them.
+    const two = { ...template, inventory_ids: ["i2"] };
+    assert.ok(inScope(two, { project_id: "", inventory_id: "", inventory_ids: ["i1", "i2"] }));
+    assert.ok(!inScope(two, { project_id: "", inventory_id: "", inventory_ids: ["i1", "i3"] }));
+    assert.ok(inScope({ ...template, any_inventory: true }, { project_id: "", inventory_id: "", inventory_ids: ["i3", "i4"] }));
+});
+
+test("the inventories chosen in a workflow's form: one its own, several a list, none any", () => {
+    assert.deepEqual(inventoryScope([]), { inventory_id: "", inventory_ids: [] });
+    assert.deepEqual(inventoryScope(["i1"]), { inventory_id: "i1", inventory_ids: [] });
+    assert.deepEqual(inventoryScope(["i1", "i2"]), { inventory_id: "", inventory_ids: ["i1", "i2"] });
 });
 
 test("the templates a step may take go by inventory, by name in each", () => {
@@ -241,7 +252,7 @@ const run = (id: string, status: RunStatus, created_at: number) => ({ id, status
 function workflow(id: string, name: string, extra: Partial<Workflow> = {}): Workflow {
     const nodes: WorkflowNode[] = [{ id: "a", name: "", template_id: "t1", limit: "", answers: {}, approval: "none", needs_approval: false }];
     return {
-        id, name, description: "", project_id: null, inventory_id: null, inventory_ids: null, needs_inventory: false,
+        id, name, description: "", project_id: null, inventory_id: null, launch_inventory_ids: [], inventory_ids: null, needs_inventory: false,
         nodes, edges: [], extra_vars: {}, variable_set_ids: [], forks: null, verbosity: null, limit: "",
         created_at: 0, updated_at: 0, last_run: null, last_runs: {}, ...extra,
     };

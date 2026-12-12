@@ -231,14 +231,29 @@ export function swapSteps<T extends { id: string; after: { from: string }[] }>(s
 export interface StepScope {
     project_id: string;
     inventory_id: string;
+    // Those a launch chooses from, in place of one inventory_id.
+    inventory_ids?: string[];
+}
+
+type Allowing = Pick<Template, "inventory_id" | "inventory_ids" | "any_inventory">;
+
+// Whether a run of a template may be on an inventory.
+export function allowsInventory(template: Allowing, inventoryId: string): boolean {
+    return template.any_inventory || template.inventory_id === inventoryId || (template.inventory_ids ?? []).includes(inventoryId);
 }
 
 // Whether a template may be a step of a workflow of this project and inventory:
-// of the project, and allowing the inventory, where every step runs.
-export function inScope(template: Pick<Template, "project_id" | "inventory_id" | "inventory_ids" | "any_inventory">, scope: StepScope): boolean {
+// of the project, and allowing the inventory, where every step runs, or each it lists.
+export function inScope(template: Pick<Template, "project_id"> & Allowing, scope: StepScope): boolean {
     return (!scope.project_id || template.project_id === scope.project_id)
-        && (!scope.inventory_id || template.any_inventory || template.inventory_id === scope.inventory_id
-            || (template.inventory_ids ?? []).includes(scope.inventory_id));
+        && (!scope.inventory_id || allowsInventory(template, scope.inventory_id))
+        && (scope.inventory_ids ?? []).every(id => allowsInventory(template, id));
+}
+
+// The inventories chosen in a workflow's form as what it saves: one is its
+// own inventory, several a list a launch chooses from, none any.
+export function inventoryScope(chosen: string[]): Pick<StepScope, "inventory_id" | "inventory_ids"> {
+    return chosen.length === 1 ? { inventory_id: chosen[0], inventory_ids: [] } : { inventory_id: "", inventory_ids: chosen };
 }
 
 // The job templates a choice may take, by name in groups, each with what is not its group under it.

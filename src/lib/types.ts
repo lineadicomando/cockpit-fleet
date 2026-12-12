@@ -411,9 +411,11 @@ export interface Workflow {
     // What it takes all its steps from, each if it has one: null is anywhere.
     project_id: string | null;
     inventory_id: string | null;
-    // The inventories a launch may choose (all steps allow them); null: any.
+    // The inventories it lists for a launch to choose from, each allowed by every step; [] none.
+    launch_inventory_ids: string[];
+    // The inventories a launch may choose (those listed, else those all steps allow); null: any.
     inventory_ids: string[] | null;
-    // A step has no default inventory: a launch chooses one.
+    // A launch chooses one: it lists some, or a step has no default inventory.
     needs_inventory: boolean;
     nodes: WorkflowNode[];
     edges: WorkflowEdge[];

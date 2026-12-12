@@ -15,7 +15,7 @@ const groupBy = (label: string) => fireEvent.click(screen.getAllByRole("button",
 
 const last = (args: string[]) => args[args.length - 1] ?? "";
 const inventory = (id: string, name: string) => ({ id, name, starter: false }) as Inventory;
-const template = (id: string, name: string, approval = "none") => ({ id, name, project_id: "p1", approval, survey: [] }) as unknown as Template;
+const template = (id: string, name: string, approval = "none") => ({ id, name, project_id: "p1", approval, survey: [], any_inventory: true }) as unknown as Template;
 const node = (id: string, template_id: string, name = ""): WorkflowNode =>
     ({ id, name, template_id, limit: "", answers: {}, approval: "none", needs_approval: false });
 const run = (id: string, status: string) => ({ id, status, created_at: 1_700_000_000 }) as Workflow["last_run"] & object;
@@ -23,7 +23,7 @@ const run = (id: string, status: string) => ({ id, status, created_at: 1_700_000
 // backup, then update on success or restore on failure, then reboot anyway; on
 // room-1 or room-2, chosen at launch, or each step's own; its last run on room-2.
 const MAINTAIN: Workflow = {
-    id: "w1", name: "maintain", description: "", project_id: null, inventory_id: null, inventory_ids: ["i1", "i2"],
+    id: "w1", name: "maintain", description: "", project_id: null, inventory_id: null, launch_inventory_ids: [], inventory_ids: ["i1", "i2"],
     needs_inventory: false, created_at: 0, updated_at: 0, extra_vars: { wf_tolerant: true }, variable_set_ids: ["v1"],
     forks: 3, verbosity: null, limit: "lab1",
     nodes: [node("a", "t1", "backup"), node("b", "t2"), node("c", "t3", "restore"), node("d", "t4")],
@@ -151,6 +151,41 @@ test("a workflow on its own inventory is launched only once confirmed", async ()
     } finally {
         Object.assign(original, { inventory_id: null, inventory_ids: ["i1", "i2"] });
     }
+});
+
+test("a workflow listing inventories names them, a launch chooses one of them, the form keeps or narrows them", async () => {
+    const listing = { ...MAINTAIN, launch_inventory_ids: ["i2", "i1"], inventory_ids: ["i2", "i1"], needs_inventory: true };
+    await page("admin", [listing]);
+    const row = () => screen.getAllByRole("row").find(item => within(item).queryByText("maintain"))!;
+    assert.equal(within(row()).queryByText("Inventories: room-1, room-2") !== null, true);
+    await act(async () => fireEvent.click(within(row()).getByRole("button", { name: "Launch" })));
+    let dialog = screen.getByRole("dialog");
+    assert.equal(within(dialog).queryByText("Every step runs on the inventory chosen, among those the workflow lists.") !== null, true);
+    const select = within(dialog).getByLabelText(/^Inventory/) as HTMLSelectElement;
+    assert.deepEqual([...select.options].map(option => option.textContent), ["Choose an inventory", "room-1", "room-2"]);
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" })));
+
+    await act(async () => fireEvent.click(within(row()).getByRole("button", { name: "Actions" })));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
+    dialog = screen.getByRole("dialog");
+    assert.equal(within(dialog).queryByText("Every launch chooses one of these inventories, and every step runs on it.") !== null, true);
+    // Under each of the four steps.
+    assert.equal(within(dialog).queryAllByText("Runs on the inventory chosen at launch, among room-1, room-2.").length, 4);
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Save" })));
+    let updates = calls.filter(call => last(call.args) === "workflow.update");
+    let sent = JSON.parse(updates[updates.length - 1]?.input ?? "{}");
+    assert.deepEqual([sent.inventory_id, sent.launch_inventory_ids], [null, ["i2", "i1"]]);
+
+    // One left is the workflow's own inventory.
+    await act(async () => fireEvent.click(within(row()).getByRole("button", { name: "Actions" })));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
+    dialog = screen.getByRole("dialog");
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Remove room-2" })));
+    assert.equal(within(dialog).queryByText("Every step runs on this inventory.") !== null, true);
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Save" })));
+    updates = calls.filter(call => last(call.args) === "workflow.update");
+    sent = JSON.parse(updates[updates.length - 1]?.input ?? "{}");
+    assert.deepEqual([sent.inventory_id, sent.launch_inventory_ids], ["i1", []]);
 });
 
 test("a filter that leaves nothing says so, and clears", async () => {

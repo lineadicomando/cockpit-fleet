@@ -4884,8 +4884,26 @@ msgstr "Quella dell'inventario"
 msgid "Whoever launches it may choose one of these instead of the inventory above, which is the default."
 msgstr "Chi lo lancia può scegliere uno di questi al posto dell'inventario indicato sopra, che resta il predefinito."
 
-msgid "With a project, only its job templates can be steps; with an inventory, every step runs on it, and only job templates that allow it can be steps. Without an inventory, one may be chosen at launch."
-msgstr "Con un progetto, solo i suoi template possono essere passi; con un inventario, ogni passo viene eseguito su di esso e possono essere passi solo i template che lo ammettono. Senza inventario, se ne può scegliere uno al lancio."
+msgid "With a project, only its job templates can be steps; with inventories, only job templates that allow every one of them."
+msgstr "Con un progetto, solo i suoi template possono essere passi; con degli inventari, solo i template che li ammettono tutti."
+
+msgid "None: a launch may choose any inventory every step allows, or leave each step on its own."
+msgstr "Nessuno: al lancio si sceglie uno qualsiasi degli inventari ammessi da tutti i passi, o si lascia a ogni passo il suo."
+
+msgid "Every step runs on this inventory."
+msgstr "Ogni passo viene eseguito su questo inventario."
+
+msgid "Every launch chooses one of these inventories, and every step runs on it."
+msgstr "A ogni lancio si sceglie uno di questi inventari, e ogni passo viene eseguito lì."
+
+msgid "No inventory that every step allows matches what was typed"
+msgstr "Nessun inventario ammesso da tutti i passi corrisponde a quanto scritto"
+
+msgid "Runs on the inventory chosen at launch, among {{inventories}}."
+msgstr "Usa l'inventario scelto al lancio, tra {{inventories}}."
+
+msgid "Every step runs on the inventory chosen, among those the workflow lists."
+msgstr "Ogni passo viene eseguito sull'inventario scelto, tra quelli del workflow."
 
 msgid "inventories_choice_count"
 msgid_plural "inventories_choice_count_plural"

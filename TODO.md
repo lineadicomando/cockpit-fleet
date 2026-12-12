@@ -38,8 +38,8 @@ field use asks for (below).
 - Inventories of a workflow (12 December; `architecture/workflows.md`,
   "Where its steps are from"): a list a launch chooses from. Design and
   backend done (schema 50, `launch_inventory_ids`; `ct-test` of
-  `workflows` and `schedules` on the three, 12 December); then the
-  frontend, the scenario `labs-launch`.
+  `workflows` and `schedules` on the three, 12 December) and the frontend;
+  then the scenario `labs-launch`.
 
 ## Open: to see in the field
 
