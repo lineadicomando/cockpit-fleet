@@ -1,7 +1,8 @@
 // Long lists drawn a page at a time (architecture/interface.md, "Long
 // lists"): the host keys, the hosts, the assets, a check's hosts and the
 // hosts of the inventory opened in Inventories, of an inventory of 120, 50 rows a page; the head of the host keys selects the page, a link every
-// host that matches; a filter goes back to the first page.
+// host that matches; a filter goes back to the first page; Back from a
+// host finds the hosts and the assets filtered, on the page left.
 // Data: 'browser.sh setup lists'.
 
 // The rows of a table that are hosts: in the host keys, those that can be
@@ -79,6 +80,14 @@ export default {
             },
         },
         {
+            name: "Back from a host finds the hosts on the page left",
+            run: async (s) => {
+                await s.click(rows(s, "Hosts").first().getByRole("button").first());
+                await s.click(s.app.getByRole("button", { name: s.t("Back") }));
+                await count(s, "Hosts", 20);
+            },
+        },
+        {
             name: "the assets, 100 a page once chosen, kept",
             run: async (s) => {
                 await s.section("Nodes", "Assets");
@@ -89,6 +98,21 @@ export default {
                 await s.page.screenshot({ path: "/out/assets.png" });
                 await s.refresh();
                 await count(s, "Assets", 100);
+            },
+        },
+        {
+            name: "Back from a host finds the assets filtered, on the page left",
+            run: async (s) => {
+                await s.click(s.app.getByRole("button", { name: s.t("Checks"), exact: true }));
+                await s.click(s.app.getByRole("menuitem", { name: new RegExp(`^${s.t("Some turned on")}`) }));
+                await s.page.keyboard.press("Escape");
+                await s.click(s.app.getByRole("button", { name: s.t("Go to the next page") }).first());
+                await count(s, "Assets", 20);
+                await s.click(rows(s, "Assets").first().getByRole("button").first());
+                await s.click(s.app.getByRole("button", { name: s.t("Back") }));
+                await count(s, "Assets", 20);
+                await s.see(s.app.getByText(s.t("Some turned on")).first());
+                await s.page.screenshot({ path: "/out/assets-back.png" });
             },
         },
         {

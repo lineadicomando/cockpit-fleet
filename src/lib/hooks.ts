@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import cockpit from "cockpit";
 
+// The address, read again whenever it changes.
 export function useCockpitLocation() {
-    const [location, setLocation] = useState(cockpit.location);
+    const [, setChanges] = useState(0);
     useEffect(() => {
-        function sync() {
-            setLocation(cockpit.location);
-        }
+        const sync = () => setChanges(changes => changes + 1);
         cockpit.addEventListener("locationchanged", sync);
         return () => cockpit.removeEventListener("locationchanged", sync);
     }, []);
-    return location;
+    return cockpit.location;
 }
 
 export interface Loaded<T> {

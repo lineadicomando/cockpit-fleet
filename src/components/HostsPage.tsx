@@ -27,7 +27,7 @@ import { bySeverity, detailLines, formatMetric, shownState, worstState } from ".
 import { call } from "../lib/fleet.ts";
 import { formatTime } from "../lib/format.ts";
 import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
-import { originPath } from "../lib/sections.ts";
+import { originLocation } from "../lib/sections.ts";
 import { anyChosen, facetCounts, foundValues, passes, readSelection, selectionOptions, type Selection } from "../lib/filters.ts";
 import {
     HOSTS_FACETS, hostFacets, hostGroups, hostMatches, isHostGroupOpen, problemFacets, problemSince, readHostsView, selectionOfView, stateMatches, withHostGroupsOpen,
@@ -412,7 +412,7 @@ export function HostsPage() {
     const selection = selectionOfView(readSelection(location.options, [...HOSTS_FACETS]), show);
     const choose = (next: Selection, nextShow: HostsShow = show) => cockpit.location.go(["hosts"], selectionOptions(selectionOfView(next, nextShow)));
     const inventoryId = selection.inventory?.[0] ?? "";
-    const paging = usePaging("hosts", [show, view.search, selection, view.groupBy]);
+    const paging = usePaging("hosts", [show, view.search, selection, view.groupBy], "page");
     const [error, setError] = useState<string | null>(null);
     const inventories = useLoad(() => call<{ inventories: Inventory[] }>("inventory.list"));
     // The grid is of one inventory: those of several have checks of their
@@ -619,7 +619,7 @@ export function HostDetailPage({ id }: { id: string }) {
     const can = useCan();
     const names = useStateNames();
     const host = useLoad(() => call<HostDetail>("host.get", { id }));
-    const origin = originPath(useCockpitLocation().options.from, "hosts");
+    const origin = originLocation(useCockpitLocation().options.from, "hosts");
     const refs = useLoad(async () => {
         const [inventories, hosts] = await Promise.all([
             call<{ inventories: Inventory[] }>("inventory.list"),
@@ -644,7 +644,7 @@ export function HostDetailPage({ id }: { id: string }) {
     return (
         <>
             <PageNav links={[
-                origin && { label: t("Back"), onClick: () => cockpit.location.go(origin) },
+                origin && { label: t("Back"), onClick: () => cockpit.location.go(origin.path, origin.options) },
                 { label: t("All hosts"), onClick: () => cockpit.location.go(["hosts"]) },
             ]} />
             <StaleAlert loaded={host} />

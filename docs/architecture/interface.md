@@ -55,10 +55,16 @@ it for a few seconds; one waiting for an approval is said to wait. A
 workflow's Launch and a schedule's "Run now" always ask first (the
 workflow's dialog with its steps in sight): either starts a chain of runs.
 A link to a run (`openRun`), a host (`openHost`) or a check (`openCheck`)
-carries the page it came from (`#/runs/ID?from=templates`), which the page
-offers as "Back"; `originPath` takes only a known section, since the URL
-can be typed. A link from the page's own list carries none: "All runs",
-"All hosts" or "All checks" is there anyway.
+carries the page it came from, with its options (the filters, the page
+of the list, Assets' tab and package searched for:
+`#/hosts/ID?from=assets%3Finventory%3Di1%26page%3D2`), which the page
+offers as "Back" to it as it was left; `originLocation` takes only a known
+section, since the URL can be typed, and the page it leads to checks the
+options as any typed. The origin's own `from` goes along, so Back goes
+back twice (Assets, a host, a run of it), but not the one under it, and
+past 2000 characters only the path: the address does not grow with each
+page opened. A link from the page's own list carries none unless it is
+filtered: "All runs", "All hosts" or "All checks" is there anyway.
 
 **Ways out apart from actions.** A detail page (a run, a host, a check, a
 project's or an inventory's files) has its ways out as links above the
@@ -99,7 +105,10 @@ Inventories, the lists of Resources, schedules and rules of notifications
 (`usePaged`). 50 rows by default (right in the field, 11 December), up to 500,
 kept per list and user; a row is an item of an open group or a closed
 group, so a group split between pages leads both with its whole count;
-any change of filters, view or grouping goes back to the first page. In
+any change of filters, view or grouping goes back to the first page. The
+lists whose rows open a host (Assets' hosts and packages found, Hosts, a
+check's hosts) keep their page in the address (`?page=`, replaced rather
+than added to the history), so Back from the host finds it. In
 Host keys and a scan's hosts the head selects the page, then a link every
 host that matches (`SelectAllMatching`); the selection outlives a change
 of page. Lists in time (runs, audit, notifications) are paged by the

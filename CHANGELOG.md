@@ -679,6 +679,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Store: the list no longer goes back to an older version for ten seconds
   when a check for changes, started before "Refresh" or a reload, answers
   after it.
+- Back, on the page of a host, a run or a check, returns to the list it
+  was opened from with its filters and on the same page, no longer to the
+  whole list; Assets keeps the tab and the package searched for, so a host
+  found by its package goes back to the hosts found.
 
 ### Security
 

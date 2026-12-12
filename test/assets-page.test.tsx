@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import cockpit, { setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
+import cockpit, { moveTo, setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
 import { AssetsPage } from "../src/components/AssetsPage.tsx";
 import { SessionContext } from "../src/lib/session.tsx";
 
@@ -20,17 +20,24 @@ const HOSTS = [["pc1", "Windows 11", 3, 2, false], ["pc2", "Windows 11", 1, 0, t
         hardware: name === "pc3" ? {} : { collected_at: 1, updates_at: 1 }, checked: name !== "pc3",
     }));
 
+const HITS = Array.from({ length: 120 }, (_, i) => ({ host_id: `h${i}`, host: `pc${i}`, inventory: "lab", name: "openssl", version: "3", arch: "x86_64" }));
+
 let went: [string[], Record<string, string | string[]>][] = [];
 
 async function page(options: Record<string, string | string[]> = {}, hosts: object[] = HOSTS) {
     window.localStorage.clear();
     went = [];
+    cockpit.location.path = ["assets"];
     cockpit.location.options = options;
-    cockpit.location.go = (...args: unknown[]) => { went.push([args[0] as string[], (args[1] ?? {}) as Record<string, string | string[]>]); };
+    cockpit.location.go = (...args: unknown[]) => {
+        went.push([args[0] as string[], (args[1] ?? {}) as Record<string, string | string[]>]);
+        moveTo(args[0] as string[], (args[1] ?? {}) as Record<string, string | string[]>);
+    };
     setSpawnHandler((call: SpawnCall) => {
         const data: Record<string, unknown> = {
             "inventory.list": { inventories: [{ id: "i1", name: "lab" }] },
             "cmdb.list": { hosts },
+            "cmdb.packages": { packages: HITS, more: false },
         };
         return JSON.stringify({ ok: true, data: data[last(call.args)] ?? null });
     });
@@ -40,6 +47,8 @@ async function page(options: Record<string, string | string[]> = {}, hosts: obje
         </SessionContext.Provider>);
     });
 }
+
+const packageRows = () => within(screen.getByRole("grid", { name: "Packages found" })).getAllByRole("row").slice(1);
 
 const names = () => within(screen.getByRole("grid", { name: "Assets" })).getAllByRole("row").slice(1)
     .map(row => within(row).getAllByRole("button")[0]?.textContent);
@@ -85,17 +94,31 @@ test("a long list of assets is drawn a page at a time", async () => {
 });
 
 test("the packages found are shown a page at a time", async () => {
-    const hits = Array.from({ length: 120 }, (_, i) => ({ host_id: `h${i}`, host: `pc${i}`, inventory: "lab", name: "openssl", version: "3", arch: "x86_64" }));
     await page();
-    setSpawnHandler((call: SpawnCall) => JSON.stringify({ ok: true, data: last(call.args) === "cmdb.packages" ? { packages: hits, more: false } : null }));
     await act(async () => fireEvent.click(screen.getByRole("tab", { name: "Find a package" })));
     await act(async () => fireEvent.change(screen.getByRole("textbox", { name: "Package" }), { target: { value: "openssl" } }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Find" })));
-    const rows = () => within(screen.getByRole("grid", { name: "Packages found" })).getAllByRole("row").length - 1;
-    assert.equal(rows(), 50);
+    assert.equal(packageRows().length, 50);
     await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Go to the last page" })[0]));
-    assert.equal(rows(), 20);
+    assert.equal(packageRows().length, 20);
+    // Back from a host's page is the same address: the tab, the search, the page.
+    assert.equal(JSON.stringify(cockpit.location.options), JSON.stringify({ tab: "packages", package: "openssl", page: "3" }));
     // A new search, from the first page.
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Find" })));
-    assert.equal(rows(), 50);
+    assert.equal(packageRows().length, 50);
+});
+
+test("the address finds the packages searched for again, on their page", async () => {
+    await page({ tab: "packages", package: "openssl", page: "3" });
+    assert.deepEqual([packageRows().length, within(packageRows()[0]).getByRole("button").textContent], [20, "pc100"]);
+    assert.equal((screen.getByRole("textbox", { name: "Package" }) as HTMLInputElement).value, "openssl");
+});
+
+test("a host opened from the list carries its filters and its page, for Back", async () => {
+    const many = Array.from({ length: 120 }, (_, i) => ({ ...HOSTS[2], id: `srv${i}`, name: `srv${String(i).padStart(3, "0")}` }));
+    await page({ system: "Debian 13" }, many);
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Go to the next page" })[0]));
+    assert.equal(names()[0], "srv050");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "srv050" })));
+    assert.equal(JSON.stringify(went[went.length - 1]), JSON.stringify([["hosts", "srv50"], { from: "assets?system=Debian+13&page=2" }]));
 });

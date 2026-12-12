@@ -25,7 +25,7 @@ import { anyChosen, type Selection } from "../lib/filters.ts";
 import { useRunOutput } from "../lib/run-output.ts";
 import { formatTime, runDuration } from "../lib/format.ts";
 import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
-import { originPath } from "../lib/sections.ts";
+import { originLocation } from "../lib/sections.ts";
 import { useCan, useSession } from "../lib/session.tsx";
 import { chat } from "../lib/chat-agent.ts";
 import type { HostStats, Overrides, Run, Template } from "../lib/types.ts";
@@ -363,7 +363,7 @@ export function RunDetailPage({ id }: { id: string }) {
     const { log, tasks, error } = useRunOutput(id, { mayRead, active, ended: !!run.data && !active, events: true });
     usePolling(run.reload, 1500, active);
     const session = useSession();
-    const origin = originPath(useCockpitLocation().options.from);
+    const origin = originLocation(useCockpitLocation().options.from);
 
     // FormModal shows the error and stays open when this throws.
     async function cancel() {
@@ -391,7 +391,7 @@ export function RunDetailPage({ id }: { id: string }) {
     return (
         <>
             <PageNav links={[
-                origin && { label: t("Back"), onClick: () => cockpit.location.go(origin) },
+                origin && { label: t("Back"), onClick: () => cockpit.location.go(origin.path, origin.options) },
                 { label: t("All runs"), onClick: () => cockpit.location.go(["runs"]) },
                 data.kind === "netscan" && can("netscan.result") && { label: t("Hosts found"), onClick: () => cockpit.location.go(["network", data.id]) },
             ]} />

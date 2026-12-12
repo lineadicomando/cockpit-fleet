@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GROUPS, SECTIONS, detailLocation, groupOf, originPath, runLocation, visibleGroups } from "../src/lib/sections.ts";
+import { GROUPS, SECTIONS, detailLocation, groupOf, originLocation, runLocation, visibleGroups } from "../src/lib/sections.ts";
 
 test("every section is in exactly one group", () => {
     assert.equal(new Set(SECTIONS).size, SECTIONS.length);
@@ -58,18 +58,45 @@ test("a host's page knows where it was opened from", () => {
     assert.deepEqual(detailLocation("hosts", "h1", ["assets"]), { path: ["hosts", "h1"], options: { from: "assets" } });
     assert.deepEqual(detailLocation("hosts", "h1", ["hosts"]), { path: ["hosts", "h1"], options: {} });
     assert.deepEqual(detailLocation("hosts", "h1", ["runs", "r1"]), { path: ["hosts", "h1"], options: { from: "runs/r1" } });
-    assert.deepEqual(originPath("assets", "hosts"), ["assets"]);
-    assert.equal(originPath("hosts", "hosts"), null);
-    assert.deepEqual(originPath("runs", "hosts"), ["runs"]);
+    assert.deepEqual(originLocation("assets", "hosts"), { path: ["assets"], options: {} });
+    assert.equal(originLocation("hosts", "hosts"), null);
+    assert.deepEqual(originLocation("runs", "hosts"), { path: ["runs"], options: {} });
+});
+
+test("Back finds the page opened from with its filters and its page", () => {
+    const opened = detailLocation("hosts", "h1", ["assets"], { inventory: "i1", system: ["Debian 13", "Windows 11"], page: "2" });
+    assert.deepEqual(opened, { path: ["hosts", "h1"], options: { from: "assets?inventory=i1&system=Debian+13&system=Windows+11&page=2" } });
+    assert.deepEqual(originLocation(opened.options.from, "hosts"),
+        { path: ["assets"], options: { inventory: "i1", system: ["Debian 13", "Windows 11"], page: "2" } });
+    // Its own list, filtered: Back to it as it was, "All hosts" to all of them.
+    const own = detailLocation("hosts", "h1", ["hosts"], { state: "critical" });
+    assert.deepEqual(own.options, { from: "hosts?state=critical" });
+    assert.deepEqual(originLocation(own.options.from, "hosts"), { path: ["hosts"], options: { state: "critical" } });
+    // What a value holds is not taken for the address's own signs.
+    assert.deepEqual(originLocation(detailLocation("hosts", "h1", ["assets"], { system: "a&b=c?d/e" }).options.from, "hosts"),
+        { path: ["assets"], options: { system: "a&b=c?d/e" } });
+});
+
+test("Back goes back twice, and the address grows no further", () => {
+    // Assets, filtered, then a host, then a run of the host's.
+    const host = detailLocation("hosts", "h1", ["assets"], { inventory: "i1" });
+    const run = runLocation("r1", host.path, host.options);
+    assert.deepEqual(originLocation(run.options.from), { path: ["hosts", "h1"], options: { from: "assets?inventory=i1" } });
+    // On from the run to another host: the run's own origin, not the one under it.
+    const other = detailLocation("hosts", "h2", run.path, run.options);
+    assert.deepEqual(originLocation(other.options.from, "hosts"), { path: ["runs", "r1"], options: { from: "hosts/h1" } });
+    // Too long, without its options.
+    const long = detailLocation("hosts", "h1", ["assets"], { system: "x".repeat(3000) });
+    assert.deepEqual(long.options, { from: "assets" });
 });
 
 test("only a known section is gone back to", () => {
-    assert.deepEqual(originPath("templates"), ["templates"]);
-    assert.deepEqual(originPath("projects/p1/drafts/d1"), ["projects", "p1", "drafts", "d1"]);
-    assert.deepEqual(originPath("runs/r0"), ["runs", "r0"]);
-    assert.deepEqual(originPath("overview"), []);
-    assert.equal(originPath("runs"), null);
-    assert.equal(originPath(undefined), null);
-    assert.equal(originPath(""), null);
-    assert.equal(originPath("elsewhere"), null);
+    assert.deepEqual(originLocation("templates")?.path, ["templates"]);
+    assert.deepEqual(originLocation("projects/p1/drafts/d1")?.path, ["projects", "p1", "drafts", "d1"]);
+    assert.deepEqual(originLocation("runs/r0")?.path, ["runs", "r0"]);
+    assert.deepEqual(originLocation("overview")?.path, []);
+    assert.equal(originLocation("runs"), null);
+    assert.equal(originLocation(undefined), null);
+    assert.equal(originLocation(""), null);
+    assert.equal(originLocation("elsewhere"), null);
 });

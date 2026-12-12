@@ -3,6 +3,8 @@ declare module "cockpit" {
         readonly path: string[];
         readonly options: Record<string, string | string[]>;
         go(path: string | string[], options?: Record<string, string | string[]>): void;
+        // As go, in place of the entry of the history.
+        replace(path: string | string[], options?: Record<string, string | string[]>): void;
     }
 
     interface CockpitSpawnOptions {

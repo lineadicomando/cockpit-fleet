@@ -20,7 +20,7 @@ import type { Facet, Selection } from "../lib/filters.ts";
 import { call } from "../lib/fleet.ts";
 import { formatDuration, formatTime } from "../lib/format.ts";
 import { useCockpitLocation, useLoad, usePolling } from "../lib/hooks.ts";
-import { originPath } from "../lib/sections.ts";
+import { originLocation } from "../lib/sections.ts";
 import { useCan } from "../lib/session.tsx";
 import type { CheckDetail, CheckState, Run } from "../lib/types.ts";
 import { DisableChecksModal, StaleLabel, StateCountLabels, StateLabel, useKindNames, useStateNames } from "./ChecksPage.tsx";
@@ -51,7 +51,7 @@ export function CheckDetailPage({ id }: { id: string }) {
     const check = useLoad(() => call<CheckDetail>("check.get", { id }));
     const cycles = useLoad(() => call<{ runs: Run[] }>("run.list", { check_id: id, limit: 50 }));
     const location = useCockpitLocation();
-    const origin = originPath(location.options.from, "checks");
+    const origin = originLocation(location.options.from, "checks");
     const selection = readSelection(location.options, ["state"]);
     const choose = (next: Selection) => {
         const { state: _state, ...others } = location.options;
@@ -67,7 +67,7 @@ export function CheckDetailPage({ id }: { id: string }) {
     const wanted = search.trim().toLowerCase();
     const hosts = bySeverity([...(check.data?.hosts ?? [])].sort((a, b) => a.host.localeCompare(b.host, undefined, { numeric: true })), shownState)
         .filter(state => (!wanted || state.host.toLowerCase().includes(wanted)) && passes(state, FACETS, selection));
-    const paged = usePaged("check-hosts", hosts, `${wanted}/${(selection.state ?? []).join()}`);
+    const paged = usePaged("check-hosts", hosts, `${wanted}/${(selection.state ?? []).join()}`, "page");
     const stateCounts = facetCounts(check.data?.hosts ?? [], FACETS, selection, "state");
     const stateNames: Record<string, string> = { ...names, paused: t("Checks paused") };
 
@@ -110,7 +110,7 @@ export function CheckDetailPage({ id }: { id: string }) {
     return (
         <>
             <PageNav links={[
-                origin && { label: t("Back"), onClick: () => cockpit.location.go(origin) },
+                origin && { label: t("Back"), onClick: () => cockpit.location.go(origin.path, origin.options) },
                 { label: t("All checks"), onClick: () => cockpit.location.go(["checks"]) },
             ]} />
             <StaleAlert loaded={check} />

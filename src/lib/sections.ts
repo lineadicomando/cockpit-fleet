@@ -25,25 +25,74 @@ export function groupOf(groups: { key: string; sections: string[] }[], section: 
     return groups.find(group => group.sections.includes(section)) ?? groups[0];
 }
 
-// A run's or a host's page carries the page it was opened from
-// (#/runs/ID?from=templates), for a link that goes back there. Its own
-// list needs none: the page has a link to it anyway.
-export function detailLocation(section: string, id: string, from: string[]): { path: string[]; options: Record<string, string> } {
-    const origin = from.length === 0 ? "overview" : from.join("/");
+type Options = Record<string, string | string[]>;
+
+// Past this, the page opened from is carried without its options.
+const LONGEST_ORIGIN = 2000;
+
+// A page as `from` carries it: its path and its options, as in the address
+// (assets?inventory=i1&page=2), so that Back finds it as it was left.
+export function joinOrigin(path: string[], options: Options): string {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(options)) {
+        for (const one of Array.isArray(value) ? value : [value]) {
+            if (typeof one === "string") query.append(key, one);
+        }
+    }
+    const text = query.toString();
+    return path.join("/") + (text ? `?${text}` : "");
+}
+
+export function splitOrigin(text: string): { path: string[]; options: Options } {
+    const at = text.indexOf("?");
+    const path = (at < 0 ? text : text.slice(0, at)).split("/").filter(part => part !== "");
+    const options: Options = {};
+    for (const [key, value] of new URLSearchParams(at < 0 ? "" : text.slice(at + 1))) {
+        const had = options[key];
+        options[key] = had === undefined ? value : [...(Array.isArray(had) ? had : [had]), value];
+    }
+    return { path, options };
+}
+
+// The page at PATH with OPTIONS as a detail page opened from it carries it.
+// Its own `from` is kept, so that Back from there goes back twice, but not
+// the one under that: the address does not grow with each page opened.
+function originOf(path: string[], options: Options): string {
+    const { from, ...kept } = options;
+    let whole = joinOrigin(path, kept);
+    if (typeof from === "string") {
+        const before = splitOrigin(from);
+        const { from: _deeper, ...rest } = before.options;
+        whole = joinOrigin(path, { ...kept, from: joinOrigin(before.path, rest) });
+    }
+    if (whole.length <= LONGEST_ORIGIN) return whole;
+    const shorter = joinOrigin(path, kept);
+    return shorter.length <= LONGEST_ORIGIN ? shorter : path.join("/");
+}
+
+// A run's or a host's page carries the page it was opened from, with its
+// filters and page (#/hosts/ID?from=assets%3Finventory%3Di1), for a link
+// that goes back there. Its own list needs none unless filtered: the page
+// has a link to the whole list anyway.
+export function detailLocation(section: string, id: string, from: string[], fromOptions: Options = {}): { path: string[]; options: Options } {
+    const path = from.length === 0 ? ["overview"] : from;
+    const origin = path.join("/");
+    const plain = Object.keys(fromOptions).length === 0;
     // Its own list, or the page itself when it is opened twice in a row.
-    const none = origin === section || origin === `${section}/${id}`;
-    return { path: [section, id], options: none ? {} : { from: origin } };
+    const none = (origin === section && plain) || origin === `${section}/${id}`;
+    return { path: [section, id], options: none ? {} : { from: originOf(path, fromOptions) } };
 }
 
-export function runLocation(id: string, from: string[]): { path: string[]; options: Record<string, string> } {
-    return detailLocation("runs", id, from);
+export function runLocation(id: string, from: string[], fromOptions: Options = {}): { path: string[]; options: Options } {
+    return detailLocation("runs", id, from, fromOptions);
 }
 
-// The path a detail page of section goes back to, or null when there is
-// none to offer. It is read from the URL, so only a known section is taken.
-export function originPath(from: string | string[] | undefined, section = "runs"): string[] | null {
-    const path = (typeof from === "string" ? from : "").split("/").filter(part => part !== "");
+// Where a detail page of SECTION goes back to, or null when there is none to
+// offer. It is read from the URL, so only a known section is taken; the
+// options are checked by the page they lead to, as any typed in the address.
+export function originLocation(from: string | string[] | undefined, section = "runs"): { path: string[]; options: Options } | null {
+    const { path, options } = splitOrigin(typeof from === "string" ? from : "");
     if (path.length === 0 || !SECTIONS.includes(path[0])) return null;
-    if (path.length === 1 && path[0] === section) return null;
-    return path[0] === "overview" ? [] : path;
+    if (path.length === 1 && path[0] === section && Object.keys(options).length === 0) return null;
+    return { path: path[0] === "overview" ? [] : path, options };
 }

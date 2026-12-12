@@ -1,7 +1,7 @@
 // The pieces of a long list that the pages share: the filters in use, the
 // choice of grouping, groups that open and close, pages, the view kept in the browser.
 
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
     Badge, Content, EmptyState, EmptyStateFooter, Flex, FlexItem, Label, LabelGroup, MenuToggle, Select, SelectList, SelectOption,
@@ -25,7 +25,10 @@ export function useStoredView<T>(name: string, read: (text: string | null) => T)
 
 // The page of a long list one is on, and how many rows a page draws, kept
 // per list. Back to the first page when what RESETON holds changes: the
-// filters, the grouping.
+// filters, the grouping. A list whose rows open a detail page keeps its page
+// in the address instead, under the option INADDRESS, so that Back from
+// there finds it on the same page; a change of page replaces the entry of
+// the history rather than adding one.
 export interface Paging {
     page: number;
     perPage: number;
@@ -35,7 +38,20 @@ export interface Paging {
 
 const readListPerPage = (text: string | null) => readPerPage(text, PER_PAGE[0]);
 
-export function usePaging(name: string, resetOn: unknown): Paging {
+// The page an address names: a whole number from 1, else the first.
+export function readPage(value: unknown): number {
+    const page = typeof value === "string" && /^[0-9]{1,6}$/.test(value) ? Number(value) : 1;
+    return page >= 1 ? page : 1;
+}
+
+function placePage(option: string, page: number) {
+    const { [option]: had, ...others } = cockpit.location.options;
+    const wanted = page > 1 ? String(page) : undefined;
+    if (had === wanted) return;
+    cockpit.location.replace(cockpit.location.path, wanted ? { ...others, [option]: wanted } : others);
+}
+
+export function usePaging(name: string, resetOn: unknown, inAddress?: string): Paging {
     // Per user, as the views; a part of a page drawn on its own may have no session.
     const user = useContext(SessionContext)?.user ?? "";
     const [perPage, storePerPage] = useStoredState(`cockpit-fleet.${name}-per-page.${user}`, readListPerPage);
@@ -44,13 +60,25 @@ export function usePaging(name: string, resetOn: unknown): Paging {
     // Forgotten as soon as it changes, not only while it differs: back to
     // the filters of before is the first page too.
     if (wanted.key !== key) setWanted({ key, page: 1 });
+    const options = useCockpitLocation().options;
+    // What RESETON held when the page in the address was last set: on
+    // coming back, what it holds then.
+    const settled = useRef(key);
+    useEffect(() => {
+        if (!inAddress || settled.current === key) return;
+        settled.current = key;
+        placePage(inAddress, 1);
+    }, [inAddress, key]);
+    const place = (page: number) => inAddress ? placePage(inAddress, page) : setWanted({ key, page });
     return {
-        page: wanted.key === key ? wanted.page : 1,
+        page: inAddress
+            ? (settled.current === key ? readPage(options[inAddress]) : 1)
+            : (wanted.key === key ? wanted.page : 1),
         perPage,
-        setPage: page => setWanted({ key, page }),
+        setPage: place,
         setPerPage: value => {
             storePerPage(value);
-            setWanted({ key, page: 1 });
+            place(1);
         },
     };
 }
@@ -75,8 +103,8 @@ export function ListPagination({ id, rows, page, paging, where }: {
 
 // A list with no groups drawn a page at a time: the items of the page, and
 // its pages above (or none: where a table is short of room) and under it.
-export function usePaged<T>(name: string, items: T[], resetOn: unknown = null) {
-    const paging = usePaging(name, resetOn);
+export function usePaged<T>(name: string, items: T[], resetOn: unknown = null, inAddress?: string) {
+    const paging = usePaging(name, resetOn, inAddress);
     const { items: shown, page } = pageOf(items, paging.page, paging.perPage);
     const pages = (where: "top" | "bottom") => <ListPagination id={name} rows={items.length} page={page} paging={paging} where={where} />;
     return { items: shown, pages };

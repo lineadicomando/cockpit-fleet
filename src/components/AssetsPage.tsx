@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
     Button,
@@ -34,6 +34,9 @@ import { FilterBar, GroupByChoice, GroupedRows, ListPagination, NothingMatches, 
 import { LaunchModal } from "./TemplatesPage.tsx";
 import { Alert, SearchInput, TabPanel, Tabs } from "./pf.tsx";
 
+// The longest name of a package taken from the address.
+const LONGEST_PACKAGE = 256;
+
 function Hardware({ host }: { host: CmdbHost }) {
     const hardware = host.hardware;
     const what = [hardware.vendor, hardware.model].filter(Boolean).join(" ");
@@ -65,40 +68,42 @@ export function Compliance({ compliant }: { compliant: boolean | null }) {
         : <Label isCompact color="orange">{t("Drifted")}</Label>;
 }
 
-function PackageSearch({ inventoryId }: { inventoryId: string }) {
+// The search is in the address (?package=NAME), as the filters: a host found
+// here and opened has Back to the hosts found, on the same page.
+function PackageSearch({ inventoryId, wanted, onSearch }: { inventoryId: string; wanted: string; onSearch: (name: string) => void }) {
     const { t } = useTranslation();
-    const [name, setName] = useState("");
-    const [found, setFound] = useState<{ packages: PackageHit[]; more: boolean } | null>(null);
-    const [error, setError] = useState<string | null>(null);
-    // Each search starts from the first page.
+    const [name, setName] = useState(wanted);
+    // The browser's own Back changes the search under the field.
+    useEffect(() => setName(wanted), [wanted]);
+    const found = useLoad<{ packages: PackageHit[]; more: boolean } | null>(() => wanted
+        ? call<{ packages: PackageHit[]; more: boolean }>("cmdb.packages", { name: wanted, ...(inventoryId ? { inventory_id: inventoryId } : {}) })
+        : Promise.resolve(null), [wanted, inventoryId]);
+    // Each search starts from the first page, the same one again too.
     const [searches, setSearches] = useState(0);
-    const paged = usePaged("assets-packages", found?.packages ?? [], searches);
+    const paged = usePaged("assets-packages", found.data?.packages ?? [], [wanted, inventoryId, searches], "page");
+    const error = found.error ? message(found.error) : null;
 
-    async function search() {
-        setError(null);
-        try {
-            setFound(await call<{ packages: PackageHit[]; more: boolean }>("cmdb.packages", {
-                name: name.trim(), ...(inventoryId ? { inventory_id: inventoryId } : {}),
-            }));
-            setSearches(searches + 1);
-        } catch (ex) {
-            setError(message(ex));
-        }
+    function search() {
+        const text = name.trim();
+        if (!text) return;
+        setSearches(searches + 1);
+        if (text === wanted) found.reload();
+        else onSearch(text);
     }
 
     return (
         <>
             <Flex gap={{ default: "gapSm" }} style={{ marginBlockEnd: "1rem" }}>
                 <SearchInput aria-label={t("Package")} placeholder={t("Name of a package, or part of it")} value={name} style={{ minWidth: "20rem" }}
-                    onChange={(_e, value) => setName(value)} onSearch={search} onClear={() => { setName(""); setFound(null); }} />
+                    onChange={(_e, value) => setName(value)} onSearch={search} onClear={() => { setName(""); onSearch(""); }} />
                 <Button variant="secondary" onClick={search} isDisabled={!name.trim()}>{t("Find")}</Button>
             </Flex>
             {error && <Alert variant="danger" isInline title={error} />}
-            {found && (found.packages.length === 0
+            {wanted && found.data && (found.data.packages.length === 0
                 ? <Content component="p">{t("No host has a package by that name.")}</Content>
                 : (
                     <>
-                        {found.more && <Alert variant="info" isInline isPlain title={t("Only the first 5000 are shown: be more precise.")} />}
+                        {found.data.more && <Alert variant="info" isInline isPlain title={t("Only the first 5000 are shown: be more precise.")} />}
                         {paged.pages("top")}
                         <Table variant="compact" aria-label={t("Packages found")}>
                             <Thead><Tr><Th>{t("Package")}</Th><Th>{t("Version")}</Th><Th>{t("Architecture")}</Th><Th>{t("Host")}</Th><Th>{t("Inventory")}</Th></Tr></Thead>
@@ -126,10 +131,18 @@ function PackageSearch({ inventoryId }: { inventoryId: string }) {
 export function AssetsPage() {
     const { t } = useTranslation();
     const [view, setView] = useStoredView("assets-view", readHostListView);
-    const [tab, setTab] = useState<string | number>("hosts");
-    // The filters are in the address: a link of the Overview is a choice made here.
-    const selection = readAssetSelection(useCockpitLocation().options);
-    const choose = (next: Selection) => cockpit.location.go(["assets"], selectionOptions(next));
+    // The filters are in the address: a link of the Overview is a choice
+    // made here. The tab and the package searched for too, for Back from a host.
+    const options = useCockpitLocation().options;
+    const selection = readAssetSelection(options);
+    const tab = options.tab === "packages" ? "packages" : "hosts";
+    const wantedPackage = typeof options.package === "string" ? options.package.slice(0, LONGEST_PACKAGE) : "";
+    const place = (next: Selection, nextTab: string, name: string) => cockpit.location.go(["assets"], {
+        ...selectionOptions(next),
+        ...(nextTab === "packages" ? { tab: nextTab } : {}),
+        ...(name ? { package: name } : {}),
+    });
+    const choose = (next: Selection) => place(next, tab, wantedPackage);
     const inventoryId = selection.inventory?.[0] ?? "";
     const inventories = useLoad(() => call<{ inventories: Inventory[] }>("inventory.list"));
     const data = useLoad(() => call<{ hosts: CmdbHost[] }>("cmdb.list", inventoryId ? { inventory_id: inventoryId } : {}), [inventoryId]);
@@ -146,7 +159,7 @@ export function AssetsPage() {
     const groups = hostGroups(shown, grouped, host => host.inventory);
     const allOpen = groups.every(group => isHostGroupOpen(view, group));
     // A closed group is one row of a page.
-    const paging = usePaging("assets", [view.search, selection, view.groupBy]);
+    const paging = usePaging("assets", [view.search, selection, view.groupBy], "page");
     const paged = pageGroups(groups, group => !grouped || isHostGroupOpen(view, group), paging.page, paging.perPage);
     const pages = (where: "top" | "bottom") => <ListPagination id="assets" rows={paged.rows} page={paged.page} paging={paging} where={where} />;
     const stamp = new Date().toISOString().slice(0, 10);
@@ -174,12 +187,12 @@ export function AssetsPage() {
     return (
         <>
             <SectionHeader title={t("Assets")} />
-            <Tabs panelId="assets-view" activeKey={tab} onSelect={(_e, key) => setTab(key)} isSubtab style={{ marginBlockEnd: "1rem" }}>
+            <Tabs panelId="assets-view" activeKey={tab} onSelect={(_e, key) => place(selection, String(key), wantedPackage)} isSubtab style={{ marginBlockEnd: "1rem" }}>
                 <Tab eventKey="hosts" title={<TabTitleText>{t("Hosts")}</TabTitleText>} />
                 <Tab eventKey="packages" title={<TabTitleText>{t("Find a package")}</TabTitleText>} />
             </Tabs>
             <TabPanel panelId="assets-view" active={tab}>
-                {tab === "packages" && <PackageSearch inventoryId={inventoryId} />}
+                {tab === "packages" && <PackageSearch inventoryId={inventoryId} wanted={wantedPackage} onSearch={name => place(selection, tab, name)} />}
                 {tab === "hosts" && (
                     <ListState loaded={data} isEmpty={loaded => loaded.hosts.length === 0}
                         emptyTitle={t("No hosts yet")}

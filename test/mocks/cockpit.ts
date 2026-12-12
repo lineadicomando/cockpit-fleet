@@ -103,10 +103,26 @@ const cockpit = {
         };
         return p;
     },
-    location: { path: [] as string[], options: {} as Record<string, unknown>, go(..._args: unknown[]) { /* no-op */ } },
+    // go() does nothing unless a test makes it move (moveTo); replace(), which
+    // a page calls on its own (the page of a list), moves.
+    location: {
+        path: [] as string[],
+        options: {} as Record<string, unknown>,
+        go(..._args: unknown[]) { /* no-op */ },
+        replace(path: string[], options: Record<string, unknown> = {}) { moveTo(path, options); },
+    },
     jump(path: string) { jumps.push(path); },
-    addEventListener() { /* no-op */ },
-    removeEventListener() { /* no-op */ },
+    addEventListener(event: string, listener: () => void) { if (event === "locationchanged") listeners.add(listener); },
+    removeEventListener(event: string, listener: () => void) { if (event === "locationchanged") listeners.delete(listener); },
 };
+
+const listeners = new Set<() => void>();
+
+// The address changed as Cockpit changes it, the pages that follow it told.
+export function moveTo(path: string[], options: Record<string, unknown> = {}): void {
+    cockpit.location.path = path;
+    cockpit.location.options = options;
+    for (const listener of [...listeners]) listener();
+}
 
 export default cockpit;
