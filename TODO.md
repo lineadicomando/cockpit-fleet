@@ -24,22 +24,21 @@ interface and passed (`history/tests.md`).
 Then (11 December): forks, output detail and a host limit for every step
 of a workflow, as its defaults, at launch and in a schedule (schema 49;
 `decisions.md`, "Values of a workflow at launch"); `ct-test` of
-`workflows` and `schedules` on the three. Not yet in production.
+`workflows` and `schedules` on the three. Then (12 December): a workflow
+may list the inventories a launch chooses from (schema 50; `decisions.md`,
+"Inventories of a workflow"); `ct-test` of `workflows` and `schedules` on
+the three, the new scenario `workflow-inventories` passed. Neither yet in
+production.
 
-To resume: `git status`, `git log origin/main..`; `make check` (1006
-backend, 482 frontend tests); `ct-test` on the three on 10 December;
-`make browser-test`, the 13 scenarios of a container, on 11 December.
+To resume: `git status`, `git log origin/main..`; `make check` (1021
+backend, 500 frontend tests); `ct-test` on the three on 10 December;
+`make browser-test`, the 13 scenarios of a container, on 11 December
+(`workflow-inventories`, the 14th, on 12 December).
 
 ## Next
 
-Each step designed in its architecture file first, then a commit. What
-field use asks for (below).
-
-- Inventories of a workflow (12 December; `architecture/workflows.md`,
-  "Where its steps are from"): a list a launch chooses from. Design and
-  backend done (schema 50, `launch_inventory_ids`; `ct-test` of
-  `workflows` and `schedules` on the three, 12 December) and the frontend;
-  then the scenario `labs-launch`.
+Each step designed in its architecture file first, then a commit. Nothing
+planned: what field use asks for (below).
 
 ## Open: to see in the field
 
