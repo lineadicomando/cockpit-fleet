@@ -28,8 +28,9 @@ A workflow may name a project, an inventory or both: its steps are then
 templates of that project, and every step runs on that inventory, which
 each template must allow. A run holds a copy of that too, and checks each
 step again as it starts it. One that names no inventory may be given one
-at launch, among those every step allows; without, each step runs on its
-template's default.
+at launch, among those every step allows, or among those it lists, which
+every step must allow; without, each step runs on its template's default,
+unless it lists some.
 
 Forks, verbosity and a limit for every step: the workflow's defaults, which
 a launch or a schedule may replace; forks and verbosity replace each step's
@@ -45,7 +46,7 @@ from . import approvals, jobs, journal, runs, store, survey, variables
 from .cli import Context, Id, Int, Obj, Objs, Str, Strs, Values, command
 from .errors import BadRequest, Conflict, FleetError
 from .names import check_id
-from .resources import allows
+from .resources import MAX_INVENTORIES, allows
 from .validators import check_limit
 
 MAX_NODES = 50
@@ -94,7 +95,11 @@ def run_inventory(ctx: Context, workflow, nodes: list[dict],
         if inventory_id and inventory_id != workflow["inventory_id"]:
             raise Conflict(f"the workflow {workflow['name']} runs on its own inventory")
         return workflow["inventory_id"]
+    listed = launch_inventories(ctx.conn, workflow["id"])
     if not inventory_id:
+        if listed:
+            raise BadRequest(f"the workflow {workflow['name']} is launched on one of the"
+                             " inventories it lists: choose one")
         lacking = _lacking(ctx.conn, nodes)
         if lacking is not None:
             raise BadRequest(f"the step {lacking['name'] or lacking['id']} of the workflow"
@@ -102,6 +107,9 @@ def run_inventory(ctx: Context, workflow, nodes: list[dict],
         return None
     inventory = store.usable(store.fetch(ctx.conn, "inventories", inventory_id, "inventory"),
                              "inventory")
+    if listed and inventory_id not in listed:
+        raise Conflict(f"the workflow {workflow['name']} is not launched on the inventory"
+                       f" {inventory['name']}: choose one of those it lists")
     for node in nodes:
         template = store.fetch(ctx.conn, "templates", node["template_id"], "template")
         if not allows(ctx.conn, template, inventory_id):
@@ -109,6 +117,41 @@ def run_inventory(ctx: Context, workflow, nodes: list[dict],
                            f" {workflow['name']} is not launched on the inventory"
                            f" {inventory['name']}")
     return inventory_id
+
+
+def launch_inventories(conn, workflow_id: str) -> list[str]:
+    """The inventories a workflow lists for its launches to choose from, by
+    id in the order of their names; none: it names one, or any its steps
+    allow."""
+    return [row[0] for row in conn.execute(
+        "SELECT l.inventory_id FROM workflow_inventories l"
+        " JOIN inventories i ON i.id = l.inventory_id WHERE l.workflow_id = ?"
+        " ORDER BY i.name COLLATE NOCASE", (workflow_id,))]
+
+
+def _check_listed(ctx: Context, params: Values, row, scope: dict,
+                  nodes: list[dict]) -> list[str]:
+    """The inventories a workflow is to list: those given, else those it
+    lists already; none when it names one. Each must be allowed by every
+    step."""
+    given = "launch_inventory_ids" in params.given
+    listed = list(dict.fromkeys(params["launch_inventory_ids"])) if given else []
+    if scope["inventory_id"]:
+        if listed:
+            raise BadRequest("give either inventory_id or launch_inventory_ids")
+        return []
+    if not given and row is not None:
+        listed = launch_inventories(ctx.conn, row["id"])
+    templates = [store.fetch(ctx.conn, "templates", template_id, "template")
+                 for template_id in dict.fromkeys(node["template_id"] for node in nodes)]
+    for inventory_id in listed:
+        inventory = store.usable(store.fetch(ctx.conn, "inventories", inventory_id,
+                                             "inventory"), "inventory")
+        for template in templates:
+            if not allows(ctx.conn, template, inventory_id):
+                raise BadRequest(f"the job template {template['name']} is not launched on the"
+                                 f" inventory {inventory['name']}, which this workflow lists")
+    return listed
 
 
 def choices(conn, nodes: list[dict]) -> list[str] | None:
@@ -245,11 +288,13 @@ def _workflow(ctx: Context, row) -> dict:
     last_runs = {one["inventory"]: {key: one[key] for key in ("id", "status", "warnings",
                                                               "created_at")}
                  for one in ctx.conn.execute(_LAST_RUNS, (row["id"],)).fetchall()}
+    listed = launch_inventories(ctx.conn, row["id"])
     return {"id": row["id"], "name": row["name"], "description": row["description"],
             "project_id": row["project_id"], "inventory_id": row["inventory_id"],
-            "inventory_ids": _offered(ctx.conn, row),
-            "needs_inventory": not row["inventory_id"] and _lacking(ctx.conn, store.loads(
-                row["nodes"], [])) is not None,
+            "launch_inventory_ids": listed,
+            "inventory_ids": _offered(ctx.conn, row, listed),
+            "needs_inventory": not row["inventory_id"] and (bool(listed) or _lacking(
+                ctx.conn, store.loads(row["nodes"], [])) is not None),
             "nodes": [node_out(node) for node in store.loads(row["nodes"], [])],
             "edges": store.loads(row["edges"], []),
             "extra_vars": store.loads(row["extra_vars"], {}),
@@ -261,11 +306,14 @@ def _workflow(ctx: Context, row) -> dict:
             "last_runs": last_runs}
 
 
-def _offered(conn, row) -> list[str] | None:
+def _offered(conn, row, listed: list[str]) -> list[str] | None:
     """The inventories a launch of a workflow may choose, by id; None: any."""
     if row["inventory_id"]:
         return [row["inventory_id"]]
-    return choices(conn, store.loads(row["nodes"], []))
+    allowed = choices(conn, store.loads(row["nodes"], []))
+    if listed:
+        return listed if allowed is None else [one for one in listed if one in allowed]
+    return allowed
 
 
 # What a launch or a schedule of a workflow may give every step in place of
@@ -287,6 +335,11 @@ _WORKFLOW_PARAMS = {
     "inventory_id": Id("If given, every step runs on this inventory, which its job template"
                        " must allow; if not, one may be chosen at launch",
                        required=False),
+    "launch_inventory_ids": Strs("With no inventory_id: the inventories a launch chooses"
+                                 " from, always, each allowed by every step; empty: any"
+                                 " every step allows, or each step's own. Left out of an"
+                                 " update: unchanged, unless inventory_id is given",
+                                 max_items=MAX_INVENTORIES),
     "nodes": Objs("The steps: id (a-z, 0-9, - and _), name, template_id, limit (a host"
                   " pattern that narrows the template's), ignore_limit (true: the workflow's"
                   " limit does not narrow this step, such as a report on localhost),"
@@ -315,7 +368,7 @@ _WORKFLOW_PARAMS = {
 }
 
 
-def _values(ctx: Context, params: Values, row=None) -> dict:
+def _values(ctx: Context, params: Values, row=None) -> tuple[dict, list[str]]:
     scope = {}
     for column, table, what in _SCOPE:
         scope[column] = params[column] or None
@@ -323,6 +376,7 @@ def _values(ctx: Context, params: Values, row=None) -> dict:
             store.usable(store.fetch(ctx.conn, table, scope[column], what), what)
     nodes = _check_nodes(ctx, params["nodes"], scope)
     edges = _check_edges(nodes, params["edges"])
+    listed = _check_listed(ctx, params, row, scope, nodes)
     values = {"name": store.check_name(params["name"]),
               "description": params["description"].strip(), **scope,
               "nodes": json.dumps(nodes), "edges": json.dumps(edges), "updated_at": store.now()}
@@ -334,7 +388,7 @@ def _values(ctx: Context, params: Values, row=None) -> dict:
         values["overrides"] = json.dumps(_replaced(ctx, params, stored))
     if row is None or "limit" in params.given:
         values["limit_hosts"] = _limit(params["limit"])
-    return values
+    return values, listed
 
 
 
@@ -375,7 +429,7 @@ def _sets(ctx: Context, params: Values) -> list[str] | None:
 
 
 def _save(ctx: Context, workflow_id: str, values: dict, sets: list[str] | None,
-          create: bool) -> dict:
+          listed: list[str], create: bool) -> dict:
     conn = ctx.conn
     conn.execute("BEGIN IMMEDIATE")
     try:
@@ -386,6 +440,9 @@ def _save(ctx: Context, workflow_id: str, values: dict, sets: list[str] | None,
             store.update(conn, "workflows", workflow_id, values, "workflow")
         if sets is not None:
             variables.save_workflow_sets(conn, workflow_id, sets)
+        conn.execute("DELETE FROM workflow_inventories WHERE workflow_id = ?", (workflow_id,))
+        conn.executemany("INSERT INTO workflow_inventories (workflow_id, inventory_id)"
+                         " VALUES (?, ?)", [(workflow_id, one) for one in listed])
         _sync_uses(ctx, workflow_id)
         conn.execute("COMMIT")
     except BaseException:
@@ -409,7 +466,8 @@ def workflow_create(ctx: Context, params: Values) -> dict:
     ends. With a project, only its templates are steps; with an inventory,
     every step runs there, and only templates that allow it are steps. Its
     extra variables and sets of variables reach every step."""
-    return _save(ctx, store.new_id("w"), _values(ctx, params), _sets(ctx, params), create=True)
+    values, listed = _values(ctx, params)
+    return _save(ctx, store.new_id("w"), values, _sets(ctx, params), listed, create=True)
 
 
 @command("workflow.update", role="admin", mutating=True,
@@ -417,11 +475,11 @@ def workflow_create(ctx: Context, params: Values) -> dict:
 def workflow_update(ctx: Context, params: Values) -> dict:
     """Change a workflow; its runs under way go on with the steps they started with."""
     row = store.fetch(ctx.conn, "workflows", params["id"], "workflow")
-    values = _values(ctx, params, row)
+    values, listed = _values(ctx, params, row)
     sets = _sets(ctx, params)
     if values["inventory_id"] is None:
-        _keep_schedules(ctx, params["id"], store.loads(values["nodes"], []))
-    return _save(ctx, params["id"], values, sets, create=False)
+        _keep_schedules(ctx, params["id"], store.loads(values["nodes"], []), listed)
+    return _save(ctx, params["id"], values, sets, listed, create=False)
 
 
 @command("workflow.delete", role="admin", mutating=True, agent="code",
@@ -441,9 +499,22 @@ def _lacking(conn, nodes: list[dict]) -> dict | None:
         (node["template_id"],)).fetchone()), None)
 
 
-def _keep_schedules(ctx: Context, workflow_id: str, nodes: list[dict]) -> None:
+def _keep_schedules(ctx: Context, workflow_id: str, nodes: list[dict],
+                    listed: list[str]) -> None:
     """Refuse a step with no default inventory while a schedule launches the
-    workflow, naming no inventory, on each step's default."""
+    workflow, naming no inventory, on each step's default; and a list of
+    inventories that leaves out a schedule's."""
+    if listed:
+        names = [row[0] for row in ctx.conn.execute(
+            "SELECT name FROM schedules WHERE workflow_id = ? AND (inventory_id IS NULL"
+            " OR inventory_id NOT IN (SELECT value FROM json_each(?)))"
+            " ORDER BY name COLLATE NOCASE", (workflow_id, json.dumps(listed)))]
+        if names:
+            raise Conflict("schedules launch this workflow on an inventory it would not"
+                           " list: " + ", ".join(names[:5])
+                           + (" and others" if len(names) > 5 else "")
+                           + "; give them one of its inventories first")
+        return
     lacking = _lacking(ctx.conn, nodes)
     if lacking is None:
         return

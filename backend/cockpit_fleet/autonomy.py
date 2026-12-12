@@ -80,7 +80,11 @@ def _inventories(conn, name: str, params: dict) -> set[str]:
             return {_text(params.get("inventory_id"))}
         workflow = _text(params.get("id"))
         if name == "workflow.resume":
-            row = conn.execute("SELECT workflow_id FROM runs WHERE id = ?", (workflow,)).fetchone()
+            row = conn.execute("SELECT workflow_id, json_extract(options, '$.inventory') AS chosen"
+                               " FROM runs WHERE id = ? AND json_valid(options)",
+                               (workflow,)).fetchone()
+            if row and isinstance(row["chosen"], str) and row["chosen"]:
+                return {row["chosen"]}
             workflow = row["workflow_id"] if row and row["workflow_id"] else ""
         rows = conn.execute("SELECT inventory_id FROM workflows WHERE id = ?1"
                             " AND inventory_id IS NOT NULL UNION SELECT t.inventory_id"

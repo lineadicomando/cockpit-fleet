@@ -690,8 +690,8 @@ def inventory_update(ctx: Context, params: Values) -> dict:
              "id": Id(),
          })
 def inventory_delete(ctx: Context, params: Values) -> dict:
-    """Delete an inventory that no template uses, nor allows at launch, and
-    the files of one written here."""
+    """Delete an inventory that no template uses, nor allows at launch, nor a
+    workflow lists, and the files of one written here."""
     inventory_id = params["id"]
     allowing = [row["name"] for row in ctx.conn.execute(
         "SELECT t.name FROM template_inventories i JOIN templates t ON t.id = i.template_id"
@@ -699,6 +699,12 @@ def inventory_delete(ctx: Context, params: Values) -> dict:
     if allowing:
         raise Conflict("job templates allow it at launch: " + ", ".join(allowing[:5])
                        + (" and others" if len(allowing) > 5 else ""))
+    listing = [row["name"] for row in ctx.conn.execute(
+        "SELECT w.name FROM workflow_inventories l JOIN workflows w ON w.id = l.workflow_id"
+        " WHERE l.inventory_id = ? ORDER BY w.name COLLATE NOCASE", (inventory_id,))]
+    if listing:
+        raise Conflict("workflows are launched on it: " + ", ".join(listing[:5])
+                       + (" and others" if len(listing) > 5 else ""))
     store.delete(ctx.conn, "inventories", inventory_id, "inventory")
     shutil.rmtree(paths.INVENTORIES_DIR / check_id(inventory_id, "inventory id"),
                   ignore_errors=True)
@@ -739,8 +745,8 @@ def inventory_duplicate(ctx: Context, params: Values) -> dict:
          params={"id": Id(), "starter": Bool(_STARTER_DOC)})
 def inventory_starter(ctx: Context, params: Values) -> dict:
     """Keep an inventory written here as a starter, or make it usable again;
-    it is refused while a template, a check or a maintenance window uses
-    it. Its hosts leave the list of hosts, with what was gathered of them,
+    it is refused while a template, a workflow, a check or a maintenance
+    window uses it. Its hosts leave the list of hosts, with what was gathered of them,
     and come back when it is read again."""
     inventory = store.fetch(ctx.conn, "inventories", params["id"], "inventory")
     if inventory["kind"] != "managed":
@@ -750,6 +756,8 @@ def inventory_starter(ctx: Context, params: Values) -> dict:
         users = _users(ctx, (
             ("template", "SELECT name FROM templates WHERE inventory_id = ?1 OR id IN"
              " (SELECT template_id FROM template_inventories WHERE inventory_id = ?1)"),
+            ("workflow", "SELECT name FROM workflows WHERE inventory_id = ?1 OR id IN"
+             " (SELECT workflow_id FROM workflow_inventories WHERE inventory_id = ?1)"),
             ("check", "SELECT name FROM checks WHERE inventory_id = ?"),
             ("maintenance window", "SELECT coalesce(nullif(comment, ''), id) AS name"
              " FROM maintenances WHERE inventory_id = ?")), inventory["id"])
@@ -1350,6 +1358,21 @@ def template_update(ctx: Context, params: Values) -> dict:
             raise Conflict(f"this job template is a step of the workflow {held['name']},"
                            " which takes its steps from one project or inventory: make"
                            " another job template instead")
+    # Nor may it leave out an inventory such a workflow lists for its launches.
+    if not values["any_inventory"]:
+        kept = sorted(one for one in allowed if one)
+        held = ctx.conn.execute(
+            "SELECT workflows.name FROM workflows"
+            " JOIN workflow_templates ON workflow_templates.workflow_id = workflows.id"
+            " JOIN workflow_inventories ON workflow_inventories.workflow_id = workflows.id"
+            " WHERE workflow_templates.template_id = ?"
+            " AND workflow_inventories.inventory_id NOT IN (SELECT value FROM json_each(?))"
+            " ORDER BY workflows.name COLLATE NOCASE LIMIT 1",
+            (template_id, json.dumps(kept))).fetchone()
+        if held is not None:
+            raise Conflict(f"this job template is a step of the workflow {held['name']},"
+                           " which is launched on an inventory it would no longer allow:"
+                           " make another job template instead")
     vaults = vault_ids(ctx, params)
     sets = variables.check_set_ids(ctx.conn, params["variable_set_ids"])
     return _save_template(ctx, template_id, values, vaults, create=False, sets=sets,

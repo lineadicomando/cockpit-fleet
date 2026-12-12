@@ -1136,6 +1136,19 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE workflows ADD COLUMN overrides TEXT NOT NULL DEFAULT '{}'",
         "ALTER TABLE workflows ADD COLUMN limit_hosts TEXT NOT NULL DEFAULT ''",
     ],
+    [
+        # The inventories a launch of a workflow chooses from, when it lists
+        # some in place of naming one (workflows.md, "Where its steps are
+        # from"); each allowed by every step.
+        """
+        CREATE TABLE workflow_inventories (
+            workflow_id   TEXT NOT NULL REFERENCES workflows (id) ON DELETE CASCADE,
+            inventory_id  TEXT NOT NULL REFERENCES inventories (id),
+            PRIMARY KEY (workflow_id, inventory_id)
+        )
+        """,
+        "CREATE INDEX workflow_inventories_of ON workflow_inventories (inventory_id)",
+    ],
 ]
 
 

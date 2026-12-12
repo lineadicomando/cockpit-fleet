@@ -453,6 +453,84 @@ class WorkflowTest(WorkflowBase):
         self.assertEqual(self.code("workflow.update", {"id": other["id"], "name": "other", **nodes}),
                          "conflict")
 
+    def test_a_workflow_may_list_the_inventories_a_launch_chooses_from(self):
+        lab = self.ok("inventory.create", {"name": "lab", "kind": "managed", "content": ""})
+        room = self.ok("inventory.create", {"name": "room", "kind": "managed", "content": ""})
+        other = self.ok("inventory.create", {"name": "other", "kind": "managed", "content": ""})
+        params = {key: self.first[key] for key in ("name", "project_id", "playbook",
+                                                   "inventory_id")}
+        self.ok("template.update", {"id": self.first["id"], **params,
+                                    "inventory_ids": [lab["id"], room["id"], other["id"]]})
+        params = {key: self.third[key] for key in ("name", "project_id", "playbook",
+                                                   "inventory_id")}
+        self.ok("template.update", {"id": self.third["id"], **params,
+                                    "inventory_ids": [lab["id"], room["id"]]})
+        nodes = {"nodes": [{"id": "a", "template_id": self.first["id"]},
+                           {"id": "b", "template_id": self.third["id"]}],
+                 "edges": [{"from": "a", "to": "b", "condition": "success"}]}
+        # Each listed inventory must be allowed by every step.
+        answer = self.call("workflow.create", {"name": "w", **nodes,
+                                               "launch_inventory_ids": [lab["id"], other["id"]]})
+        self.assertEqual(answer["error"]["code"], "bad_request")
+        self.assertIn("notify", answer["error"]["message"])
+        self.assertIn("other", answer["error"]["message"])
+        self.assertEqual(self.code("workflow.create", {
+            "name": "w", **nodes, "inventory_id": lab["id"],
+            "launch_inventory_ids": [room["id"]]}), "bad_request")
+        workflow = self.ok("workflow.create", {"name": "w", **nodes,
+                                               "launch_inventory_ids": [room["id"], lab["id"]]})
+        self.assertEqual(workflow["launch_inventory_ids"], [lab["id"], room["id"]])
+        self.assertEqual(workflow["inventory_ids"], [lab["id"], room["id"]])
+        self.assertTrue(workflow["needs_inventory"])
+        # A launch chooses one of them, always.
+        self.assertEqual(self.code("workflow.launch", {"id": workflow["id"]}), "bad_request")
+        self.assertEqual(self.code("workflow.launch", {"id": workflow["id"],
+                                                       "inventory_id": self.first["inventory_id"]}),
+                         "conflict")
+        run = self.ok("workflow.launch", {"id": workflow["id"], "inventory_id": room["id"]})
+        self.assertEqual(self.ok("run.get", {"id": self.steps(run["id"])["a"][1]})
+                         ["inventory_id"], room["id"])
+        # So does a schedule.
+        self.assertEqual(self.code("schedule.create", {
+            "name": "nightly", "workflow_id": workflow["id"], "calendar": "daily"}),
+            "bad_request")
+        self.ok("schedule.create", {"name": "nightly", "workflow_id": workflow["id"],
+                                    "calendar": "daily", "inventory_id": room["id"]})
+        # Left out of an update, the list stays; one that leaves out a
+        # schedule's inventory is refused.
+        kept = self.ok("workflow.update", {"id": workflow["id"], "name": "w", **nodes})
+        self.assertEqual(kept["launch_inventory_ids"], [lab["id"], room["id"]])
+        answer = self.call("workflow.update", {"id": workflow["id"], "name": "w", **nodes,
+                                               "launch_inventory_ids": [lab["id"]]})
+        self.assertEqual(answer["error"]["code"], "conflict")
+        self.assertIn("nightly", answer["error"]["message"])
+        # A step's template keeps allowing them; a listed inventory stays.
+        self.assertEqual(self.code("template.update", {
+            "id": self.third["id"], **params, "inventory_ids": [lab["id"]]}), "conflict")
+        self.ok("template.update", {"id": self.first["id"],
+                                    **{key: self.first[key] for key in
+                                       ("name", "project_id", "playbook", "inventory_id")},
+                                    "inventory_ids": [lab["id"], room["id"]]})
+        self.assertEqual(self.code("inventory.delete", {"id": lab["id"]}), "conflict")
+        self.assertEqual(self.code("inventory.starter", {"id": lab["id"], "starter": True}),
+                         "conflict")
+        # An inventory of its own empties the list.
+        fixed = self.ok("workflow.update", {"id": workflow["id"], "name": "w", **nodes,
+                                            "inventory_id": room["id"]})
+        self.assertEqual((fixed["inventory_id"], fixed["launch_inventory_ids"],
+                          fixed["inventory_ids"]), (room["id"], [], [room["id"]]))
+        free = self.ok("workflow.update", {"id": workflow["id"], "name": "w", **nodes})
+        self.assertEqual(free["launch_inventory_ids"], [])
+        self.assertFalse(free["needs_inventory"])
+        # The template that allowed it is no longer held by the workflow; the
+        # inventory is, by the template only.
+        self.ok("template.update", {"id": self.third["id"], **params,
+                                    "inventory_ids": [room["id"]]})
+        self.ok("template.update", {"id": self.first["id"],
+                                    **{key: self.first[key] for key in
+                                       ("name", "project_id", "playbook", "inventory_id")}})
+        self.ok("inventory.delete", {"id": lab["id"]})
+
     def test_a_template_stays_where_a_workflow_takes_its_steps_from(self):
         other = self.elsewhere()
         workflow = self.ok("workflow.create", {

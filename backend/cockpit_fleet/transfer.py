@@ -99,6 +99,8 @@ def config_export(ctx: Context, params: Values) -> dict:
         {"name": row["name"], "description": row["description"],
          "project": projects.get(row["project_id"], ""),
          "inventory": inventories.get(row["inventory_id"], ""),
+         "launch_inventories": [inventories.get(one, "") for one in
+                                workflows.launch_inventories(conn, row["id"])],
          "nodes": [{**{key: value for key, value in workflows.node_out(node).items()
                        if key != "template_id"},
                     "template": templates.get(node["template_id"], "")}
@@ -313,6 +315,9 @@ class _Importer:
         sets = item.get("variable_sets") or []
         if not isinstance(sets, list):
             raise BadRequest("variable_sets must be a list")
+        listed = item.get("launch_inventories") or []
+        if not isinstance(listed, list):
+            raise BadRequest("launch_inventories must be a list")
         defaults = {key: item[key] for key in ("forks", "verbosity", "limit") if key in item}
         self._create("workflow.create", {"name": item.get("name"), "nodes": steps, **defaults,
                                          "extra_vars": item.get("extra_vars") or {},
@@ -325,6 +330,9 @@ class _Importer:
                                                                 "project"),
                                          "inventory_id": self._id(
                                              "inventories", item.get("inventory"), "inventory"),
+                                         "launch_inventory_ids": [
+                                             self._id("inventories", name, "inventory", True)
+                                             for name in listed],
                                          "description": item.get("description") or ""})
 
     def schedule(self, item: dict) -> None:

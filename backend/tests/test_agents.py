@@ -809,6 +809,30 @@ class AutonomyTest(Base):
         self.window(template["inventory_id"], starts=600)
         self.assertTrue(self.via("run.start", launch)["ok"])
 
+    def test_a_resumed_workflow_is_held_by_the_inventory_its_run_chose(self):
+        template = self.template()
+        lab = self.ok("inventory.create", {"name": "lab", "kind": "managed", "content": ""})
+        params = {key: template[key] for key in ("name", "project_id", "playbook",
+                                                 "inventory_id")}
+        self.ok("template.update", {"id": template["id"], **params,
+                                    "inventory_ids": [lab["id"]]})
+        workflow = self.ok("workflow.create", {"name": "w", "launch_inventory_ids": [lab["id"]],
+                                               "nodes": [{"id": "a", "template_id": template["id"]}],
+                                               "edges": []})
+        run = self.ok("workflow.launch", {"id": workflow["id"], "inventory_id": lab["id"]})
+        conn = self.ctx().conn
+        conn.execute("UPDATE runs SET status = 'failed' WHERE id = ?", (run["id"],))
+        conn.commit()
+        # The template's default is not where it runs.
+        window = self.window(template["inventory_id"])
+        self.assertNotEqual(self.via("workflow.resume", {"id": run["id"]}).get(
+            "error", {}).get("code"), "forbidden")
+        self.ok("maintenance.delete", {"id": window["id"]})
+        self.window(lab["id"])
+        self.refused(self.via("workflow.resume", {"id": run["id"]}), "in maintenance")
+        self.refused(self.via("workflow.launch", {"id": workflow["id"],
+                                                  "inventory_id": lab["id"]}), "in maintenance")
+
     def test_it_never_silences_a_problem(self):
         template = self.template()
         for name, params in (("maintenance.create", {"inventory_id": template["inventory_id"],

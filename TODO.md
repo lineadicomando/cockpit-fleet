@@ -36,9 +36,10 @@ Each step designed in its architecture file first, then a commit. What
 field use asks for (below).
 
 - Inventories of a workflow (12 December; `architecture/workflows.md`,
-  "Where its steps are from"): a list a launch chooses from. Design done;
-  then the backend (schema 50, `ct-test` of `workflows` and `schedules` on
-  the three), the frontend, the scenario `labs-launch`.
+  "Where its steps are from"): a list a launch chooses from. Design and
+  backend done (schema 50, `launch_inventory_ids`; `ct-test` of
+  `workflows` and `schedules` on the three, 12 December); then the
+  frontend, the scenario `labs-launch`.
 
 ## Open: to see in the field
 

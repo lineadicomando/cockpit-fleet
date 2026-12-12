@@ -47,8 +47,12 @@ class TransferTest(Base):
             "variable_set_ids": [office["id"]], "inventory_ids": [lab["id"]],
             "survey": [{"name": "version", "type": "text", "required": True}]})
         # One with no default inventory.
-        self.ok("template.create", {"name": "wake", "project_id": project["id"],
-                                    "playbook": "site.yml", "inventory_ids": [lab["id"]]})
+        wake = self.ok("template.create", {"name": "wake", "project_id": project["id"],
+                                           "playbook": "site.yml", "inventory_ids": [lab["id"]]})
+        # A workflow launched on the inventories it lists.
+        self.ok("workflow.create", {"name": "morning", "launch_inventory_ids": [lab["id"]],
+                                    "nodes": [{"id": "a", "template_id": wake["id"]}],
+                                    "edges": []})
         template = self.ok("template.list")["templates"][0]
         with mock.patch.object(schedules, "analyze", lambda *args: ("", [2e9])):
             self.ok("schedule.create", {
@@ -92,6 +96,8 @@ class TransferTest(Base):
         self.assertEqual(template["variable_sets"], ["office"])
         self.assertEqual((template["inventories"], template["any_inventory"]), (["file"], False))
         self.assertEqual(document["schedules"][0]["inventory"], "file")
+        self.assertEqual((document["workflows"][0]["inventory"],
+                          document["workflows"][0]["launch_inventories"]), ("", ["file"]))
         self.assertEqual([one["machine_credential"] for one in document["inventories"]],
                          ["", "ssh"])
         self.assertEqual(document["variable_sets"], [{"name": "office", "description": "the office",
@@ -113,12 +119,12 @@ class TransferTest(Base):
         answer = dispatch("config.import", json.dumps({"document": document}).encode(), ctx)
         self.assertTrue(answer["ok"], answer)
         data = answer["data"]
-        self.assertEqual((data["created"], data["exists"], data["failed"]), (15, 0, 0), data)
+        self.assertEqual((data["created"], data["exists"], data["failed"]), (16, 0, 0), data)
         again = dispatch("config.export", b"", ctx)["data"]
         for section in transfer.SECTIONS:
             self.assertEqual(again[section], document[section], section)
         second = dispatch("config.import", json.dumps({"document": document}).encode(), ctx)["data"]
-        self.assertEqual((second["created"], second["exists"], second["failed"]), (0, 15, 0))
+        self.assertEqual((second["created"], second["exists"], second["failed"]), (0, 16, 0))
         # Each thing left the record its own command leaves; the text of an
         # inventory is in none.
         rows = ctx.conn.execute("SELECT command, params FROM audit").fetchall()
