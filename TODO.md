@@ -32,8 +32,13 @@ backend, 482 frontend tests); `ct-test` on the three on 10 December;
 
 ## Next
 
-Each step designed in its architecture file first, then a commit. Nothing
-planned: what field use asks for (below).
+Each step designed in its architecture file first, then a commit. What
+field use asks for (below).
+
+- Inventories of a workflow (12 December; `architecture/workflows.md`,
+  "Where its steps are from"): a list a launch chooses from. Design done;
+  then the backend (schema 50, `ct-test` of `workflows` and `schedules` on
+  the three), the frontend, the scenario `labs-launch`.
 
 ## Open: to see in the field
 

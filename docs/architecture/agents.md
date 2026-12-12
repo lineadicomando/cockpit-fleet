@@ -164,7 +164,8 @@ the role allows it, to `autonomy.hold`:
 - launches (`LAUNCHES`: `run.start`, `run.adhoc`, `workflow.launch`,
   `workflow.resume`, `schedule.run`, `check.run`) only with a session, at
   most `[chat] autonomous_runs`, none on an inventory with a maintenance
-  window open; with `autonomous_dry_run`, templates in check mode and no
+  window open (a workflow's: the one chosen, its own, else its steps'
+  defaults; a resume's: the one its run chose); with `autonomous_dry_run`, templates in check mode and no
   ad-hoc command, workflow or schedule (they have no dry run);
 - changes to the documents (`DOCUMENT_CHANGES`, the class `doc`) only with
   a session, at most `[chat] autonomous_writes`;

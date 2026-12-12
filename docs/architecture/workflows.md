@@ -16,7 +16,11 @@ refused, so a step runs at most once.
 or both (`project_id`, `inventory_id`, null for any): its steps are then
 templates of that project, and every step runs on that inventory, which
 each template must allow ([Inventories](inventories.md), "The inventory
-chosen at launch"). A starter is not named. The workflow run itself keeps
+chosen at launch"). In place of one inventory it may list several, among
+which a launch chooses (`launch_inventory_ids`, table
+`workflow_inventories`, schema 50; `decisions.md`, "Inventories of a
+workflow"): each must be allowed by every step, so that the workflow serves
+some labs and not every one its steps allow. A starter is not named. The workflow run itself keeps
 `project_id` and `inventory_id` empty: runs in series wait by inventory,
 and its steps would wait for it.
 
@@ -24,6 +28,7 @@ and its steps would wait for it.
 |---|---|
 | names an inventory | that one |
 | names none; the launch chooses one (`inventory_id` of `workflow.launch`, among the workflow's `inventory_ids`: those every step allows, null when every step allows any) | the one chosen, kept as `options.inventory`, which a resume carries; `conflict`, naming the step, when a step does not allow it. So one workflow (wake, update, maintain, shut down) serves every lab |
+| lists several; the launch chooses one of them (required) | the one chosen, as above; `bad_request` when none is chosen, `conflict` when the one chosen is not listed. No "each step's own": a step's default could be outside the list (`needs_inventory` is true) |
 | names none; none chosen | its template's default: steps may be on several inventories (rooms, staging before production, hypervisors before guests) |
 
 A step whose template has no default inventory makes the choice necessary
@@ -32,14 +37,28 @@ A step whose template has no default inventory makes the choice necessary
 `workflow.update` refuses such a step (`conflict`) while a schedule
 launches the workflow on each step's default.
 
+`inventory_id` and a list that is not empty are not given together
+(`bad_request`); a list left out of `workflow.update` stays as it is, unless
+`inventory_id` is given, which empties it. `workflow.list` gives the list
+(`launch_inventory_ids`, `[]` for none) and, in `inventory_ids`, what a
+launch may choose: the list where there is one, else those every step
+allows. A change that leaves a schedule of the workflow on no inventory, or
+on one not listed, is refused (`conflict`, naming them); an inventory
+listed by a workflow is not deleted nor kept as a starter (`conflict`,
+naming the workflows).
+
 These rules are checked when the workflow is saved (`bad_request`); when a
 template that is a step is moved to another project or stops allowing the
-inventory (`template.update` answers `conflict`: make another template, as
-one in use is not deleted); and when a run starts a step, against the copy
+inventory, or one of those listed (`template.update` answers `conflict`:
+make another template, as one in use is not deleted); and when a run starts a step, against the copy
 the run holds (`options.scope`): the step then counts as one that could not
-start. The form groups the templates it offers by inventory ("Chosen at
-launch" for those with no default; the launch form then offers no "Each
-step's own") and says under each step where it runs; `workflow.progress`
+start. The form has one field, "Inventories", of several choices among
+those every step allows: none, any of them at launch (or each step's own);
+one, every step runs there (saved as `inventory_id`); several, the list.
+It groups the templates it offers by inventory ("Chosen at launch" for
+those with no default; the launch form then offers no "Each step's own"),
+offers as steps only those that allow every inventory chosen, and says
+under each step where it runs; `workflow.progress`
 gives each step's inventory, the one its run took or will take.
 `workflow.list` gives each workflow `last_run` and, in `last_runs`, its last
 run per inventory id (`options.inventory`, else
@@ -166,8 +185,8 @@ and the others run. The resumed run stays as it ended.
 operator launches, cancels and resumes; a viewer sees the workflows and the
 progress of their runs (`workflow.progress`). A template used by a workflow
 cannot be deleted (table `workflow_templates`), nor a set of variables it
-takes. The export names steps' templates, the project, the inventory and
-the sets of variables by name ([Export](export.md)).
+takes. The export names steps' templates, the project, the inventory or
+those listed, and the sets of variables by name ([Export](export.md)).
 
 **The interface.** The list, its filters and groups, the steps in columns:
 "Long lists" in [the interface](interface.md); Launch always opens the

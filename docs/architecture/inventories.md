@@ -50,8 +50,9 @@ inventory chosen; sets of variables are the inventory's, then the
 template's. An inventory has its own `machine_credential_id`: a run takes
 the template's, else the inventory's (so labs with different accounts
 need no template each); an ad-hoc command or a check with none takes it
-too. An inventory a template allows cannot be deleted (the answer names
-the templates) nor kept as a starter.
+too. An inventory a template allows, or a workflow lists
+([Workflows](workflows.md)), cannot be deleted (the answer names them) nor
+kept as a starter.
 
 Grouped by inventory (by project is the default, `interface.md`), the
 template list shows a template under each inventory it allows ("also
