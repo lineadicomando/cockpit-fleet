@@ -3,7 +3,7 @@
 A workflow (`workflows.py`) chains job templates into a graph of at most 50
 steps and 200 links (`MAX_NODES`, `MAX_EDGES`). A step is a template with a
 limit that narrows its own (and may ignore the workflow's: "Values at
-launch"), answers to its survey (no secret: as for a
+launch"), forks and verbosity of its own, if given, answers to its survey (no secret: as for a
 schedule, a template with a required secret question cannot be a step), and
 an approval mode, which may ask more than its template ([Approvals](approvals.md)).
 A link says when a step runs after another: on `success`, `failure` or
@@ -131,14 +131,18 @@ of an update, unchanged; forks or verbosity null, and limit empty, are
 none), and at each launch (the same parameters of `workflow.launch`), where
 one given replaces the default, a limit given empty dropping it. Forks and
 verbosity replace each step's template's (`runs.OVERRIDES`, within
-`[runs] max_forks`):
+`[runs] max_forks`), unless the step has its own (`forks`, `verbosity` of
+a node, left out for none; `decisions.md`, "Values of a step of a
+workflow"), which win over the launch's too: a step that must go one host
+at a time stays so whatever a launch gives every step:
 
 | Forks, verbosity (the first given wins) | Limit (a host must match all) |
 |---|---|
-| 1. the launch (or the schedule) | the template's (`limit_hosts`), always |
-| 2. the workflow's default | the step's (`limit` of a node) |
-| 3. the step's template | the launch's, else the workflow's default, unless the step ignores it |
-| 4. `[runs] default_forks`; verbosity 0 | |
+| 1. the step's (`forks`, `verbosity` of a node) | the template's (`limit_hosts`), always |
+| 2. the launch (or the schedule) | the step's (`limit` of a node) |
+| 3. the workflow's default | the launch's, else the workflow's default, unless the step ignores it |
+| 4. the step's template | |
+| 5. `[runs] default_forks`; verbosity 0 | |
 
 The limit narrows and never widens: whoever launches does not reach a host
 the template or the step left out, and a step meant for one group does not
@@ -150,13 +154,15 @@ workflow's limit": a report on `localhost`, such as `wf_report` of
 template's. The run keeps what applies in `options.overrides` and
 `options.limit`, as a template's run does; a resume carries them; each step
 keeps in `options.overrides` the forks and verbosity that replaced its
-template's and in `options.workflow_limit` the limit it took. A schedule of
+template's (its own or the workflow's) and in `options.workflow_limit` the limit it took. A schedule of
 a workflow stores its own (`limit`, `forks`, `verbosity` of `schedule.*`),
 which replace the workflow's defaults as a launch does. The form has them
-under "Values for every step" (empty: each template's) and "Ignore the
-workflow's limit" in a step's fields; the launch dialog and a schedule's
-form, folded, start from the workflow's and send what differs
-(`replacedValues`); a step's run page names the workflow's limit.
+under "Values for every step" (empty: each template's), and a step's
+fields its limit, forks and output detail in one row, then "Ignore the
+workflow's limit"; the launch dialog and a schedule's form, folded, start
+from the workflow's and send what differs (`replacedValues`), naming the
+steps that keep values of their own; a step's run page names the
+workflow's limit.
 
 **Passing on.** A playbook's `set_stats` with `per_host: false` leaves data
 that the callback writes with the run's stats; `jobs._collect` keeps it as

@@ -386,8 +386,12 @@ to the approvers by name; a pending run shows its launch time as "Started".
 ## Workflows
 
 The launch takes no answers of its own, nor does a schedule of one; its
-forks, verbosity and limit are for every step, not one, and tags are not
-among them; a schedule's limit left empty is the workflow's, so a schedule
+forks, verbosity and limit are for every step but those with forks or
+verbosity of their own, which a launch does not change, and tags are not
+among them; an export with a step's forks or verbosity is refused by a
+version before them (an unknown key of a step); a step's forks are checked
+against `[runs] max_forks` when saved, not again if it is lowered later
+(as the workflow's); a schedule's limit left empty is the workflow's, so a schedule
 cannot drop the workflow's limit (a launch can);
 a workflow with an approval at a step is never scheduled; its graph with
 arrows is drawn where it fits, on a run's page and in the form (five
