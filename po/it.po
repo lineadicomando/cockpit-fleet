@@ -2720,6 +2720,21 @@ msgstr "Passo {{id}}"
 msgid "Step before"
 msgstr "Passo precedente"
 
+msgid "Show the fields of {{name}}"
+msgstr "Mostra i campi di {{name}}"
+
+msgid "Hide the fields of {{name}}"
+msgstr "Nascondi i campi di {{name}}"
+
+msgid "To complete"
+msgstr "Da completare"
+
+msgid "Expand all"
+msgstr "Espandi tutti"
+
+msgid "Collapse all"
+msgstr "Comprimi tutti"
+
 msgid "Step of"
 msgstr "Passo di"
 

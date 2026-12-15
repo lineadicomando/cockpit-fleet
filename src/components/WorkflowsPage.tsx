@@ -4,6 +4,8 @@ import {
     Button,
     Card,
     CardBody,
+    CardExpandableContent,
+    CardHeader,
     CardTitle,
     Checkbox,
     Content,
@@ -30,11 +32,11 @@ import { call } from "../lib/fleet.ts";
 import { formatTime, runDuration } from "../lib/format.ts";
 import { useLoad, usePolling, type Loaded } from "../lib/hooks.ts";
 import { useCan } from "../lib/session.tsx";
-import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
+import { collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
 import { OUTCOMES, outcomesByInventory, type Outcome } from "../lib/templates.ts";
 import {
-    EACH_STEPS_OWN, PREVIEW_SIZE, allowsInventory, inScope, inventoryScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
-    stepNeighbour, stepOutcome, stepsSummary, swapSteps,
+    EACH_STEPS_OWN, PREVIEW_SIZE, allowsInventory, inScope, initiallyFolded, inventoryScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
+    stepNeighbour, stepOutcome, stepProblem, stepSurvey, stepsSummary, swapSteps,
     stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowInventoriesByName, workflowProjects,
     replacedValues, stepValueFields, stepValues, stepsWithOwnValues, workflowValueFields, workflowValues,
     type StepCell, type StepValueFields, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
@@ -74,9 +76,6 @@ function toDrafts(workflow: Workflow | undefined, templates: Template[]): StepDr
         after: workflow.edges.filter(edge => edge.to === node.id).map(edge => ({ from: edge.from, condition: edge.condition })),
     }));
 }
-
-// A step answers its template's survey, without the secret questions: nothing secret is stored.
-const surveyOf = (template: Template | undefined) => (template?.survey ?? []).filter(field => field.type !== "secret");
 
 function useConditions() {
     const { t } = useTranslation();
@@ -135,7 +134,7 @@ function MoveButtons({ id, name, edges, where, onMove }: { id: string; name: str
 
 // The steps of the workflow being edited, as its graph where it fits, else in
 // columns. A step's name leads to its fields below.
-function StepsPreview({ steps, templates, onMove }: { steps: StepDraft[]; templates: Template[]; onMove: MoveStep }) {
+function StepsPreview({ steps, templates, onMove, onShow }: { steps: StepDraft[]; templates: Template[]; onMove: MoveStep; onShow: (id: string) => void }) {
     const { t } = useTranslation();
     const conditions = useConditions();
     const edges = draftEdges(steps);
@@ -143,11 +142,6 @@ function StepsPreview({ steps, templates, onMove }: { steps: StepDraft[]; templa
     const approval = (step: StepDraft) => stepApproval(step, id => templates.find(item => item.id === id));
     const byId = new Map(steps.map(step => [step.id, step]));
     const columns = layers(steps.map(step => step.id), edges);
-    const show = (id: string) => {
-        const fields = document.getElementById(stepFields(id));
-        fields?.scrollIntoView?.({ block: "start", behavior: "smooth" });
-        fields?.focus({ preventScroll: true });
-    };
     const card = (id: string) => {
         const step = byId.get(id)!;
         const after = plainLink(id, columns, edges) ? [] : edges.filter(edge => edge.to === id && byId.has(edge.from));
@@ -156,7 +150,7 @@ function StepsPreview({ steps, templates, onMove }: { steps: StepDraft[]; templa
             <Card isCompact className="fleet-wf-step">
                 <CardTitle>
                     <Flex flexWrap={{ default: "nowrap" }} gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
-                        <FlexItem grow={{ default: "grow" }}><Button variant="link" isInline onClick={() => show(id)}>{name(step)}</Button></FlexItem>
+                        <FlexItem grow={{ default: "grow" }}><Button variant="link" isInline onClick={() => onShow(id)}>{name(step)}</Button></FlexItem>
                         <MoveButtons id={id} name={name(step)} edges={edges} where="graph" onMove={onMove} />
                     </Flex>
                 </CardTitle>
@@ -186,13 +180,15 @@ interface Choices {
     sets: VariableSet[];
 }
 
-function StepEditor({ step, steps, templates, scope, inventories, projects, onChange, onRemove, onMove }: {
+function StepEditor({ step, steps, templates, scope, inventories, projects, folded, onFold, onChange, onRemove, onMove }: {
     step: StepDraft;
     steps: StepDraft[];
     templates: Template[];
     scope: StepScope;
     inventories: Map<string, string>;
     projects: Map<string, string>;
+    folded: boolean;
+    onFold: (folded: boolean) => void;
     onChange: (step: StepDraft) => void;
     onRemove?: () => void;
     onMove: MoveStep;
@@ -212,19 +208,24 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
     const runsOn = listed.length ? "" : scope.inventory_id || template?.inventory_id || "";
     const inventory = runsOn ? inventories.get(runsOn) ?? runsOn : "";
     const among = listed.map(id => inventories.get(id) ?? id).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(", ");
+    const name = label(step);
+    const problem = folded && stepProblem(step, template, scope);
 
     return (
-        // The card of a step in the preview leads here (stepFields).
-        <Card isCompact id={stepFields(step.id)} tabIndex={-1}>
-            <CardTitle>
-                <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
-                    <FlexItem>{t("Step {{id}}", { id: step.id })}</FlexItem>
-                    <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }}>
-                        <MoveButtons id={step.id} name={label(step)} edges={draftEdges(steps)} where="fields" onMove={onMove} />
-                        {onRemove && <FlexItem><Button variant="link" isDanger isInline onClick={onRemove}>{t("Remove")}</Button></FlexItem>}
+        // The card of a step in the preview leads here (stepFields); folded, its header alone.
+        <Card isCompact isExpanded={!folded} id={stepFields(step.id)} tabIndex={-1}>
+            <CardHeader onExpand={() => onFold(!folded)}
+                toggleButtonProps={{ id: `wf-${step.id}-fold`, "aria-label": folded ? t("Show the fields of {{name}}", { name }) : t("Hide the fields of {{name}}", { name }), "aria-expanded": !folded }}
+                actions={{ hasNoOffset: true, actions: (
+                    <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }} flexWrap={{ default: "nowrap" }}>
+                        {problem && <Label color="red" isCompact>{t("To complete")}</Label>}
+                        <MoveButtons id={step.id} name={name} edges={draftEdges(steps)} where="fields" onMove={onMove} />
+                        {onRemove && !folded && <FlexItem><Button variant="link" isDanger isInline onClick={onRemove}>{t("Remove")}</Button></FlexItem>}
                     </Flex>
-                </Flex>
-            </CardTitle>
+                ) }}>
+                <CardTitle>{t("Step {{id}}", { id: step.id })}{name !== step.id && ` · ${name}`}</CardTitle>
+            </CardHeader>
+            <CardExpandableContent>
             <CardBody>
                 <Flex direction={{ default: "column" }} gap={{ default: "gapMd" }}>
                 <Grid hasGutter md={6}>
@@ -273,7 +274,7 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
                 <Checkbox id={`wf-${step.id}-ignore-limit`} label={t("Ignore the workflow's limit")} isChecked={step.ignoreLimit}
                     onChange={(_e, checked) => onChange({ ...step, ignoreLimit: checked })}
                     description={t("For a step on other hosts than the rest, such as a report on localhost.")} />
-                <SurveyAnswers survey={surveyOf(template)} answers={step.answers} onChange={answers => onChange({ ...step, answers })} />
+                <SurveyAnswers survey={stepSurvey(template)} answers={step.answers} onChange={answers => onChange({ ...step, answers })} />
                 <ApprovalModeField id={`wf-${step.id}-approval`} value={step.approval} floor={template?.approval ?? "none"}
                     onChange={approval => onChange({ ...step, approval })} />
                 <FormGroup label={t("Runs after")} fieldId={`wf-${step.id}-after`} role="group">
@@ -306,6 +307,7 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
                 </FormGroup>
                 </Flex>
             </CardBody>
+            </CardExpandableContent>
         </Card>
     );
 }
@@ -354,16 +356,17 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
     const inventories = new Map(choices.inventories.map(item => [item.id, item.name]));
     const projects = new Map(choices.projects.map(item => [item.id, item.name]));
     const [steps, setSteps] = useState<StepDraft[]>(() => toDrafts(workflow, templates));
+    const [folded, setFolded] = useState<Set<string>>(() => initiallyFolded(workflow));
+    const fold = (id: string, value: boolean) => setFolded(now => {
+        const next = new Set(now);
+        if (value) next.add(id); else next.delete(id);
+        return next;
+    });
     const [setIds, setSetIds] = useState<string[]>(workflow?.variable_set_ids ?? []);
     const [extraVars, setExtraVars] = useState(workflow && Object.keys(workflow.extra_vars ?? {}).length ? JSON.stringify(workflow.extra_vars, null, 2) : "");
     const [values, setValues] = useState(() => workflowValueFields(workflow));
 
-    const invalid = !name.trim() || steps.some(step => {
-        const template = templates.find(item => item.id === step.template_id);
-        return !template || !inScope(template, scope) || step.after.some(link => !link.from)
-            || surveyOf(template).some(field => answerProblem(field, step.answers[field.name]))
-            || (template.survey ?? []).some(field => field.type === "secret" && field.required);
-    });
+    const invalid = !name.trim() || steps.some(step => stepProblem(step, templates.find(item => item.id === step.template_id), scope));
 
     async function submit() {
         const vars = parseVariables(extraVars);
@@ -371,7 +374,7 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
         const nodes = steps.map(step => ({
             id: step.id, name: step.name.trim(), template_id: step.template_id, limit: step.limit.trim(),
             ...(step.ignoreLimit ? { ignore_limit: true } : {}), ...stepValues(step.values), approval: step.approval,
-            answers: collectAnswers(surveyOf(templates.find(item => item.id === step.template_id)), step.answers),
+            answers: collectAnswers(stepSurvey(templates.find(item => item.id === step.template_id)), step.answers),
         }));
         const edges = draftEdges(steps);
         const params = {
@@ -406,6 +409,20 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
         .filter(item => chosen.includes(item.id) || stepTemplates.every(template => allowsInventory(template, item.id)))
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
         .map(item => ({ id: item.id, label: item.name }));
+
+    // A step's name in the preview opens its fields, then, once they are drawn, leads to them.
+    const [shown, setShown] = useState<{ id: string } | null>(null);
+    useEffect(() => {
+        if (!shown) return;
+        const fields = document.getElementById(stepFields(shown.id));
+        fields?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+        fields?.focus({ preventScroll: true });
+    }, [shown]);
+    const show = (id: string) => {
+        fold(id, false);
+        setShown({ id });
+    };
+    const anyFolded = steps.some(step => folded.has(step.id));
 
     function remove(id: string) {
         setSteps(steps.filter(step => step.id !== id).map(step => ({ ...step, after: step.after.filter(link => link.from !== id) })));
@@ -459,11 +476,19 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
             <Content component="small">{t("Each step passes on to the steps after it the variables its playbook sets with set_stats (with per_host: false). They are kept in clear with the run: not for secrets.")}</Content>
             {steps.length > 1 && (
                 <FormGroup label={t("Steps in order")} fieldId="wf-shape" role="group">
-                    <StepsPreview steps={steps} templates={templates} onMove={move} />
+                    <StepsPreview steps={steps} templates={templates} onMove={move} onShow={show} />
                 </FormGroup>
+            )}
+            {steps.length > 1 && (
+                <div>
+                    <Button variant="link" isInline onClick={() => setFolded(anyFolded ? new Set() : new Set(steps.map(step => step.id)))}>
+                        {anyFolded ? t("Expand all") : t("Collapse all")}
+                    </Button>
+                </div>
             )}
             {steps.map(step => (
                 <StepEditor key={step.id} step={step} steps={steps} templates={templates} scope={scope} inventories={inventories} projects={projects}
+                    folded={folded.has(step.id)} onFold={value => fold(step.id, value)}
                     onChange={changed => setSteps(steps.map(item => item.id === step.id ? changed : item))}
                     onRemove={steps.length > 1 ? () => remove(step.id) : undefined} onMove={move} />
             ))}
@@ -472,6 +497,8 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
                     const last = steps[steps.length - 1];
                     const id = nextStepId(steps.map(step => step.id));
                     setSteps([...steps, { id, name: "", template_id: "", limit: "", ignoreLimit: false, values: stepValueFields({}), approval: "none", answers: {}, after: last ? [{ from: last.id, condition: "success" }] : [] }]);
+                    // An id may come back from a step removed folded: a step added opens.
+                    fold(id, false);
                 }}>{t("Add a step")}</Button>
             </div>
         </FormModal>

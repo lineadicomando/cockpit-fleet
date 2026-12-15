@@ -13,6 +13,9 @@ afterEach(cleanup);
 // A way of grouping, among the buttons of "Group by" (a column's header may have the same name).
 const groupBy = (label: string) => fireEvent.click(screen.getAllByRole("button", { name: label }).find(button => button.closest(".pf-v6-c-toggle-group"))!);
 
+// An existing workflow of several steps opens them folded.
+const expandAll = (dialog: HTMLElement) => act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Expand all" })));
+
 const last = (args: string[]) => args[args.length - 1] ?? "";
 const inventory = (id: string, name: string) => ({ id, name, starter: false }) as Inventory;
 const template = (id: string, name: string, approval = "none") => ({ id, name, project_id: "p1", approval, survey: [], any_inventory: true }) as unknown as Template;
@@ -169,6 +172,7 @@ test("a workflow listing inventories names them, a launch chooses one of them, t
     await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
     dialog = screen.getByRole("dialog");
     assert.equal(within(dialog).queryByText("Every launch chooses one of these inventories, and every step runs on it.") !== null, true);
+    await expandAll(dialog);
     // Under each of the four steps.
     assert.equal(within(dialog).queryAllByText("Runs on the inventory chosen at launch, among room-1, room-2.").length, 4);
     await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Save" })));
@@ -293,6 +297,7 @@ test("a workflow keeps forks, output detail and limit for every step, and a step
     await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Actions" })));
     await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
     const dialog = screen.getByRole("dialog");
+    await expandAll(dialog);
     const forks = dialog.querySelector("#wf-values-forks") as HTMLInputElement;
     const verbosity = dialog.querySelector("#wf-values-verbosity") as HTMLSelectElement;
     assert.deepEqual([forks.value, verbosity.value, (dialog.querySelector("#wf-values-limit") as HTMLInputElement).value], ["3", "", "lab1"]);
@@ -312,6 +317,7 @@ test("a step keeps forks and output detail of its own, which the workflow's valu
     await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Actions" })));
     await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
     const dialog = screen.getByRole("dialog");
+    await expandAll(dialog);
     const value = (selector: string) => (dialog.querySelector(selector) as HTMLInputElement).value;
     assert.deepEqual([value("#wf-a-forks"), value("#wf-a-verbosity"), value("#wf-b-forks"), value("#wf-b-verbosity")], ["", "", "1", ""]);
     const kept = () => within(dialog).queryAllByText(/^Steps with forks or output detail of their own/).map(one => one.textContent).join("|");
@@ -409,4 +415,68 @@ test("a step of a chain trades places with the one next to it, from the graph or
         if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
         else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
     }
+});
+
+test("the steps of an existing workflow open folded, to their name and the buttons that move them", async () => {
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 1000 });
+    // backup → update → a step whose template is gone.
+    const patch: Workflow = {
+        ...MAINTAIN, id: "w2", name: "patch", extra_vars: {}, variable_set_ids: [],
+        nodes: [node("a", "t1", "backup"), node("b", "t2"), node("c", "t9")],
+        edges: [{ from: "a", to: "b", condition: "success" }, { from: "b", to: "c", condition: "success" }],
+    };
+    try {
+        await page("admin", [patch]);
+        const row = screen.getAllByRole("row").find(item => within(item).queryByText("patch"))!;
+        await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Actions" })));
+        await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
+        const dialog = screen.getByRole("dialog");
+        const titles = () => [...dialog.querySelectorAll("[id$='-step'] .pf-v6-c-card__title")].map(title => title.textContent).join("|");
+        const open = () => ["a", "b", "c"].filter(id => dialog.querySelector(`#wf-${id}-fold`)?.getAttribute("aria-expanded") === "true").join("");
+        // The step's own "Remove", not the × of one of its links.
+        const removes = () => within(dialog).queryAllByRole("button", { name: "Remove" }).filter(button => button.textContent === "Remove").length;
+        const toComplete = () => within(dialog).queryAllByText("To complete").length;
+        assert.equal(titles(), "Step a · backup|Step b · update|Step c");
+        assert.equal(open(), "");
+        assert.equal(dialog.querySelector("#wf-a-forks") === null, true);
+        assert.deepEqual([removes(), toComplete()], [0, 1]);
+        assert.equal(within(dialog).getAllByRole("button", { name: "Move update earlier" }).length, 2);
+        // One step at a time.
+        await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Show the fields of update" })));
+        assert.equal(open(), "b");
+        assert.equal(removes(), 1);
+        await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Hide the fields of update" })));
+        assert.equal(open(), "");
+        // All of them; open, a step says no more that it is to complete.
+        await expandAll(dialog);
+        assert.deepEqual([open(), removes(), toComplete()], ["abc", 3, 0]);
+        await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Collapse all" })));
+        assert.equal(open(), "");
+        assert.equal(within(dialog).queryAllByRole("button", { name: "Expand all" }).length, 1);
+        // Moved, a step stays folded and the focus on it: first now, on the button left.
+        await act(async () => fireEvent.click(dialog.querySelector("#wf-b-fields-earlier")!));
+        assert.equal(document.activeElement?.id, "wf-b-fields-later");
+        assert.equal(open(), "");
+        // The name in the preview opens the step and leads to its fields.
+        const preview = within(dialog).getByRole("list", { name: "Steps" });
+        await act(async () => fireEvent.click(within(preview).getByRole("button", { name: "backup" })));
+        assert.equal(open(), "a");
+        assert.equal(document.activeElement?.id, "wf-a-step");
+    } finally {
+        if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
+        else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+    }
+});
+
+test("a new workflow opens its step, and a step added opens", async () => {
+    await page("admin");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "New workflow" })));
+    const dialog = screen.getByRole("dialog");
+    const open = () => [...dialog.querySelectorAll("[id$='-fold']")].map(toggle => toggle.getAttribute("aria-expanded")).join(",");
+    assert.equal(open(), "true");
+    assert.equal(within(dialog).queryAllByRole("button", { name: /^(Expand|Collapse) all$/ }).length, 0);
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Add a step" })));
+    assert.equal(open(), "true,true");
+    assert.equal(within(dialog).queryAllByRole("button", { name: "Collapse all" }).length, 1);
 });

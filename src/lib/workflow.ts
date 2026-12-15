@@ -4,6 +4,7 @@
 
 import { byGroupName, byGroupOrder, isOpen, oneOf, readObject, readOpen, readText, rowInventory, withOpen, type Group } from "./listview.ts";
 import type { SearchGroup } from "./search.ts";
+import { answerProblem, type Answers } from "./survey.ts";
 import { hasWarnings, OUTCOMES, outcomeOfRun, type Outcome } from "./templates.ts";
 import type { ApprovalMode, RunStatus, StepCondition, StepState, Template, Workflow, WorkflowEdge, WorkflowRun } from "./types.ts";
 
@@ -248,6 +249,25 @@ export function inScope(template: Pick<Template, "project_id"> & Allowing, scope
     return (!scope.project_id || template.project_id === scope.project_id)
         && (!scope.inventory_id || allowsInventory(template, scope.inventory_id))
         && (scope.inventory_ids ?? []).every(id => allowsInventory(template, id));
+}
+
+// The survey a step answers: without the secret questions, nothing secret is stored.
+export const stepSurvey = (template: Pick<Template, "survey"> | undefined) => (template?.survey ?? []).filter(field => field.type !== "secret");
+
+// Whether a step of the form keeps it from being saved: no template, one
+// out of the workflow's scope or that asks for a secret, an answer missing,
+// a link with no step.
+export function stepProblem(step: { answers: Answers; after: { from: string }[] }, template: Template | undefined, scope: StepScope): boolean {
+    return !template || !inScope(template, scope) || step.after.some(link => !link.from)
+        || stepSurvey(template).some(field => answerProblem(field, step.answers[field.name]) !== null)
+        || (template.survey ?? []).some(field => field.type === "secret" && field.required);
+}
+
+// The steps folded when the form opens: every one of an existing workflow of
+// several, its preview shows the shape; none of a new one or of a single step.
+export function initiallyFolded(workflow: Pick<Workflow, "nodes"> | undefined): Set<string> {
+    const nodes = workflow?.nodes ?? [];
+    return new Set(nodes.length > 1 ? nodes.map(node => node.id) : []);
 }
 
 // The inventories chosen in a workflow's form as what it saves: one is its

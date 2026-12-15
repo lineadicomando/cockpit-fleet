@@ -34,7 +34,7 @@ a step of a workflow"; no schema change); `ct-test` of `workflows` and
 `schedules` on the three.
 
 To resume: `git status`, `git log origin/main..`; `make check` (1024
-backend, 504 frontend tests); `ct-test` on the three on 10 December;
+backend, 508 frontend tests); `ct-test` on the three on 10 December;
 `make browser-test`, the 13 scenarios of a container, on 11 December
 (`workflow-inventories`, the 14th, on 12 December).
 
@@ -44,8 +44,8 @@ Each step designed in its architecture file first, then a commit. Nothing
 planned: what field use asks for (below).
 
 - Folding a workflow's steps in the form (`architecture/workflows.md`,
-  "Folding a step in the form"): designed (15 December); next, the code
-  and its tests, then the scenario `workflow-inventories`.
+  "Folding a step in the form"): designed and done (15 December); next,
+  seen in a browser, the scenario `workflow-inventories`.
 
 - "Assistance" on a run that seems stuck (`architecture/chat-page.md`, "A
   run that seems stuck: what is to come"): the button on a run running is

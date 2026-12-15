@@ -10,6 +10,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Workflows: in the form, each step folds to its name and the buttons that
+  move it, one by one or all at once ("Expand all", "Collapse all"); folded,
+  a step that keeps the form from being saved says "To complete". An
+  existing workflow of several steps opens with them folded; a step's name
+  in the preview opens it.
 - Workflows: a workflow may list the inventories it is launched on, a few
   of those every step allows, in place of one or of any: each launch and
   each schedule then chooses one of them, and every step runs there

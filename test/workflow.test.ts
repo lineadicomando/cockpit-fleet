@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
     replacedValues, stepValueFields, stepValues, stepsWithOwnValues, workflowValueFields, workflowValues,
-    DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, inventoryScope, linkPath, linkState, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepNeighbour, stepOutcome,
-    stepsSummary, swapSteps, templateGroups,
+    DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, initiallyFolded, inventoryScope, linkPath, linkState, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepNeighbour, stepOutcome,
+    stepProblem, stepsSummary, swapSteps, templateGroups,
     withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowInventoriesByName, type WorkflowNames, type WorkflowsView,
 } from "../src/lib/workflow.ts";
 import type { RunStatus, StepState, Template, Workflow, WorkflowNode } from "../src/lib/types.ts";
@@ -438,4 +438,27 @@ test("a workflow's values: empty is none in its form, the workflow's at a launch
     // Forks emptied keep the workflow's; a limit emptied drops it.
     assert.deepEqual(replacedValues(workflow, { forks: "", verbosity: "2", limit: "" }), { verbosity: 2, limit: "" });
     assert.deepEqual(replacedValues(workflow, { forks: "8", verbosity: "", limit: "lab2" }), { forks: 8, limit: "lab2" });
+});
+
+test("a step keeps the form from being saved until its template, answers and links are right", () => {
+    const survey = [{ name: "room", label: "Room", type: "text", required: true }, { name: "key", label: "Key", type: "secret", required: false }];
+    const template = { id: "t1", name: "wake", project_id: "p1", any_inventory: false, inventory_id: "i1", survey } as unknown as Template;
+    const scope = { project_id: "p1", inventory_id: "i1" };
+    const step = { answers: { room: "lab" }, after: [{ from: "s1" }] };
+    assert.equal(stepProblem(step, template, scope), false);
+    assert.equal(stepProblem(step, undefined, scope), true);
+    assert.equal(stepProblem(step, template, { project_id: "p2", inventory_id: "" }), true);
+    assert.equal(stepProblem(step, template, { project_id: "", inventory_id: "i2" }), true);
+    assert.equal(stepProblem({ ...step, answers: {} }, template, scope), true);
+    assert.equal(stepProblem({ ...step, after: [{ from: "" }] }, template, scope), true);
+    // A secret it asks for, a step cannot store; one it may do without is no problem.
+    const asking = { ...template, survey: [{ ...survey[1], required: true }] } as unknown as Template;
+    assert.equal(stepProblem(step, asking, scope), true);
+});
+
+test("an existing workflow of several steps opens them folded, a new one or one of a single step open", () => {
+    const one = (id: string) => ({ id }) as WorkflowNode;
+    assert.deepEqual([...initiallyFolded({ nodes: [one("a"), one("b")] })], ["a", "b"]);
+    assert.deepEqual([...initiallyFolded({ nodes: [one("a")] })], []);
+    assert.deepEqual([...initiallyFolded(undefined)], []);
 });
