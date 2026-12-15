@@ -408,7 +408,8 @@ cancel and resume are); its commands are tools of fleet-mcp like any other
 a step is seen on the Runs page, not the workflow's. A workflow's variables
 are for all its steps, not one (a step has its survey's answers); the form
 of a template shows what a run of it gets without them, the workflow's form
-shows no merged view per step.
+shows no merged view per step. In the form, the fields of a folded step
+are not rendered, so the browser's search (Ctrl+F) does not find them.
 
 ## Terminal
 

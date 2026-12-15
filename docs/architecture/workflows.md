@@ -233,6 +233,25 @@ drawn, a long chain); shown only where the step can move. The button
 pressed keeps the focus on its step, the other one when the step reaches an
 end. Frontend only: `workflow.update` takes the nodes and links as ever.
 
+**Folding a step in the form** (`decisions.md`, "Folding a workflow's
+steps"). Each step's card folds to its header: "Step s1 · wol" (its name,
+else its template's, as in the preview; the same title open), the ↑ and ↓
+that move it, and, folded only, "To complete" in red when the step keeps
+the form from being saved (`stepProblem`, pure: no template, one out of
+the workflow's project or inventories, a survey's answer missing, a link
+with no step, a template that asks for a secret; the form's `isDisabled`
+is `steps.some(stepProblem)`). "Remove" is shown open only. A toggle in the
+header (PatternFly's expandable `Card`, `aria-expanded`, "Show the fields
+of NAME" / "Hide the fields of NAME"); with two steps or more, one button
+above the cards, "Expand all" while one is folded, else "Collapse all".
+On opening (`initiallyFolded`): a new workflow, or one of a single step,
+open; an existing one of several steps, every step folded (the preview
+shows its shape); a step added opens. A step's name in the preview opens
+it, then scrolls to its fields and focuses them, after the render. Folded
+by id, the state follows a step that moves; it lives as long as the
+dialog, nothing kept. The fields of a folded step are not rendered: what
+they hold stays in the draft.
+
 - **Layout**, `graphLayout` (pure): the layers of `layers()`, a column each;
   a link that skips layers has a place of its own in each layer between
   (an empty cell, keyed by link and layer), so no arrow crosses a card.

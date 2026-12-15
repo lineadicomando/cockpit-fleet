@@ -43,6 +43,10 @@ backend, 504 frontend tests); `ct-test` on the three on 10 December;
 Each step designed in its architecture file first, then a commit. Nothing
 planned: what field use asks for (below).
 
+- Folding a workflow's steps in the form (`architecture/workflows.md`,
+  "Folding a step in the form"): designed (15 December); next, the code
+  and its tests, then the scenario `workflow-inventories`.
+
 - "Assistance" on a run that seems stuck (`architecture/chat-page.md`, "A
   run that seems stuck: what is to come"): the button on a run running is
   done (14 December); next, `runner_start` and the times in `run.result`;
