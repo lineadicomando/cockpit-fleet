@@ -40,6 +40,12 @@ backend, 500 frontend tests); `ct-test` on the three on 10 December;
 Each step designed in its architecture file first, then a commit. Nothing
 planned: what field use asks for (below).
 
+- "Assistance" on a run that seems stuck (`architecture/chat-page.md`, "A
+  run that seems stuck: what is to come"): the button on a run running is
+  done (14 December); next, `runner_start` and the times in `run.result`;
+  then the module `processes` (Linux and Windows) and the lane of
+  diagnostic ad-hoc commands.
+
 ## Open: to see in the field
 
 Installed in production; what to watch for.

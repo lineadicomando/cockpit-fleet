@@ -137,16 +137,48 @@ data. `Connection.feed` searches only the new piece of a line, which an
 image makes megabytes long.
 
 **Help with a run.** The page of a run that has ended (not rejected or
-expired) has "Assistance" when an agent is named and the caller may read
-its output (`run.log`; a reading of an inventory only for administrators).
-It prepares a message asking the assistant to examine the run with
-`run_result` and `run_log`, find anomalies, their causes and solutions, in
-the interface's language, and goes to the chat. Nothing is sent by itself:
-the message is a draft in the session's state (`Chat.prepare`), which the
-composer takes and the user edits and sends, in the open conversation if
-any. Before a session starts the page says a message waits and preselects
-`diagnostic`, when enabled. No command is added: the tools were there, of
-class `read`.
+expired), or that is running (not queued nor waiting for an approval: the
+page says what it waits for), has "Assistance" when an agent is named and
+the caller may read its output (`run.log`; a reading of an inventory only
+for administrators). Of an ended run it prepares a message asking the
+assistant to examine it with `run_result` and `run_log`, find anomalies,
+their causes and solutions; of a run running, one that says for how long
+it has run and asks whether it is going on or seems stuck (which task holds
+it, on which hosts, since when: `run_result` without `wait`, of a workflow
+`workflow_progress` first; the end of the output with `run_log`), to look
+at those hosts with ad-hoc commands that only read where the profile
+allows, and to propose waiting, cancelling or acting on the hosts, never
+cancelling. Either in the interface's language; then it goes to the chat.
+Nothing is sent by itself: the message is a draft in the session's state
+(`Chat.prepare`), which the composer takes and the user edits and sends,
+in the open conversation if any. Before a session starts the page says a
+message waits and preselects `diagnostic`, when enabled. No command is
+added: the tools were there, of class `read`.
+
+**A run that seems stuck: what is to come** (14 December, not built). Two
+steps, so that the assistant tells "slow" from "stuck", and why:
+
+- *Since when, and who has not answered.* The callback writes
+  `runner_start` (host, `task_uuid`, `ts`) from `v2_runner_on_start`; not
+  `host_start`, which `events.ts` and `summarize()` would take for an
+  outcome. `run.result` gives each task `started_at` and `pending` (host:
+  since), the run `last_event_at`, and `now` while it runs. One more line
+  per host and task in `events.jsonl`, to measure on a cycle of many hosts.
+- *What runs on the node.* A module `lineadicomando.fleet.processes`, read
+  only, one output schema, Linux from `/proc` and Windows through
+  PowerShell (CIM) over SSH: name, pid, parent, CPU, memory, start, state
+  and the command line (cut at a length, masked as any run's output), by
+  name, the first by CPU, or the descendants of Ansible's own session,
+  which show what a stuck task does. Among the modules of `[adhoc]` and of
+  `diagnostic` by default; where `[mcp] adhoc_modules` is written by hand,
+  the administrator adds it. Command lines are kept (decided 14 December):
+  a node's may hold secrets not of Fleet, and they reach the agent's model;
+  `docs/security.md` says so.
+- *Not behind what it diagnoses.* An ad-hoc command of a diagnostic module
+  takes a lane of its own (`jobs.lanes`, one place by default), so that
+  runs filling `[runs] max_concurrent` do not hold it; config.toml may
+  instead send it to the lane of the runs with a higher priority (decided
+  14 December: the lane by default, the priority a choice).
 
 **Help with a check.** In the checks of a host, in Problems and among the
 hosts of a check, a check whose last result is not ok (soft or confirmed)

@@ -7,6 +7,7 @@ import cockpit, { setSpawnHandler, type SpawnCall } from "./mocks/cockpit.ts";
 import { RunDetailPage } from "../src/components/RunsPage.tsx";
 import { CycleOutcomeTable } from "../src/components/ChecksPage.tsx";
 import { SessionContext } from "../src/lib/session.tsx";
+import { chat } from "../src/lib/chat-agent.ts";
 
 afterEach(cleanup);
 
@@ -53,6 +54,47 @@ test("the hosts a rescue or ignore_errors let pass are named, and come first aft
     assert.deepEqual(rows.slice(1, 4).map(text => text.slice(0, 3)), ["pc2", "pc3", "pc1"]);
     assert.equal(screen.getAllByRole("columnheader").map(head => head.textContent).join(","),
         "Host,OK,Changed,Failures,Unreachable,Rescued,Ignored,Skipped");
+});
+
+async function helpPage(status: string) {
+    setSpawnHandler((call: SpawnCall) => {
+        const data: Record<string, unknown> = {
+            "run.get": {
+                id: "r1", kind: "playbook", status, title: "updates", created_at: 1_700_000_000,
+                started_at: status === "queued" ? null : 1_700_000_000, finished_at: status === "running" || status === "queued" ? null : 1_700_000_060,
+                created_by: "anna", options: {}, stats: {},
+            },
+            "run.log": { text: "", offset: 0, more: false },
+        };
+        return JSON.stringify({ ok: true, data: data[last(call.args)] ?? null });
+    });
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role: "operator", rights: [], version: "0", commands: ["run.get", "run.log"], chat: true }}>
+            <RunDetailPage id="r1" />
+        </SessionContext.Provider>);
+    });
+}
+
+const assistance = () => screen.queryByRole("button", { name: "Assistance" });
+
+test("a run running has Assistance, which asks whether it is stuck; one queued has none", async () => {
+    await helpPage("running");
+    assert.equal(assistance() !== null, true);
+    await act(async () => fireEvent.click(assistance()!));
+    const draft = chat.getState().draft;
+    assert.equal(draft.startsWith("The run r1 (updates) has been running for "), true);
+    assert.equal(draft.includes("Do not cancel the run"), true);
+    chat.takeDraft();
+    cleanup();
+    await helpPage("queued");
+    assert.equal(assistance() !== null, false);
+});
+
+test("an ended run's Assistance asks to examine how it went", async () => {
+    await helpPage("failed");
+    await act(async () => fireEvent.click(assistance()!));
+    assert.equal(chat.getState().draft.startsWith("Examine the run r1 (updates)"), true);
+    chat.takeDraft();
 });
 
 test("a workflow's page shows the output of its step running, another chosen by its name without leaving the page", async () => {

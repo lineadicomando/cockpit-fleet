@@ -293,6 +293,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Changed
 
+- Runs: "Assistance" also on a run still running, to ask the assistant
+  whether it is going on or seems stuck, which task and hosts hold it and
+  since when, and to look at those hosts where the profile allows; it
+  proposes to wait, cancel or act on the hosts, and cancels nothing.
 - Job templates and workflows: past twelve inventories, the marks of a
   row show those whose last run failed, had warnings or is under way
   first, and the rest is a count by outcome that opens the last run on

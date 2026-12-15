@@ -378,13 +378,18 @@ export function RunDetailPage({ id }: { id: string }) {
     const hasTasks = data.kind === "playbook" || data.kind === "adhoc";
     const isWorkflow = data.kind === "workflow";
     // The assistant reads a run with the caller's role: its output, as on this
-    // page, and that of reading an inventory only for administrators.
-    const helped = session.chat && mayRead && !active && data.status !== "rejected" && data.status !== "expired"
+    // page, and that of reading an inventory only for administrators. A run
+    // still running too, that misbehaves or seems stuck; not one that waits.
+    const helped = session.chat && mayRead && (!active || data.status === "running")
+        && data.status !== "rejected" && data.status !== "expired"
         && (session.role === "admin" || !(data.kind === "inventory" || data.kind === "syntax" && data.inventory_id));
 
     // Prepares the request in the composer of the chat, never sends it.
     function askForHelp() {
-        chat.prepare(t("Examine the run {{id}} ({{title}}): read how it went with run_result, then search its output with run_log and match (a host, fatal, FAILED, WARNING) where it helps. Find any anomalies (failed or unreachable hosts, unexpected changes, warnings, tasks that took long), investigate their causes, and propose solutions.", { id: data.id, title: data.title }), "diagnostic");
+        const values = { id: data.id, title: data.title, duration: runDuration(data, Date.now() / 1000) };
+        chat.prepare(data.status === "running"
+            ? t("The run {{id}} ({{title}}) has been running for {{duration}} and may be stuck or misbehaving. Read where it is with run_result, without wait (of a workflow, its step running with workflow_progress, then that step's run); read the end of its output with run_log, from its size less a few KB, and search it with match (a host, fatal, FAILED, WARNING) where it helps. Tell whether it is going on or seems stuck: which task holds it, on which hosts, since when. Where the profile allows, look at those hosts with ad-hoc commands that only read (what runs there, services, free resources). Do not cancel the run: propose whether to wait, cancel it or act on the hosts, and why.", values)
+            : t("Examine the run {{id}} ({{title}}): read how it went with run_result, then search its output with run_log and match (a host, fatal, FAILED, WARNING) where it helps. Find any anomalies (failed or unreachable hosts, unexpected changes, warnings, tasks that took long), investigate their causes, and propose solutions.", values), "diagnostic");
         cockpit.location.go(["chat"]);
     }
 
