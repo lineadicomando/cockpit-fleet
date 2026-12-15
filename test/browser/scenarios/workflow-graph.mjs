@@ -148,6 +148,9 @@ export default {
                 const fields = dialog.locator("[id$='-step']").filter({ hasText: s.t("Step {{id}}", { id: "alert" }) });
                 await s.page.waitForTimeout(800);
                 if (!await fields.evaluate(card => card === document.activeElement)) fail("the fields of alert have not the focus");
+                // The step opens, the others stay folded.
+                const open = await dialog.locator("[id$='-fold'][aria-expanded='true']").evaluateAll(toggles => toggles.map(toggle => toggle.id));
+                if (open.join() !== "wf-alert-fold") fail(`opened: ${open.join() || "none"}`);
                 const box = await fields.boundingBox(), seen = await dialog.boundingBox();
                 if (box.y < seen.y || box.y > seen.y + seen.height) fail("the fields of alert are not in sight");
                 await s.page.screenshot({ path: "/out/form-fields.png" });

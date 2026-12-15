@@ -36,6 +36,14 @@ export default {
                 await s.click(option("room-2"));
                 await field.press("Escape");
                 await s.see(dialog.getByText(s.t("Every launch chooses one of these inventories, and every step runs on it.")));
+                // Its steps open folded, to their name and the buttons that move them.
+                const toggles = dialog.locator("[id$='-fold']");
+                if (await toggles.count() < 2) fail("the steps have no toggle");
+                for (const toggle of await toggles.all()) if (await toggle.getAttribute("aria-expanded") !== "false") fail("a step opens unfolded");
+                await dialog.locator("[id$='-step']").first().scrollIntoViewIfNeeded();
+                await s.page.screenshot({ path: "/out/form-folded.png" });
+                await s.click(dialog.getByRole("button", { name: s.t("Expand all"), exact: true }));
+                await s.see(dialog.getByRole("button", { name: s.t("Collapse all"), exact: true }));
                 await s.see(dialog.getByText(s.t("Runs on the inventory chosen at launch, among {{inventories}}.", { inventories: "room-1, room-2" })));
                 await s.page.screenshot({ path: "/out/form.png" });
                 await s.click(dialog.getByRole("button", { name: s.t("Save"), exact: true }));

@@ -31,7 +31,10 @@ the three, the new scenario `workflow-inventories` passed. Neither yet in
 production. Then (15 December): forks and output detail of a step's own,
 which win over the workflow's and the launch's (`decisions.md`, "Values of
 a step of a workflow"; no schema change); `ct-test` of `workflows` and
-`schedules` on the three.
+`schedules` on the three. Then (15 December): the steps of a workflow
+fold in its form (`decisions.md`, "Folding a workflow's steps"); the
+scenarios `workflow-inventories` and `workflow-graph` passed. Neither of
+the 15 December yet in production.
 
 To resume: `git status`, `git log origin/main..`; `make check` (1024
 backend, 508 frontend tests); `ct-test` on the three on 10 December;
@@ -42,10 +45,6 @@ backend, 508 frontend tests); `ct-test` on the three on 10 December;
 
 Each step designed in its architecture file first, then a commit. Nothing
 planned: what field use asks for (below).
-
-- Folding a workflow's steps in the form (`architecture/workflows.md`,
-  "Folding a step in the form"): designed and done (15 December); next,
-  seen in a browser, the scenario `workflow-inventories`.
 
 - "Assistance" on a run that seems stuck (`architecture/chat-page.md`, "A
   run that seems stuck: what is to come"): the button on a run running is
