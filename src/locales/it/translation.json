@@ -2145,7 +2145,7 @@
   "For servers: a host not reached is a critical problem, among the open ones and told about. Without it, PCs that may be switched off are counted apart and nothing is told.": "Per i server: un host non raggiunto è un problema critico, tra quelli aperti e notificato. Senza, i PC che possono essere spenti sono contati a parte e non si notifica nulla.",
   "Each template's": "Quello di ogni template",
   "For a step on other hosts than the rest, such as a report on localhost.": "Per un passo su host diversi dagli altri, come un report su localhost.",
-  "For every step, in place of its job template's; empty, the template's. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it. A launch may change them.": "Per ogni passo, al posto di quelli del suo template; vuoti, valgono quelli del template. Il limite restringe gli host di ogni passo, come quelli del passo e del template, tranne in un passo che lo ignora. Al lancio si possono cambiare.",
+  "For every step that has none of its own, in place of its job template's; empty, the template's. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it. A launch may change them.": "Per ogni passo che non ha i propri, al posto di quelli del suo template; vuoti, valgono quelli del template. Il limite restringe gli host di ogni passo, come quelli del passo e del template, tranne in un passo che lo ignora. Al lancio si possono cambiare.",
   "Ignore the workflow's limit": "Ignora il limite del workflow",
   "Limit of the workflow": "Limite del workflow",
   "They start as the workflow's: what you change replaces them here only. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it.": "I valori iniziali sono quelli del workflow: ciò che modifichi vale solo qui. Il limite restringe gli host di ogni passo, come quelli del passo e del template, tranne in un passo che lo ignora.",
@@ -2153,5 +2153,8 @@
   "Values of the workflow": "Valori del workflow",
   "workflow_values_count_one": "Valori del workflow ({{count}} sostituito)",
   "workflow_values_count_many": "Valori del workflow ({{count}} sostituiti)",
-  "workflow_values_count_other": "Valori del workflow ({{count}} sostituiti)"
+  "workflow_values_count_other": "Valori del workflow ({{count}} sostituiti)",
+  "The workflow's": "Del workflow",
+  "Of this step alone: they win over the workflow's and the launch's; empty, the workflow's, else the job template's.": "Solo di questo passo: prevalgono su quelli del workflow e del lancio; vuoti, valgono quelli del workflow, altrimenti del template.",
+  "Steps with forks or output detail of their own keep them: {{steps}}.": "I passi con fork o dettaglio dell'output propri li mantengono: {{steps}}."
 }

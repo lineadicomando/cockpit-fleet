@@ -960,6 +960,65 @@ class WorkflowLaunchValuesTest(WorkflowBase):
             self.assertEqual(self.code("workflow.launch", {"id": workflow["id"], **params},
                                        role="operator"), "bad_request", params)
 
+    def test_a_step_s_own_win_over_the_launch_s_and_the_workflow_s(self):
+        workflow = self.three_steps(forks=3, verbosity=2, limit="lab1")
+        nodes = workflow["nodes"]
+        nodes[0] = {**nodes[0], "forks": 1}
+        nodes[1] = {**nodes[1], "verbosity": 4, "forks": None}
+        workflow = self.ok("workflow.update", {**{key: workflow[key] for key in (
+            "id", "name", "edges")}, "nodes": nodes})
+        self.assertEqual([(node.get("forks"), node.get("verbosity"))
+                          for node in workflow["nodes"]], [(1, None), (None, 4), (None, None)])
+        self.assertNotIn("forks", workflow["nodes"][1])
+        run = self.ok("workflow.launch", {"id": workflow["id"], "forks": 7}, role="operator")
+        self.assertEqual(run["options"]["overrides"], {"forks": 7, "verbosity": 2})
+        specs, options = self.run_all(run["id"])
+        self.assertEqual([(spec["forks"], spec["verbosity"]) for spec in specs.values()],
+                         [(1, 2), (7, 4), (7, 2)])
+        self.assertEqual([one["overrides"] for one in options.values()],
+                         [{"forks": 1, "verbosity": 2}, {"forks": 7, "verbosity": 4},
+                          {"forks": 7, "verbosity": 2}])
+        # With no value of the workflow's: the step's own over its template's.
+        plain = self.ok("workflow.update", {**{key: workflow[key] for key in (
+            "id", "name", "nodes", "edges")}, "forks": None, "verbosity": None})
+        run = self.ok("workflow.launch", {"id": plain["id"]}, role="operator")
+        specs, _ = self.run_all(run["id"])
+        self.assertEqual([(spec["forks"], spec["verbosity"]) for spec in specs.values()],
+                         [(1, 1), (5, 4), (5, 0)])
+        # A resume runs the steps as they were launched.
+        run = self.ok("workflow.launch", {"id": plain["id"]}, role="operator")
+        self.end(self.steps(run["id"])["a"][1], rc=2)
+        nodes = [{**node, "forks": 2} for node in plain["nodes"]]
+        self.ok("workflow.update", {**{key: plain[key] for key in ("id", "name", "edges")},
+                                    "nodes": nodes})
+        again = self.ok("workflow.resume", {"id": run["id"]}, role="operator")
+        self.assertEqual(self.spec_of(self.steps(again["id"])["a"][1])["forks"], 1)
+
+    def test_a_step_s_own_are_checked(self):
+        for own in ({"forks": 51}, {"forks": 0}, {"forks": 201}, {"forks": "3"},
+                    {"forks": True}, {"forks": 2.5}, {"verbosity": 5}, {"verbosity": -1}):
+            self.assertEqual(self.code("workflow.create", {
+                "name": "w", "edges": [],
+                "nodes": [{"id": "a", "template_id": self.third["id"], **own}]}),
+                "bad_request", own)
+        workflow = self.ok("workflow.create", {"name": "w", "edges": [], "nodes": [
+            {"id": "a", "template_id": self.third["id"], "forks": 50, "verbosity": 0}]})
+        self.assertEqual((workflow["nodes"][0]["forks"], workflow["nodes"][0]["verbosity"]),
+                         (50, 0))
+
+    def test_a_schedule_does_not_change_a_step_s_own(self):
+        patch = mock.patch.object(paths, "SCHEDULER_LOCK", self.root / "scheduler.lock")
+        patch.start()
+        self.addCleanup(patch.stop)
+        workflow = self.ok("workflow.create", {"name": "w", "edges": [], "nodes": [
+            {"id": "a", "template_id": self.third["id"], "forks": 1, "verbosity": 3}]})
+        schedule = self.ok("schedule.create", {"name": "s", "workflow_id": workflow["id"],
+                                               "calendar": "daily", "forks": 6,
+                                               "verbosity": 0})
+        run = self.ok("schedule.run", {"id": schedule["id"]}, role="operator")
+        spec = self.spec_of(self.steps(run["id"])["a"][1])
+        self.assertEqual((spec["forks"], spec["verbosity"]), (1, 3))
+
     def test_a_resume_carries_them(self):
         workflow = self.three_steps(forks=3, limit="lab1")
         run = self.ok("workflow.launch", {"id": workflow["id"], "verbosity": 3},
@@ -994,11 +1053,16 @@ class WorkflowLaunchValuesTest(WorkflowBase):
         self.assertNotIn("limit", exported["plain"])
 
     def test_they_are_exported(self):
-        self.three_steps(forks=3, verbosity=0, limit="lab1")
+        workflow = self.three_steps(forks=3, verbosity=0, limit="lab1")
+        nodes = [{**workflow["nodes"][0], "forks": 1, "verbosity": 4}, *workflow["nodes"][1:]]
+        self.ok("workflow.update", {**{key: workflow[key] for key in ("id", "name", "edges")},
+                                    "nodes": nodes})
         document = self.ok("config.export")
         exported = document["workflows"][0]
         self.assertEqual((exported["forks"], exported["verbosity"], exported["limit"],
                           exported["nodes"][2]["ignore_limit"]), (3, 0, "lab1", True))
+        self.assertEqual((exported["nodes"][0]["forks"], exported["nodes"][0]["verbosity"]),
+                         (1, 4))
         self.ok("workflow.delete", {"id": self.ok("workflow.list")["workflows"][0]["id"]})
         self.assertEqual(self.ok("config.import", {"document": document})["failed"], 0)
         self.assertEqual(self.ok("config.export")["workflows"], document["workflows"])

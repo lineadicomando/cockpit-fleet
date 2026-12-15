@@ -26,7 +26,7 @@ const MAINTAIN: Workflow = {
     id: "w1", name: "maintain", description: "", project_id: null, inventory_id: null, launch_inventory_ids: [], inventory_ids: ["i1", "i2"],
     needs_inventory: false, created_at: 0, updated_at: 0, extra_vars: { wf_tolerant: true }, variable_set_ids: ["v1"],
     forks: 3, verbosity: null, limit: "lab1",
-    nodes: [node("a", "t1", "backup"), node("b", "t2"), node("c", "t3", "restore"), node("d", "t4")],
+    nodes: [node("a", "t1", "backup"), { ...node("b", "t2"), forks: 1 }, node("c", "t3", "restore"), node("d", "t4")],
     edges: [
         { from: "a", to: "b", condition: "success" },
         { from: "a", to: "c", condition: "failure" },
@@ -306,6 +306,26 @@ test("a workflow keeps forks, output detail and limit for every step, and a step
     assert.deepEqual(sent.nodes.map((one: WorkflowNode) => one.ignore_limit ?? false), [false, false, false, true]);
 });
 
+test("a step keeps forks and output detail of its own, which the workflow's values name", async () => {
+    await page("admin");
+    const row = screen.getAllByRole("row").find(item => within(item).queryByText("maintain"))!;
+    await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Actions" })));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Edit" })));
+    const dialog = screen.getByRole("dialog");
+    const value = (selector: string) => (dialog.querySelector(selector) as HTMLInputElement).value;
+    assert.deepEqual([value("#wf-a-forks"), value("#wf-a-verbosity"), value("#wf-b-forks"), value("#wf-b-verbosity")], ["", "", "1", ""]);
+    const kept = () => within(dialog).queryAllByText(/^Steps with forks or output detail of their own/).map(one => one.textContent).join("|");
+    assert.equal(kept(), "Steps with forks or output detail of their own keep them: update.");
+    await act(async () => fireEvent.change(dialog.querySelector("#wf-a-verbosity")!, { target: { value: "3" } }));
+    assert.equal(kept(), "Steps with forks or output detail of their own keep them: backup, update.");
+    await act(async () => fireEvent.change(dialog.querySelector("#wf-b-forks")!, { target: { value: "" } }));
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Save" })));
+    const updates = calls.filter(call => last(call.args) === "workflow.update");
+    const sent = JSON.parse(updates[updates.length - 1]?.input ?? "{}");
+    assert.deepEqual(sent.nodes.map((one: WorkflowNode) => [one.forks ?? null, one.verbosity ?? null]),
+        [[null, 3], [null, null], [null, null], [null, null]]);
+});
+
 test("a launch sends only the values that differ from the workflow's", async () => {
     await page("operator");
     const row = screen.getAllByRole("row").find(item => within(item).queryByText("maintain"))!;
@@ -314,6 +334,7 @@ test("a launch sends only the values that differ from the workflow's", async () 
     await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Values of the workflow" })));
     const forks = dialog.querySelector("#wfl-values-forks") as HTMLInputElement;
     assert.equal(forks.value, "3");
+    assert.equal(within(dialog).queryByText("Steps with forks or output detail of their own keep them: update.") !== null, true);
     await act(async () => fireEvent.change(forks, { target: { value: "8" } }));
     await act(async () => fireEvent.change(dialog.querySelector("#wfl-values-limit")!, { target: { value: "" } }));
     assert.equal(within(dialog).queryByRole("button", { name: "Values of the workflow (2 replaced)" }) !== null, true);

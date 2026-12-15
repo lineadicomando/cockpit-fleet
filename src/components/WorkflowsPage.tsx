@@ -36,8 +36,8 @@ import {
     EACH_STEPS_OWN, PREVIEW_SIZE, allowsInventory, inScope, inventoryScope, isWorkflowGroupOpen, lastWorkflowRun, layers, linkState, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepAsksApproval, stepColumns,
     stepNeighbour, stepOutcome, stepsSummary, swapSteps,
     stepName, templateGroups, withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowInventoriesByName, workflowProjects,
-    replacedValues, workflowValueFields, workflowValues,
-    type StepCell, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
+    replacedValues, stepValueFields, stepValues, stepsWithOwnValues, workflowValueFields, workflowValues,
+    type StepCell, type StepValueFields, type StepScope, type WorkflowGroup, type WorkflowNames, type WorkflowSort, type WorkflowsView, type WorkflowTrait,
 } from "../lib/workflow.ts";
 import { rowInventory } from "../lib/listview.ts";
 import { parseVariables } from "../lib/variables.ts";
@@ -60,15 +60,16 @@ interface StepDraft {
     template_id: string;
     limit: string;
     ignoreLimit: boolean;
+    values: StepValueFields;
     approval: ApprovalMode;
     answers: Answers;
     after: { from: string; condition: StepCondition }[];
 }
 
 function toDrafts(workflow: Workflow | undefined, templates: Template[]): StepDraft[] {
-    if (!workflow) return [{ id: "s1", name: "", template_id: "", limit: "", ignoreLimit: false, approval: "none", answers: {}, after: [] }];
+    if (!workflow) return [{ id: "s1", name: "", template_id: "", limit: "", ignoreLimit: false, values: stepValueFields({}), approval: "none", answers: {}, after: [] }];
     return workflow.nodes.map(node => ({
-        id: node.id, name: node.name, template_id: node.template_id, limit: node.limit, ignoreLimit: !!node.ignore_limit, approval: node.approval,
+        id: node.id, name: node.name, template_id: node.template_id, limit: node.limit, ignoreLimit: !!node.ignore_limit, values: stepValueFields(node), approval: node.approval,
         answers: storedAnswers(templates.find(item => item.id === node.template_id), node.answers),
         after: workflow.edges.filter(edge => edge.to === node.id).map(edge => ({ from: edge.from, condition: edge.condition })),
     }));
@@ -252,16 +253,23 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
                 </Grid>
                 {outside && <Alert variant="danger" isInline title={t("This job template is not of the project or the inventory of the workflow: choose another one.")} />}
                 {needsSecret && <Alert variant="warning" isInline title={t("This job template asks for a secret at launch, so it cannot be a step: a workflow never stores a secret.")} />}
-                <FormGroup label={t("Limit to hosts")} fieldId={`wf-${step.id}-limit`}>
-                    <TextInput id={`wf-${step.id}-limit`} value={step.limit} placeholder={template?.limit_hosts || "web01,web02"} onChange={(_e, value) => onChange({ ...step, limit: value })} />
-                    {template && (
-                        <FormHelperText><HelperText><HelperTextItem>
-                            {inventory
-                                ? t("Hosts or groups of {{inventory}}, to narrow the job template's; empty for all of them.", { inventory })
-                                : t("Hosts or groups of the inventory chosen at launch, to narrow the job template's; empty for all of them.")}
-                        </HelperTextItem></HelperText></FormHelperText>
-                    )}
-                </FormGroup>
+                <Grid hasGutter>
+                    <GridItem md={6}>
+                        <FormGroup label={t("Limit to hosts")} fieldId={`wf-${step.id}-limit`}>
+                            <TextInput id={`wf-${step.id}-limit`} value={step.limit} placeholder={template?.limit_hosts || "web01,web02"} onChange={(_e, value) => onChange({ ...step, limit: value })} />
+                            {template && (
+                                <FormHelperText><HelperText><HelperTextItem>
+                                    {inventory
+                                        ? t("Hosts or groups of {{inventory}}, to narrow the job template's; empty for all of them.", { inventory })
+                                        : t("Hosts or groups of the inventory chosen at launch, to narrow the job template's; empty for all of them.")}
+                                </HelperTextItem></HelperText></FormHelperText>
+                            )}
+                        </FormGroup>
+                    </GridItem>
+                    <GridItem md={6}>
+                        <StepValues id={`wf-${step.id}`} fields={step.values} onChange={values => onChange({ ...step, values })} />
+                    </GridItem>
+                </Grid>
                 <Checkbox id={`wf-${step.id}-ignore-limit`} label={t("Ignore the workflow's limit")} isChecked={step.ignoreLimit}
                     onChange={(_e, checked) => onChange({ ...step, ignoreLimit: checked })}
                     description={t("For a step on other hosts than the rest, such as a report on localhost.")} />
@@ -302,6 +310,38 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, onCh
     );
 }
 
+// Forks and output detail of one step: they win over the workflow's and the launch's.
+function StepValues({ id, fields, onChange }: { id: string; fields: StepValueFields; onChange: (fields: StepValueFields) => void }) {
+    const { t } = useTranslation();
+    return (
+        <>
+            <Grid hasGutter md={6}>
+                <GridItem>
+                    <FormGroup label={t("Hosts in parallel (forks)")} fieldId={`${id}-forks`}>
+                        <TextInput id={`${id}-forks`} type="number" min={1} value={fields.forks} placeholder={t("The workflow's")}
+                            onChange={(_e, value) => onChange({ ...fields, forks: value })} />
+                    </FormGroup>
+                </GridItem>
+                <GridItem>
+                    <FormGroup label={t("Output detail")} fieldId={`${id}-verbosity`}>
+                        <FormSelect id={`${id}-verbosity`} value={fields.verbosity} onChange={(_e, value) => onChange({ ...fields, verbosity: value })}>
+                            <FormSelectOption value="" label={t("The workflow's")} />
+                            <FormSelectOption value="0" label={t("Normal")} />
+                            <FormSelectOption value="1" label="-v" />
+                            <FormSelectOption value="2" label="-vv" />
+                            <FormSelectOption value="3" label="-vvv" />
+                            <FormSelectOption value="4" label="-vvvv" />
+                        </FormSelect>
+                    </FormGroup>
+                </GridItem>
+            </Grid>
+            <HelperText><HelperTextItem>
+                {t("Of this step alone: they win over the workflow's and the launch's; empty, the workflow's, else the job template's.")}
+            </HelperTextItem></HelperText>
+        </>
+    );
+}
+
 function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Workflow; choices: Choices; onClose: () => void; onDone: () => void }) {
     const { t } = useTranslation();
     const templates = choices.templates;
@@ -330,7 +370,7 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
         if (vars === null) throw new Error(t("Extra variables must be a JSON object, for example {\"version\": \"1.2\"}."));
         const nodes = steps.map(step => ({
             id: step.id, name: step.name.trim(), template_id: step.template_id, limit: step.limit.trim(),
-            ...(step.ignoreLimit ? { ignore_limit: true } : {}), approval: step.approval,
+            ...(step.ignoreLimit ? { ignore_limit: true } : {}), ...stepValues(step.values), approval: step.approval,
             answers: collectAnswers(surveyOf(templates.find(item => item.id === step.template_id)), step.answers),
         }));
         const edges = draftEdges(steps);
@@ -412,7 +452,9 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
             <ExtraVariablesField id="wf-vars" value={extraVars} onChange={setExtraVars} placeholder={'{\n  "wf_tolerant": true\n}'}
                 help={t("A JSON object, for every step: it wins over its job template's variables; the answers of a step and what earlier steps pass on win over it. Launched on its own, a job template has none of these. Not for secrets: they go among the secret variables of a set.")} />
             <FormGroup label={t("Values for every step")} fieldId="wf-values" role="group">
-                <WorkflowValuesFields id="wf-values" fields={values} onChange={setValues} />
+                <WorkflowValuesFields id="wf-values" fields={values} onChange={setValues}
+                    kept={steps.filter(step => Object.keys(stepValues(step.values)).length > 0)
+                        .map(step => step.name.trim() || templates.find(item => item.id === step.template_id)?.name || step.id)} />
             </FormGroup>
             <Content component="small">{t("Each step passes on to the steps after it the variables its playbook sets with set_stats (with per_host: false). They are kept in clear with the run: not for secrets.")}</Content>
             {steps.length > 1 && (
@@ -429,7 +471,7 @@ function WorkflowModal({ workflow, choices, onClose, onDone }: { workflow?: Work
                 <Button variant="secondary" onClick={() => {
                     const last = steps[steps.length - 1];
                     const id = nextStepId(steps.map(step => step.id));
-                    setSteps([...steps, { id, name: "", template_id: "", limit: "", ignoreLimit: false, approval: "none", answers: {}, after: last ? [{ from: last.id, condition: "success" }] : [] }]);
+                    setSteps([...steps, { id, name: "", template_id: "", limit: "", ignoreLimit: false, values: stepValueFields({}), approval: "none", answers: {}, after: last ? [{ from: last.id, condition: "success" }] : [] }]);
                 }}>{t("Add a step")}</Button>
             </div>
         </FormModal>
@@ -712,6 +754,7 @@ export function WorkflowsPage() {
             {launching && (
                 <LaunchWorkflowModal workflow={launching.workflow} inventories={inventoryChoices(launching.workflow)} names={inventoryNames}
                     initial={launching.inventory} onClose={() => setLaunching(null)} onLaunched={list.reload}
+                    kept={stepsWithOwnValues(launching.workflow.nodes).map(node => stepName(node, names))}
                     steps={<StepColumns columns={stepColumns(launching.workflow.nodes, launching.workflow.edges, node => stepName(node, names),
                         node => stepApproval(node, names.template))} />} />
             )}
@@ -728,8 +771,8 @@ export function WorkflowsPage() {
 // initial: the inventory of the group it was launched from ("" each step's own).
 // With no inventory to choose it is still asked, with the steps in sight:
 // a launch from the list never starts a chain of runs at one click.
-function LaunchWorkflowModal({ workflow, inventories, names, initial, steps, onClose, onLaunched }: {
-    workflow: Workflow; inventories: string[]; names: Map<string, string>; initial?: string; steps: React.ReactNode;
+function LaunchWorkflowModal({ workflow, inventories, names, initial, steps, kept, onClose, onLaunched }: {
+    workflow: Workflow; inventories: string[]; names: Map<string, string>; initial?: string; steps: React.ReactNode; kept: string[];
     onClose: () => void; onLaunched: () => void;
 }) {
     const { t } = useTranslation();
@@ -772,7 +815,7 @@ function LaunchWorkflowModal({ workflow, inventories, names, initial, steps, onC
                             : t("Each step runs on the inventory of its job template.")}
                     </Content>
                 )}
-            <WorkflowValuesSection id="wfl-values" workflow={workflow} fields={values} onChange={setValues} />
+            <WorkflowValuesSection id="wfl-values" workflow={workflow} fields={values} onChange={setValues} kept={kept} />
             <FormGroup label={t("Steps in order")} fieldId="wfl-steps" role="group">{steps}</FormGroup>
         </FormModal>
     );

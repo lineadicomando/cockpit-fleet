@@ -30,7 +30,7 @@ import {
 import { useCan } from "../lib/session.tsx";
 import { answerProblem, collectAnswers, storedAnswers, type Answers } from "../lib/survey.ts";
 import { allowedInventories, overrideFields, overridesOf } from "../lib/templates.ts";
-import { replacedValues, templateGroups, workflowValueFields } from "../lib/workflow.ts";
+import { replacedValues, stepName, stepsWithOwnValues, templateGroups, workflowValueFields } from "../lib/workflow.ts";
 import type { Inventory, Overlap, Project, Run, Schedule, SchedulePreview, Template, Workflow } from "../lib/types.ts";
 import { ConfirmDelete, FormModal, ListState, RunStatusLabel, SectionHeader, message, announceRun, openRun, isActiveRun, When } from "./common.tsx";
 import { SearchSelect } from "./SearchSelect.tsx";
@@ -348,7 +348,8 @@ function ScheduleModal({ schedule, templates, workflows, onClose, onDone }: {
                 </>
             )}
             {template && <OverridesSection key={template.id} id="sch" template={template} fields={fields} onChange={setFields} />}
-            {workflow && <WorkflowValuesSection key={workflow.id} id="sch-values" workflow={workflow} fields={values} onChange={setValues} />}
+            {workflow && <WorkflowValuesSection key={workflow.id} id="sch-values" workflow={workflow} fields={values} onChange={setValues}
+                kept={stepsWithOwnValues(workflow.nodes).map(node => stepName(node, { template: id => templates.find(item => item.id === id) }))} />}
             <Grid hasGutter md={4}>
                 <GridItem>
                     <FormGroup label={t("If the previous run is not over")} fieldId="sch-overlap">

@@ -28,10 +28,13 @@ of a workflow, as its defaults, at launch and in a schedule (schema 49;
 may list the inventories a launch chooses from (schema 50; `decisions.md`,
 "Inventories of a workflow"); `ct-test` of `workflows` and `schedules` on
 the three, the new scenario `workflow-inventories` passed. Neither yet in
-production.
+production. Then (15 December): forks and output detail of a step's own,
+which win over the workflow's and the launch's (`decisions.md`, "Values of
+a step of a workflow"; no schema change); `ct-test` of `workflows` and
+`schedules` on the three.
 
-To resume: `git status`, `git log origin/main..`; `make check` (1021
-backend, 500 frontend tests); `ct-test` on the three on 10 December;
+To resume: `git status`, `git log origin/main..`; `make check` (1024
+backend, 504 frontend tests); `ct-test` on the three on 10 December;
 `make browser-test`, the 13 scenarios of a container, on 11 December
 (`workflow-inventories`, the 14th, on 12 December).
 

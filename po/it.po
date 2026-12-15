@@ -6124,8 +6124,8 @@ msgstr "Quello di ogni template"
 msgid "For a step on other hosts than the rest, such as a report on localhost."
 msgstr "Per un passo su host diversi dagli altri, come un report su localhost."
 
-msgid "For every step, in place of its job template's; empty, the template's. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it. A launch may change them."
-msgstr "Per ogni passo, al posto di quelli del suo template; vuoti, valgono quelli del template. Il limite restringe gli host di ogni passo, come quelli del passo e del template, tranne in un passo che lo ignora. Al lancio si possono cambiare."
+msgid "For every step that has none of its own, in place of its job template's; empty, the template's. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it. A launch may change them."
+msgstr "Per ogni passo che non ha i propri, al posto di quelli del suo template; vuoti, valgono quelli del template. Il limite restringe gli host di ogni passo, come quelli del passo e del template, tranne in un passo che lo ignora. Al lancio si possono cambiare."
 
 msgid "Ignore the workflow's limit"
 msgstr "Ignora il limite del workflow"
@@ -6146,3 +6146,12 @@ msgid "workflow_values_count"
 msgid_plural "workflow_values_count_plural"
 msgstr[0] "Valori del workflow ({{count}} sostituito)"
 msgstr[1] "Valori del workflow ({{count}} sostituiti)"
+
+msgid "The workflow's"
+msgstr "Del workflow"
+
+msgid "Of this step alone: they win over the workflow's and the launch's; empty, the workflow's, else the job template's."
+msgstr "Solo di questo passo: prevalgono su quelli del workflow e del lancio; vuoti, valgono quelli del workflow, altrimenti del template."
+
+msgid "Steps with forks or output detail of their own keep them: {{steps}}."
+msgstr "I passi con fork o dettaglio dell'output propri li mantengono: {{steps}}."

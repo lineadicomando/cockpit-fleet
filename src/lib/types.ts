@@ -393,6 +393,9 @@ export interface WorkflowNode {
     limit: string;
     // The workflow's limit does not narrow this step (a report on localhost).
     ignore_limit?: boolean;
+    // Of this step alone: they win over the workflow's and the launch's.
+    forks?: number;
+    verbosity?: number;
     answers: Record<string, SurveyValue>;
     approval: ApprovalMode;
     needs_approval: boolean;

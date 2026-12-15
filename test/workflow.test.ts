@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    replacedValues, workflowValueFields, workflowValues,
+    replacedValues, stepValueFields, stepValues, stepsWithOwnValues, workflowValueFields, workflowValues,
     DEFAULT_WORKFLOWS_VIEW, graphFits, graphLayout, inScope, inventoryScope, linkPath, linkState, isWorkflowGroupOpen, layers, listWorkflows, nextStepId, plainLink, readWorkflowsView, stepApproval, stepColumns, stepFollowed, stepNeighbour, stepOutcome,
     stepsSummary, swapSteps, templateGroups,
     withoutWorkflowFilters, withWorkflowGroupsOpen, workflowInventories, workflowInventoriesByName, type WorkflowNames, type WorkflowsView,
@@ -418,6 +418,15 @@ test("the step followed is the last started of those running, else the first fai
     assert.equal(stepFollowed([step("a", "failed", 1, 2), step("b", "running", 3), step("c", "queued", 4)]), "c");
     assert.equal(stepFollowed([step("a", "successful", 1, 2), step("b", "successful", 3, 4, 1), step("c", "successful", 5, 6, 2)]), "b");
     assert.equal(stepFollowed([step("a", "successful", 1, 2, 1), step("b", "failed", 3, 4)]), "b");
+});
+
+test("a step's own values: empty is none, and only the steps with some keep them", () => {
+    assert.deepEqual(stepValueFields({}), { forks: "", verbosity: "" });
+    assert.deepEqual(stepValueFields({ forks: 2, verbosity: 0 }), { forks: "2", verbosity: "0" });
+    assert.deepEqual(stepValues({ forks: " ", verbosity: "" }), {});
+    assert.deepEqual(stepValues({ forks: "1", verbosity: "0" }), { forks: 1, verbosity: 0 });
+    const nodes = [{ id: "a" }, { id: "b", verbosity: 0 }, { id: "c", forks: 1 }, { id: "d", forks: null }];
+    assert.deepEqual(stepsWithOwnValues(nodes).map(node => node.id), ["b", "c"]);
 });
 
 test("a workflow's values: empty is none in its form, the workflow's at a launch", () => {

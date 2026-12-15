@@ -3,7 +3,8 @@
 # given by another user; what set_stats sets passed on, never rendered; a
 # failed step handled by a step for it; a run resumed from its failed step;
 # the variables of a workflow, which its template launched alone has not;
-# forks, verbosity and a limit for every step, which a step may ignore;
+# forks, verbosity and a limit for every step, which a step may ignore
+# (or replace, forks and verbosity of its own);
 # a workflow canceled.
 # It DELETES the database, the runs and the projects: set IT_WIPE=yes to accept.
 set -u
@@ -181,7 +182,7 @@ expect_eq "a set a workflow takes is not deleted" "$(get "$(admin varset.delete 
 three=$(get "$(admin inventory.create '{"name": "three", "kind": "managed", "content": "all:\n  hosts:\n    alpha:\n    beta:\n    gamma:\n  vars:\n    ansible_connection: local\n"}')" 'a["data"]["id"]')
 narrow=$(get "$(admin template.create "{\"name\": \"narrow\", \"project_id\": \"$project\", \"playbook\": \"build.yml\", \"inventory_id\": \"$three\", \"limit_hosts\": \"alpha:beta\", \"verbosity\": 3}")" 'a["data"]["id"]')
 values=$(get "$(admin workflow.create "{\"name\": \"values\", \"forks\": 2, \"verbosity\": 2, \"limit\": \"beta:gamma\",
-  \"nodes\": [{\"id\": \"one\", \"template_id\": \"$narrow\"}, {\"id\": \"own\", \"template_id\": \"$narrow\", \"ignore_limit\": true}],
+  \"nodes\": [{\"id\": \"one\", \"template_id\": \"$narrow\"}, {\"id\": \"own\", \"template_id\": \"$narrow\", \"ignore_limit\": true, \"forks\": 1, \"verbosity\": 4}],
   \"edges\": [{\"from\": \"one\", \"to\": \"own\", \"condition\": \"success\"}]}")" 'a["data"]["id"]')
 run_id=$(get "$(ctl itoperator workflow.launch "{\"id\": \"$values\", \"verbosity\": 1}")" 'a["data"]["id"]')
 expect_run "a workflow with values of its own completes" "$run_id" 180 successful
@@ -190,6 +191,9 @@ expect_eq "a step runs on the hosts in the template's limit and the workflow's" 
 expect_eq "a step that ignores the workflow's limit on its template's" "$(hosts_of "$(step_run "$run_id" own)")" alpha,beta
 expect_eq "its forks are the workflow's, its verbosity the launch's" \
     "$(db "SELECT json_extract(options, '\$.overrides.forks') || ' ' || json_extract(options, '\$.overrides.verbosity') FROM runs WHERE id = '$(step_run "$run_id" one)'")" "2 1"
+expect_eq "a step's own win over the workflow's and the launch's" \
+    "$(python3 -c 'import json, sys; spec = json.load(open(sys.argv[1])); print(spec["forks"], spec["verbosity"])' \
+        "/var/lib/cockpit-fleet/runs/$(step_run "$run_id" own)/spec.json")" "1 4"
 
 # --- cancel --------------------------------------------------------------------
 slow=$(get "$(admin workflow.create "{\"name\": \"slow\", \"nodes\": [

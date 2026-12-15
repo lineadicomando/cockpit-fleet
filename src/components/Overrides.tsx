@@ -55,8 +55,10 @@ export function OverridesSection({ id, template, fields, onChange }: {
 // Forks, output detail and limit of a whole workflow. In its form (no
 // workflow given) empty fields leave each template's; at a launch or in a
 // schedule they start as the workflow's, and what differs replaces them.
-export function WorkflowValuesFields({ id, workflow, fields, onChange }: {
+export function WorkflowValuesFields({ id, workflow, fields, onChange, kept = [] }: {
     id: string; workflow?: WorkflowValues; fields: WorkflowValueFields; onChange: (fields: WorkflowValueFields) => void;
+    // The names of the steps with forks or output detail of their own.
+    kept?: string[];
 }) {
     const { t } = useTranslation();
     const set = (key: keyof WorkflowValueFields) => (_e: unknown, value: string) => onChange({ ...fields, [key]: value });
@@ -93,16 +95,18 @@ export function WorkflowValuesFields({ id, workflow, fields, onChange }: {
                 <HelperTextItem>
                     {workflow
                         ? t("They start as the workflow's: what you change replaces them here only. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it.")
-                        : t("For every step, in place of its job template's; empty, the template's. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it. A launch may change them.")}
+                        : t("For every step that has none of its own, in place of its job template's; empty, the template's. The limit narrows the hosts of every step, as the step's and the template's do, but those of a step that ignores it. A launch may change them.")}
                 </HelperTextItem>
+                {kept.length > 0 && <HelperTextItem>{t("Steps with forks or output detail of their own keep them: {{steps}}.", { steps: kept.join(", ") })}</HelperTextItem>}
             </HelperText>
         </>
     );
 }
 
 // The same at a launch, folded: what is replaced counted on its toggle.
-export function WorkflowValuesSection({ id, workflow, fields, onChange }: {
+export function WorkflowValuesSection({ id, workflow, fields, onChange, kept }: {
     id: string; workflow: WorkflowValues; fields: WorkflowValueFields; onChange: (fields: WorkflowValueFields) => void;
+    kept?: string[];
 }) {
     const { t } = useTranslation();
     const replaced = Object.keys(replacedValues(workflow, fields)).length;
@@ -110,7 +114,7 @@ export function WorkflowValuesSection({ id, workflow, fields, onChange }: {
     return (
         <ExpandableSection isExpanded={open} onToggle={(_e, value) => setOpen(value)}
             toggleText={replaced ? t("workflow_values_count", { count: replaced }) : t("Values of the workflow")}>
-            <WorkflowValuesFields id={id} workflow={workflow} fields={fields} onChange={onChange} />
+            <WorkflowValuesFields id={id} workflow={workflow} fields={fields} onChange={onChange} kept={kept} />
         </ExpandableSection>
     );
 }

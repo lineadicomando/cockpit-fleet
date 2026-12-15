@@ -17,6 +17,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
   when left out). The form has one field, "Inventories": one chosen is the
   workflow's own, several the list. A job template that is a step keeps
   allowing them, and a listed inventory is not deleted.
+- Workflows: a step may have forks and output detail of its own, in its
+  fields beside its limit: they win over the workflow's and over what a
+  launch or a schedule gives every step, and replace its template's
+  (`forks` and `verbosity` of a node in `workflow.create` and `.update`).
+  The launch dialog and a schedule's form name the steps that keep them.
 - Workflows: forks, output detail and a host limit for every step, as
   defaults in the workflow's form and changed at each launch or in a
   schedule; none is required. Forks and output detail replace each step's

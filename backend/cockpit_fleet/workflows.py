@@ -34,8 +34,9 @@ unless it lists some.
 
 Forks, verbosity and a limit for every step: the workflow's defaults, which
 a launch or a schedule may replace; forks and verbosity replace each step's
-template's, the limit narrows each step's hosts as the step's own does,
-unless the step ignores it. A run keeps a copy, which a resume carries.
+template's, unless the step has its own, which win over them; the limit
+narrows each step's hosts as the step's own does, unless the step ignores
+it. A run keeps a copy, which a resume carries.
 """
 
 import fcntl
@@ -179,8 +180,8 @@ def _check_nodes(ctx: Context, nodes: list[dict], scope: dict) -> list[dict]:
     seen: set[str] = set()
     checked = []
     for node in nodes:
-        unknown = set(node) - {"id", "name", "template_id", "limit", "ignore_limit", "answers",
-                               "approval", "needs_approval"}
+        unknown = set(node) - {"id", "name", "template_id", "limit", "ignore_limit", "forks",
+                               "verbosity", "answers", "approval", "needs_approval"}
         if unknown:
             raise BadRequest(f"unknown key in a step: {', '.join(sorted(unknown))}")
         try:
@@ -200,6 +201,7 @@ def _check_nodes(ctx: Context, nodes: list[dict], scope: dict) -> list[dict]:
         ignore_limit = node.get("ignore_limit", False)
         if not isinstance(ignore_limit, bool):
             raise BadRequest("ignore_limit of a step is true or false")
+        own = _step_values(ctx, node)
         approval = approvals.mode_of(node, "a step")
         answers = node.get("answers", {})
         if not isinstance(answers, dict):
@@ -209,12 +211,33 @@ def _check_nodes(ctx: Context, nodes: list[dict], scope: dict) -> list[dict]:
         checked.append({
             "id": node_id, "name": name.strip(), "template_id": template_id,
             "limit": check_limit(limit) if limit.strip() else "",
-            **({"ignore_limit": True} if ignore_limit else {}),
+            **({"ignore_limit": True} if ignore_limit else {}), **own,
             "answers": survey.stored_answers(template, answers, "a step of a workflow",
                                               "a workflow"),
             "approval": approval,
         })
     return checked
+
+
+def _step_values(ctx: Context, node: dict) -> dict:
+    """The forks and verbosity of a step's own, those given: null or left
+    out is none."""
+    own = {}
+    for key, low, high in (("forks", 1, 200), ("verbosity", 0, 4)):
+        value = node.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
+            raise BadRequest(f"{key} of a step is a whole number from {low} to {high}")
+        own[key] = value
+    if own.get("forks", 0) > ctx.config.max_forks:
+        raise BadRequest(f"forks cannot exceed {ctx.config.max_forks} (config.toml)")
+    return own
+
+
+def step_values(node: dict) -> dict:
+    """The forks and verbosity a stored step has of its own."""
+    return {key: node[key] for key in ("forks", "verbosity") if node.get(key) is not None}
 
 
 def step_mode(node: dict) -> str:
@@ -342,7 +365,9 @@ _WORKFLOW_PARAMS = {
                                  max_items=MAX_INVENTORIES),
     "nodes": Objs("The steps: id (a-z, 0-9, - and _), name, template_id, limit (a host"
                   " pattern that narrows the template's), ignore_limit (true: the workflow's"
-                  " limit does not narrow this step, such as a report on localhost),"
+                  " limit does not narrow this step, such as a report on localhost), forks (1"
+                  " to 200) and verbosity (0 to 4) of its own, which win over the"
+                  " workflow's and the launch's (left out or null: none),"
                   " answers (to its survey, no secret),"
                   " approval (none, confirm or other: the step waits for an approval in"
                   " this mode, or in its template's when that asks more; needs_approval,"
@@ -817,7 +842,8 @@ def _launch_step(ctx: Context, run, node: dict, artifacts: dict, options: dict) 
         # approval since the launch fails the step instead of holding it.
         unattended(ctx, [node])
     runs.launch(ctx, node["template_id"], node["limit"], False, False, node["answers"],
-                created_by=run["created_by"], given=options.get("overrides"),
+                created_by=run["created_by"],
+                given={**options.get("overrides", {}), **step_values(node)},
                 inventory_id=options.get("inventory") or scope.get("inventory_id"),
                 workflow={"run_id": run["id"], "node": node["id"], "title": node["name"],
                           "vars": artifacts, "variables": options.get("variables", {}),

@@ -610,6 +610,33 @@ export function workflowValues(fields: WorkflowValueFields): WorkflowValues {
     };
 }
 
+// Forks and output detail of one step, as fields: "" is none (the
+// workflow's, else its template's).
+export interface StepValueFields {
+    forks: string;
+    verbosity: string;
+}
+
+export function stepValueFields(node: { forks?: number | null; verbosity?: number | null }): StepValueFields {
+    return {
+        forks: node.forks ? String(node.forks) : "",
+        verbosity: node.verbosity === null || node.verbosity === undefined ? "" : String(node.verbosity),
+    };
+}
+
+// What a step saves: those given alone.
+export function stepValues(fields: StepValueFields): { forks?: number; verbosity?: number } {
+    return {
+        ...(fields.forks.trim() ? { forks: Number(fields.forks) } : {}),
+        ...(fields.verbosity !== "" ? { verbosity: Number(fields.verbosity) } : {}),
+    };
+}
+
+// The steps with forks or output detail of their own: a launch does not change them.
+export function stepsWithOwnValues<T extends { forks?: number | null; verbosity?: number | null }>(nodes: T[]): T[] {
+    return nodes.filter(node => Object.keys(stepValues(stepValueFields(node))).length > 0);
+}
+
 // What a launch or a schedule sends in place of the workflow's: what differs
 // from it. Forks or verbosity left empty keep the workflow's; a limit
 // emptied drops it.
