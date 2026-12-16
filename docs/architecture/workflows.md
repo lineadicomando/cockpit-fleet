@@ -242,7 +242,8 @@ the workflow's project or inventories, a survey's answer missing, a link
 with no step, a template that asks for a secret; the form's `isDisabled`
 is `steps.some(stepProblem)`). "Remove" is shown open only. A toggle in the
 header (PatternFly's expandable `Card`, `aria-expanded`, "Show the fields
-of NAME" / "Hide the fields of NAME"); with two steps or more, one button
+of NAME" / "Hide the fields of NAME"), and the title by mouse (not a
+second stop of the keyboard); with two steps or more, one button
 above the cards, "Expand all" while one is folded, else "Collapse all".
 On opening (`initiallyFolded`): a new workflow, or one of a single step,
 open; an existing one of several steps, every step folded (the preview

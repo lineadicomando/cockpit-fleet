@@ -223,7 +223,10 @@ function StepEditor({ step, steps, templates, scope, inventories, projects, fold
                         {onRemove && !folded && <FlexItem><Button variant="link" isDanger isInline onClick={onRemove}>{t("Remove")}</Button></FlexItem>}
                     </Flex>
                 ) }}>
-                <CardTitle>{t("Step {{id}}", { id: step.id })}{name !== step.id && ` · ${name}`}</CardTitle>
+                {/* The title folds it too, by mouse; the keyboard has the toggle. */}
+                <CardTitle className="fleet-wf-fold-title" onClick={() => onFold(!folded)}>
+                    {t("Step {{id}}", { id: step.id })}{name !== step.id && ` · ${name}`}
+                </CardTitle>
             </CardHeader>
             <CardExpandableContent>
             <CardBody>

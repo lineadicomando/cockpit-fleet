@@ -448,6 +448,12 @@ test("the steps of an existing workflow open folded, to their name and the butto
         assert.equal(removes(), 1);
         await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Hide the fields of update" })));
         assert.equal(open(), "");
+        // Its title folds it too.
+        const title = (id: string) => dialog.querySelector(`#${id}-step .pf-v6-c-card__title-text`)!;
+        await act(async () => fireEvent.click(title("wf-b")));
+        assert.equal(open(), "b");
+        await act(async () => fireEvent.click(title("wf-b")));
+        assert.equal(open(), "");
         // All of them; open, a step says no more that it is to complete.
         await expandAll(dialog);
         assert.deepEqual([open(), removes(), toComplete()], ["abc", 3, 0]);

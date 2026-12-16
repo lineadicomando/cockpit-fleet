@@ -11,7 +11,7 @@ entries go under `[Unreleased]`, under the heading of their kind.
 ### Added
 
 - Workflows: in the form, each step folds to its name and the buttons that
-  move it, one by one or all at once ("Expand all", "Collapse all"); folded,
+  move it, by its toggle or its title, one by one or all at once ("Expand all", "Collapse all"); folded,
   a step that keeps the form from being saved says "To complete". An
   existing workflow of several steps opens with them folded; a step's name
   in the preview opens it.

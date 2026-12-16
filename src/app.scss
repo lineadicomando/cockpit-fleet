@@ -190,6 +190,10 @@
     // A workflow's steps above the output of one, which keeps at least half.
     > .fleet-chat-run-steps { flex: 0 1 auto; min-block-size: 0; max-block-size: 50%; overflow: auto; }
 }
+
+// The title of a step in the workflow's form folds it, as its toggle does.
+.fleet-wf-fold-title { cursor: pointer; user-select: none; }
+
 // The steps of a workflow run, layer after layer: down, each layer's steps
 // side by side as they fit; across, a column per layer, only where all the
 // columns fit (16rem each, and the gaps), so that none is cut off. The width
