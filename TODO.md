@@ -4,41 +4,19 @@ What is left. How each closed phase was shown:
 `docs/architecture/acceptance.md`; a developer's workstation and lab VMs:
 `CLAUDE.local.md` (not tracked).
 
-## Status (11 December 2026)
+## Status (18 December 2026)
 
 Phases 0–24 closed; the freeze of features is suspended (`decisions.md`,
-"Freeze of features"): refinements from field use, toward 1.0.0. Last
-release 0.4.0 (18 November); the next is 0.5.0 (`[Unreleased]` has Added
-and Breaking), `make release` only when asked. The history was rewritten
-on 10 and 11 December: a clone made before must be cloned again, never
-pushed from.
+"Freeze of features"): refinements from field use, toward 1.0.0; what was
+done since: `architecture/acceptance.md`, last item. Last release 0.4.0
+(18 November); the next is 0.5.0 (`[Unreleased]` has Added and Breaking),
+`make release` only when asked. The history was rewritten on 10 and 11
+December: a clone made before must be cloned again, never pushed from.
 
-Last done (11 December): job templates and workflows grouped by project
-by default, a mark per inventory for the last run there, the inventory in
-the title of a template's launch form (`decisions.md`, "Job templates
-list"); everything on `main` up to that installed in production (schema
-48). Then the scenario `project-extract` for the dialog of extracting a
-project's files, and every scenario of a container brought up to the
-interface and passed (`history/tests.md`).
-
-Then (11 December): forks, output detail and a host limit for every step
-of a workflow, as its defaults, at launch and in a schedule (schema 49;
-`decisions.md`, "Values of a workflow at launch"); `ct-test` of
-`workflows` and `schedules` on the three. Then (12 December): a workflow
-may list the inventories a launch chooses from (schema 50; `decisions.md`,
-"Inventories of a workflow"); `ct-test` of `workflows` and `schedules` on
-the three, the new scenario `workflow-inventories` passed. Then (15 December): forks and output detail of a step's own,
-which win over the workflow's and the launch's (`decisions.md`, "Values of
-a step of a workflow"; no schema change); `ct-test` of `workflows` and
-`schedules` on the three. Then (15 December): the steps of a workflow
-fold in its form (`decisions.md`, "Folding a workflow's steps"); the
-scenarios `workflow-inventories` and `workflow-graph` passed. Everything
-on `main` up to that installed in production (15 December, schema 50).
-
-To resume: `git status`, `git log origin/main..`; `make check` (1024
-backend, 508 frontend tests); `ct-test` on the three on 10 December;
-`make browser-test`, the 13 scenarios of a container, on 11 December
-(`workflow-inventories`, the 14th, on 12 December).
+To resume: `git status`, `git log origin/main..`; `make check` (1028
+backend, 508 frontend tests); `ct-test` of all scripts on the three on 10
+December, `runs` on 18 December; `make browser-test` (14 scenarios of a
+container) on 11–12 December.
 
 ## Next
 
@@ -47,13 +25,9 @@ planned: what field use asks for (below).
 
 - "Assistance" on a run that seems stuck (`architecture/chat-page.md`, "A
   run that seems stuck: what is to come"): the button on a run running is
-  done (14 December); `runner_start` and the times in `run.result` done
-  (18 December); next, the module `processes` (Linux and Windows) and the lane of
+  done (14 December), `runner_start` and the times in `run.result` (18
+  December); next, the module `processes` (Linux and Windows) and the lane of
   diagnostic ad-hoc commands.
-- A workflow's steps at one revision of a project (field use, 17
-  December): done on 18 December, a workflow run copies its projects once
-  when it starts (`decisions.md`, "A workflow's steps at one revision");
-  `ct-test` of `workflows` on the three, then production when asked.
 
 ## Open: to see in the field
 

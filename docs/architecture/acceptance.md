@@ -93,3 +93,12 @@ accounts (what each check found and fixed):
   for the assistant (`chat`, `mcp`, `negative` on the three, a real agent
   on the page), attachments (`chat-attachments`, a real agent), the output
   of the runs beside the chat (`chat-runs` on Debian; no real agent yet).
+- **Refinements from field use** (11–18 December; `decisions.md` by
+  topic): templates and workflows grouped by project, marks per inventory
+  (schema 48); a workflow's forks, output detail and limit at launch
+  (schema 49), its inventories to choose from (schema 50), a step's own
+  values, its steps folding; `ct-test` of `workflows` and `schedules` on
+  the three, scenarios `project-extract`, `workflow-inventories`,
+  `workflow-graph`. Then a workflow run's projects held at one revision,
+  and `runner_start` with the times in `run.result` (`runs` on the three,
+  `measure-events`); installed in production up to `fdfe5ef`.
