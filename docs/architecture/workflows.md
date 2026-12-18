@@ -187,6 +187,14 @@ that run's steps, links, scope and chosen inventory, where the steps that
 succeeded there count as done (`options.carried`) with what they passed on,
 and the others run. The resumed run stays as it ended.
 
+**Revisions.** Each step copies its project's tree as it is when it
+starts, and a sync does not wait for workflows under way: steps of one
+project may run at different revisions. `workflow.progress` gives in
+`mixed_revisions` each project whose steps did (its id, name and those
+revisions in the order the steps started; a step at no revision is left
+out); the run's page says it in a warning above the steps, and each step
+shows its revision. Holding a workflow at one revision: `TODO.md`.
+
 **Roles and records.** An administrator creates, changes and deletes; an
 operator launches, cancels and resumes; a viewer sees the workflows and the
 progress of their runs (`workflow.progress`). A template used by a workflow

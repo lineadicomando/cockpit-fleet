@@ -454,6 +454,8 @@ export interface WorkflowProgress {
     nodes: (WorkflowNode & { state: StepState; run: Run | null; carried: boolean; error: string; inventory_id: string | null; inventory: string })[];
     edges: WorkflowEdge[];
     resumed_from: string | null;
+    // The projects whose steps ran at different revisions, in the order the steps started.
+    mixed_revisions: { project_id: string; project: string; revisions: string[] }[];
 }
 
 export type Overlap = "skip" | "queue" | "cancel";

@@ -2705,6 +2705,12 @@ msgstr "Nessun passo è ancora partito."
 msgid "Resume from the failed steps"
 msgstr "Riprendi dai passi falliti"
 
+msgid "Steps of {{project}} ran at different revisions: {{revisions}}"
+msgstr "Passi di {{project}} a revisioni diverse: {{revisions}}"
+
+msgid "The project changed while the workflow went on: steps meant to work together may not have."
+msgstr "Il progetto è cambiato durante il workflow: passi fatti per lavorare insieme potrebbero non averlo fatto."
+
 msgid "Resumed from"
 msgstr "Ripresa da"
 

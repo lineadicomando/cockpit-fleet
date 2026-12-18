@@ -56,11 +56,10 @@ planned: what field use asks for (below).
   together did not, and a PC was left unpaused). Each step copies the
   project's tree as it is when it starts; `project.sync` does not wait for
   runs, and a managed or local project changes at any time. Two steps:
-  - First (a minor change): the revision beside each step in the view of a
-    workflow run (`workflow.progress` already gives it, through
-    `run_row`), a warning when steps of one project ran at different
-    revisions; the limit in `limits.md`, "Workflows".
-  - Then, to decide here first (`decisions.md`): the project (and its
+  - Done (18 December): the revision beside each step in the view of a
+    workflow run, a warning when steps of one project ran at different
+    revisions (`mixed_revisions`); the limit in `limits.md`, "Workflows".
+  - Next, to decide here first (`decisions.md`): the project (and its
     collections) copied once at the workflow's launch into its run's
     directory, its steps copying from there, as the run already holds a
     copy of its graph. Open: whether a resume after a fix keeps the

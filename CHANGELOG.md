@@ -10,6 +10,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Workflows: a run's page shows each step's revision of its project, and
+  warns when steps of one project ran at different revisions (the project
+  changed while the workflow went on); `workflow.progress` gives them in
+  `mixed_revisions`.
 - Workflows: in the form, each step folds to its name and the buttons that
   move it, by its toggle or its title, one by one or all at once ("Expand all", "Collapse all"); folded,
   a step that keeps the form from being saved says "To complete". An

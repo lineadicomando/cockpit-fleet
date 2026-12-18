@@ -936,6 +936,7 @@ export function WorkflowStepsView({ id, progress, shown = "", onShow, graph = fa
                     {node.approval !== "none" && <span style={{ marginInlineStart: "0.5rem" }}><ApprovalModeLabel mode={node.approval} color="orange" /></span>}
                     {node.inventory && !summary.inventory && small("inventory", <>{t("Inventory")}: {node.inventory}</>)}
                     {node.limit && small("limit", <code>{node.limit}</code>)}
+                    {node.run?.revision && small("revision", <>{t("Revision")}: <code>{node.run.revision.slice(0, 10)}</code></>)}
                     {node.run?.started_at && small("when", `${formatTime(node.run.started_at, i18n.language)} · ${runDuration(node.run, now)}`)}
                     {after.map(edge => small(edge.from, t("after {{step}}, if it {{condition}}", { step: name(byId.get(edge.from)!), condition: conditions[edge.condition] })))}
                     {node.error && small("error", node.error, { color: "var(--pf-t--global--text--color--status--danger--default)" })}
@@ -953,6 +954,15 @@ export function WorkflowStepsView({ id, progress, shown = "", onShow, graph = fa
                     {t("Resumed from")} <Button variant="link" isInline onClick={() => openRun(data.resumed_from!)}>{data.resumed_from}</Button>
                 </Content>
             )}
+            {(data.mixed_revisions ?? []).map(project => (
+                <Alert key={project.project_id} variant="warning" isInline style={{ marginBottom: "1rem" }}
+                    title={t("Steps of {{project}} ran at different revisions: {{revisions}}", {
+                        project: project.project || project.project_id,
+                        revisions: project.revisions.map(revision => revision.slice(0, 10)).join(", "),
+                    })}>
+                    {t("The project changed while the workflow went on: steps meant to work together may not have.")}
+                </Alert>
+            ))}
             <Content component="p" className="fleet-wf-summary">
                 {[
                     t("steps_successful_count", { count: summary.count, successful: summary.successful }),

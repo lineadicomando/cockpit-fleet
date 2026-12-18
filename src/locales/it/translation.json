@@ -912,6 +912,8 @@
   "Follow the workflow": "Segui il workflow",
   "No step has started yet.": "Nessun passo è ancora partito.",
   "Resume from the failed steps": "Riprendi dai passi falliti",
+  "Steps of {{project}} ran at different revisions: {{revisions}}": "Passi di {{project}} a revisioni diverse: {{revisions}}",
+  "The project changed while the workflow went on: steps meant to work together may not have.": "Il progetto è cambiato durante il workflow: passi fatti per lavorare insieme potrebbero non averlo fatto.",
   "Resumed from": "Ripresa da",
   "Runs after": "Parte dopo",
   "Starting": "In partenza",

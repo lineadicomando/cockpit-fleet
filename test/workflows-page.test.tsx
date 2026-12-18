@@ -235,6 +235,25 @@ test("the steps of a run that could not be read are asked for again", async () =
     assert.equal(screen.queryAllByText("backup").length > 0, true);
 });
 
+test("the steps of a run give their revision, and a warning names a project whose steps ran at different ones", async () => {
+    const step = (id: string, name: string, revision: string) => ({
+        id, name, state: "success", run: { id: `r${id}`, status: "successful", revision, started_at: 1_700_000_000, finished_at: 1_700_000_090 },
+        carried: false, error: "", approval: "none", inventory: "", limit: "",
+    });
+    setSpawnHandler(() => JSON.stringify({ ok: true, data: {
+        run: { id: "r1", status: "successful" }, resumed_from: null, edges: [{ from: "a", to: "b", condition: "success" }],
+        nodes: [step("a", "resume", "0123456789abcdef"), step("b", "pause", "fedcba9876543210")],
+        mixed_revisions: [{ project_id: "p1", project: "edulab", revisions: ["0123456789abcdef", "fedcba9876543210"] }],
+    } }));
+    await act(async () => {
+        render(<SessionContext.Provider value={{ user: "anna", role: "viewer", rights: [], version: "0", commands: [], chat: false }}>
+            <WorkflowSteps id="r1" />
+        </SessionContext.Provider>);
+    });
+    assert.equal(screen.queryAllByText("Steps of edulab ran at different revisions: 0123456789, fedcba9876").length, 1);
+    assert.deepEqual([...document.querySelectorAll(".fleet-wf-step code")].map(code => code.textContent), ["0123456789", "fedcba9876"]);
+});
+
 test("the steps of a run are a list of layers in order, steps of a layer together, the number of layers named for the layout", async () => {
     const step = (id: string, name: string, state: string) => ({ id, name, state, run: null, carried: false, error: "", approval: "none", inventory: "", limit: "" });
     setSpawnHandler(() => JSON.stringify({ ok: true, data: {

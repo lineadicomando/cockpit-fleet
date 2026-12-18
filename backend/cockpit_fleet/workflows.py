@@ -875,7 +875,9 @@ def workflow_progress(ctx: Context, params: Values) -> dict:
     """The steps of a workflow run: each with its state, its run if it has
     one, the inventory it ran on (or will run on: the workflow's, the one
     chosen at launch, or its template's default now), and the links
-    between them."""
+    between them. mixed_revisions lists the projects whose steps ran at
+    different revisions (a sync while the workflow went on), each with
+    those revisions in the order the steps started."""
     run = store.fetch(ctx.conn, "runs", params["id"], "run")
     if run["kind"] != "workflow":
         raise BadRequest("this run is not a workflow run")
@@ -908,4 +910,23 @@ def workflow_progress(ctx: Context, params: Values) -> dict:
                     "inventory_id": inventory_id,
                     "inventory": inventories.get(inventory_id, "")})
     return {"run": runs.run_row(run), "nodes": out, "edges": options.get("edges", []),
-            "resumed_from": options.get("resumed_from")}
+            "resumed_from": options.get("resumed_from"),
+            "mixed_revisions": _mixed_revisions(ctx, [node["run"] for node in out if node["run"]])}
+
+
+def _mixed_revisions(ctx: Context, steps: list[dict]) -> list[dict]:
+    """The projects whose steps ran at more than one revision."""
+    seen: dict[str, list[str]] = {}
+    for step in sorted(steps, key=lambda step: (step["started_at"] or 0, step["id"])):
+        if step["project_id"] and step["revision"]:
+            revisions = seen.setdefault(step["project_id"], [])
+            if step["revision"] not in revisions:
+                revisions.append(step["revision"])
+    mixed = []
+    for project_id, revisions in seen.items():
+        if len(revisions) > 1:
+            row = ctx.conn.execute("SELECT name FROM projects WHERE id = ?",
+                                   (project_id,)).fetchone()
+            mixed.append({"project_id": project_id, "project": row["name"] if row else "",
+                          "revisions": revisions})
+    return mixed

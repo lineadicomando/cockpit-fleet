@@ -130,6 +130,26 @@ class WorkflowTest(WorkflowBase):
                          {ended["id"], self.steps(run["id"])["c"][1],
                           self.steps(run["id"])["a"][1]})
 
+    def test_steps_of_a_project_at_different_revisions_are_told(self):
+        workflow = self.chain()
+        project_id = self.first["project_id"]
+        conn = self.ctx().conn
+        conn.execute("UPDATE projects SET revision = 'cafe' WHERE id = ?", (project_id,))
+        conn.commit()
+        run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
+        self.assertEqual(self.ok("workflow.progress", {"id": run["id"]})["mixed_revisions"], [])
+        first = "cafe"
+        # A sync while the first step runs: the next starts at the new revision.
+        conn.execute("UPDATE projects SET revision = 'f00d' WHERE id = ?", (project_id,))
+        conn.commit()
+        self.end(self.steps(run["id"])["a"][1])
+        progress = self.ok("workflow.progress", {"id": run["id"]}, role="viewer")
+        revisions = {node["id"]: node["run"]["revision"] for node in progress["nodes"] if node["run"]}
+        self.assertEqual(revisions, {"a": first, "b": "f00d"})
+        self.assertEqual([(one["project_id"], one["revisions"]) for one in progress["mixed_revisions"]],
+                         [(project_id, [first, "f00d"])])
+        self.assertTrue(progress["mixed_revisions"][0]["project"])
+
     def test_three_steps_with_an_approval_at_the_second(self):
         workflow = self.chain(needs_approval=True)
         run = self.ok_as("workflow.launch", {"id": workflow["id"]}, user="olga")

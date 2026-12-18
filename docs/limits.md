@@ -410,6 +410,9 @@ are for all its steps, not one (a step has its survey's answers); the form
 of a template shows what a run of it gets without them, the workflow's form
 shows no merged view per step. In the form, the fields of a folded step
 are not rendered, so the browser's search (Ctrl+F) does not find them.
+Steps of one project may run at different revisions, when it changes
+while the workflow goes on (a sync, a managed or local project): told on
+the run's page, not prevented.
 
 ## Terminal
 
