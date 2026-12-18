@@ -7,8 +7,8 @@ name: events
 type: notification
 short_description: Write run events as JSON lines for cockpit-fleet
 description:
-  - Appends one JSON object per line to a file for every playbook, play, task
-    and host result, so that cockpit-fleet can show and store a run without
+  - Appends one JSON object per line to a file for every playbook, play, task,
+    host starting a task and host result, so that cockpit-fleet can show and store a run without
     parsing the human-readable output.
   - Result values are trimmed, so the file stays small on large fleets.
   - What a task changed, when Ansible reports it, is written as a unified diff.
@@ -278,6 +278,10 @@ class CallbackModule(CallbackBase):
 
     def v2_playbook_on_handler_task_start(self, task):
         self.v2_playbook_on_task_start(task, False)
+
+    def v2_runner_on_start(self, host, task):
+        # Not "host_start": whoever reads the events takes host_* for an outcome.
+        self._emit("runner_start", host=host.get_name(), task_uuid=str(task._uuid))
 
     def v2_runner_on_ok(self, result):
         self._result("ok", result)

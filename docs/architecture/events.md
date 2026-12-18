@@ -1,7 +1,9 @@
 # Events
 
 The callback `lineadicomando.fleet.events` appends one JSON object per line:
-`playbook_start`, `play_start`, `task_start`, `host_ok`, `host_failed`,
+`playbook_start`, `play_start`, `task_start`, `runner_start` (a host
+starting a task: `host`, `task_uuid`; named so that no reader takes it for
+an outcome, as it would `host_*`), `host_ok`, `host_failed`,
 `host_skipped`, `host_unreachable`, `item_ok`, `item_failed`, `item_skipped`
 (one per element of a loop), `stats`. Results are trimmed (long strings cut;
 `invocation`, `diff` and, unless `keep_facts`, `ansible_facts` dropped). The

@@ -10,6 +10,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Runs: `run.result` (the assistant's `run_result`) says when each task
+  started, which hosts started it and have not answered yet and since
+  when, the time of the run's last event and, while it runs, the
+  controller's time: so that "slow" can be told from "stuck". The events
+  of a run have a line `runner_start` for each host starting a task.
 - Workflows: a run's page shows each step's revision of its project, and
   warns when steps of one project ran at different revisions;
   `workflow.progress` gives them in `mixed_revisions`.

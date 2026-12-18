@@ -976,7 +976,8 @@ class ToolsTest(Base):
         directory = paths.RUNS_DIR / run["id"]
         events = [
             {"event": "play_start", "play": "Deploy"},
-            {"event": "task_start", "task": "Copy", "task_uuid": "t1"},
+            {"event": "task_start", "task": "Copy", "task_uuid": "t1", "ts": 100.0},
+            {"event": "runner_start", "task_uuid": "t1", "host": "a", "ts": 100.5},
             {"event": "host_ok", "task_uuid": "t1", "host": "a", "changed": True},
             {"event": "host_ok", "task_uuid": "t1", "host": "b", "changed": False},
             {"event": "task_start", "task": "Restart", "task_uuid": "t2"},
@@ -984,22 +985,33 @@ class ToolsTest(Base):
              "result": {"msg": "no such service " + "x" * 600}},
             {"event": "host_unreachable", "task_uuid": "t2", "host": "b", "result": {"msg": ["a"]}},
             {"event": "host_ok", "task_uuid": "unknown", "host": "a"},
+            {"event": "task_start", "task": "Wait", "task_uuid": "t3", "ts": 200.0},
+            {"event": "runner_start", "task_uuid": "t3", "host": "a", "ts": 201.0},
+            {"event": "runner_start", "task_uuid": "t3", "host": "c", "ts": 202.0},
+            {"event": "host_ok", "task_uuid": "t3", "host": "a", "ts": 203.0},
             {"event": "stats", "hosts": {"a": {"ok": 1, "failures": 1}}},
         ]
         (directory / "events.jsonl").write_text(
             "not json\n" + "".join(json.dumps(event) + "\n" for event in events))
         going = self.ok("run.result", {"id": run["id"]}, role="operator")
         self.assertEqual((going["done"], going["status"]), (False, "running"))
+        self.assertIn("now", going)
         self.finish(run["id"], rc=2)
         done = self.ok("run.result", {"id": run["id"], "wait": 5}, role="operator")
         self.assertEqual((done["done"], done["status"]), (True, "failed"))
         self.assertEqual(done["stats"], {"a": {"ok": 1, "failures": 1}})
-        copy, restart = done["tasks"]
+        self.assertNotIn("now", done)
+        copy, restart, wait = done["tasks"]
         self.assertEqual((copy["task"], copy["play"], copy["ok"], copy["changed"]),
                          ("Copy", "Deploy", 1, 1))
         self.assertEqual((restart["failed"], restart["unreachable"]), (1, 1))
         self.assertEqual(len(restart["problems"]["a"]), 500)
         self.assertEqual(restart["problems"]["b"], '["a"]')
+        self.assertEqual((copy["started_at"], copy["pending"], copy["pending_count"]),
+                         (100.0, {}, 0))
+        self.assertEqual((wait["started_at"], wait["pending"], wait["pending_count"]),
+                         (200.0, {"c": 202.0}, 1))
+        self.assertEqual(done["last_event_at"], 203.0)
         self.assertEqual(self.code("run.result", {"id": run["id"]}, role="viewer"), "forbidden")
         self.assertEqual(self.code("run.result", {"id": run["id"], "wait": 51}), "bad_request")
 

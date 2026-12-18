@@ -180,6 +180,11 @@ expect_eq "the events hold the difference as text" \
     "$(get "$events" 'sorted(d for d in (json.loads(l).get("diff", "") for l in a["data"]["text"].splitlines()) if d)[0].split("\n")[1]')" \
     "+++ after: /tmp/fleet-it-marker"
 if grep -q 'TopSecretValue' "/var/lib/cockpit-fleet/runs/$run_id/events.jsonl"; then fail "a no_log value is in a difference"; else pass "no_log values are in no difference"; fi
+expect_eq "the events say when a host starts a task" \
+    "$(get "$events" 'any(json.loads(l).get("event") == "runner_start" for l in a["data"]["text"].splitlines())')" True
+result=$(ctl itoperator run.result "{\"id\": \"$run_id\"}")
+expect_eq "run.result says when each task started and nobody is pending" \
+    "$(get "$result" 'all(isinstance(t["started_at"], float) and t["pending"] == {} for t in a["data"]["tasks"]) and a["data"]["last_event_at"] > 0')" True
 
 # --- what a successful run let pass: warnings -------------------------------------
 tolerant=$(admin template.create "{\"name\": \"tolerant\", \"project_id\": \"$project_id\", \"playbook\": \"tolerant.yml\", \"inventory_id\": \"$inventory_id\", \"survey\": [{\"name\": \"mode\", \"type\": \"text\", \"required\": true}]}")

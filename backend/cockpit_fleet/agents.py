@@ -220,11 +220,14 @@ def terminal_help(ctx: Context, params: Values) -> dict:
     return {"topic": " ".join(words), "text": text}
 
 
-def summarize(lines) -> list[dict]:
+def summarize(lines) -> tuple[list[dict], float | None]:
     """The view by task of a run, from its events: for each task how many
-    hosts went each way, and what was said where it did not succeed."""
+    hosts went each way, what was said where it did not succeed, when it
+    started and the hosts that started it and have not answered yet (host:
+    since); and the time of the last event."""
     tasks: dict[str, dict] = {}
     play = ""
+    last = None
     for line in lines:
         try:
             event = json.loads(line)
@@ -232,6 +235,8 @@ def summarize(lines) -> list[dict]:
             continue
         if not isinstance(event, dict):
             continue
+        if isinstance(event.get("ts"), (int, float)):
+            last = event["ts"]
         kind = str(event.get("event", ""))
         uuid = event.get("task_uuid")
         if kind == "play_start":
@@ -239,9 +244,12 @@ def summarize(lines) -> list[dict]:
         elif kind == "task_start" and uuid not in tasks and len(tasks) < _MAX_TASKS:
             tasks[uuid] = {"task": str(event.get("task", "")), "play": play, "ok": 0,
                            "changed": 0, "failed": 0, "unreachable": 0, "skipped": 0,
-                           "problems": {}}
+                           "problems": {}, "started_at": event.get("ts"), "pending": {}}
+        elif kind == "runner_start" and uuid in tasks:
+            tasks[uuid]["pending"][str(event.get("host", ""))] = event.get("ts")
         elif kind.startswith("host_") and uuid in tasks:
             task = tasks[uuid]
+            task["pending"].pop(str(event.get("host", "")), None)
             outcome = kind[5:]
             if outcome == "ok" and event.get("changed"):
                 outcome = "changed"
@@ -254,7 +262,13 @@ def summarize(lines) -> list[dict]:
                 if not isinstance(said, str):
                     said = json.dumps(said, default=str)
                 task["problems"][str(event.get("host", ""))] = said[:_MAX_MESSAGE]
-    return list(tasks.values())
+    for task in tasks.values():
+        pending = task["pending"]
+        task["pending_count"] = len(pending)
+        if len(pending) > _MAX_PROBLEMS:
+            task["pending"] = dict(sorted(pending.items(), key=lambda item: item[1] or 0)
+                                   [:_MAX_PROBLEMS])
+    return list(tasks.values()), last
 
 
 @command("run.result", role="operator",
@@ -275,7 +289,12 @@ def run_result(ctx: Context, params: Values) -> dict:
     tells which. A run that waits for an approval is not done: it is
     answered at once, with "approval" saying in which mode it waits (confirm:
     the person who launched it confirms it, other: another person) and until
-    when. This is the way to follow a run; its raw output is run.log."""
+    when. While it runs, "now" is the controller's time; with "last_event_at"
+    (when Ansible last said anything) and, in each task, "started_at" and
+    "pending" (host: since when it has been at the task without answering;
+    the longest waiting, pending_count all of them), it tells a run that is
+    slow from one held by a host. Times are seconds since the epoch.
+    This is the way to follow a run; its raw output is run.log."""
     run_id = params["id"]
     deadline = time.monotonic() + params["wait"]
     while True:
@@ -287,11 +306,13 @@ def run_result(ctx: Context, params: Values) -> dict:
     try:
         with jobs.open_run_file(jobs.run_dir(run_id), "events.jsonl", "r", encoding="utf-8",
                                 errors="replace") as events:
-            tasks = summarize(events)
+            tasks, last = summarize(events)
     except OSError:
-        tasks = []
+        tasks, last = [], None
     out = {**run_row(row), "done": row["status"] not in (*jobs.ACTIVE, jobs.WAITING),
-           "tasks": tasks}
+           "tasks": tasks, "last_event_at": last}
+    if row["status"] in jobs.ACTIVE:
+        out["now"] = store.now()
     approval = approvals.of_run(ctx, run_id)
     if row["status"] == jobs.WAITING and approval:
         out["approval"] = {key: approval[key] for key in ("mode", "requested_by", "expires_at")}

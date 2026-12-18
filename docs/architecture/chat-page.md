@@ -155,15 +155,18 @@ in the open conversation if any. Before a session starts the page says a
 message waits and preselects `diagnostic`, when enabled. No command is
 added: the tools were there, of class `read`.
 
-**A run that seems stuck: what is to come** (14 December, not built). Two
-steps, so that the assistant tells "slow" from "stuck", and why:
+**A run that seems stuck: what is to come** (14 December; the first step
+built on 18 December). Steps, so that the assistant tells "slow" from
+"stuck", and why:
 
-- *Since when, and who has not answered.* The callback writes
+- *Since when, and who has not answered* (built). The callback writes
   `runner_start` (host, `task_uuid`, `ts`) from `v2_runner_on_start`; not
   `host_start`, which `events.ts` and `summarize()` would take for an
   outcome. `run.result` gives each task `started_at` and `pending` (host:
-  since), the run `last_event_at`, and `now` while it runs. One more line
-  per host and task in `events.jsonl`, to measure on a cycle of many hosts.
+  since; the 50 waiting longest, `pending_count` all), the run
+  `last_event_at`, and `now` while it runs; times in seconds since the
+  epoch, as the run's own. One more line per host and task in
+  `events.jsonl`, to measure on a cycle of many hosts.
 - *What runs on the node.* A module `lineadicomando.fleet.processes`, read
   only, one output schema, Linux from `/proc` and Windows through
   PowerShell (CIM) over SSH: name, pid, parent, CPU, memory, start, state

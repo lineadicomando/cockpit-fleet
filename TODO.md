@@ -47,8 +47,8 @@ planned: what field use asks for (below).
 
 - "Assistance" on a run that seems stuck (`architecture/chat-page.md`, "A
   run that seems stuck: what is to come"): the button on a run running is
-  done (14 December); next, `runner_start` and the times in `run.result`;
-  then the module `processes` (Linux and Windows) and the lane of
+  done (14 December); `runner_start` and the times in `run.result` done
+  (18 December); next, the module `processes` (Linux and Windows) and the lane of
   diagnostic ad-hoc commands.
 - A workflow's steps at one revision of a project (field use, 17
   December): done on 18 December, a workflow run copies its projects once

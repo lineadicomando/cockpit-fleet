@@ -93,6 +93,28 @@ class StatsTest(unittest.TestCase):
 
 
 @unittest.skipIf(events is None, "ansible is not installed")
+class RunnerStartTest(unittest.TestCase):
+    def test_a_host_starting_a_task_is_not_an_outcome(self):
+        import io
+        import json
+
+        class Host:
+            def get_name(self):
+                return "web01"
+
+        class Task:
+            _uuid = "t1"
+
+        plugin = events.CallbackModule()
+        plugin._out = io.StringIO()
+        plugin.v2_runner_on_start(Host(), Task())
+        event = json.loads(plugin._out.getvalue())
+        self.assertEqual((event["event"], event["host"], event["task_uuid"]),
+                         ("runner_start", "web01", "t1"))
+        self.assertIsInstance(event["ts"], float)
+
+
+@unittest.skipIf(events is None, "ansible is not installed")
 class TrimTest(unittest.TestCase):
     def test_a_secret_across_the_cut_is_masked_whole(self):
         plugin = events.CallbackModule()
