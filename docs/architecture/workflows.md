@@ -187,13 +187,28 @@ that run's steps, links, scope and chosen inventory, where the steps that
 succeeded there count as done (`options.carried`) with what they passed on,
 and the others run. The resumed run stays as it ended.
 
-**Revisions.** Each step copies its project's tree as it is when it
-starts, and a sync does not wait for workflows under way: steps of one
-project may run at different revisions. `workflow.progress` gives in
-`mixed_revisions` each project whose steps did (its id, name and those
-revisions in the order the steps started; a step at no revision is left
-out); the run's page says it in a warning above the steps, and each step
-shows its revision. Holding a workflow at one revision: `TODO.md`.
+**Revisions.** A workflow run holds its projects at one revision: when it
+starts (a launch, a resume, a schedule), `fleetctl` copies each project its
+steps' templates are of, with its collections, into
+`runs/RUN/projects/PROJECT/` (`project/`, `collections/`), and keeps their
+revisions in `options.revisions`; a step copies from there, not from the
+project's tree, and takes that revision. A sync while it goes on, or a
+managed or local project changed, does not reach its later steps: a pair
+of steps meant to work together (pause, resume) runs the same files. The
+copies are removed when the run ends; nothing is held to the sync, which
+does not wait (a fix is synchronised at once). What cannot be copied at
+the start (a project not synchronised yet, collections not installed) is
+left out, and a step copies it as it starts, failing there as it would
+have; so is a project a step's template was moved to since. A resume is a
+new run and copies again: it runs a fix synchronised after the failure,
+while the steps it carries ran at the old revision.
+
+`workflow.progress` gives in `mixed_revisions` each project whose steps
+ran at more than one revision (its id, name and those revisions, the
+carried steps' first, then by launch; a step at no revision is left out):
+after a resume with a fix, or a step that copied as it started. The run's
+page says it in a warning above the steps, and each step shows its
+revision.
 
 **Roles and records.** An administrator creates, changes and deletes; an
 operator launches, cancels and resumes; a viewer sees the workflows and the

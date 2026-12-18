@@ -2,6 +2,7 @@
 set_stats set, wait for approvals, and can be canceled and resumed."""
 
 import json
+import shutil
 import unittest
 from unittest import mock
 
@@ -130,25 +131,64 @@ class WorkflowTest(WorkflowBase):
                          {ended["id"], self.steps(run["id"])["c"][1],
                           self.steps(run["id"])["a"][1]})
 
-    def test_steps_of_a_project_at_different_revisions_are_told(self):
-        workflow = self.chain()
-        project_id = self.first["project_id"]
+    def sync(self, revision, text):
+        """What a sync does to the local project of self.first: new files."""
+        (self.root / "src" / "site" / "site.yml").write_text(text)
         conn = self.ctx().conn
-        conn.execute("UPDATE projects SET revision = 'cafe' WHERE id = ?", (project_id,))
+        conn.execute("UPDATE projects SET revision = ? WHERE id = ?",
+                     (revision, self.first["project_id"]))
         conn.commit()
+
+    def playbook_of(self, run_id):
+        return (paths.RUNS_DIR / run_id / "project" / "site.yml").read_text()
+
+    def test_steps_of_a_workflow_run_take_its_project_as_it_was_at_launch(self):
+        workflow = self.chain()
+        self.sync("cafe", "- hosts: all  # cafe\n")
         run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
-        self.assertEqual(self.ok("workflow.progress", {"id": run["id"]})["mixed_revisions"], [])
-        first = "cafe"
-        # A sync while the first step runs: the next starts at the new revision.
-        conn.execute("UPDATE projects SET revision = 'f00d' WHERE id = ?", (project_id,))
-        conn.commit()
+        self.assertTrue((workflows.held(run["id"]) / self.first["project_id"]).is_dir())
+        # A sync while the first step runs: the next does not see it.
+        self.sync("f00d", "- hosts: all  # f00d\n")
         self.end(self.steps(run["id"])["a"][1])
+        b = self.steps(run["id"])["b"][1]
+        self.assertEqual(self.playbook_of(b), "- hosts: all  # cafe\n")
         progress = self.ok("workflow.progress", {"id": run["id"]}, role="viewer")
-        revisions = {node["id"]: node["run"]["revision"] for node in progress["nodes"] if node["run"]}
-        self.assertEqual(revisions, {"a": first, "b": "f00d"})
-        self.assertEqual([(one["project_id"], one["revisions"]) for one in progress["mixed_revisions"]],
-                         [(project_id, [first, "f00d"])])
-        self.assertTrue(progress["mixed_revisions"][0]["project"])
+        self.assertEqual({node["id"]: node["run"]["revision"] for node in progress["nodes"]
+                          if node["run"]}, {"a": "cafe", "b": "cafe"})
+        self.assertEqual(progress["mixed_revisions"], [])
+        self.end(b)
+        self.end(self.steps(run["id"])["c"][1])
+        self.assertEqual(self.ok("run.get", {"id": run["id"]})["status"], "successful")
+        # Ended: no step is left to take the copy.
+        self.assertFalse(workflows.held(run["id"]).exists())
+
+    def test_a_resumed_workflow_takes_its_project_as_it_is_then_and_tells_it(self):
+        workflow = self.chain()
+        self.sync("cafe", "- hosts: all  # cafe\n")
+        run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
+        self.end(self.steps(run["id"])["a"][1])
+        self.end(self.steps(run["id"])["b"][1], rc=2)
+        self.end(self.steps(run["id"])["c"][1])
+        self.assertEqual(self.ok("run.get", {"id": run["id"]})["status"], "failed")
+        # A fix, synchronised: the resume runs it.
+        self.sync("f00d", "- hosts: all  # f00d\n")
+        again = self.ok("workflow.resume", {"id": run["id"]}, role="operator")
+        b = self.steps(again["id"])["b"][1]
+        self.assertEqual(self.playbook_of(b), "- hosts: all  # f00d\n")
+        progress = self.ok("workflow.progress", {"id": again["id"]}, role="viewer")
+        self.assertEqual([(one["project_id"], one["project"], one["revisions"])
+                          for one in progress["mixed_revisions"]],
+                         [(self.first["project_id"], "site", ["cafe", "f00d"])])
+
+    def test_a_step_whose_project_was_not_held_copies_it_as_it_starts(self):
+        workflow = self.chain()
+        run = self.ok("workflow.launch", {"id": workflow["id"]}, role="operator")
+        shutil.rmtree(workflows.held(run["id"]))
+        self.sync("f00d", "- hosts: all  # f00d\n")
+        self.end(self.steps(run["id"])["a"][1])
+        b = self.steps(run["id"])["b"][1]
+        self.assertEqual(self.playbook_of(b), "- hosts: all  # f00d\n")
+        self.assertEqual(self.ok("run.get", {"id": b})["revision"], "f00d")
 
     def test_three_steps_with_an_approval_at_the_second(self):
         workflow = self.chain(needs_approval=True)

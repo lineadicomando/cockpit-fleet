@@ -50,23 +50,10 @@ planned: what field use asks for (below).
   done (14 December); next, `runner_start` and the times in `run.result`;
   then the module `processes` (Linux and Windows) and the lane of
   diagnostic ad-hoc commands.
-- A workflow's steps at different revisions of a project (field use, 17
-  December: a `win_edulab` workflow crossed a sync, its `wu_resume` ran at
-  one commit and `wu_pause` at the next, so a pair of steps meant to work
-  together did not, and a PC was left unpaused). Each step copies the
-  project's tree as it is when it starts; `project.sync` does not wait for
-  runs, and a managed or local project changes at any time. Two steps:
-  - Done (18 December): the revision beside each step in the view of a
-    workflow run, a warning when steps of one project ran at different
-    revisions (`mixed_revisions`); the limit in `limits.md`, "Workflows".
-  - Next, to decide here first (`decisions.md`): the project (and its
-    collections) copied once at the workflow's launch into its run's
-    directory, its steps copying from there, as the run already holds a
-    copy of its graph. Open: whether a resume after a fix keeps the
-    launch's revision or takes the new one; a copy per project for a
-    workflow whose steps are of several; the space kept while it runs.
-    A sync waiting for workflows under way was considered and set aside:
-    it holds up an urgent fix and does not cover managed or local projects.
+- A workflow's steps at one revision of a project (field use, 17
+  December): done on 18 December, a workflow run copies its projects once
+  when it starts (`decisions.md`, "A workflow's steps at one revision");
+  `ct-test` of `workflows` on the three, then production when asked.
 
 ## Open: to see in the field
 

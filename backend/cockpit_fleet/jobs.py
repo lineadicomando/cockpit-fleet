@@ -755,9 +755,11 @@ def _artifacts(directory: Path) -> str:
 
 def _tidy(directory: Path, kind: str, status: str) -> None:
     """Remove what a run needed only while it ran: the copy of the project
-    and the ciphertext of its secrets above all."""
+    and the ciphertext of its secrets above all; of a workflow run, the copies
+    of the projects its steps took."""
     for leftover in ("project", "creds", "checkout", "checkout.unpack", "inventory",
-                     "collections", "galaxy", "scratch", "store", "download", "copy"):
+                     "collections", "projects", "galaxy", "scratch", "store", "download",
+                     "copy"):
         # What a download that ended short brought is kept a week, to be taken up.
         if leftover == "download" and kind == "download" and status != "successful":
             continue

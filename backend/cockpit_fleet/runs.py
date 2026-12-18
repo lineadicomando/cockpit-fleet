@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+from pathlib import Path
 
 from . import approvals, consent, jobs, profiles, store, survey
 from . import variables as varsets
@@ -106,6 +107,24 @@ def run_start(ctx: Context, params: Values) -> dict:
                   inventory_id=params["inventory_id"])
 
 
+def place_project(ctx: Context, project, directory: Path, workflow: dict | None) -> str:
+    """Copy a run's project and its collections into DIRECTORY: a step of a
+    workflow from the copy its workflow run holds, when it holds one of
+    that project, else from the project's tree. Returns the revision."""
+    home = workflow["held"] / project["id"] if workflow and workflow.get("held") else None
+    if home is not None and (home / "project").is_dir():
+        jobs.snapshot((home / "project").resolve(), directory / "project")
+        if (home / "collections").is_dir():
+            jobs.snapshot((home / "collections").resolve(), directory / "collections",
+                          "collections")
+        else:
+            jobs.place_collections(project, directory, required=True)
+        return workflow["revisions"].get(project["id"], project["revision"])
+    jobs.snapshot(jobs.project_tree(project, ctx.config), directory / "project")
+    jobs.place_collections(project, directory, required=True)
+    return project["revision"]
+
+
 def launch(ctx: Context, template_id: str, limit: str, check: bool, diff: bool, answers: dict,
            schedule=None, created_by: str | None = None, workflow: dict | None = None,
            serial: bool = False, given: dict | None = None,
@@ -160,8 +179,7 @@ def launch(ctx: Context, template_id: str, limit: str, check: bool, diff: bool, 
     run_id = store.new_id("r")
     directory = jobs.create_dir(run_id)
     try:
-        jobs.snapshot(jobs.project_tree(project, ctx.config), directory / "project")
-        jobs.place_collections(project, directory, required=True)
+        revision = place_project(ctx, project, directory, workflow)
         spec.update(place_inventory(ctx, inventory, directory, project["id"]))
         if machine:
             jobs.add_secret(directory, machine["id"], "private_key", "private_key")
@@ -198,7 +216,7 @@ def launch(ctx: Context, template_id: str, limit: str, check: bool, diff: bool, 
         options["workflow_limit"] = workflow["limit"]
     run = {"id": run_id, "kind": "playbook", "title": template["name"],
            "template_id": template_id, "project_id": project["id"],
-           "inventory_id": inventory["id"], "revision": project["revision"],
+           "inventory_id": inventory["id"], "revision": revision,
            "options": json.dumps(options)}
     if schedule is not None:
         run.update(schedule_id=schedule["id"], priority=schedule["priority"])

@@ -11,9 +11,8 @@ entries go under `[Unreleased]`, under the heading of their kind.
 ### Added
 
 - Workflows: a run's page shows each step's revision of its project, and
-  warns when steps of one project ran at different revisions (the project
-  changed while the workflow went on); `workflow.progress` gives them in
-  `mixed_revisions`.
+  warns when steps of one project ran at different revisions;
+  `workflow.progress` gives them in `mixed_revisions`.
 - Workflows: in the form, each step folds to its name and the buttons that
   move it, by its toggle or its title, one by one or all at once ("Expand all", "Collapse all"); folded,
   a step that keeps the form from being saved says "To complete". An
@@ -537,6 +536,10 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Fixed
 
+- Workflows: a run holds its projects, with their collections, as they
+  were when it started, so a sync while it goes on no longer gives its
+  later steps other files than the earlier ones (a resume takes the
+  project as it is then).
 - Documents: `doc.write` refused for its message (longer than 80
   characters, or with a control character) no longer writes the text all
   the same, out of the history; the message of a change, of documents,

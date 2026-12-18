@@ -42,6 +42,8 @@ it. A run keeps a copy, which a resume carries.
 import fcntl
 import json
 import os
+import shutil
+from pathlib import Path
 
 from . import approvals, jobs, journal, runs, store, survey, variables
 from .cli import Context, Id, Int, Obj, Objs, Str, Strs, Values, command
@@ -578,10 +580,54 @@ def unattended(ctx: Context, nodes: list[dict]) -> None:
                              " only a workflow whose steps need none")
 
 
+def held(run_id: str) -> Path:
+    """Where a workflow run holds the copies of its projects its steps take."""
+    return jobs.run_dir(run_id) / "projects"
+
+
+def _hold_projects(ctx: Context, run_id: str, nodes: list[dict]) -> dict:
+    """Copy once, for all the steps of a workflow run, each project its
+    steps' templates are of, with its collections: a sync while it goes on
+    does not change what a later step runs. Returns the revision of each
+    copied. What cannot be copied now (not synchronised yet, collections
+    not installed) is left out: a step copies it as it starts, and fails
+    there as it would have."""
+    project_ids = set()
+    for template_id in sorted({node["template_id"] for node in nodes}):
+        row = ctx.conn.execute("SELECT project_id FROM templates WHERE id = ?",
+                               (template_id,)).fetchone()
+        if row is not None and row["project_id"]:
+            project_ids.add(row["project_id"])
+    revisions = {}
+    for project_id in sorted(project_ids):
+        row = ctx.conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if row is None:
+            continue
+        home = held(run_id) / check_id(project_id, "project id")
+        home.mkdir(mode=0o700, parents=True)
+        try:
+            jobs.snapshot(jobs.project_tree(row, ctx.config), home / "project",
+                          run_directory=jobs.run_dir(run_id))
+        except FleetError:
+            shutil.rmtree(home, ignore_errors=True)
+            continue
+        try:
+            jobs.place_collections(row, home, required=True)
+        except FleetError:
+            shutil.rmtree(home / "collections", ignore_errors=True)
+        revisions[project_id] = row["revision"]
+    return revisions
+
+
 def _start(ctx: Context, workflow, options: dict, schedule=None,
            created_by: str | None = None) -> dict:
     run_id = store.new_id("r")
     jobs.create_dir(run_id)
+    try:
+        options = {**options, "revisions": _hold_projects(ctx, run_id, options.get("nodes", []))}
+    except BaseException:
+        shutil.rmtree(jobs.run_dir(run_id), ignore_errors=True)
+        raise
     run = {"id": run_id, "kind": "workflow", "status": "running", "title": workflow["name"],
            "workflow_id": workflow["id"], "created_by": created_by or ctx.caller.user,
            "created_at": store.now(), "started_at": store.now(),
@@ -824,6 +870,8 @@ def _advance(ctx: Context, run_id: str) -> None:
             warnings = sum(1 for node, state in states.items()
                            if (state == "success" and steps[node]["warnings"] > 0)
                            or (state == "failure" and node in handled))
+    # No step is left to take the copies.
+    shutil.rmtree(held(run_id), ignore_errors=True)
     jobs.finish(ctx, run_id, status, error, warnings)
 
 
@@ -849,6 +897,8 @@ def _launch_step(ctx: Context, run, node: dict, artifacts: dict, options: dict) 
                           "vars": artifacts, "variables": options.get("variables", {}),
                           "limit": "" if node.get("ignore_limit") else options.get("limit", ""),
                           "approval": step_mode(node),
+                          "held": held(run["id"]),
+                          "revisions": options.get("revisions", {}),
                           "priority": run["priority"]})
 
 
@@ -877,7 +927,7 @@ def workflow_progress(ctx: Context, params: Values) -> dict:
     chosen at launch, or its template's default now), and the links
     between them. mixed_revisions lists the projects whose steps ran at
     different revisions (a sync while the workflow went on), each with
-    those revisions in the order the steps started."""
+    those revisions in the order the steps were launched."""
     run = store.fetch(ctx.conn, "runs", params["id"], "run")
     if run["kind"] != "workflow":
         raise BadRequest("this run is not a workflow run")
@@ -911,13 +961,17 @@ def workflow_progress(ctx: Context, params: Values) -> dict:
                     "inventory": inventories.get(inventory_id, "")})
     return {"run": runs.run_row(run), "nodes": out, "edges": options.get("edges", []),
             "resumed_from": options.get("resumed_from"),
-            "mixed_revisions": _mixed_revisions(ctx, [node["run"] for node in out if node["run"]])}
+            "mixed_revisions": _mixed_revisions(ctx, [(node["carried"], node["run"]) for node in out
+                                                      if node["run"]])}
 
 
-def _mixed_revisions(ctx: Context, steps: list[dict]) -> list[dict]:
-    """The projects whose steps ran at more than one revision."""
+def _mixed_revisions(ctx: Context, steps: list[tuple[bool, dict]]) -> list[dict]:
+    """The projects whose steps ran at more than one revision. STEPS: each
+    run, after whether it is carried from the run resumed (which comes
+    first, whatever the clock says)."""
     seen: dict[str, list[str]] = {}
-    for step in sorted(steps, key=lambda step: (step["started_at"] or 0, step["id"])):
+    ordered = sorted(steps, key=lambda pair: (not pair[0], pair[1]["created_at"] or 0))
+    for _, step in ordered:
         if step["project_id"] and step["revision"]:
             revisions = seen.setdefault(step["project_id"], [])
             if step["revision"] not in revisions:

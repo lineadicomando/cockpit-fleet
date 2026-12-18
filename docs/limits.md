@@ -410,9 +410,13 @@ are for all its steps, not one (a step has its survey's answers); the form
 of a template shows what a run of it gets without them, the workflow's form
 shows no merged view per step. In the form, the fields of a folded step
 are not rendered, so the browser's search (Ctrl+F) does not find them.
-Steps of one project may run at different revisions, when it changes
-while the workflow goes on (a sync, a managed or local project): told on
-the run's page, not prevented.
+A workflow run holds its projects as they were when it started, not its
+inventories (a managed inventory changed meanwhile reaches its later
+steps); a step's output no longer names the paths of a local project the
+service account could not read (the copy at the start left them out, told
+nowhere a person looks); the copies take the space of each project once
+per workflow run under way. Steps of a resume run at the revision of the
+resume, those it carries at theirs: told on the run's page.
 
 ## Terminal
 
