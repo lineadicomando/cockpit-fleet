@@ -172,4 +172,40 @@ echo "      | hosts found by the node, the controller with a MAC address, how: $
 expect_ok "the node finds the controller on its segment, with its MAC address" \
     sh -c "echo '$found' | grep -q ' True '"
 
+# processes on the node: the action runs win_processes where the shell is
+# PowerShell. A task that waits (ping counts seconds) is seen, with its
+# PowerShell under sshd; the module's own is not.
+busy=$(get "$(admin run.adhoc "{\"inventory_id\": \"$inventory_id\", \"limit\": \"all\", \"machine_credential_id\": \"$cred_id\", \"module\": \"ansible.windows.win_command\", \"free_form\": \"ping -n 60 127.0.0.1\"}")" "a['data']['id']")
+sleep 15
+got=$(admin run.adhoc "{\"inventory_id\": \"$inventory_id\", \"limit\": \"all\", \"machine_credential_id\": \"$cred_id\", \"module\": \"lineadicomando.fleet.processes\", \"args\": {\"ansible\": true, \"interval\": 0.5}}")
+run=$(get "$got" "a['data']['id']")
+expect_run "processes runs on the Windows node" "$run" 180 successful
+seen=$(python3 - "/var/lib/cockpit-fleet/runs/$run/events.jsonl" <<'PY'
+import json, sys
+for line in open(sys.argv[1]):
+    event = json.loads(line)
+    if event.get("event") == "host_ok":
+        rows = event["result"]["processes"]
+        ping = [row for row in rows if row["name"].lower() == "ping.exe"]
+        full = bool(ping) and all(ping[0][key] is not None for key in ("ppid", "user", "cpu", "memory", "started", "command"))
+        print(sorted({row["name"] for row in rows}), "ping" if ping else "no-ping", "full" if full else "partial", event["result"]["matched"])
+PY
+)
+echo "      | the processes of Ansible's tasks: $seen"
+expect_eq "the task that waits is seen, with every field" \
+    "$(echo "$seen" | grep -o 'ping full')" "ping full"
+admin run.cancel "{\"id\": \"$busy\"}" >/dev/null
+got=$(admin run.adhoc "{\"inventory_id\": \"$inventory_id\", \"limit\": \"all\", \"machine_credential_id\": \"$cred_id\", \"module\": \"lineadicomando.fleet.processes\", \"args\": {\"name\": \"SSHD\", \"limit\": 3}}")
+run=$(get "$got" "a['data']['id']")
+expect_run "processes by name on the Windows node" "$run" 180 successful
+expect_eq "only sshd, at most three" "$(python3 - "/var/lib/cockpit-fleet/runs/$run/events.jsonl" <<'PY'
+import json, sys
+for line in open(sys.argv[1]):
+    event = json.loads(line)
+    if event.get("event") == "host_ok":
+        rows = event["result"]["processes"]
+        print(bool(rows) and len(rows) <= 3 and all(row["name"].lower() == "sshd.exe" for row in rows))
+PY
+)" True
+
 finish
