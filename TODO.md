@@ -26,8 +26,9 @@ planned: what field use asks for (below).
 - "Assistance" on a run that seems stuck (`architecture/chat-page.md`, "A
   run that seems stuck: what is to come"): the button on a run running is
   done (14 December), `runner_start` and the times in `run.result` (18
-  December); next, the module `processes` (Linux and Windows) and the lane of
-  diagnostic ad-hoc commands.
+  December), the module `processes` (18 December; `win_processes` not yet
+  run on the lab's `win11`: a case in `windows.sh` first); next, the lane
+  of diagnostic ad-hoc commands.
 
 ## Open: to see in the field
 

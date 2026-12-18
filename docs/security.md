@@ -228,6 +228,13 @@ are off as installed. How to turn them on, and what each profile allows:
 - The agent of an administrator may scan a subnet in the profiles
   `diagnostic` and `administrator`, asked every time (unless the questions
   are off in `administrator`), within the subnets below.
+- The module `lineadicomando.fleet.processes`, which the assistant runs
+  unasked in the profile `diagnostic`, gives the command lines of a node's
+  processes, cut at 1024 characters: Fleet masks its own secrets there as
+  in any output, not those a program of the node was given on its command
+  line, which reach the run's output and the provider of the model.
+  Remove it from `[mcp] adhoc_modules` to keep it from agents, from
+  `[adhoc] modules` to keep it from everyone.
 
 ## Scans of the network
 

@@ -10,6 +10,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 
 ### Added
 
+- Collection: `lineadicomando.fleet.processes`, for Linux and Windows,
+  lists a node's processes (CPU, memory, start, command line), by name,
+  under a process or those of Ansible's tasks running there; among the
+  default modules of `[adhoc] modules` and of `[mcp] adhoc_modules`, and
+  the assistant asked about a run that seems stuck uses it.
 - Runs: `run.result` (the assistant's `run_result`) says when each task
   started, which hosts started it and have not answered yet and since
   when, the time of the run's last event and, while it runs, the

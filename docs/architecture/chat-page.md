@@ -168,12 +168,22 @@ built on 18 December). Steps, so that the assistant tells "slow" from
   epoch, as the run's own. One more line per host and task in
   `events.jsonl`, about 120 bytes: a fifth of the file, no time measured
   (`measure-events`, 18 December, `history/tests.md`).
-- *What runs on the node.* A module `lineadicomando.fleet.processes`, read
-  only, one output schema, Linux from `/proc` and Windows through
-  PowerShell (CIM) over SSH: name, pid, parent, CPU, memory, start, state
-  and the command line (cut at a length, masked as any run's output), by
-  name, the first by CPU, or the descendants of Ansible's own session,
-  which show what a stuck task does. Among the modules of `[adhoc]` and of
+- *What runs on the node* (built 18 December). The action
+  `lineadicomando.fleet.processes`, read only, chooses by the host's shell
+  between `processes` (Linux, from `/proc`) and `win_processes` (CIM over
+  SSH), as `net_probe`. One schema: `processes`, a list of `pid`, `ppid`,
+  `name`, `user`, `state` (Linux only, else null), `cpu` (percent of one
+  CPU over `interval`, 1 s by default), `cpu_seconds`, `memory` (resident
+  bytes), `started` (seconds since the epoch) and `command` (cut at 1024
+  characters; the callback masks it as any output); `matched`, how many
+  matched before `limit` (20, at most 200), first by CPU. Choice: `name`
+  (part of the name, any case), `pid` (that process and its descendants),
+  `ansible` (the processes of Ansible's tasks on the node and their
+  descendants, less the module's own: a shell (`sh -c`) whose line carries Ansible's
+  marks `AnsiballZ_`, `BECOME-SUCCESS-` or `sleep 0`, on Windows a
+  PowerShell with `-EncodedCommand` under `sshd`); together they narrow.
+  Without become another user's command line may be hidden (Windows,
+  `hidepid`): then null. Among the modules of `[adhoc]` and of
   `diagnostic` by default; where `[mcp] adhoc_modules` is written by hand,
   the administrator adds it. Command lines are kept (decided 14 December):
   a node's may hold secrets not of Fleet, and they reach the agent's model;

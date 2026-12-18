@@ -56,6 +56,26 @@ run_id=$(get "$(adhoc '"limit": "self", "module": "ansible.builtin.command", "fr
 expect_run "a line and a mapping together" "$run_id" 90 successful
 expect_eq "both are used" "$(sed 's/\x1b\[[0-9;]*m//g' "/var/lib/cockpit-fleet/runs/$run_id/stdout.log" | grep -c '^/usr/share$')" 1
 
+# --- the processes of Ansible's tasks on a node -----------------------------------
+busy=$(get "$(adhoc '"limit": "self", "module": "ansible.builtin.command", "free_form": "sleep 40"')" 'a["data"]["id"]')
+sleep 8
+run_id=$(get "$(adhoc '"limit": "self", "module": "lineadicomando.fleet.processes", "args": {"ansible": true, "interval": 0.5}')" 'a["data"]["id"]')
+expect_run "processes runs on the node" "$run_id" 90 successful
+seen=$(python3 - "/var/lib/cockpit-fleet/runs/$run_id/events.jsonl" <<'PY'
+import json, sys
+for line in open(sys.argv[1]):
+    event = json.loads(line)
+    if event.get("event") == "host_ok":
+        rows = event["result"]["processes"]
+        own = any("AnsiballZ_processes" in (row["command"] or "") for row in rows)
+        print(sorted({row["name"] for row in rows}), "own" if own else "not-own")
+PY
+)
+echo "      | the processes of Ansible's tasks: $seen"
+expect_eq "the task that sleeps is seen, not the module's own" \
+    "$(echo "$seen" | sed -n "s/.*'sleep'.*\(not-own\)$/\1/p")" not-own
+admin run.cancel "{\"id\": \"$busy\"}" >/dev/null
+
 # --- a file inventory brings its project; a vault without an identifier ------------
 SRC=/srv/fleet-it
 mkdir -p "$SRC/site/inv/group_vars/all"

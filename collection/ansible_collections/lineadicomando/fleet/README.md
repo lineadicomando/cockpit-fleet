@@ -17,6 +17,11 @@ Ansible content bundled with cockpit-fleet and loaded on the controller from
   controller may not reach. It changes nothing; cockpit-fleet lets it run
   on a subnet it may scan, or on the hosts of the inventory, with the
   ports of its `config.toml`.
+- `lineadicomando.fleet.processes` (action, with the modules `processes` for
+  Linux and `win_processes` for Windows): the node's processes, the
+  busiest first, with parent, user, CPU, memory, start and command line;
+  by name, under a process, or those of Ansible's tasks running there
+  (what a task that seems stuck does). It changes nothing.
 - `lineadicomando.fleet.fleet_result` (action, documented as a module): the
   last task of a check written as a playbook; it checks a state, a summary,
   metrics and details and hands them back, running nothing on the node.

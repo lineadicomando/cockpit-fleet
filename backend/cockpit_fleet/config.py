@@ -40,6 +40,7 @@ ADHOC_MODULES = (
     "ansible.windows.win_ping",
     "ansible.windows.setup",
     "lineadicomando.fleet.net_probe",
+    "lineadicomando.fleet.processes",
     "ansible.windows.win_command",
     "ansible.windows.win_shell",
     "ansible.windows.win_powershell",
