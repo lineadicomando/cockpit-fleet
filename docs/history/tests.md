@@ -29,6 +29,12 @@ controller in UTC no schedule was ever due.
 
 ## Runs of the integration scripts
 
+- 18 December, containers: `runs` on the three after `runner_start` and
+  the times in `run.result`; `measure-events` on Debian (200 hosts, 10
+  forks, 4 tasks): 40 s without the callback, 44 s with it, 43 s with
+  facts kept (noise of a few seconds); events 482 724 bytes, 1607 lines,
+  2413 bytes a host, of which the 800 `runner_start` lines about 96 KB
+  (120 bytes each, a fifth of the file).
 - 11 December, browser, Debian container: the new scenario
   `project-extract` (setup `extract`) passed its 5 steps; it showed the
   button of an update said "Aggiornamento" (the noun of the column of

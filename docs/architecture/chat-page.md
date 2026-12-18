@@ -166,7 +166,8 @@ built on 18 December). Steps, so that the assistant tells "slow" from
   since; the 50 waiting longest, `pending_count` all), the run
   `last_event_at`, and `now` while it runs; times in seconds since the
   epoch, as the run's own. One more line per host and task in
-  `events.jsonl`, to measure on a cycle of many hosts.
+  `events.jsonl`, about 120 bytes: a fifth of the file, no time measured
+  (`measure-events`, 18 December, `history/tests.md`).
 - *What runs on the node.* A module `lineadicomando.fleet.processes`, read
   only, one output schema, Linux from `/proc` and Windows through
   PowerShell (CIM) over SSH: name, pid, parent, CPU, memory, start, state
