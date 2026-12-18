@@ -270,6 +270,8 @@ def run_adhoc(ctx: Context, params: Values) -> dict:
     module that changes nothing ([mcp] adhoc_modules, mcp_adhoc_modules in
     config.show, without become), or the person allowed it in the chat page
     just before, or let you act without asking; it expires as approvals do.
+    Such a command, of whoever, has a queue of its own ([adhoc]
+    diagnostic_max_concurrent) and is never held in series.
     """
     called = consent.digest(params)
     inventory_id = params["inventory_id"]
@@ -342,15 +344,21 @@ def run_adhoc(ctx: Context, params: Values) -> dict:
         options["variable_sets"] = effective.sets
     if effective.secrets:
         options["secret_vars"] = sorted(effective.secrets)
-    if params["serial"]:
+    diagnostic = profiles.is_diagnostic(
+        {"module": module, "become": become, "free_form": free_form, "args": args},
+        ctx.config.mcp_adhoc_modules)
+    if diagnostic:
+        # It changes nothing, and what it looks at may be running on its
+        # inventory: a lane of its own, never in series (jobs.lanes).
+        options["diagnostic"] = True
+    elif params["serial"]:
         options["serial"] = True
     run = {"id": run_id, "kind": "adhoc", "title": f"{module} [{limit}]",
            "project_id": project_id, "inventory_id": inventory_id,
            "revision": project["revision"] if project else "", "options": json.dumps(options),
            "session": ctx.session}
-    diagnostic = profiles.is_diagnostic(
-        {"module": module, "become": become, "free_form": free_form, "args": args},
-        ctx.config.mcp_adhoc_modules)
+    if diagnostic and not ctx.config.diagnostic_max_concurrent:
+        run["priority"] = jobs.DIAGNOSTIC_PRIORITY
     if is_agent(ctx.via) and diagnostic:
         # It starts unasked because it is without become: so it must be,
         # whatever the project's ansible.cfg or the inventory say.

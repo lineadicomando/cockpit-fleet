@@ -27,8 +27,9 @@ planned: what field use asks for (below).
   run that seems stuck: what is to come"): the button on a run running is
   done (14 December), `runner_start` and the times in `run.result` (18
   December), the module `processes` (18 December, Linux and Windows,
-  `windows.sh` on the lab's `win11`); next, the lane
-  of diagnostic ad-hoc commands.
+  `windows.sh` on the lab's `win11`) and the lane of
+  diagnostic ad-hoc commands (18 December). All the steps planned are
+  built: what remains is to see it in the field.
 
 ## Open: to see in the field
 

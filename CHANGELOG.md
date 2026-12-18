@@ -15,6 +15,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
   under a process or those of Ansible's tasks running there; among the
   default modules of `[adhoc] modules` and of `[mcp] adhoc_modules`, and
   the assistant asked about a run that seems stuck uses it.
+- Runs: an ad-hoc command of a module that only reads (`[mcp]
+  adhoc_modules`, without become) has a queue of its own, `[adhoc]
+  diagnostic_max_concurrent` (1; 0 puts it first in the queue of the
+  runs), and is never held in series: a look at a run that seems stuck
+  does not wait behind it. The System page shows the queue.
 - Runs: `run.result` (the assistant's `run_result`) says when each task
   started, which hosts started it and have not answered yet and since
   when, the time of the run's last event and, while it runs, the

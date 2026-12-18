@@ -148,7 +148,9 @@ needs restarting. The parts most often changed:
   Network), on which ports, how large; as installed, those the controller
   is attached to, up to 1024 addresses ([security.md](security.md)).
 - `[adhoc] modules`: the modules of ad-hoc commands; an empty list turns
-  them off.
+  them off. `diagnostic_max_concurrent` (1): those that only read
+  (`[mcp] adhoc_modules`, without become) run apart from runs, never in
+  series; 0 queues them with the runs, ahead of the others.
 - `[mcp]` and `[chat]`: agents, off as installed ([chat.md](chat.md)).
 - `[runs] default_forks`, `max_forks`: the forks of a template that names
   none (5), and the most a template or a launch may ask (50).

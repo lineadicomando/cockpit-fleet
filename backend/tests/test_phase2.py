@@ -756,10 +756,51 @@ class RunTest(Base):
         first = self.template()
         a = self.ok("run.start", {"template_id": first["id"]})
         adhoc = self.ok("run.adhoc", {"inventory_id": first["inventory_id"], "limit": "all",
-                                      "module": "ansible.builtin.ping", "serial": True})
+                                      "module": "ansible.builtin.command", "free_form": "id",
+                                      "serial": True})
         self.assertEqual((adhoc["status"], adhoc["options"]["serial"]), ("queued", True))
         self.finish(a["id"])
         self.assertEqual(self.ok("run.get", {"id": adhoc["id"]})["status"], "running")
+
+    def diagnose(self, inventory_id, **extra):
+        return self.ok("run.adhoc", {"inventory_id": inventory_id, "limit": "all",
+                                     "module": "ansible.builtin.ping", "serial": True, **extra})
+
+    def test_a_diagnostic_command_does_not_wait_behind_the_runs(self):
+        first = self.template()
+        busy = [self.ok("run.start", {"template_id": first["id"]})["id"] for _ in range(3)]
+        self.assertEqual([self.ok("run.get", {"id": i})["status"] for i in busy],
+                         ["running", "running", "queued"])
+        # Its own lane, one place, and never in series: the run it looks at
+        # is running on its inventory.
+        look = self.diagnose(first["inventory_id"])
+        self.assertEqual(look["status"], "running")
+        self.assertEqual((look["options"]["diagnostic"], "serial" in look["options"]), (True, False))
+        again = self.diagnose(first["inventory_id"])
+        self.assertEqual(again["status"], "queued")
+        # Not of a module that only reads, or with become: a run as any other.
+        for extra in ({"module": "ansible.builtin.command", "free_form": "id"}, {"become": True}):
+            other = self.diagnose(first["inventory_id"], **extra)
+            self.assertEqual((other["status"], "diagnostic" in other["options"]), ("queued", False))
+        # A run in series does not wait for it.
+        self.finish(busy[0])
+        self.assertEqual(self.ok("run.get", {"id": busy[2]})["status"], "running")
+        self.finish(look["id"])
+        self.assertEqual(self.ok("run.get", {"id": again["id"]})["status"], "running")
+        from cockpit_fleet import health
+        lanes = {lane["lane"]: lane for lane in health._queue(self.ctx(), time.time())}
+        self.assertEqual((lanes["diagnostic"]["running"], lanes["runs"]["running"],
+                          lanes["runs"]["queued"]), (1, 2, 2))
+
+    def test_without_a_lane_a_diagnostic_command_goes_first_among_the_runs(self):
+        self.config = dataclasses.replace(self.config, diagnostic_max_concurrent=0)
+        first = self.template()
+        busy = [self.ok("run.start", {"template_id": first["id"]})["id"] for _ in range(3)]
+        look = self.diagnose(first["inventory_id"])
+        self.assertEqual((look["status"], look["priority"]), ("queued", 10))
+        self.finish(busy[0])
+        self.assertEqual([self.ok("run.get", {"id": i})["status"] for i in (look["id"], busy[2])],
+                         ["running", "queued"])
 
     def test_cancel_a_queued_and_a_running_run(self):
         template = self.template()

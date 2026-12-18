@@ -351,7 +351,7 @@ class ProfileTest(Base):
         self.assertEqual(self.via("approval.approve", {"id": run["id"]}, "administrator")
                          ["error"]["code"], "forbidden")
         self.assertEqual(self.ok("approval.approve", {"id": run["id"]})["status"], "running")
-        self.config = replace(self.config, max_concurrent_runs=10)
+        self.config = replace(self.config, max_concurrent_runs=10, diagnostic_max_concurrent=10)
         # One of a module that changes nothing starts, as one a person asks for.
         self.assertEqual(self.via("run.adhoc", self.adhoc(), "administrator")["data"]["status"],
                          "running")

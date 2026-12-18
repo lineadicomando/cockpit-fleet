@@ -74,12 +74,22 @@ Then `dispatch` starts queued runs lane by lane (`jobs.lanes()`):
 | Lane | Kinds | At once |
 |---|---|---|
 | `runs` | all but those below and workflows | `[runs] max_concurrent` |
+| `diagnostic` | `adhoc` of a diagnostic module (`options.diagnostic`) | `[adhoc] diagnostic_max_concurrent` |
 | `downloads` | `download`, `copy` | `[store] max_downloads` |
 | `checks` | `check` | `[checks] max_concurrent` |
 | `slow` | `check` of the slow kinds (`options.slow`) | `[checks] max_concurrent` |
 
 In a lane, a higher priority first (a schedule gives its own; a launch by
 hand has 0), then the oldest.
+
+An ad-hoc command is diagnostic when `profiles.is_diagnostic` says so (a
+module of `[mcp] adhoc_modules`, without become, no template in its
+arguments), whoever launches it: it reads what a run may be stuck on, so
+it must not wait behind the runs filling `[runs] max_concurrent` (1 place
+by default). With `diagnostic_max_concurrent = 0` it goes to the lane of
+the runs instead, with the highest priority (10) (decided 14 December).
+It is never held in series, nor holds a run in series: it changes
+nothing, and the run it looks at is running on its inventory.
 
 - One `reconcile` at a time, under a lock on the runs directory: the unit
   that ends and a polling page arrive together, and what a job left must

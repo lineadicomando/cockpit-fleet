@@ -546,28 +546,43 @@ def _fleet_unit(verb: str, run_id: str) -> None:
         raise Unavailable(result.stderr.strip() or f"cannot {verb} the run unit")
 
 
+# The priority of a diagnostic ad-hoc command in the lane of the runs, when
+# it has none of its own: the highest a schedule may give.
+DIAGNOSTIC_PRIORITY = 10
+_DIAGNOSTIC = "kind = 'adhoc' AND coalesce(json_extract(options, '$.diagnostic'), 0) != 0"
+
+
 def lanes(config) -> list[tuple[str, str, int]]:
     """The lanes of the dispatch: a name, which runs are in it, how many of
     them may run at once."""
     slow = "coalesce(json_extract(options, '$.slow'), 0)"
     # A workflow run has no unit of its own: only its steps count.
-    return [("runs", "kind NOT IN ('check', 'workflow', 'download', 'copy')",
-             config.max_concurrent_runs),
+    runs = "kind NOT IN ('check', 'workflow', 'download', 'copy')"
+    own = []
+    if config.diagnostic_max_concurrent:
+        # What looks at a run that seems stuck must not wait behind it.
+        runs += f" AND NOT ({_DIAGNOSTIC})"
+        own = [("diagnostic", _DIAGNOSTIC, config.diagnostic_max_concurrent)]
+    return [("runs", runs, config.max_concurrent_runs),
             # Downloads into the store, and large copies within it: a file of some
             # GB must not hold a lane of playbooks for its whole time.
             ("downloads", "kind IN ('download', 'copy')", config.store_max_downloads),
             ("checks", f"kind = 'check' AND {slow} = 0", config.checks_max_concurrent),
-            ("slow", f"kind = 'check' AND {slow} != 0", config.checks_max_concurrent)]
+            ("slow", f"kind = 'check' AND {slow} != 0", config.checks_max_concurrent),
+            *own]
 
 
 # What a run launched in series waits for: any run running on its inventory,
 # and those queued there that were launched before it. Running ones whatever
 # their age, since one approved after a later launch is queued only then. Not
 # check cycles, which have lanes of their own, nor workflows, whose steps count;
-# nor runs waiting for approval, which may wait for a day.
+# nor runs waiting for approval, which may wait for a day; nor diagnostic
+# ad-hoc commands, which change nothing.
 _AHEAD = ("SELECT id, title FROM runs WHERE inventory_id = ? AND rowid != ?"
           " AND (status = 'running' OR status = 'queued' AND rowid < ?)"
-          " AND kind NOT IN ('check', 'workflow') ORDER BY rowid DESC LIMIT 1")
+          " AND kind NOT IN ('check', 'workflow')"
+          " AND NOT (kind = 'adhoc' AND coalesce(json_extract(options, '$.diagnostic'), 0) != 0)"
+          " ORDER BY rowid DESC LIMIT 1")
 
 
 def _serial(options: str) -> bool:

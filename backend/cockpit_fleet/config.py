@@ -89,6 +89,9 @@ class Config:
     scan_ports: tuple[int, ...] = SCAN_PORTS
     scan_max_addresses: int = 1024
     adhoc_modules: tuple[str, ...] = ADHOC_MODULES
+    # Diagnostic ad-hoc commands running at once, apart from runs; 0 puts
+    # them in the lane of the runs, first in the queue.
+    diagnostic_max_concurrent: int = 1
     inventory_scripts: bool = False
     mcp_enabled: bool = False
     mcp_max_role: str = "admin"
@@ -297,7 +300,7 @@ def parse(text: str) -> Config:
                        and 0 < port < 65536 for port in scan_ports)):
         raise ConfigError("network.scan_ports must be a list of 1 to 32 port numbers")
 
-    adhoc = _section(data, "adhoc", {"modules"})
+    adhoc = _section(data, "adhoc", {"modules", "diagnostic_max_concurrent"})
     modules = adhoc.get("modules", list(ADHOC_MODULES))
     if not isinstance(modules, list) or len(modules) > 200:
         raise ConfigError("adhoc.modules must be a list of at most 200 module names")
@@ -411,6 +414,8 @@ def parse(text: str) -> Config:
         scan_max_addresses=_int(network, "network", "scan_max_addresses",
                                 Config.scan_max_addresses, 4, 4096),
         adhoc_modules=adhoc_modules,
+        diagnostic_max_concurrent=_int(adhoc, "adhoc", "diagnostic_max_concurrent",
+                                       Config.diagnostic_max_concurrent, 0, 16),
         inventory_scripts=scripts,
         mcp_enabled=mcp_enabled,
         mcp_max_role=mcp_max_role,

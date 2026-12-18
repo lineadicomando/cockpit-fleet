@@ -137,6 +137,7 @@
   "Ad-hoc commands are disabled: the configuration file allows no module.": "Ad-hoc commands are disabled: the configuration file allows no module.",
   "Ad-hoc commands run on the managed nodes without a question. They only read, but what they read (facts, services, packages) goes to the provider of the model.": "Ad-hoc commands run on the managed nodes without a question. They only read, but what they read (facts, services, packages) goes to the provider of the model.",
   "ad-hoc commands that only read": "ad-hoc commands that only read",
+  "Ad-hoc commands that only read": "Ad-hoc commands that only read",
   "Add a question": "Add a question",
   "Add a Reachability check to an inventory, or to one of its groups, to count its hosts switched on.": "Add a Reachability check to an inventory, or to one of its groups, to count its hosts switched on.",
   "Add a secret variable": "Add a secret variable",

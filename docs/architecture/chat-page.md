@@ -188,8 +188,8 @@ built on 18 December). Steps, so that the assistant tells "slow" from
   the administrator adds it. Command lines are kept (decided 14 December):
   a node's may hold secrets not of Fleet, and they reach the agent's model;
   `docs/security.md` says so.
-- *Not behind what it diagnoses.* An ad-hoc command of a diagnostic module
-  takes a lane of its own (`jobs.lanes`, one place by default), so that
+- *Not behind what it diagnoses* (built 18 December, `jobs.md`). An
+  ad-hoc command of a diagnostic module takes a lane of its own (`jobs.lanes`, one place by default), so that
   runs filling `[runs] max_concurrent` do not hold it; config.toml may
   instead send it to the lane of the runs with a higher priority (decided
   14 December: the lane by default, the priority a choice).

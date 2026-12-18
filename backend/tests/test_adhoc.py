@@ -67,11 +67,14 @@ class AdhocConfigTest(unittest.TestCase):
         self.assertEqual(parse("[adhoc]\nmodules = []").adhoc_modules, ())
         config = parse('[adhoc]\nmodules = ["ansible.builtin.ping", "ansible.builtin.ping"]')
         self.assertEqual(config.adhoc_modules, ("ansible.builtin.ping",))
+        self.assertEqual(parse("").diagnostic_max_concurrent, 1)
+        self.assertEqual(parse("[adhoc]\ndiagnostic_max_concurrent = 0").diagnostic_max_concurrent, 0)
 
     def test_errors_name_the_problem(self):
         for text in ('[adhoc]\nmodules = ["ping"]', '[adhoc]\nmodules = ["ansible.builtin.*"]',
                      '[adhoc]\nmodules = "ansible.builtin.ping"', "[adhoc]\nmodules = [1]",
-                     "[adhoc]\nmodule = []"):
+                     "[adhoc]\nmodule = []", "[adhoc]\ndiagnostic_max_concurrent = 17",
+                     "[adhoc]\ndiagnostic_max_concurrent = true"):
             with self.assertRaisesRegex(ConfigError, "adhoc", msg=text):
                 parse(text)
 

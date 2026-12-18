@@ -1008,7 +1008,7 @@ export interface HealthGroup {
 }
 
 export interface HealthLane {
-    lane: "runs" | "checks" | "slow" | "downloads";
+    lane: "runs" | "diagnostic" | "checks" | "slow" | "downloads";
     limit: number;
     running: number;
     queued: number;

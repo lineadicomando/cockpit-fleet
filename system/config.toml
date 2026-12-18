@@ -133,6 +133,11 @@
 #    "ansible.windows.win_shell", "ansible.windows.win_powershell",
 #    "lineadicomando.fleet.net_probe", "lineadicomando.fleet.processes",
 #]
+# Ad-hoc commands that only read ([mcp] adhoc_modules, without become)
+# running at once, apart from runs: one that looks at a run that seems stuck
+# does not wait behind the runs filling [runs] max_concurrent, nor in series.
+# 0 puts them in the queue of the runs instead, ahead of the others.
+#diagnostic_max_concurrent = 1
 
 [inventories]
 # Let an executable file of a project be run as an inventory script. Off, an

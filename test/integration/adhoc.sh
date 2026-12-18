@@ -57,9 +57,14 @@ expect_run "a line and a mapping together" "$run_id" 90 successful
 expect_eq "both are used" "$(sed 's/\x1b\[[0-9;]*m//g' "/var/lib/cockpit-fleet/runs/$run_id/stdout.log" | grep -c '^/usr/share$')" 1
 
 # --- the processes of Ansible's tasks on a node -----------------------------------
+# One place for runs, taken by a task that sleeps: a command that only reads
+# has a lane of its own, and is not held in series behind it.
+sed -i 's/^max_concurrent = .*/max_concurrent = 1/' "$CONFIG"
 busy=$(get "$(adhoc '"limit": "self", "module": "ansible.builtin.command", "free_form": "sleep 40"')" 'a["data"]["id"]')
 sleep 8
-run_id=$(get "$(adhoc '"limit": "self", "module": "lineadicomando.fleet.processes", "args": {"ansible": true, "interval": 0.5}')" 'a["data"]["id"]')
+got=$(adhoc '"limit": "self", "module": "lineadicomando.fleet.processes", "serial": true, "args": {"ansible": true, "interval": 0.5}')
+run_id=$(get "$got" 'a["data"]["id"]')
+expect_eq "it starts beside a full lane of runs" "$(get "$got" 'a["data"]["status"]')" running
 expect_run "processes runs on the node" "$run_id" 90 successful
 seen=$(python3 - "/var/lib/cockpit-fleet/runs/$run_id/events.jsonl" <<'PY'
 import json, sys
@@ -75,6 +80,7 @@ echo "      | the processes of Ansible's tasks: $seen"
 expect_eq "the task that sleeps is seen, not the module's own" \
     "$(echo "$seen" | sed -n "s/.*'sleep'.*\(not-own\)$/\1/p")" not-own
 admin run.cancel "{\"id\": \"$busy\"}" >/dev/null
+sed -i 's/^max_concurrent = .*/max_concurrent = 4/' "$CONFIG"
 
 # --- a file inventory brings its project; a vault without an identifier ------------
 SRC=/srv/fleet-it
