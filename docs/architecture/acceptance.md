@@ -101,4 +101,7 @@ accounts (what each check found and fixed):
   the three, scenarios `project-extract`, `workflow-inventories`,
   `workflow-graph`. Then a workflow run's projects held at one revision,
   and `runner_start` with the times in `run.result` (`runs` on the three,
-  `measure-events`); installed in production up to `fdfe5ef`.
+  `measure-events`); the module `processes` (`windows.sh` on `win11`), a
+  queue of its own for ad-hoc commands that only read, and the description
+  of a template (schema 51, 20 December; unit and frontend tests, not yet
+  in a browser); installed in production up to `87d070d`.

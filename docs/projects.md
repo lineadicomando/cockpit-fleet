@@ -314,9 +314,11 @@ two things the project's author controls.
 
 **Templates as tools.** Each template the user may launch is a tool. Its
 description is made of the template's name, playbook, project and
-inventory; its parameters are the survey's questions, described by their
+inventory, then the first 300 characters of the template's own
+description; its parameters are the survey's questions, described by their
 label and help. Name templates for what they do ("Windows updates of a
-lab"), and write a help for each question that says what a value means.
+lab"), say in the description what its roles do and what it needs, and
+write a help for each question that says what a value means.
 A template with a required secret question is not offered (a secret never
 goes through an agent); an optional one is left out.
 

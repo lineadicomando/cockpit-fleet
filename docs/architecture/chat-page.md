@@ -155,8 +155,8 @@ in the open conversation if any. Before a session starts the page says a
 message waits and preselects `diagnostic`, when enabled. No command is
 added: the tools were there, of class `read`.
 
-**A run that seems stuck: what is to come** (14 December; the first step
-built on 18 December). Steps, so that the assistant tells "slow" from
+**A run that seems stuck** (designed 14 December, built 14–18 December;
+the button first). Steps, so that the assistant tells "slow" from
 "stuck", and why:
 
 - *Since when, and who has not answered* (built). The callback writes

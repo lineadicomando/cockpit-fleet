@@ -203,7 +203,7 @@ inventory's `group_vars`.
   so one value serves several inventories; Vault files are not edited in
   the interface (decisions.md, "Vault files").
 
-**Description.** A template has a description (`description`, plain text,
+**Description.** A template has a description (`description`, schema 51, plain text,
 2000 characters at most, line breaks kept): what its roles do, what it
 needs, anything worth knowing before a launch. Shown under its name in the
 list and in the launch dialog, matched by the list's search, carried by
