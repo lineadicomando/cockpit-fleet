@@ -203,6 +203,17 @@ inventory's `group_vars`.
   so one value serves several inventories; Vault files are not edited in
   the interface (decisions.md, "Vault files").
 
+**Description.** A template has a description (`description`, plain text,
+2000 characters at most, line breaks kept): what its roles do, what it
+needs, anything worth knowing before a launch. Shown under its name in the
+list and in the launch dialog, matched by the list's search, carried by
+the export, and given to an agent in the description of the template's
+tool (cut at 300 characters, [Agents](agents.md), "Templates as tools").
+Nothing is read from the project: a playbook may take several roles, or
+none. `template.update` without `description` keeps the one there, so that
+whoever changes another field (an agent, a script of an earlier version)
+does not empty it; an empty string empties it.
+
 **Limits a launcher can change.** Launching a template, an operator may add
 a host limit, which narrows the template's own and cannot widen it, and ask
 for a dry run. The two limits are not joined into one pattern (Ansible

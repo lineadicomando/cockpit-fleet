@@ -147,7 +147,7 @@ export function filterTemplates(templates: Template[], view: TemplatesView, name
         if (view.trait === "scheduled" && names.schedules(template.id) === 0) return false;
         if (view.trait === "unscheduled" && names.schedules(template.id) > 0) return false;
         if (needle) {
-            const text = [template.name, template.playbook, names.project(template.project_id),
+            const text = [template.name, template.description, template.playbook, names.project(template.project_id),
                 ...allowedInventories(template, names.inventories).map(names.inventory),
                 ...template.tags, ...template.skip_tags].join("\n").toLowerCase();
             if (!text.includes(needle)) return false;

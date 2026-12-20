@@ -15,7 +15,7 @@ const groupBy = (label: string) => fireEvent.click(screen.getAllByRole("button",
 
 // On room-1 by default, where it last ran; room-2 allowed too.
 const PING: Template = {
-    id: "t1", name: "ping", project_id: "p1", playbook: "ping.yml", inventory_id: "i1", inventory_ids: ["i2"], any_inventory: false,
+    id: "t1", name: "ping", description: "", project_id: "p1", playbook: "ping.yml", inventory_id: "i1", inventory_ids: ["i2"], any_inventory: false,
     machine_credential_id: null, vault_credential_ids: [], limit_hosts: "", tags: [], skip_tags: [], extra_vars: {}, variable_set_ids: [],
     survey: [], forks: null, verbosity: 0, become: false, approval: "none", needs_approval: false,
     last_run: { id: "r1", status: "failed", created_at: 1_700_000_000, finished_at: null, inventory_id: "i1" },

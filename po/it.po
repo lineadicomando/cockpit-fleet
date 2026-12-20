@@ -2977,8 +2977,11 @@ msgstr "Progetto: {{value}}"
 msgid "Filter job templates"
 msgstr "Filtra i template"
 
-msgid "Name, playbook, project, inventory, tag…"
-msgstr "Nome, playbook, progetto, inventario, tag…"
+msgid "Name, description, playbook, project, inventory, tag…"
+msgstr "Nome, descrizione, playbook, progetto, inventario, tag…"
+
+msgid "What its roles do, what it needs, anything worth knowing before a launch. The assistant reads it too."
+msgstr "Cosa fanno i suoi role, cosa richiede, cosa sapere prima di lanciarlo. La legge anche l'assistente."
 
 msgid "Every project"
 msgstr "Tutti i progetti"

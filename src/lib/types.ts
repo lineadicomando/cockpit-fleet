@@ -331,6 +331,8 @@ export interface VariableSecret {
 export interface Template {
     id: string;
     name: string;
+    // What it is for, plain text (line breaks kept).
+    description: string;
     project_id: string;
     playbook: string;
     // The inventory of a launch that chooses none (null: every launch chooses

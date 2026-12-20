@@ -280,7 +280,8 @@ skills.
 
 **Templates as tools.** Each job template is also a tool,
 `launch_<slug of the name>_<last six characters of the id>`, for whoever may launch it: its description says what
-it runs and where; its parameters are the survey's questions, typed and
+it runs and where, then the template's own description, cut at 300
+characters (the whole is in `template.list`); its parameters are the survey's questions, typed and
 bounded as the survey is, the limit, the dry run, and `inventory_id` (an
 enum, the description naming each) when it allows more than one inventory
 or has no default (then required; with none allowed, no tool). What the

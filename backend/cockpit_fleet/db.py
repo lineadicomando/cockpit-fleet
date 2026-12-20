@@ -1149,6 +1149,10 @@ MIGRATIONS: list[list[str]] = [
         """,
         "CREATE INDEX workflow_inventories_of ON workflow_inventories (inventory_id)",
     ],
+    [
+        # What a job template is for, in plain text (jobs.md, "Description").
+        "ALTER TABLE templates ADD COLUMN description TEXT NOT NULL DEFAULT ''",
+    ],
 ]
 
 

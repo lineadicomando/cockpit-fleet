@@ -40,7 +40,8 @@ class TransferTest(Base):
                                            "path": "inventories/hosts.yml"})
         self.ok("hostkey.add", {"host": "10.0.0.5", "key_type": "ssh-ed25519", "key": KEY})
         self.ok("template.create", {
-            "name": "deploy", "project_id": project["id"], "playbook": "site.yml",
+            "name": "deploy", "description": "Roles web and db.\nAsk ops first.",
+            "project_id": project["id"], "playbook": "site.yml",
             "inventory_id": managed["id"], "machine_credential_id": machine["id"],
             "vault_credential_ids": [vault["id"]], "limit_hosts": "web*", "tags": ["a"],
             "extra_vars": {"x": 1}, "forks": 7, "become": True,
@@ -114,6 +115,8 @@ class TransferTest(Base):
         self.assertEqual(document["schedules"][0]["template"], "deploy")
         self.assertEqual([(one["name"], one["inventory"]) for one in document["templates"]],
                          [("deploy", "inv"), ("wake", "")])
+        self.assertEqual([one["description"] for one in document["templates"]],
+                         ["Roles web and db.\nAsk ops first.", ""])
         ctx = self.elsewhere()
         self.enterContext(mock.patch.object(schedules, "analyze", lambda *args: ("", [2e9])))
         answer = dispatch("config.import", json.dumps({"document": document}).encode(), ctx)

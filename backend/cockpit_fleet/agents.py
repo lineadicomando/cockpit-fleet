@@ -26,6 +26,21 @@ def _tool_name(name: str) -> str:
     return name.replace(".", "_")
 
 
+# Characters of a template's description its tool carries; the whole is in
+# template.list.
+_MAX_ABOUT = 300
+
+
+def _about(description: str) -> str:
+    """A template's description, on one line and cut, for its tool."""
+    text = " ".join(description.split())
+    if not text:
+        return ""
+    if len(text) > _MAX_ABOUT:
+        text = text[:_MAX_ABOUT - 1].rstrip() + "…"
+    return f" About it: {text}"
+
+
 def _field_schema(field: dict) -> dict:
     """One question of a survey as JSON Schema."""
     kind = field["type"]
@@ -94,7 +109,8 @@ def template_tool(template, project: str, inventory: str,
         "name": f"launch_{slug}_{template['id'][-6:]}".replace("__", "_"),
         "description": (f"Launch the job template {template['name']!r}: playbook"
                         f" {template['playbook']} of project {project!r} {where}."
-                        " Returns the run: follow it with run_result."),
+                        " Returns the run: follow it with run_result."
+                        + _about(template["description"])),
         "command": "run.start",
         "fixed": {"template_id": template["id"]},
         "inputSchema": {

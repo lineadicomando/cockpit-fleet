@@ -318,6 +318,11 @@ entries go under `[Unreleased]`, under the heading of their kind.
 - Workflows: in the form, a step of a chain moves before or after the one
   next to it, with the arrows on its card in the graph or beside its
   fields; the links stay where they are, their conditions too.
+- Job templates: a description, in plain text (what its roles do, what it
+  needs), shown under the name in the list and in the launch dialog,
+  matched by the search, carried by the export; the assistant reads it in
+  the template's tool and may write it (`template.create`/`update`). An
+  update that leaves it out keeps it.
 
 ### Changed
 

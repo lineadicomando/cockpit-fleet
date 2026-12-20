@@ -14,7 +14,7 @@ afterEach(cleanup);
 const last = (args: string[]) => args[args.length - 1] ?? "";
 
 const TEMPLATE: Template = {
-    id: "t1", name: "shutdown", project_id: "p1", playbook: "shutdown.yml", inventory_id: null,
+    id: "t1", name: "shutdown", description: "", project_id: "p1", playbook: "shutdown.yml", inventory_id: null,
     inventory_ids: ["i1", "i2"], any_inventory: false, machine_credential_id: null, vault_credential_ids: [],
     limit_hosts: "", tags: [], skip_tags: [], extra_vars: {}, variable_set_ids: [], survey: [], forks: null,
     verbosity: 0, become: false, approval: "none", needs_approval: false, last_run: null, last_runs: {},
@@ -48,6 +48,16 @@ test("a template with no default inventory is launched only once one is chosen",
     const start = calls.find(call => last(call.args) === "run.start");
     assert.ok(start);
     assert.equal(JSON.parse(start.input ?? "").inventory_id, "i2");
+});
+
+test("the launch dialog shows the template's description, line breaks kept", async () => {
+    backend();
+    await act(async () => {
+        render(<LaunchModal template={{ ...TEMPLATE, description: "Role shutdown.\nWarn the teachers first." }} onClose={() => {}} />);
+    });
+    const shown = within(screen.getByRole("dialog")).getByText(/Warn the teachers first/);
+    assert.equal(shown.textContent, "Role shutdown.\nWarn the teachers first.");
+    assert.equal(shown.style.whiteSpace, "pre-wrap");
 });
 
 test("the list of templates shows, under each inventory, the last run there", async () => {

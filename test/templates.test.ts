@@ -14,7 +14,7 @@ function runs(name: string, inventory: string | null, last?: [RunStatus, number]
 
 function template(name: string, project: string, inventory: string | null, more: Partial<Template> = {}, last?: [RunStatus, number]): Template {
     return {
-        id: name, name, project_id: project, playbook: `${name}.yml`, inventory_id: inventory, inventory_ids: [], any_inventory: false, machine_credential_id: null,
+        id: name, name, description: "", project_id: project, playbook: `${name}.yml`, inventory_id: inventory, inventory_ids: [], any_inventory: false, machine_credential_id: null,
         vault_credential_ids: [], limit_hosts: "", tags: [], skip_tags: [], extra_vars: {}, variable_set_ids: [], survey: [], forks: null, verbosity: 0,
         become: false, approval: "none", needs_approval: false, ...runs(name, inventory, last), ...more,
     };
@@ -24,7 +24,7 @@ const TEMPLATES = [
     template("Deploy", "p2", "i1", { tags: ["web"] }, ["failed", 300]),
     template("backup", "p1", "i1", { approval: "confirm", needs_approval: true }, ["successful", 100]),
     template("Patch", "p1", "i2", { survey: [{ name: "reboot", type: "boolean" }] }, ["running", 200]),
-    template("audit", "p2", "i2"),
+    template("audit", "p2", "i2", { description: "Role auditd:\nlogs to the SIEM." }),
     template("Reset", "p1", "i2", {}, ["rejected", 50]),
 ];
 const NAMES = {
@@ -70,6 +70,7 @@ test("filters narrow the templates", () => {
     assert.deepEqual(by({ search: "WEB" }), ["Deploy"]);
     assert.deepEqual(by({ search: "infra" }), ["backup", "Patch", "Reset"]);
     assert.deepEqual(by({ search: "lab", project: "p2" }), ["audit"]);
+    assert.deepEqual(by({ search: "siem" }), ["audit"]);
 });
 
 test("templates sort by name, project, inventory or last run", () => {

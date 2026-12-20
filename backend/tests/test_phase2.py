@@ -644,6 +644,23 @@ class RunTest(Base):
         self.assertEqual(self.ok("template.update", {**{key: template[key] for key in (
             "id", "name", "project_id", "playbook", "inventory_id")}})["last_run"]["id"], again["id"])
 
+    def test_a_template_keeps_its_description_unless_an_update_gives_one(self):
+        template = self.template(description="  Role nginx: installs it.\nNeeds port 80.\n")
+        self.assertEqual(template["description"], "Role nginx: installs it.\nNeeds port 80.")
+        fields = {key: template[key] for key in ("id", "name", "project_id", "playbook",
+                                                 "inventory_id")}
+        kept = self.ok("template.update", {**fields, "limit_hosts": "a"})
+        self.assertEqual((kept["description"], kept["limit_hosts"]),
+                         ("Role nginx: installs it.\nNeeds port 80.", "a"))
+        self.assertEqual(self.ok("template.update", {**fields, "description": "Other."})
+                         ["description"], "Other.")
+        self.assertEqual(self.ok("template.update", {**fields, "description": ""})
+                         ["description"], "")
+        self.assertEqual(self.ok("template.list", role="viewer")["templates"][0]
+                         ["description"], "")
+        self.assertEqual(self.code("template.update", {**fields, "description": "x" * 2001}),
+                         "bad_request")
+
     def test_templates_tell_their_last_run_on_each_inventory(self):
         other = self.ok("inventory.create", {"name": "lab2", "kind": "managed",
                                              "content": "all:\n  hosts:\n    b:\n"})

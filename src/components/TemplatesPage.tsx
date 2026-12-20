@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Checkbox, Flex, FlexItem, FormGroup, FormHelperText, FormSelect, FormSelectOption, Grid, GridItem, HelperText, HelperTextItem, Label, TextInput } from "@patternfly/react-core";
+import { Checkbox, Content, Flex, FlexItem, FormGroup, FormHelperText, FormSelect, FormSelectOption, Grid, GridItem, HelperText, HelperTextItem, Label, TextArea, TextInput } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import cockpit from "cockpit";
 import { answerSecret, call } from "../lib/fleet.ts";
@@ -52,6 +52,7 @@ function loadChoices(): Promise<Choices> {
 function TemplateModal({ template, choices, onClose, onDone }: { template?: Template; choices: Choices; onClose: () => void; onDone: () => void }) {
     const { t } = useTranslation();
     const [name, setName] = useState(template?.name ?? "");
+    const [description, setDescription] = useState(template?.description ?? "");
     const [projectId, setProjectId] = useState(template?.project_id ?? "");
     const [playbook, setPlaybook] = useState(template?.playbook ?? "");
     const [inventoryId, setInventoryId] = useState(template?.inventory_id ?? "");
@@ -77,7 +78,7 @@ function TemplateModal({ template, choices, onClose, onDone }: { template?: Temp
         const vars = parseVariables(extraVars);
         if (vars === null) throw new Error(t("Extra variables must be a JSON object, for example {\"version\": \"1.2\"}."));
         const params = {
-            name, project_id: projectId, playbook: playbook.trim(), inventory_id: inventoryId,
+            name, description, project_id: projectId, playbook: playbook.trim(), inventory_id: inventoryId,
             inventory_ids: anyInventory ? [] : otherIds.filter(id => id !== inventoryId), any_inventory: anyInventory,
             machine_credential_id: machineId, vault_credential_ids: vaultIds,
             limit_hosts: limit.trim(), tags: words(tags), skip_tags: words(skipTags), extra_vars: vars, variable_set_ids: setIds,
@@ -107,6 +108,15 @@ function TemplateModal({ template, choices, onClose, onDone }: { template?: Temp
                 || survey.some(draft => draftProblem(draft, survey))}>
             <FormGroup label={t("Name")} isRequired fieldId="tpl-name">
                 <TextInput id="tpl-name" value={name} onChange={(_e, value) => setName(value)} isRequired />
+            </FormGroup>
+            <FormGroup label={t("Description")} fieldId="tpl-description">
+                <TextArea id="tpl-description" value={description} onChange={(_e, value) => setDescription(value)} rows={3} resizeOrientation="vertical"
+                    maxLength={2000} />
+                <FormHelperText>
+                    <HelperText>
+                        <HelperTextItem>{t("What its roles do, what it needs, anything worth knowing before a launch. The assistant reads it too.")}</HelperTextItem>
+                    </HelperText>
+                </FormHelperText>
             </FormGroup>
             <Grid hasGutter md={6}>
                 <GridItem>
@@ -260,6 +270,7 @@ export function LaunchModal({ template, limit: initialLimit = "", inventory: ini
         <FormModal title={on ? t("Launch {{name}} on {{inventory}}", { name: template.name, inventory: on }) : t("Launch {{name}}", { name: template.name })}
             submitLabel={check ? t("Launch dry run") : t("Launch")} onSubmit={submit} onClose={onClose}
             isDisabled={!inventoryId || template.survey.some(field => answerProblem(field, answers[field.name]))}>
+            {template.description && <Content component="p" style={{ whiteSpace: "pre-wrap" }}>{template.description}</Content>}
             {several && (
                 <FormGroup label={t("Inventory")} isRequired={template.inventory_id === null} fieldId="launch-inventory">
                     <FormSelect id="launch-inventory" value={inventoryId} onChange={(_e, value) => setInventoryId(value)}>
@@ -355,7 +366,7 @@ function TemplatesToolbar({ view, onChange, projects, inventories, groups, shown
         <div style={{ marginBlockEnd: "1rem" }}>
             <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
                 <FlexItem style={{ width: "18rem" }}>
-                    <SearchInput aria-label={t("Filter job templates")} placeholder={t("Name, playbook, project, inventory, tag…")} value={view.search}
+                    <SearchInput aria-label={t("Filter job templates")} placeholder={t("Name, description, playbook, project, inventory, tag…")} value={view.search}
                         onChange={(_e, value) => set({ search: value })} onClear={() => set({ search: "" })} />
                 </FlexItem>
                 {projects.length > 1 && (
@@ -512,6 +523,13 @@ export function TemplatesPage() {
                                             {template.survey.length > 0 && <Label isCompact color="blue">{t("Questions")}</Label>}
                                             {template.become && <Label isCompact color="grey">{t("become")}</Label>}
                                         </Flex>
+                                        {/* Two lines at most here; the whole in the launch dialog. */}
+                                        {template.description && (
+                                            <Content component="small" title={template.description}
+                                                style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", whiteSpace: "pre-wrap" }}>
+                                                {template.description}
+                                            </Content>
+                                        )}
                                     </div>
                                 </Td>
                                 <Td dataLabel={t("Project")}>{names.project(template.project_id)}</Td>

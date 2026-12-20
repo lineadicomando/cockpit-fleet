@@ -74,7 +74,8 @@ def config_export(ctx: Context, params: Values) -> dict:
     document["templates"] = []
     for row in conn.execute("SELECT * FROM templates ORDER BY name COLLATE NOCASE").fetchall():
         document["templates"].append({
-            "name": row["name"], "project": projects.get(row["project_id"], ""),
+            "name": row["name"], "description": row["description"],
+            "project": projects.get(row["project_id"], ""),
             "playbook": row["playbook"], "inventory": inventories.get(row["inventory_id"], ""),
             # The others it allows at launch, by name.
             "inventories": [inventories.get(one, "")
@@ -297,8 +298,8 @@ class _Importer:
             "variable_set_ids": [self._id("variable_sets", name, "set of variables", True)
                                  for name in sets],
         }
-        for key in ("limit_hosts", "tags", "skip_tags", "extra_vars", "survey", "verbosity",
-                    "become", "approval", "needs_approval", "any_inventory"):
+        for key in ("description", "limit_hosts", "tags", "skip_tags", "extra_vars", "survey",
+                    "verbosity", "become", "approval", "needs_approval", "any_inventory"):
             if key in item:
                 params[key] = item[key]
         if item.get("forks") is not None:

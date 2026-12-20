@@ -932,6 +932,19 @@ class ToolsTest(Base):
         self.assertEqual([t for t in self.ok("mcp.tools", role="viewer")["tools"]
                           if t["name"].startswith("launch_")], [])
 
+    def test_a_template_tool_carries_its_description_cut(self):
+        template = self.template(description="Role nginx:\n  installs it. " + "x" * 400)
+        tool = next(tool for tool in self.ok("mcp.tools", role="operator")["tools"]
+                    if tool["name"].startswith("launch_"))
+        about = tool["description"].split(" About it: ", 1)[1]
+        self.assertTrue(about.startswith("Role nginx: installs it. xxx"), about)
+        self.assertEqual((len(about), about[-1]), (300, "…"))
+        self.ok("template.update", {**{key: template[key] for key in (
+            "id", "name", "project_id", "playbook", "inventory_id")}, "description": ""})
+        tool = next(tool for tool in self.ok("mcp.tools", role="operator")["tools"]
+                    if tool["name"].startswith("launch_"))
+        self.assertNotIn("About it", tool["description"])
+
     def test_a_template_on_several_inventories_takes_one_as_a_parameter(self):
         template = self.template()
         one = self.ok("inventory.create", {"name": "lab1", "kind": "managed", "content": ""})
@@ -1167,7 +1180,8 @@ class ServerTest(unittest.TestCase):
 class TemplateToolTest(unittest.TestCase):
     def test_names_stay_within_what_a_tool_name_may_be(self):
         row = {"id": "tabcdef123456", "name": "Déploy — the Big One!!! " * 4, "survey": "[]",
-               "playbook": "site.yml", "limit_hosts": "", "inventory_id": "i"}
+               "playbook": "site.yml", "limit_hosts": "", "inventory_id": "i",
+               "description": ""}
         tool = agents.template_tool(row, "p", "i")
         self.assertRegex(tool["name"], r"^[a-z0-9_]{1,64}$")
         self.assertEqual(tool["inputSchema"]["required"], [])

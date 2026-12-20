@@ -15,7 +15,7 @@ files of a project with no source elsewhere (written in the interface,
 uploaded): it arrives empty. The files of an inventory written in the
 interface (`files`: path, and content, or base64 data for one not text;
 `content` its main file, for an import made before inventories were trees)
-and the variables of a template or a workflow are in it as they are. Not in it: maintenance
+and the variables and description of a template or a workflow are in it as they are. Not in it: maintenance
 windows, the store, documents, runs, the audit trail, the assistant's
 profiles.
 

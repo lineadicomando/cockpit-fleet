@@ -1110,7 +1110,8 @@ def _last_runs(ctx: Context, template_id: str | None = None) -> dict:
 def _template(ctx: Context, row, last_runs: dict | None = None) -> dict:
     if last_runs is None:
         last_runs = _last_runs(ctx, row["id"])
-    data = {key: row[key] for key in ("id", "name", "project_id", "playbook", "inventory_id",
+    data = {key: row[key] for key in ("id", "name", "description", "project_id", "playbook",
+                                      "inventory_id",
                                       "machine_credential_id", "limit_hosts", "forks",
                                       "verbosity")}
     data["inventory_ids"] = other_inventories(ctx.conn, row["id"])
@@ -1133,9 +1134,14 @@ def _template(ctx: Context, row, last_runs: dict | None = None) -> dict:
 
 # The inventories a template may allow at launch beside its default.
 MAX_INVENTORIES = 200
+# Characters of a template's description.
+MAX_DESCRIPTION = 2000
 
 _TEMPLATE_PARAMS = {
     "name": Str(required=True, max_length=200),
+    "description": Str("What it is for, in plain text: shown with it and given to agents;"
+                       " left out of an update, the one there stays",
+                       default="", max_length=MAX_DESCRIPTION),
     "project_id": Id(),
     "playbook": Str(required=True, max_length=1024),
     "inventory_id": Id("The inventory a run takes when its launch names none; left out,"
@@ -1165,7 +1171,7 @@ _TEMPLATE_PARAMS = {
 }
 
 
-def _template_values(ctx: Context, params: Values) -> dict:
+def _template_values(ctx: Context, params: Values, create: bool) -> dict:
     name = store.check_name(params["name"])
     project_id = params["project_id"]
     inventory_id = params["inventory_id"]
@@ -1178,7 +1184,7 @@ def _template_values(ctx: Context, params: Values) -> dict:
     if forks is not None and forks > ctx.config.max_forks:
         raise BadRequest(f"forks cannot exceed {ctx.config.max_forks} (config.toml)")
     extra_vars = variables.check_variables(params["extra_vars"], "extra_vars")
-    return {
+    values = {
         "name": name,
         "project_id": project_id,
         "playbook": str(check_relative_path(params["playbook"],
@@ -1200,6 +1206,10 @@ def _template_values(ctx: Context, params: Values) -> dict:
             "a template"),
         "updated_at": store.now(),
     }
+    # Left out, an update keeps the description there (jobs.md, "Description").
+    if create or "description" in params.given:
+        values["description"] = params["description"].strip()
+    return values
 
 
 def vault_ids(ctx: Context, params: Values) -> list[str]:
@@ -1322,7 +1332,7 @@ def template_list(ctx: Context, params: Values) -> dict:
 @command("template.create", role="admin", mutating=True, params=_TEMPLATE_PARAMS)
 def template_create(ctx: Context, params: Values) -> dict:
     """Create a job template."""
-    values = _template_values(ctx, params)
+    values = _template_values(ctx, params, create=True)
     vaults = vault_ids(ctx, params)
     sets = variables.check_set_ids(ctx.conn, params["variable_set_ids"])
     inventories = _inventory_ids(ctx, params, values["inventory_id"])
@@ -1336,7 +1346,7 @@ def template_update(ctx: Context, params: Values) -> dict:
     """Change a job template."""
     template_id = params["id"]
     before = store.fetch(ctx.conn, "templates", template_id, "template")
-    values = _template_values(ctx, params)
+    values = _template_values(ctx, params, create=False)
     inventories = _inventory_ids(ctx, params, values["inventory_id"])
     if values["inventory_id"] is None and before["inventory_id"] is not None:
         relying = _relying(ctx, template_id)
